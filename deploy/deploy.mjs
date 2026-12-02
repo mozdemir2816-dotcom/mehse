@@ -264,9 +264,13 @@ async function main() {
                 if (attempt >= MAX_ATTEMPTS) throw err;
                 console.warn(`[deploy] "${remoteDir}/${remoteName}" yüklenemedi (deneme ${attempt}/${MAX_ATTEMPTS}): ${err.message}`);
                 try { client.close(); } catch { /* zaten kopmuş olabilir */ }
-                await sleep(1000 * attempt);
-                client = await connect();
-                setCurrentDir(null); // yeniden bağlanınca dizin bilgisi geçersiz
+                await sleep(1500 * attempt);
+                try {
+                    client = await connect();
+                    setCurrentDir(null); // yeniden bağlanınca dizin bilgisi geçersiz
+                } catch (reErr) {
+                    console.warn(`[deploy] yeniden bağlanma denemesi ${attempt}/${MAX_ATTEMPTS} başarısız: ${reErr.message}`);
+                }
             }
         }
     }
@@ -288,6 +292,7 @@ async function main() {
             );
 
             uploaded += 1;
+            await sleep(120);
             if (uploaded % 50 === 0) console.log(`[deploy] ${uploaded}/${toUpload.length}...`);
         }
 
