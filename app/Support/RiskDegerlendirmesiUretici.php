@@ -160,6 +160,52 @@ class RiskDegerlendirmesiUretici
             ['unvan' => '', 'ad' => ''],
         ];
 
+        $gorselUri = static function (?string $yol): ?string {
+            if (! $yol) {
+                return null;
+            }
+            $tam = storage_path('app/public/'.$yol);
+            if (! is_file($tam)) {
+                return null;
+            }
+            $ext = strtolower(pathinfo($tam, PATHINFO_EXTENSION));
+            $mime = $ext === 'jpg' || $ext === 'jpeg' ? 'image/jpeg' : 'image/png';
+
+            return 'data:'.$mime.';base64,'.base64_encode((string) file_get_contents($tam));
+        };
+
+        $kaseUri = $imzali ? [
+            'isveren' => $gorselUri($rd->firma?->isveren_kase_gorseli ?: $rd->firma?->isveren_imza_gorseli),
+            'igu' => $gorselUri($uzman->kase_gorseli ?? ($uzman->imza_gorseli ?? null)),
+            'hekim' => $gorselUri($hekim?->kase_gorseli ?: $hekim?->imza_gorseli),
+        ] : ['isveren' => null, 'igu' => null, 'hekim' => null];
+
+        // Özel politika gerektiren gruplar özeti (6331 m.10 & RD Yön. m.8)
+        $ozelPolitika = [
+            'genc' => 0,
+            'gebe_emziren' => 0,
+            'engelli' => 0,
+            'yasli' => 0,
+        ];
+        if ($rd->firma) {
+            foreach ($rd->firma->calisanlar()->where('aktif', true)->get(['dogum_tarihi', 'ozel_durum']) as $c) {
+                $yas = $c->dogum_tarihi ? $c->dogum_tarihi->age : null;
+                $oz = mb_strtolower((string) $c->ozel_durum, 'UTF-8');
+                if (($yas !== null && $yas < 18) || str_contains($oz, 'genç') || str_contains($oz, 'genc') || str_contains($oz, 'çocuk') || str_contains($oz, 'stajyer')) {
+                    $ozelPolitika['genc']++;
+                }
+                if (str_contains($oz, 'gebe') || str_contains($oz, 'hamile') || str_contains($oz, 'emzir')) {
+                    $ozelPolitika['gebe_emziren']++;
+                }
+                if (str_contains($oz, 'engelli')) {
+                    $ozelPolitika['engelli']++;
+                }
+                if (($yas !== null && $yas >= 60) || str_contains($oz, 'yaşlı') || str_contains($oz, 'yasli') || str_contains($oz, 'kronik')) {
+                    $ozelPolitika['yasli']++;
+                }
+            }
+        }
+
         return [
             'rd' => $rd,
             'firma' => $rd->firma,
@@ -169,9 +215,14 @@ class RiskDegerlendirmesiUretici
             'iguAdi' => $iguAdi,
             'hekimAdi' => $hekimAdi,
             'temsilci' => $temsilci,
+            'temsilciler' => $temsilciler,
             'destekElemani' => $destekElemani,
+            'destekElemanlari' => $destekElemanlari,
             'bilgiSahibiCalisan' => $bilgiSahibiCalisan,
+            'bilgiSahibiCalisanlar' => $bilgiSahibiCalisanlar,
             'ekipGosterim' => $ekipGosterim,
+            'kaseUri' => $kaseUri,
+            'ozelPolitika' => $ozelPolitika,
             'metodoloji' => config('isg.'.$yontemAnahtari),
             'eksenEtiketleri' => RiskSkorlama::eksenEtiketleri($rd->yontem),
             'prosedur' => $userId ? RiskProsedur::aktifIcin($userId, $rd->yontem) : null,

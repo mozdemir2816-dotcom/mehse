@@ -583,6 +583,25 @@ class IsIzinFormu extends Page
             return;
         }
 
+        // Kapalı alan / gaz ölçümü zorunlu iş izinlerinde atmosfer güvenliği kilidi (O2 %19.5-23.5, LEL %0)
+        if ($f->gazOlcumuGerekliMi()) {
+            $olcum = $f->olcumVerileri();
+            $o2Ham = str_replace(',', '.', trim((string) ($olcum['gaz_o2'] ?? '')));
+            $lelHam = str_replace(',', '.', trim((string) ($olcum['gaz_lel'] ?? '')));
+            $o2 = is_numeric($o2Ham) ? (float) $o2Ham : null;
+            $lel = is_numeric($lelHam) ? (float) $lelHam : null;
+
+            if ($o2 === null || $o2 < 19.5 || $o2 > 23.5 || ($lel !== null && $lel > 0.0)) {
+                Notification::make()
+                    ->title('Kapalı alan gaz ölçümü güvenlik kilidi')
+                    ->body('Onay verilebilmesi için O₂ %19,5–%23,5 aralığında ve LEL %0 olmalıdır. Lütfen geçerli gaz ölçüm değerlerini kaydedin.')
+                    ->danger()
+                    ->send();
+
+                return;
+            }
+        }
+
         if ($this->ayniOnayciMi($f->onay1_ad, $f->onay2_ad)) {
             Notification::make()->title('Görevler ayrılığı (SoD) ihlali')
                 ->body('1. onaycı ve 2. onaycı aynı kişi olamaz; izni farklı iki yetkili onaylamalıdır.')

@@ -176,7 +176,7 @@
         </tr>
         <tr>
             <td class="e">Değerlendirme tarihi</td><td>{{ $rd->rapor_tarihi?->format('d.m.Y') ?? $bosTarih }}</td>
-            <td class="e2">Revizyon tarihi</td><td>{{ $bosTarih }}</td>
+            <td class="e2">Revizyon tarihi</td><td>{{ ((int) $rd->revizyon_no > 0) ? ($rd->rapor_tarihi?->format('d.m.Y') ?? $bosTarih) : $bosTarih }}@if(filled($rd->revizyon_nedeni)) <span style="font-size:8.5px;color:#555">({{ $rd->revizyon_nedeni }})</span>@endif</td>
         </tr>
         <tr>
             <td class="e">Planlanan yenileme tarihi</td><td>{{ $rd->gecerlilik_tarihi?->format('d.m.Y') ?? $bosTarih }}</td>
@@ -227,7 +227,7 @@
             </td>
             <td>
                 <span class="rol">ÇALIŞAN TEMSİLCİSİ</span>
-                <span class="ad">{{ ($temsilci['ad'] ?? null) ?: '........................................' }}</span>
+                <span class="ad">{{ (isset($temsilciler) && $temsilciler->isNotEmpty() ? $temsilciler->pluck('ad')->filter()->implode(', ') : ($temsilci['ad'] ?? null)) ?: '........................................' }}</span>
             </td>
             <td>
                 <span class="rol">DESTEK ELEMANI</span>
@@ -235,7 +235,7 @@
             </td>
             <td>
                 <span class="rol">BİLGİ SAHİBİ PERSONEL</span>
-                <span class="ad">{{ ($bilgiSahibiCalisan['ad'] ?? null) ?: '........................................' }}</span>
+                <span class="ad">{{ (isset($bilgiSahibiCalisanlar) && $bilgiSahibiCalisanlar->isNotEmpty() ? $bilgiSahibiCalisanlar->pluck('ad')->filter()->implode(', ') : ($bilgiSahibiCalisan['ad'] ?? null)) ?: '........................................' }}</span>
             </td>
             {{-- Sayfa numarası bu boş hücrenin ortasına page_script ile yazılır (RiskDegerlendirmesiUretici::SAYFA_NO_HUCRE). --}}
             <td class="sayfa-no" style="width:9%"></td>
@@ -389,6 +389,16 @@
 
 {{-- EKİP + ONAY --}}
 <div class="sayfa" style="page-break-after:auto">
+    @if (isset($ozelPolitika))
+    <h2 style="margin-bottom:6px">ÖZEL POLİTİKA GEREKTİREN GRUPLAR DEĞERLENDİRME ÖZETİ (6331 m.10 & RD Yön. m.8)</h2>
+    <table class="ekip" style="margin-bottom:14px;font-size:9px">
+        <tr><th style="width:24%">Grup</th><th style="width:10%;text-align:center">Sayı</th><th>Zorunlu Yasal Kontrol ve Koruma Önlemleri</th></tr>
+        <tr><td><strong>Genç / Çocuk Çalışan (&lt;18 Yaş)</strong></td><td style="text-align:center">{{ $ozelPolitika['genc'] ?? 0 }}</td><td>Çok tehlikeli işlerde ve gece postasında çalıştırılamaz (Çocuk ve Genç İşçiler Yön.); 3308 mesleki eğitim / stajyer gözetimi uygulanır.</td></tr>
+        <tr><td><strong>Gebe / Emziren Çalışan</strong></td><td style="text-align:center">{{ $ozelPolitika['gebe_emziren'] ?? 0 }}</td><td>Gebe/Emziren Yön. gereği günde 7,5 saati aşan çalışma, gece postası, ağır yük, titreşim, radyasyon, CMR ve tehlikeli kimyasal maruziyeti yasaktır.</td></tr>
+        <tr><td><strong>Engelli Çalışan</strong></td><td style="text-align:center">{{ $ozelPolitika['engelli'] ?? 0 }}</td><td>Çalışma alanı ergonomisi ve erişilebilirliği sağlanır; acil durum tahliyesinde bireysel refakatçi atanır ve ADEP'e işlenir.</td></tr>
+        <tr><td><strong>Yaşlı (60+) / Kronik Rahatsızlık</strong></td><td style="text-align:center">{{ $ozelPolitika['yasli'] ?? 0 }}</td><td>Yüksekte çalışma, ağır fiziksel yük ve termal stres işlerinde işyeri hekimi uygunluk değerlendirmesi ve sık sağlık gözetimi uygulanır.</td></tr>
+    </table>
+    @endif
     <h2>4. RİSK DEĞERLENDİRME EKİBİ</h2>
     <table class="ekip">
         <tr><th>Ad Soyad</th><th>Unvan / Görev</th></tr>
@@ -407,21 +417,21 @@
         <tr>
             <td>
                 <span class="rol">İŞVEREN / İŞVEREN VEKİLİ</span>
-                <span class="ad">{{ ($isverenAdi ?? null) ?: '........................................' }}</span>
+                <span class="ad">{{ ($isverenAdi ?? null) ?: '........................................' }}</span>@if(! empty($kaseUri['isveren']))<div style="margin-top:4px"><img src="{{ $kaseUri['isveren'] }}" style="max-height:42px;max-width:120px" alt="Kaşe"></div>@endif
             </td>
             <td>
                 <span class="rol">İŞ GÜVENLİĞİ UZMANI</span>
-                <span class="ad">{{ ($iguAdi ?? null) ?: '........................................' }}</span>
+                <span class="ad">{{ ($iguAdi ?? null) ?: '........................................' }}</span>@if(! empty($kaseUri['igu']))<div style="margin-top:4px"><img src="{{ $kaseUri['igu'] }}" style="max-height:42px;max-width:120px" alt="Kaşe"></div>@endif
             </td>
             <td>
                 <span class="rol">İŞYERİ HEKİMİ</span>
-                <span class="ad">{{ ($hekimAdi ?? null) ?: '........................................' }}</span>
+                <span class="ad">{{ ($hekimAdi ?? null) ?: '........................................' }}</span>@if(! empty($kaseUri['hekim']))<div style="margin-top:4px"><img src="{{ $kaseUri['hekim'] }}" style="max-height:42px;max-width:120px" alt="Kaşe"></div>@endif
             </td>
         </tr>
         <tr>
             <td>
                 <span class="rol">ÇALIŞAN TEMSİLCİSİ</span>
-                <span class="ad">{{ ($temsilci['ad'] ?? null) ?: '........................................' }}</span>
+                <span class="ad">{{ (isset($temsilciler) && $temsilciler->isNotEmpty() ? $temsilciler->pluck('ad')->filter()->implode(', ') : ($temsilci['ad'] ?? null)) ?: '........................................' }}</span>
             </td>
             <td>
                 <span class="rol">DESTEK ELEMANI</span>
@@ -429,7 +439,7 @@
             </td>
             <td>
                 <span class="rol">BİLGİ SAHİBİ PERSONEL</span>
-                <span class="ad">{{ ($bilgiSahibiCalisan['ad'] ?? null) ?: '........................................' }}</span>
+                <span class="ad">{{ (isset($bilgiSahibiCalisanlar) && $bilgiSahibiCalisanlar->isNotEmpty() ? $bilgiSahibiCalisanlar->pluck('ad')->filter()->implode(', ') : ($bilgiSahibiCalisan['ad'] ?? null)) ?: '........................................' }}</span>
             </td>
         </tr>
     </table>

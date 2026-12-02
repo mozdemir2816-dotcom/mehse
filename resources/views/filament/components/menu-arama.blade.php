@@ -4,6 +4,26 @@
     şeridine taşınan sayfaları (App\Support\SayfaAileleri) ayrı sonuç olarak listeler.
 --}}
 @php
+    $aktifFirma = \App\Support\KomutaFirma::oturumdaki();
+    $firmaParam = $aktifFirma ? ['firma' => $aktifFirma] : [];
+
+    $atolyeEkler = collect([
+        [\App\Filament\Pages\FirmaAnasayfasi::class, 'Firma Anasayfası (Atölye)', 'Firma Çalışma Alanı'],
+        [\App\Filament\Pages\FirmaCalisanlari::class, 'Firma Çalışan Listesi & Toplu Ekle', 'Firma Çalışma Alanı'],
+        [\App\Filament\Pages\FirmaEkipmanlari::class, 'Firma Ekipman Listesi (EK-III & QR)', 'Firma Çalışma Alanı'],
+        [\App\Filament\Pages\FirmaKimyasallari::class, 'Firma Kimyasal Envanteri (Katalog & GBF)', 'Firma Çalışma Alanı'],
+        [\App\Filament\Pages\ErisimDefteri::class, 'KVKK Erişim Defteri', 'Firma Çalışma Alanı'],
+        [\App\Filament\Pages\SivilSavunmaPlani::class, 'Sivil Savunma Planı (7126)', 'Acil Durum'],
+        [\App\Filament\Pages\MadenIsg::class, 'Maden İSG (SGD / ÖFK / 7 Yönerge)', 'Sektörel İSG'],
+        [\App\Filament\Pages\SaglikGuvenlikPlani::class, 'Yapı İşleri SGP', 'Sektörel İSG'],
+    ])
+        ->filter(fn (array $u) => class_exists($u[0]) && $u[0]::canAccess())
+        ->map(fn (array $u) => [
+            'etiket' => $u[1],
+            'ust' => $u[2],
+            'url' => $u[0]::getUrl($firmaParam),
+        ]);
+
     $ekler = collect(\App\Support\SayfaAileleri::aileler())
         ->flatMap(function (array $uyeler) {
             [$anaSinif, $anaEtiket] = $uyeler[0];
@@ -17,6 +37,7 @@
                     'url' => is_subclass_of($u[0], \Filament\Resources\Resource::class) ? $u[0]::getUrl('index') : $u[0]::getUrl(),
                 ]);
         })
+        ->concat($atolyeEkler)
         ->values()
         ->all();
 @endphp

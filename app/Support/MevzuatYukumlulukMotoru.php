@@ -158,6 +158,14 @@ final class MevzuatYukumlulukMotoru
                 }
             }
         }
+        if (\Illuminate\Support\Facades\Schema::hasTable('saha_ziyaret_kanitlari')) {
+            $kanitSorgu = \Illuminate\Support\Facades\DB::table('saha_ziyaret_kanitlari')
+                ->where('firma_id', $firma->id)
+                ->whereYear('ziyaret_tarihi', now()->year)
+                ->whereMonth('ziyaret_tarihi', now()->month);
+            $buAyZiyaret += (int) (clone $kanitSorgu)->count();
+            $buAyZiyaretDk += (int) $kanitSorgu->sum('sure_dk');
+        }
         $buAyToplamZiyaret = $buAyDenetim + $buAyZiyaret;
 
         // Periyot metinleri

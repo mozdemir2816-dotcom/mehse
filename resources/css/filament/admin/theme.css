@@ -393,7 +393,7 @@ h1, h2, h3 {
     padding-bottom: env(safe-area-inset-bottom, 0);
 }
 
-@media (max-width: 767px) {
+@media (max-width: 1023px) {
     .fi-mobil-alt-nav {
         display: flex;
     }
@@ -413,7 +413,7 @@ h1, h2, h3 {
     }
 }
 
-@media (min-width: 768px) {
+@media (min-width: 1024px) {
     .fi-mobil-alt-nav {
         display: none !important;
     }

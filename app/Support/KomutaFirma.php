@@ -14,7 +14,11 @@ class KomutaFirma
 
     public static function sec(?int $firmaId): void
     {
-        session([self::ANAHTAR => $firmaId ?: null]);
+        $deger = $firmaId ?: null;
+        session([
+            self::ANAHTAR => $deger,
+            'ziyaret_firma' => $deger,
+        ]);
     }
 
     public static function oturumdaki(): ?int

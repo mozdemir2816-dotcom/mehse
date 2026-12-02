@@ -551,6 +551,17 @@ class KurulToplantisi extends Page
         $durum = $this->izinliDurum((string) $this->durum);
         $oncekiDurum = $t->durum;
 
+        // İSG Kurulları Yön. m.9: katılımcı listesi girilmiş ve salt çoğunluk sağlanmamışsa tamamlandı kilitlenir.
+        if ($durum === 'tamamlandi' && count($t->katilimcilar ?? []) > 0 && ! $t->nisapSaglandiMi()) {
+            $durum = 'taslak';
+            $this->durum = 'taslak';
+            Notification::make()
+                ->title('Toplantı yeter sayısı (salt çoğunluk) sağlanmadı')
+                ->body('İSG Kurulları Yönetmeliği m.9 gereği üye tam sayısının salt çoğunluğu ('.$t->katilanSayisi().' / '.count($t->katilimcilar ?? []).') sağlanmadan toplantı "Tamamlandı" yapılamaz. Taslak olarak kaydedildi.')
+                ->warning()
+                ->send();
+        }
+
         $t->fill([
             'toplanti_no' => $this->toplantiNo,
             'belge_no' => $this->belgeNo,

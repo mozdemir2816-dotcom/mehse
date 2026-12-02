@@ -7569,6 +7569,7 @@ return [
         'muayene_turleri' => [
             'ise_giris' => 'İşe Giriş Muayenesi',
             'periyodik' => 'Periyodik Muayene',
+            'is_degisikligi' => 'İş / Görev Değişikliği Muayenesi',
             'araya_giren' => 'Aralıklı / Ara Kontrol Muayenesi',
             'ise_donus' => 'İşe Dönüş Muayenesi',
         ],

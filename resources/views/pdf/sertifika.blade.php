@@ -91,8 +91,8 @@
                 <td class="etiket">Geçerlilik Tarihi</td><td>: {{ $sertifika->gecerlilik_tarihi?->format('d.m.Y') ?: '—' }}</td>
             </tr>
             <tr>
-                <td class="etiket">Firma</td><td>: {{ $firma?->unvan }}</td>
-                <td class="etiket">Eğitim Süresi</td><td>: {{ $sertifika->sure_metni ?: '—' }}</td>
+                <td class="etiket">Firma / Tehlike Sınıfı</td><td>: {{ $firma?->unvan }} @if($firma?->tehlike_sinifi)({{ config('isg.tehlike_siniflari.'.$firma->tehlike_sinifi, $firma->tehlike_sinifi) }})@endif</td>
+                <td class="etiket">Süre / Başarı Durumu</td><td>: {{ $sertifika->sure_metni ?: '—' }} · {{ filled($k['son_test'] ?? ($k['puan'] ?? null)) ? 'Başarılı ('.($k['son_test'] ?? $k['puan']).'/100)' : 'Başarılı (Yön. m.16)' }}</td>
             </tr>
         </table>
 

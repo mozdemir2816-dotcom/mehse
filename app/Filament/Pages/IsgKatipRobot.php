@@ -75,16 +75,10 @@ class IsgKatipRobot extends Page
     protected function getHeaderActions(): array
     {
         return [
-            Action::make('eklentiIndir')
-                ->label('Eklentiyi İndir')
-                ->icon('heroicon-o-arrow-down-tray')
-                ->action(fn () => $this->stubBildirim('Chrome Web Store bağlantısı yakında eklenecek.')),
-
-            Action::make('baglantiKontrol')
-                ->label('Bağlantıyı Kontrol Et')
-                ->icon('heroicon-o-shield-check')
-                ->color('gray')
-                ->action(fn () => $this->stubBildirim('Eklenti henüz kurulu değil — bağlantı kurulamadı.')),
+            Action::make('sozlesmeler')
+                ->label('İSG-KATİP Sözleşmeleri')
+                ->icon('heroicon-o-document-check')
+                ->url(fn () => IsgKatipSozlesmeleri::getUrl()),
         ];
     }
 

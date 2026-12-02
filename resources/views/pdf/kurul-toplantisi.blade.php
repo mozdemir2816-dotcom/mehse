@@ -184,8 +184,16 @@
      kalıp gerisi ertesi sayfaya taşıyordu). --}}
 <div style="page-break-inside:avoid">
 <h2>Katılımcı İmzaları</h2>
-<div style="font-size:8.5px;color:#475569;margin-bottom:4px">
-    İSG Kurulları Hakkında Yönetmelik m.9 uyarınca toplantı yeter sayısı (üye tam sayısının salt çoğunluğu: <strong>{{ count($katilanlar) }} / {{ count($katilanlar) + count($katilmayanlar) }}</strong> üye katılımı) sağlanmış, önceki toplantı kararları gözden geçirilmiş ve yukarıdaki kararlar katılan üyelerin oy birliği / oy çokluğu ile alınarak imza altına alınmıştır.
+@php
+    $toplamUye = count($katilanlar) + count($katilmayanlar);
+    $nisapTamam = $toplamUye > 0 && count($katilanlar) > (int) floor($toplamUye / 2);
+@endphp
+<div style="font-size:8.5px;color:{{ $nisapTamam ? '#475569' : '#b91c1c' }};margin-bottom:4px">
+    @if ($nisapTamam)
+        İSG Kurulları Hakkında Yönetmelik m.9 uyarınca toplantı yeter sayısı (üye tam sayısının salt çoğunluğu: <strong>{{ count($katilanlar) }} / {{ $toplamUye }}</strong> üye katılımı) sağlanmış, önceki toplantı kararları gözden geçirilmiş ve yukarıdaki kararlar katılan üyelerin oy birliği / oy çokluğu ile alınarak imza altına alınmıştır.
+    @else
+        <strong>UYARI (İSG Kurulları Yön. m.9):</strong> Toplantı yeter sayısı (salt çoğunluk) sağlanmamıştır (Katılım: <strong>{{ count($katilanlar) }} / {{ $toplamUye }}</strong>). Bu tutanak bilgilendirme / taslak niteliğindedir.
+    @endif
 </div>
 <table class="liste imza-tablo">
     <tr>
@@ -205,6 +213,10 @@
         <tr><td colspan="4" class="soluk">Katılımcı eklenmedi.</td></tr>
     @endforelse
 </table>
+<div style="margin-top:6px;padding:4px 7px;border:1px dashed #94a3b8;font-size:8px;color:#334155">
+    <strong>Kararların İşyerinde İlanı (İSG Kurulları Yön. m.9/4):</strong> İşbu toplantı tutanağı ve alınan kararlar çalışanların görebileceği işyeri ilan panosunda / duyuru kanalında ilan edilmiştir.
+    &nbsp;&nbsp;|&nbsp;&nbsp; <strong>İlan Tarihi:</strong> … / … / 20… &nbsp;&nbsp;|&nbsp;&nbsp; <strong>İlan Eden (Ad / İmza):</strong> …………………………
+</div>
 </div>
 
 </body>

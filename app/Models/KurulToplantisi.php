@@ -83,6 +83,17 @@ class KurulToplantisi extends Model
         return collect($this->katilimcilar ?? [])->where('katildi', true)->count();
     }
 
+    /** İSG Kurulları Yön. m.9: toplantı yeter sayısı (üye tam sayısının salt çoğunluğu). */
+    public function nisapSaglandiMi(): bool
+    {
+        $toplam = count($this->katilimcilar ?? []);
+        if ($toplam === 0) {
+            return false;
+        }
+
+        return $this->katilanSayisi() > (int) floor($toplam / 2);
+    }
+
     /**
      * Firma + yıl bazında sıradaki toplantı numarası — "2026/1", "2026/2" …
      * Yeni toplantı oluşturulurken atanır; kullanıcı sonradan düzeltebilir.

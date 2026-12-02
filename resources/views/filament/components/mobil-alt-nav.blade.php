@@ -3,7 +3,8 @@
     // Sahaya göre (kullanıcı isteği 04.10.2026): Bugün (Ziyaret Modu) · Saha Gözlem ·
     // ortada büyük kamera (Hızlı Bulgu) · Arşiv · Firmalar. Ziyaret Modu'nda seçilen
     // firma oturumda tutulur; kısayollar o firmayla açılır.
-    $firma = session('ziyaret_firma') ? ['firma' => (int) session('ziyaret_firma')] : [];
+    $aktifFirmaId = session('ziyaret_firma') ?: \App\Support\KomutaFirma::oturumdaki();
+    $firma = $aktifFirmaId ? ['firma' => (int) $aktifFirmaId] : [];
     $sekmeler = [
         ['ad' => 'Bugün', 'url' => \App\Filament\Pages\ZiyaretModu::getUrl($firma), 'ikon' => 'heroicon-o-map-pin'],
         ['ad' => 'Saha Gözlem', 'url' => \App\Filament\Pages\AiSahaAnalizi::getUrl($firma), 'ikon' => 'heroicon-o-document-magnifying-glass'],

@@ -17,11 +17,18 @@
    ========================================================================== */
 
 :root {
+    --fi-body-bg: var(--panel-bg, #ffffff);
     --mehse-metin-soluk: rgb(85 94 108);
     --mehse-kenar: rgb(107 114 128 / .3);
     --mehse-kenar-girdi: rgb(107 114 128 / .35);
     --mehse-tehlike: #b91c1c;
     --mehse-uyari: #b45309;
+}
+
+/* Native <select><option> koyu işletim sistemi temalarında okunaklı kalsın */
+select option {
+    background-color: var(--panel-bg, #ffffff);
+    color: var(--text-heading, #0f172a);
 }
 
 /* Elle yazılmış form alanları: uzun firma adlı seçim kutuları dar ekranda sağdan taşıp kesiliyordu.

@@ -101,6 +101,20 @@
                         </div>
                     </div>
                     <div style="display:flex;gap:.45rem;flex-wrap:wrap">
+                        @php
+                            $waEksikler = collect($v['yukumlulukler'])->where('durum', '!=', 'tam')->where('durum', '!=', 'muaf')->pluck('baslik')->take(6)->implode(', ');
+                            $waMetin = "Merhaba, {$firma->unvan} İSG durum özeti (".now()->format('d.m.Y')."):\n"
+                                ."• Mevzuat uyumu: {$v['kpi']['tamamlanan_yukumluluk']}/{$v['kpi']['toplam_yukumluluk']}\n"
+                                ."• Açık saha bulgusu: {$v['kpi']['acik_bulgu']}\n"
+                                .($waEksikler ? "• Öncelikli eksikler: {$waEksikler}\n" : "• Tüm temel mevzuat kalemleri günceldir.\n")
+                                .'— MEHSE İSG';
+                            $waTel = preg_replace('/\D/', '', (string) ($firma->telefon ?? ''));
+                            if (strlen($waTel) === 10) { $waTel = '90'.$waTel; } elseif (strlen($waTel) === 11 && str_starts_with($waTel, '0')) { $waTel = '9'.$waTel; }
+                            $waUrl = 'https://wa.me/'.($waTel ?: '').'?text='.rawurlencode($waMetin);
+                        @endphp
+                        <x-filament::button tag="a" size="sm" color="success" outlined icon="heroicon-o-chat-bubble-left-ellipsis" :href="$waUrl" target="_blank">
+                            WhatsApp Özeti
+                        </x-filament::button>
                         <x-filament::button size="sm" color="info" outlined icon="heroicon-o-document-chart-bar" wire:click="isverenKarnesiIndir">
                             İşveren Karnesi (PDF)
                         </x-filament::button>
@@ -187,10 +201,18 @@
             <div style="{{ $kart }}">
                 <button type="button" wire:click="$toggle('gostergelerAcik')"
                     style="width:100%;display:flex;justify-content:space-between;align-items:center;background:none;border:none;cursor:pointer;padding:0;color:inherit;text-align:left">
+                    @php
+                        $iguHedefDk = max(1, (int) $v['sureler']['igu_dk']);
+                        $gercekDk = (int) $v['sureler']['bu_ay_ziyaret_dk'];
+                        $eksikDk = max(0, $iguHedefDk - $gercekDk);
+                        $dkYuzde = min(100, (int) round(($gercekDk / $iguHedefDk) * 100));
+                    @endphp
                     <div>
                         <span style="font-weight:800;font-size:.95rem">📊 İSG Göstergeleri &amp; Aylık Hizmet Süresi</span>
                         <span style="font-size:.76rem;color:rgb(107 114 128);margin-left:.45rem">
-                            İGU: {{ $v['sureler']['igu_metin'] }}/ay · Hekim: {{ $v['sureler']['hekim_metin'] }}/ay · Bu ay {{ $v['sureler']['bu_ay_ziyaret'] }} ziyaret/denetim
+                            Bu ay: <strong style="color:{{ $eksikDk === 0 ? '#15803d' : '#b45309' }}">{{ $gercekDk }} / {{ $v['sureler']['igu_dk'] }} dk (%{{ $dkYuzde }})</strong>
+                            @if ($eksikDk > 0) · {{ $eksikDk }} dk eksik @else · ✓ Yasal süre tamam @endif
+                            · {{ $v['sureler']['bu_ay_ziyaret'] }} ziyaret/denetim
                         </span>
                     </div>
                     <span style="font-size:.82rem;color:rgb(107 114 128)">{{ $gostergelerAcik ? '▲ Gizle' : '▼ Aç' }}</span>

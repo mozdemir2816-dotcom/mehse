@@ -17,6 +17,14 @@ use ZipArchive;
  */
 class FirmaEvrakZipUretici
 {
+    /** KVKK m.6 & 6331 m.15/5 kapsamında özel nitelikli sağlık verisi taşıyan belge sınıfları. */
+    public const SAGLIK_SINIFLARI = [
+        \App\Models\MuayeneFormu::class,
+        \App\Models\SaglikGozetimi::class,
+        \App\Models\IseDonusBelgesi::class,
+        \App\Models\MeslekHastaligiBildirimi::class,
+    ];
+
     /** @return array<string, string> "ModelSınıfı:id" => "Tip — dd.mm.Y HH:mm" (checkbox seçenekleri) */
     public static function secenekler(Firma $firma): array
     {
@@ -198,8 +206,16 @@ class FirmaEvrakZipUretici
     /** @return Collection<int, array> */
     private static function firmaSatirlari(Firma $firma): Collection
     {
-        return collect(RaporKayitlari::hepsi($firma->user_id))
+        $satirlar = collect(RaporKayitlari::hepsi($firma->user_id))
             ->filter(fn (array $s) => $s['kayit']->firma_id === $firma->id);
+
+        // KVKK m.6: Hekim/DSP yetkisi olmayan oturum kullanıcısına tıbbi belgeler açılmaz.
+        $oturum = auth()->user();
+        if ($oturum instanceof \App\Models\User && ! $oturum->tibbiVeriGorebilirMi()) {
+            $satirlar = $satirlar->reject(fn (array $s) => in_array(get_class($s['kayit']), self::SAGLIK_SINIFLARI, true));
+        }
+
+        return $satirlar;
     }
 
     private static function anahtar(array $satir): string

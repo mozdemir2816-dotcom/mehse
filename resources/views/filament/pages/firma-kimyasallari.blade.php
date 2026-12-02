@@ -79,6 +79,21 @@
                     <x-filament::button size="sm" color="gray" outlined icon="heroicon-o-table-cells" wire:click="$toggle('topluAcik')">
                         Toplu Ekle
                     </x-filament::button>
+                    @if ($ozet['sds_eksik'] > 0 || count($uyumsuzluklar) > 0)
+                        @php
+                            $kimWaMetin = "Merhaba, {$firma->unvan} kimyasal envanter & GBF bildirimi (".now()->format('d.m.Y')."):\n"
+                                ."• Toplam kimyasal madde: {$ozet['toplam']}\n"
+                                ."• GBF (SDS) PDF eksik / gecikmiş: {$ozet['sds_eksik']}\n"
+                                .(count($uyumsuzluklar) > 0 ? '• Çapraz depolama uyumsuzluğu uyarısı: '.count($uyumsuzluklar)." adet (acil ayrım gerekli!)\n" : '')
+                                .'Tedarikçilerden güncel Türkçe GBF (KKDİK m.27) temin edilmesini rica ederiz. — MEHSE İSG';
+                            $kimWaTel = preg_replace('/\D/', '', (string) ($firma->telefon ?? ''));
+                            if (strlen($kimWaTel) === 10) { $kimWaTel = '90'.$kimWaTel; } elseif (strlen($kimWaTel) === 11 && str_starts_with($kimWaTel, '0')) { $kimWaTel = '9'.$kimWaTel; }
+                            $kimWaUrl = 'https://wa.me/'.($kimWaTel ?: '').'?text='.rawurlencode($kimWaMetin);
+                        @endphp
+                        <x-filament::button tag="a" size="sm" color="success" outlined icon="heroicon-o-chat-bubble-left-ellipsis" :href="$kimWaUrl" target="_blank">
+                            WhatsApp GBF İste
+                        </x-filament::button>
+                    @endif
                     <x-filament::button size="sm" color="success" icon="heroicon-o-plus" wire:click="bosMaddeEkle">
                         + Madde ekle
                     </x-filament::button>

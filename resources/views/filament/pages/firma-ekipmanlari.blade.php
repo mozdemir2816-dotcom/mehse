@@ -70,6 +70,21 @@
                     Excel şablonunu indir
                 </x-filament::button>
                 @if ($firma && $ozet['toplam'] > 0)
+                    @if ($ozet['kritik'] > 0 || $ozet['yaklasan_eksik'] > 0)
+                        @php
+                            $ekpWaMetin = "Merhaba, {$firma->unvan} ekipman periyodik kontrol bildirimi (".now()->format('d.m.Y')."):\n"
+                                ."• Toplam ekipman: {$ozet['toplam']}\n"
+                                ."• Süresi dolmuş / KULLANILAMAZ: {$ozet['kritik']}\n"
+                                ."• Yaklaşan / muayene bilgisi eksik: {$ozet['yaklasan_eksik']}\n"
+                                .'Lütfen periyodik muayene planlamasını yapalım. — MEHSE İSG';
+                            $ekpWaTel = preg_replace('/\D/', '', (string) ($firma->telefon ?? ''));
+                            if (strlen($ekpWaTel) === 10) { $ekpWaTel = '90'.$ekpWaTel; } elseif (strlen($ekpWaTel) === 11 && str_starts_with($ekpWaTel, '0')) { $ekpWaTel = '9'.$ekpWaTel; }
+                            $ekpWaUrl = 'https://wa.me/'.($ekpWaTel ?: '').'?text='.rawurlencode($ekpWaMetin);
+                        @endphp
+                        <x-filament::button tag="a" size="sm" color="success" outlined icon="heroicon-o-chat-bubble-left-ellipsis" :href="$ekpWaUrl" target="_blank">
+                            WhatsApp Eksik Gönder
+                        </x-filament::button>
+                    @endif
                     <x-filament::button size="sm" color="gray" outlined icon="heroicon-o-table-cells" wire:click="excelIndir">Excel</x-filament::button>
                     <x-filament::button size="sm" color="primary" outlined icon="heroicon-o-document-arrow-down" wire:click="pdfIndir">PDF Teftiş Paketi</x-filament::button>
                 @endif

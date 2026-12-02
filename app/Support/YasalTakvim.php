@@ -88,15 +88,20 @@ class YasalTakvim
             $ekle('acil', 'Acil durum planı yenileme', 'Acil Durumlar Yönetmeliği md.14 — plan geçerlilik sonu.', Carbon::parse($adp->gecerlilik_tarihi), static::url(fn () => AcilDurumPlaniSayfasi::getUrl(['firma' => $firma->id])));
         }
 
-        // Yıllık tatbikat: son yapılan tatbikat + 1 yıl; hiç yoksa sözleşme başlangıcı + 1 yıl
+        // Yıllık (madenlerde 6 aylık) tatbikat: son yapılan tatbikat + periyot; hiç yoksa sözleşme başlangıcı + periyot
+        $madenMi = preg_match('/^(05|06|07|08|09)/', (string) preg_replace('/\D/', '', (string) $firma->nace_kodu)) === 1;
+        $tatbikatAy = $madenMi ? 6 : 12;
         $sonTatbikat = $firma->tatbikatTutanaklari()->whereIn('durum', TatbikatTutanagi::YAPILMIS)->max('tatbikat_tarihi');
         $tatbikatVade = $sonTatbikat
-            ? Carbon::parse($sonTatbikat)->addYear()
-            : ($firma->sozlesme_baslangic ? Carbon::parse($firma->sozlesme_baslangic)->addYear() : null);
+            ? Carbon::parse($sonTatbikat)->addMonths($tatbikatAy)
+            : ($firma->sozlesme_baslangic ? Carbon::parse($firma->sozlesme_baslangic)->addMonths($tatbikatAy) : null);
+        $tatbikatKural = $madenMi
+            ? 'maden işyerlerinde 6 ayda en az bir kez (Maden İşyerleri İSG Yön. & ADEP Yön. md.13).'
+            : 'yılda en az bir kez (Acil Durumlar Yönetmeliği md.13).';
         if ($sonTatbikat || $tatbikatVade) {
             $ekle('acil', 'Acil durum tatbikatı', $sonTatbikat
-                ? 'Son tatbikat '.Carbon::parse($sonTatbikat)->format('d.m.Y').' — yılda en az bir kez (Acil Durumlar Yönetmeliği md.13).'
-                : 'Henüz tatbikat kaydı yok — yılda en az bir kez (Acil Durumlar Yönetmeliği md.13).', $tatbikatVade, static::url(fn () => TatbikatSayfasi::getUrl(['firma' => $firma->id])));
+                ? 'Son tatbikat '.Carbon::parse($sonTatbikat)->format('d.m.Y').' — '.$tatbikatKural
+                : 'Henüz tatbikat kaydı yok — '.$tatbikatKural, $tatbikatVade, static::url(fn () => TatbikatSayfasi::getUrl(['firma' => $firma->id])));
         }
 
         // İSG Kurulu (50 ve üzeri çalışan)

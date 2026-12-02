@@ -138,7 +138,7 @@
                             'opacity:.55' => ! $y['hazir'],
                         ])>
                         @if ($y['onerilen'])
-                            <span style="position:absolute;top:-.6rem;left:1rem;font-size:.68rem;font-weight:700;background:{{ $yesil }};color:#062;padding:.15rem .5rem;border-radius:9999px">ÖNERİLEN</span>
+                            <span style="position:absolute;top:-.6rem;left:1rem;font-size:.68rem;font-weight:700;background:{{ $yesil }};color:#fff;padding:.15rem .5rem;border-radius:9999px">ÖNERİLEN</span>
                         @endif
                         @unless ($y['hazir'])
                             <span style="position:absolute;top:.5rem;right:.5rem;font-size:.68rem;color:rgb(107 114 128)">yakında</span>
