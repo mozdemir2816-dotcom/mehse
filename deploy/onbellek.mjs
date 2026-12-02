@@ -69,12 +69,25 @@ export async function onbellekYenile({ temizle = false, sessiz = false, ozelKomu
 
     const c = new Client(30_000);
     const log = (...a) => { if (!sessiz) console.log(...a); };
-    try {
+    const baglan = async () => {
+        c.close();
         await c.access({
             host: env.FTP_HOST, port: Number(env.FTP_PORT || 21), user: env.FTP_USER, password: env.FTP_PASSWORD,
             secure: env.FTP_SECURE === 'false' ? false : true, secureOptions: { rejectUnauthorized: false },
         });
-        await c.uploadFrom(yerel, dosya);
+    };
+    try {
+        for (let deneme = 1; deneme <= 5; deneme++) {
+            try {
+                await baglan();
+                await c.uploadFrom(yerel, dosya);
+                break;
+            } catch (e) {
+                if (deneme === 5) throw e;
+                log(`[onbellek] FTPS yükleme denemesi ${deneme}/5 başarısız: ${e.message} — tekrar deneniyor...`);
+                await new Promise((r) => setTimeout(r, 3000 * deneme));
+            }
+        }
         log(`[onbellek] php artisan ${komut} çalıştırılıyor...`);
 
         const yanit = await fetch(`${site}/${dosya}?t=${anahtar}`, { signal: AbortSignal.timeout(240_000) });
