@@ -118,7 +118,7 @@ final class MevzuatYukumlulukMotoru
         $tatbikatBuYil = $firma->tatbikatTutanaklari()->whereYear('tatbikat_tarihi', now()->year)->count();
         $yillikPlanSayisi = $firma->yillikPlanlar()->count();
         $dofSayisi = $firma->dofRaporlari()->count();
-        $acikBulgu = $firma->sahaBulgulari()->where('durum', '!=', 'kapali')->count();
+        $acikBulgu = $firma->sahaBulgulari()->where('durum', '!=', 'kapandi')->count();
         $kazaSayisi = $firma->isKazasiRaporlari()->count();
         $olaySayisi = $firma->olayKayitlari()->count();
         $ptwSayisi = $firma->isIzinFormlari()->count();
@@ -127,13 +127,37 @@ final class MevzuatYukumlulukMotoru
         $atamaSayisi = $firma->atamaYazilari()->count();
         $muayeneSayisi = $firma->muayeneFormlari()->count();
         $saglikSatir = count($firma->saglikGozetimi?->satirlar ?? []);
-        $sgpSayisi = SaglikGuvenlikPlani::where('firma_id', $firma->id)->count();
-        $sspSayisi = SivilSavunmaPlani::where('firma_id', $firma->id)->count();
-        $madenSgdSayisi = MadenSgDokumani::where('firma_id', $firma->id)->count();
+        $sgpSayisi = \Illuminate\Support\Facades\Schema::hasTable('saglik_guvenlik_planlari')
+            ? SaglikGuvenlikPlani::where('firma_id', $firma->id)->count()
+            : 0;
+        $sspSayisi = \Illuminate\Support\Facades\Schema::hasTable('sivil_savunma_planlari')
+            ? SivilSavunmaPlani::where('firma_id', $firma->id)->count()
+            : 0;
+        $madenSgdSayisi = \Illuminate\Support\Facades\Schema::hasTable('maden_sg_dokumanlari')
+            ? MadenSgDokumani::where('firma_id', $firma->id)->count()
+            : 0;
 
-        // Aylık ziyaret / saha denetimi özeti
-        $buAyDenetim = $firma->sahaDenetimleri()->whereYear('tarih', now()->year)->whereMonth('tarih', now()->month)->count();
-        $buAyZiyaret = $firma->ziyaretProgramlari()->whereYear('tarih', now()->year)->whereMonth('tarih', now()->month)->where('durum', 'tamamlandi')->count();
+        // Aylık ziyaret / saha denetimi özeti (gerçek sütun: saha_denetimleri.denetim_tarihi + ziyaret_programlari.ziyaretler JSON)
+        $buAyDenetim = $firma->sahaDenetimleri()
+            ->whereYear('denetim_tarihi', now()->year)
+            ->whereMonth('denetim_tarihi', now()->month)
+            ->count();
+
+        $buAyZiyaret = 0;
+        $buAyZiyaretDk = 0;
+        $yilProgrami = $firma->ziyaretProgramlari()->where('yil', now()->year)->first();
+        if ($yilProgrami && is_array($yilProgrami->ziyaretler)) {
+            $ayGirdileri = \App\Models\ZiyaretProgrami::ayGirdileri($yilProgrami->ziyaretler[now()->month - 1] ?? null);
+            foreach ($ayGirdileri as $g) {
+                if (($g['durum'] ?? '') === 'tamamlandi') {
+                    $buAyZiyaret++;
+                    $saat = (float) str_replace(',', '.', (string) ($g['sure_saat'] ?? 0));
+                    if ($saat > 0) {
+                        $buAyZiyaretDk += (int) round($saat * 60);
+                    }
+                }
+            }
+        }
         $buAyToplamZiyaret = $buAyDenetim + $buAyZiyaret;
 
         // Periyot metinleri
@@ -474,6 +498,7 @@ final class MevzuatYukumlulukMotoru
                 'dsp_metin' => $dspZorunlu ? static::dkMetin($dspDk) : 'Aranmaz',
                 'dsp_zorunlu' => $dspZorunlu,
                 'bu_ay_ziyaret' => $buAyToplamZiyaret,
+                'bu_ay_ziyaret_dk' => $buAyZiyaretDk,
             ],
             'kpi' => [
                 'belge_sayisi' => $toplamBelge,
