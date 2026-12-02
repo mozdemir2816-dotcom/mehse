@@ -321,7 +321,7 @@ final class MevzuatYukumlulukMotoru
         $firmaTam = filled($firma->unvan) && filled($firma->tehlike_sinifi) && (filled($firma->sgk_sicil_no) || filled($firma->adres));
         $ilkAdimlar = [
             ['no' => 1, 'baslik' => 'Firma bilgileri', 'dayanak' => 'Künye, NACE, SGK, İGU/Hekim', 'tamam' => $firmaTam, 'url' => FirmaResource::getUrl('edit', ['record' => $firma])],
-            ['no' => 2, 'baslik' => 'Çalışan listesi', 'dayanak' => "{$aktifCalisan} kayıtlı çalışan", 'tamam' => $aktifCalisan > 0, 'url' => FirmaResource::getUrl('edit', ['record' => $firma])],
+            ['no' => 2, 'baslik' => 'Çalışan listesi', 'dayanak' => "{$aktifCalisan} kayıtlı çalışan", 'tamam' => $aktifCalisan > 0, 'url' => Pages\FirmaCalisanlari::getUrl($fid)],
             ['no' => 3, 'baslik' => 'Risk değerlendirmesi', 'dayanak' => '6331 m.10', 'tamam' => $rdSayisi > 0, 'url' => Pages\RiskSihirbazi::getUrl($fid)],
             ['no' => 4, 'baslik' => 'Acil durum planı', 'dayanak' => '6331 m.11', 'tamam' => $adepVar, 'url' => Pages\AcilDurumPlani::getUrl($fid)],
             ['no' => 5, 'baslik' => 'Eğitim kayıtları', 'dayanak' => '6331 m.17', 'tamam' => $egitimSayisi > 0, 'url' => Pages\EgitimKatilim::getUrl($fid)],

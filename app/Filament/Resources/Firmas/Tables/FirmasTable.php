@@ -87,6 +87,11 @@ class FirmasTable
                         ->icon('heroicon-o-building-office-2')
                         ->color('primary')
                         ->url(fn (Firma $record) => \App\Filament\Pages\FirmaAnasayfasi::getUrl(['firma' => $record->id])),
+                    Action::make('firmaCalisanlari')
+                        ->label('Çalışan Listesi & Toplu Ekle')
+                        ->icon('heroicon-o-users')
+                        ->color('success')
+                        ->url(fn (Firma $record) => \App\Filament\Pages\FirmaCalisanlari::getUrl(['firma' => $record->id])),
                     Action::make('hizliEvrakMatrisi')
                         ->label('Hızlı Evrak Matrisi')
                         ->icon('heroicon-o-squares-2x2')

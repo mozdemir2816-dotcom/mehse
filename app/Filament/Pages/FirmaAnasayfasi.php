@@ -119,7 +119,8 @@ class FirmaAnasayfasi extends Page
 
         return [
             'Genel Yönetim' => [
-                ['ad' => 'Firma Bilgileri & Çalışanlar', 'url' => FirmaResource::getUrl('edit', ['record' => $this->firma])],
+                ['ad' => 'Firma Bilgileri', 'url' => FirmaResource::getUrl('edit', ['record' => $this->firma])],
+                ['ad' => 'Çalışan Listesi & Toplu Ekle', 'url' => FirmaCalisanlari::getUrl($fid)],
                 ['ad' => 'Dijital İSG Dosyası', 'url' => FirmaIsgDosyasi::getUrl($fid)],
                 ['ad' => 'Firma Denetim & Operasyon', 'url' => FirmaDenetimOperasyon::getUrl($fid)],
                 ['ad' => 'KVKK Erişim Defteri', 'url' => ErisimDefteri::getUrl($fid)],

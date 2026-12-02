@@ -189,6 +189,16 @@ class SayfaRehberi
                 ],
                 'ipucu' => 'Üstteki "Firma Menüsü ▾" butonundan aynı firmadan kopmadan 30+ MEHSE modülüne tek tıkla geçebilirsiniz.',
             ],
+            Pages\FirmaCalisanlari::class => [
+                'baslik' => 'Firma Çalışan Listesi & Toplu Ekleme',
+                'ozet' => 'Tek firmanın çalışanlarını Excel şablonundan, toplu metin/tablo yapıştırarak, SGK İşe Giriş PDF\'lerinden veya 4 sütunlu hızlı formdan ekleyin ve yönetin.',
+                'adimlar' => [
+                    'Sağ üstten Excel şablonunu indirip yükleyin veya "Toplu Metin / Tablo Yapıştır" sekmesine her satıra bir çalışan yapıştırın.',
+                    'Tekil çalışan için "+ Yeni çalışan ekle" ile T.C., ad, soyad, doğum/işe giriş tarihi, görev, bölüm ve 3308 durumunu kaydedin.',
+                    'Alttaki canlı listeden arama yapın, aktif/pasif durumunu değiştirin veya Excel/PDF dışa aktarın.',
+                ],
+                'ipucu' => 'Toplu yapıştırmada 11 haneli T.C., 05xx telefon ve gg.aa.yyyy tarih otomatik tanınır; aynı T.C./ad mükerrer oluşturmaz.',
+            ],
             Pages\ErisimDefteri::class => [
                 'baslik' => 'KVKK Erişim Defteri',
                 'ozet' => 'Firma Anasayfası görüntüleme, Denetim Dosyası (ZIP) indirme ve kritik belge aktarımlarını kullanıcı/tarih/IP bazında izleyin ve CSV olarak dışa aktarın.',

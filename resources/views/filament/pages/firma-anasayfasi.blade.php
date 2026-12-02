@@ -38,6 +38,10 @@
                     <x-filament::button size="sm" color="primary" outlined icon="heroicon-o-bars-3" wire:click="$toggle('menuAcik')">
                         {{ $menuAcik ? 'Menüyü Kapat' : 'Firma Menüsü ▾' }}
                     </x-filament::button>
+                    <x-filament::button tag="a" size="sm" color="success" outlined icon="heroicon-o-users"
+                        :href="\App\Filament\Pages\FirmaCalisanlari::getUrl(['firma' => $firma->id])">
+                        Çalışan Listesi
+                    </x-filament::button>
                     <x-filament::button tag="a" size="sm" color="gray" icon="heroicon-o-pencil-square"
                         :href="\App\Filament\Resources\Firmas\FirmaResource::getUrl('edit', ['record' => $firma])">
                         Firma Bilgileri
@@ -123,7 +127,7 @@
                     </div>
                     <div style="font-size:.8rem;color:rgb(107 114 128);margin-top:.25rem">Mevzuat Uyumu (14 kalem)</div>
                 </div>
-                <a href="{{ \App\Filament\Resources\Firmas\FirmaResource::getUrl('edit', ['record' => $firma]) }}" style="{{ $kart }};text-decoration:none;color:inherit">
+                <a href="{{ \App\Filament\Pages\FirmaCalisanlari::getUrl(['firma' => $firma->id]) }}" style="{{ $kart }};text-decoration:none;color:inherit">
                     <div style="font-size:1.45rem;font-weight:800;line-height:1.25">
                         @if ($v['kpi']['calisan_aktif'] > 0)
                             {{ $v['kpi']['calisan_aktif'] }}
