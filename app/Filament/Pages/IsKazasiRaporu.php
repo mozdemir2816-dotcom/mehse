@@ -685,6 +685,17 @@ class IsKazasiRaporu extends Page
     protected function getHeaderActions(): array
     {
         return [
+            Action::make('kollukBildirimPdf')
+                ->label('Kolluk Bildirim Tutanağı (PDF)')
+                ->icon('heroicon-o-shield-exclamation')
+                ->color('danger')
+                ->visible(fn () => $this->firma !== null)
+                ->action(function () {
+                    $kayit = $this->kaydet();
+
+                    return $kayit ? \App\Support\ResmiBildirimUretici::kollukBildirimPdf($kayit) : null;
+                }),
+
             Action::make('taslakKaydet')
                 ->label('Taslak Kaydet')
                 ->icon('heroicon-o-bookmark')

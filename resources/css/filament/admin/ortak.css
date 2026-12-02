@@ -70,6 +70,15 @@ select.fi-select-input::picker-icon {
     }
 }
 
+@media (max-width: 640px) {
+    .fi-main [style*="repeat(4,minmax(0,1fr))"],
+    .fi-main [style*="repeat(4, minmax(0, 1fr))"],
+    .fi-main [style*="grid-template-columns:2fr 1fr"],
+    .fi-main [style*="grid-template-columns: 2fr 1fr"] {
+        grid-template-columns: 1fr !important;
+    }
+}
+
 /* Açılır pencere ekrandan uzun olamaz: başlık ve alt düğmeler sabit, yalnızca içerik kayar.
    Önce yalnız Klasik temadaydı; MEHSE, Windows 11 ve Saha pencereyi overflow:hidden ile kestiği için
    uzun pencerelerde (ör. Diğer Firmalara Uyarla firma listesi) alt kısım görünmüyor, kaymıyordu (11.11.2026). */

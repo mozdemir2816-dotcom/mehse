@@ -219,6 +219,9 @@ class EkipmanEk3Meta
             'kusur_derecesi' => '',
             'kusur_giderildi' => null,
             'ekipnet_no' => '',
+            'akreditasyon_no' => '',
+            'ysc_son_dolum' => null,
+            'ysc_son_hidrostatik' => null,
             'azami_basinc' => '',
             'kapasite_degeri' => '',
             'bolum' => '',
@@ -243,6 +246,12 @@ class EkipmanEk3Meta
                 $meta['kusur_giderildi'] = $m[2] ?? null;
             } elseif (preg_match('/^EKİPNET:\s*(.+)$/iu', $s, $m)) {
                 $meta['ekipnet_no'] = trim($m[1]);
+            } elseif (preg_match('/^TÜRKAK Akreditasyon:\s*(.+)$/iu', $s, $m)) {
+                $meta['akreditasyon_no'] = trim($m[1]);
+            } elseif (preg_match('/^YSC Dolum \(4y\):\s*(\d{4}-\d{2}-\d{2})$/iu', $s, $m)) {
+                $meta['ysc_son_dolum'] = $m[1];
+            } elseif (preg_match('/^YSC Hidrostatik \(10y\):\s*(\d{4}-\d{2}-\d{2})$/iu', $s, $m)) {
+                $meta['ysc_son_hidrostatik'] = $m[1];
             } elseif (preg_match('/^Azami Basınç:\s*(.+)$/iu', $s, $m)) {
                 $meta['azami_basinc'] = trim($m[1]);
             } elseif (preg_match('/^Kapasite:\s*(.+)$/iu', $s, $m)) {
@@ -311,6 +320,21 @@ class EkipmanEk3Meta
         $ekipnet = trim((string) ($meta['ekipnet_no'] ?? ''));
         if ($ekipnet !== '') {
             $satirlar[] = 'EKİPNET: '.$ekipnet;
+        }
+
+        $akred = trim((string) ($meta['akreditasyon_no'] ?? ''));
+        if ($akred !== '') {
+            $satirlar[] = 'TÜRKAK Akreditasyon: '.$akred;
+        }
+
+        $yscDolum = trim((string) ($meta['ysc_son_dolum'] ?? ''));
+        if ($yscDolum !== '') {
+            $satirlar[] = 'YSC Dolum (4y): '.$yscDolum;
+        }
+
+        $yscHidro = trim((string) ($meta['ysc_son_hidrostatik'] ?? ''));
+        if ($yscHidro !== '') {
+            $satirlar[] = 'YSC Hidrostatik (10y): '.$yscHidro;
         }
 
         $basinc = trim((string) ($meta['azami_basinc'] ?? ''));

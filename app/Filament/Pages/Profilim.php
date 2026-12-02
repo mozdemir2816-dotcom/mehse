@@ -128,7 +128,27 @@ class Profilim extends Page
     /** Hero kartındaki düğmeler görünümde `{{ $this->xAction }}` ile çizilir; sayfa başlığında düğme yok. */
     protected function getHeaderActions(): array
     {
-        return [];
+        return [
+            Action::make('kaseTemizle')
+                ->label('✨ Kaşe / İmza Beyaz Arka Planı Temizle')
+                ->icon('heroicon-o-sparkles')
+                ->color('info')
+                ->visible(fn () => filled(Filament::auth()->user()?->kase_gorseli) || filled(Filament::auth()->user()?->imza_gorseli))
+                ->action(function (): void {
+                    $u = Filament::auth()->user();
+                    $adet = 0;
+                    if ($u?->kase_gorseli && \App\Support\KaseTemizleyici::temizleVeKirp($u->kase_gorseli)) {
+                        $adet++;
+                    }
+                    if ($u?->imza_gorseli && \App\Support\KaseTemizleyici::temizleVeKirp($u->imza_gorseli)) {
+                        $adet++;
+                    }
+                    Notification::make()
+                        ->title($adet > 0 ? "{$adet} görselin beyaz arka planı şeffaflaştırıldı ve kırpıldı." : 'Temizlenecek görsel bulunamadı.')
+                        ->color($adet > 0 ? 'success' : 'warning')
+                        ->send();
+                }),
+        ];
     }
 
     public function excelPanosuAction(): Action

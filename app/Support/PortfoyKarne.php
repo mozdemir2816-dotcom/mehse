@@ -1002,6 +1002,16 @@ class PortfoyKarne
         $egitimSuresiDolan = $egitimEksik->filter(fn (Calisan $c) => isset($egitimSonu[$c->id]))->pluck('id')->all();
 
         $tcEksik = $calisanlar->filter(fn (Calisan $c) => blank($c->tc))->values();
+        $mykEksik = $calisanlar->filter(function (Calisan $c) use ($bugun): bool {
+            if (! $c->agir_tehlikeli_iste) {
+                return false;
+            }
+            if (blank($c->myk_belge_no)) {
+                return true;
+            }
+
+            return $c->myk_gecerlilik && Carbon::parse($c->myk_gecerlilik)->lt($bugun);
+        })->values();
 
         return [
             'toplam' => $calisanlar->count(),
@@ -1012,6 +1022,7 @@ class PortfoyKarne
             'muayene_suresi_dolan' => $muayeneSuresiDolan,
             'egitim_suresi_dolan' => $egitimSuresiDolan,
             'tc_eksik' => $tcEksik,
+            'myk_eksik' => $mykEksik,
             'moduller_bekliyor' => [],
         ];
     }

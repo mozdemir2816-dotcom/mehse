@@ -269,10 +269,20 @@
                         <span style="font-size:.78rem;color:rgb(107 114 128)">{{ $this->calisanlar->count() }} kayıt</span>
                     </div>
 
+                    @if (count($seciliIdler) > 0)
+                        <div style="display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;padding:.55rem .8rem;margin-bottom:.75rem;border-radius:.55rem;background:rgb(15 118 110 / .08);border:1px solid rgb(15 118 110 / .35)">
+                            <span style="font-size:.8rem;font-weight:800;color:rgb(15 118 110)">✓ {{ count($seciliIdler) }} çalışan seçildi</span>
+                            <x-filament::button size="xs" color="warning" wire:click="topluDurumDegistir(false)">Seçilenleri Pasife Al</x-filament::button>
+                            <x-filament::button size="xs" color="success" outlined wire:click="topluDurumDegistir(true)">Aktife Al</x-filament::button>
+                            <button type="button" wire:click="$set('seciliIdler', [])" style="font-size:.74rem;color:rgb(107 114 128);background:none;border:none;cursor:pointer">Temizle</button>
+                        </div>
+                    @endif
+
                     <div style="overflow-x:auto">
                         <table style="width:100%;border-collapse:collapse;font-size:.81rem">
                             <thead>
                                 <tr style="text-align:left;border-bottom:1px solid rgb(107 114 128 / .24);color:rgb(107 114 128);font-size:.72rem;text-transform:uppercase">
+                                    <th style="padding:.45rem .3rem;width:26px"></th>
                                     <th style="padding:.45rem .5rem">Ad Soyad</th>
                                     <th style="padding:.45rem .5rem">T.C.</th>
                                     <th style="padding:.45rem .5rem">Görevi</th>
@@ -286,6 +296,7 @@
                             <tbody>
                                 @forelse ($this->calisanlar as $c)
                                     <tr wire:key="cal-{{ $c->id }}" style="border-bottom:1px solid rgb(107 114 128 / .12)">
+                                        <td style="padding:.5rem .3rem"><input type="checkbox" wire:model.live="seciliIdler" value="{{ $c->id }}"></td>
                                         <td style="padding:.5rem;font-weight:700">{{ $c->ad_soyad }}</td>
                                         <td style="padding:.5rem;font-family:monospace;font-size:.76rem">{{ $c->maskeliTc() ?: '—' }}</td>
                                         <td style="padding:.5rem">{{ $c->gorev ?: '—' }}</td>

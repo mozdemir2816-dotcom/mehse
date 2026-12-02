@@ -256,6 +256,24 @@ class FirmaKimyasallari extends Page
         ];
     }
 
+    /** @return array{seviye: string, etiket: string, kalemler: array<int, array<string, mixed>>} */
+    #[Computed]
+    public function bekra(): array
+    {
+        return KimyasalKatalogVerisi::bekraAnalizi($this->tumUrunler->pluck('model'));
+    }
+
+    public function ozelYonetmelikIndir(string $tur): ?StreamedResponse
+    {
+        if (! $this->firma) {
+            return null;
+        }
+
+        $this->indirAcik = false;
+
+        return \App\Support\ResmiBildirimUretici::ozelYonetmelikFormuPdf($this->firma, $tur);
+    }
+
     /** @return array<int, array{baslik: string, aciklama: string, maddeler: array<int, string>, seviye: string}> */
     #[Computed]
     public function uyumsuzluklar(): array
@@ -496,6 +514,10 @@ class FirmaKimyasallari extends Page
             'ec_no' => $d['ec_no'],
             'sds_tarihi' => $u->sds_tarihi?->format('Y-m-d') ?? '',
             'gbf_surumu' => $d['gbf_surumu'],
+            'kdu_ad_soyad' => $d['kdu_ad_soyad'],
+            'kdu_sertifika_no' => $d['kdu_sertifika_no'],
+            'kdu_gecerlilik' => $d['kdu_gecerlilik'],
+            'turkce_gbf_uygun' => $d['turkce_gbf_uygun'],
             'fiziksel_hal' => (string) ($u->fiziksel_hal ?? ''),
             'formul' => $d['formul'],
             'un_no' => $d['un_no'],
@@ -580,6 +602,10 @@ class FirmaKimyasallari extends Page
         $ozet = KimyasalKatalogVerisi::ozetBirlestir($u->ozet ?? [], [
             'ec_no' => $c['ec_no'] ?? '',
             'gbf_surumu' => $c['gbf_surumu'] ?? '',
+            'kdu_ad_soyad' => $c['kdu_ad_soyad'] ?? '',
+            'kdu_sertifika_no' => $c['kdu_sertifika_no'] ?? '',
+            'kdu_gecerlilik' => $c['kdu_gecerlilik'] ?? '',
+            'turkce_gbf_uygun' => (bool) ($c['turkce_gbf_uygun'] ?? false),
             'formul' => $c['formul'] ?? '',
             'un_no' => $c['un_no'] ?? '',
             'miktar_sayi' => $c['miktar_sayi'] ?? '',

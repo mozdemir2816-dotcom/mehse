@@ -404,6 +404,8 @@ class KimyasalEnvanterUretici
             'ec_no' => $d['ec_no'] ?: '—',
             'sds_tarihi' => $u->sds_tarihi?->format('d.m.Y') ?: '—',
             'gbf_surumu' => $d['gbf_surumu'] ?: '—',
+            'kdu_ad_soyad' => $d['kdu_ad_soyad'] ?: '—',
+            'kdu_sertifika_no' => $d['kdu_sertifika_no'] ?: '—',
             'fiziksel_hal' => KimyasalKatalogVerisi::FIZIKSEL_HALLER[$u->fiziksel_hal ?? ''] ?? ($u->fiziksel_hal ?: '—'),
             'formul' => $d['formul'] ?: '—',
             'un_no' => $d['un_no'] ?: '—',

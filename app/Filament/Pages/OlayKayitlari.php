@@ -784,6 +784,13 @@ class OlayKayitlari extends Page
                     return OlayKaydiUretici::balikKilcigiPdf($o);
                 }),
 
+            Action::make('defter_pdf')
+                ->label('Ramak Kala Kayıt Defteri (PDF)')
+                ->icon('heroicon-o-document-text')
+                ->color('info')
+                ->visible(fn () => $this->firma !== null)
+                ->action(fn () => \App\Support\ResmiBildirimUretici::ramakKalaDefteriPdf($this->firma)),
+
             Action::make('defter_excel')
                 ->label('Olay Kayıt Defteri (Excel)')
                 ->icon('heroicon-o-table-cells')

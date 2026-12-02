@@ -509,6 +509,20 @@ class TespitOneriDefteri extends Page
                 ->visible(fn () => $this->defter() !== null)
                 ->action(fn () => TespitOneriDefteriUretici::pdf($this->defter())),
 
+            Action::make('iskurHayatiTehlikePdf')
+                ->label('6331 m.8/2 İŞKUR Bildirimi (PDF)')
+                ->icon('heroicon-o-exclamation-triangle')
+                ->color('danger')
+                ->visible(fn () => $this->firma !== null)
+                ->action(fn () => \App\Support\ResmiBildirimUretici::hayatiTehlikeIskurPdf($this->firma)),
+
+            Action::make('iskurHayatiTehlikeWord')
+                ->label('İŞKUR Bildirimi (Word)')
+                ->icon('heroicon-o-document-text')
+                ->color('gray')
+                ->visible(fn () => $this->firma !== null)
+                ->action(fn () => \App\Support\ResmiBildirimUretici::hayatiTehlikeIskurWord($this->firma)),
+
             Action::make('whatsapp')
                 ->label('📲 WhatsApp ile Gönder')
                 ->color('success')

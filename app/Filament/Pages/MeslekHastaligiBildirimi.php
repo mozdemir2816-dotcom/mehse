@@ -229,6 +229,17 @@ class MeslekHastaligiBildirimi extends Page
         return [
             $this->kaydetAction(),
             $this->yeniKayitAction(),
+            Action::make('hastaneSevkPdf')
+                ->label('Yetkili Hastaneye Sevk Yazısı (PDF)')
+                ->icon('heroicon-o-building-office-2')
+                ->color('warning')
+                ->visible(fn () => $this->firma !== null)
+                ->action(function () {
+                    $kayit = $this->kaydet();
+
+                    return $kayit ? \App\Support\ResmiBildirimUretici::meslekHastaligiSevkPdf($kayit) : null;
+                }),
+
             Action::make('pdf')
                 ->label('Bildirimi Kaydet ve PDF Oluştur')
                 ->icon('heroicon-o-document-arrow-down')

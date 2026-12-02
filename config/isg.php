@@ -257,6 +257,9 @@ return [
         'fine_kinney' => 'Fine-Kinney',
         'hazop' => 'HAZOP',
         'fmea' => 'FMEA',
+        'what_if' => 'What-If / SWIFT (Ya Olursa?)',
+        'bow_tie' => 'Bow-Tie (Papyon Bariyer Analizi)',
+        'x_matris' => 'Çok Değişkenli X-Tipi Matris',
     ],
 
     'risk_matris_5x5' => [
@@ -363,6 +366,81 @@ return [
             ['min' => 6, 'ad' => 'Orta Düzeyde Risk', 'kisa' => 'OD', 'renk' => '#f59e0b', 'eylem' => 'Belirli bir süre içinde iyileştirme planlanmalıdır.'],
             ['min' => 3, 'ad' => 'Katlanılabilir Risk', 'kisa' => 'KT', 'renk' => '#84cc16', 'eylem' => 'Mevcut korumalar izlenerek sürdürülebilir; ek iyileştirme düşünülebilir.'],
             ['min' => 1, 'ad' => 'Önemsiz Risk', 'kisa' => 'ÖS', 'renk' => '#22c55e', 'eylem' => 'Ek tedbir gerekmez, kayıt yeterlidir.'],
+        ],
+    ],
+
+    'risk_what_if' => [
+        'aciklama' => 'Risk = Olasılık × Şiddet (What-If / SWIFT — "Ya Olursa?" senaryo tabanlı yapılandırılmış ön tehlike analizi).',
+        'olasilik' => [
+            '1' => 'Çok Düşük (senaryo beklenmez)',
+            '2' => 'Düşük (nadiren oluşabilir)',
+            '3' => 'Orta (işletme ömründe oluşabilir)',
+            '4' => 'Yüksek (sık tekrarlayabilir)',
+            '5' => 'Çok Yüksek (neredeyse kesin)',
+        ],
+        'siddet' => [
+            '1' => 'Önemsiz (ilkyardım / hasarsız)',
+            '2' => 'Hafif (küçük yaralanma / sınırlı hasar)',
+            '3' => 'Orta (iş günü kayıplı yaralanma)',
+            '4' => 'Ciddi (uzuv kaybı / ağır proses hasarı)',
+            '5' => 'Felaket (ölüm / büyük yangın-patlama)',
+        ],
+        'bantlar' => [
+            ['min' => 20, 'ad' => 'Çok Yüksek Risk', 'kisa' => 'ÇY', 'renk' => '#7f1d1d', 'eylem' => 'Senaryo gerçekleşmeden derhal mühendislik/tasarım bariyeri kurulmalıdır.'],
+            ['min' => 12, 'ad' => 'Yüksek Risk', 'kisa' => 'YK', 'renk' => '#dc2626', 'eylem' => 'Kısa vadede ek koruma ve prosedür değişikliği zorunludur.'],
+            ['min' => 6, 'ad' => 'Orta Düzeyde Risk', 'kisa' => 'OD', 'renk' => '#f59e0b', 'eylem' => 'Planlı iyileştirme ve kontrol takibi yapılmalıdır.'],
+            ['min' => 3, 'ad' => 'Katlanılabilir Risk', 'kisa' => 'KT', 'renk' => '#84cc16', 'eylem' => 'Mevcut kontroller izlenir.'],
+            ['min' => 1, 'ad' => 'Önemsiz Risk', 'kisa' => 'ÖS', 'renk' => '#22c55e', 'eylem' => 'Ek aksiyon gerekmez, kayıt yeterlidir.'],
+        ],
+    ],
+
+    'risk_bow_tie' => [
+        'aciklama' => 'Risk = Olasılık × Şiddet (Bow-Tie / Papyon — Tehdit → Önleyici Bariyerler → Üst Olay → Azaltıcı Bariyerler → Sonuç analizi).',
+        'olasilik' => [
+            '1' => 'Çok Düşük (çoklu bağımsız önleyici bariyer etkin)',
+            '2' => 'Düşük (önleyici bariyerler mevcut, nadiren aşılır)',
+            '3' => 'Orta (bariyer zayıflaması mümkün)',
+            '4' => 'Yüksek (önleyici bariyer yetersiz)',
+            '5' => 'Çok Yüksek (bariyer yok / doğrudan üst olay riski)',
+        ],
+        'siddet' => [
+            '1' => 'Çok Hafif (azaltıcı bariyer sonucu tamamen sınırlar)',
+            '2' => 'Hafif (kısıtlı yaralanma / lokal etki)',
+            '3' => 'Orta (tedavi gerektiren yaralanma / ekipman hasarı)',
+            '4' => 'Ciddi (kalıcı hasar / ağır çevre-tesis etkisi)',
+            '5' => 'Çok Ciddi (ölüm / çoklu kayıp / felaket)',
+        ],
+        'bantlar' => [
+            ['min' => 20, 'ad' => 'Çok Yüksek Risk', 'kisa' => 'ÇY', 'renk' => '#7f1d1d', 'eylem' => 'Üst olay engellenene kadar faaliyet durdurulur; bağımsız önleyici ve azaltıcı bariyerler zorunlu.'],
+            ['min' => 12, 'ad' => 'Yüksek Risk', 'kisa' => 'YK', 'renk' => '#dc2626', 'eylem' => 'Önleyici + acil durum azaltıcı bariyerler ivedilikle güçlendirilmelidir.'],
+            ['min' => 6, 'ad' => 'Orta Düzeyde Risk', 'kisa' => 'OD', 'renk' => '#f59e0b', 'eylem' => 'Bariyer etkinlik testi ve periyodik denetim planlanır.'],
+            ['min' => 3, 'ad' => 'Katlanılabilir Risk', 'kisa' => 'KT', 'renk' => '#84cc16', 'eylem' => 'Mevcut bariyerlerin sürekliliği izlenir.'],
+            ['min' => 1, 'ad' => 'Önemsiz Risk', 'kisa' => 'ÖS', 'renk' => '#22c55e', 'eylem' => 'Mevcut bariyerler yeterlidir.'],
+        ],
+    ],
+
+    'risk_x_matris' => [
+        'aciklama' => 'Risk = Olasılık × Şiddet (Çok Değişkenli X-Tipi Matris — 5 yıllık kaza geçmişi, süreç, ekipman ve insan faktörü birleşik değerlendirmesi).',
+        'olasilik' => [
+            '1' => 'Çok Düşük (son 5 yılda olay yok)',
+            '2' => 'Düşük (5 yılda 1 ramak kala)',
+            '3' => 'Orta (yılda 1–2 olay / ramak kala)',
+            '4' => 'Yüksek (ayda 1 olay / tekrarlı bulgu)',
+            '5' => 'Çok Yüksek (sürekli maruziyet / yüksek kaza geçmişi)',
+        ],
+        'siddet' => [
+            '1' => 'Çok Hafif (iş kaybı yok)',
+            '2' => 'Hafif (ayakta tedavi)',
+            '3' => 'Orta (iş günü kayıplı kaza)',
+            '4' => 'Ciddi (uzuv kaybı / meslek hastalığı)',
+            '5' => 'Çok Ciddi (ölüm / sürekli iş göremezlik)',
+        ],
+        'bantlar' => [
+            ['min' => 20, 'ad' => 'Çok Yüksek Risk', 'kisa' => 'ÇY', 'renk' => '#7f1d1d', 'eylem' => 'Acil müdahale ve işin durdurulması değerlendirilir.'],
+            ['min' => 12, 'ad' => 'Yüksek Risk', 'kisa' => 'YK', 'renk' => '#dc2626', 'eylem' => 'Öncelikli düzeltici faaliyet (DÖF) başlatılır.'],
+            ['min' => 6, 'ad' => 'Orta Düzeyde Risk', 'kisa' => 'OD', 'renk' => '#f59e0b', 'eylem' => 'Takvimli iyileştirme planına alınır.'],
+            ['min' => 3, 'ad' => 'Katlanılabilir Risk', 'kisa' => 'KT', 'renk' => '#84cc16', 'eylem' => 'İzleme ve periyodik kontrol sürdürülür.'],
+            ['min' => 1, 'ad' => 'Önemsiz Risk', 'kisa' => 'ÖS', 'renk' => '#22c55e', 'eylem' => 'Mevcut önlemler yeterlidir.'],
         ],
     ],
 
@@ -5699,6 +5777,9 @@ return [
             'egitim_kaydi' => ['ad' => 'İSG eğitim kayıtları', 'zorunlu' => ['alt_isveren', 'taseron']],
             'acil_durum_plani' => ['ad' => 'Acil durum planı', 'zorunlu' => []],
             'ekipman_kontrol' => ['ad' => 'Ekipman periyodik kontrol raporları', 'zorunlu' => []],
+            'kkd_zimmet' => ['ad' => 'KKD zimmet tutanakları', 'zorunlu' => []],
+            'myk_belgeleri' => ['ad' => 'MYK / mesleki yeterlilik ve operatör belgeleri', 'zorunlu' => []],
+            'sgk_ise_giris' => ['ad' => 'Aylık SGK hizmet listesi ve işe giriş bildirgeleri', 'zorunlu' => []],
             'sigorta' => ['ad' => 'Sigorta poliçesi', 'zorunlu' => []],
             'diger' => ['ad' => 'Diğer', 'zorunlu' => []],
         ],

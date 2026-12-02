@@ -139,6 +139,17 @@
                     </button>
                 </div>
 
+                <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:.85rem;padding-bottom:.75rem;border-bottom:1px dashed rgb(107 114 128 / .22)">
+                    <button type="button" wire:click="ozelYonetmelikIndir('asbest')"
+                        style="padding:.35rem .7rem;border-radius:.45rem;border:1px solid rgb(217 119 6 / .4);background:rgb(217 119 6 / .07);color:#b45309;font-size:.74rem;font-weight:700;cursor:pointer">
+                        📄 Asbest İş Planı / İŞKUR Bildirimi (40 Yıl)
+                    </button>
+                    <button type="button" wire:click="ozelYonetmelikIndir('biyolojik')"
+                        style="padding:.35rem .7rem;border-radius:.45rem;border:1px solid rgb(37 99 235 / .35);background:rgb(37 99 235 / .06);color:#1d4ed8;font-size:.74rem;font-weight:700;cursor:pointer">
+                        📄 Biyolojik Etken Grup 3–4 Maruziyet Listesi (15/40 Yıl)
+                    </button>
+                </div>
+
                 {{-- 5 GRUP / 35 SÜTUN SEÇİCİ --}}
                 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:.8rem">
                     @foreach ($sutunGruplari as $grup => $alanlar)
@@ -182,6 +193,23 @@
                     <div style="font-size:1.45rem;font-weight:800;color:{{ $ozet['kritik'] > 0 ? '#b91c1c' : 'inherit' }};margin-top:.2rem">{{ $ozet['kritik'] }}</div>
                 </div>
             </div>
+
+            {{-- BEKRA EK-1 (SEVESO III) BÜYÜK ENDÜSTRİYEL KAZALAR EŞİK BANDI --}}
+            @php $bekra = $this->bekra; @endphp
+            @if ($bekra['seviye'] !== 'kapsam_disi')
+                <div style="border:1.5px solid {{ $bekra['seviye'] === 'yaklasan' ? 'rgb(217 119 6 / .55)' : 'rgb(220 38 38 / .65)' }};border-radius:.85rem;padding:.8rem 1.05rem;background:{{ $bekra['seviye'] === 'yaklasan' ? 'rgb(217 119 6 / .08)' : 'rgb(220 38 38 / .08)' }}">
+                    <div style="font-size:.82rem;font-weight:800;color:{{ $bekra['seviye'] === 'yaklasan' ? '#b45309' : '#b91c1c' }}">
+                        🏭 BEKRA (Seveso III) Ek-1 Uyarısı: {{ $bekra['etiket'] }}
+                    </div>
+                    @if ($bekra['kalemler'])
+                        <div style="font-size:.75rem;color:rgb(107 114 128);margin-top:.3rem">
+                            @foreach ($bekra['kalemler'] as $bk)
+                                <span style="margin-right:.8rem">• <strong>{{ $bk['madde'] }}</strong>: {{ $bk['ton'] }} ton (Alt eşik {{ $bk['alt_esik'] }}t — %{{ $bk['oran_alt'] }})</span>
+                            @endforeach
+                        </div>
+                    @endif
+                </div>
+            @endif
 
             {{-- ÇAPRAZ DEPOLAMA UYUMSUZLUĞU MOTORU (MEHSE FARKI!) --}}
             @if ($uyumsuzluklar)
@@ -564,6 +592,20 @@
                             <div>
                                 <label style="{{ $lbl }}">GBF sürümü</label>
                                 <input type="text" wire:model="cekmece.gbf_surumu" placeholder="Örn. v3, Rev.2" style="{{ $inp }}">
+                            </div>
+                            <div>
+                                <label style="{{ $lbl }}">KDU Ad Soyad (KKDİK m.27)</label>
+                                <input type="text" wire:model="cekmece.kdu_ad_soyad" placeholder="Kimyasal Değerlendirme Uzmanı" style="{{ $inp }}">
+                            </div>
+                            <div>
+                                <label style="{{ $lbl }}">KDU Sertifika No & Geçerlilik</label>
+                                <input type="text" wire:model="cekmece.kdu_sertifika_no" placeholder="Örn: KDU-A-0-0123 / 2029" style="{{ $inp }};font-family:ui-monospace,monospace">
+                            </div>
+                            <div style="grid-column:span 2">
+                                <label style="display:inline-flex;align-items:center;gap:.4rem;font-size:.77rem;font-weight:600;cursor:pointer">
+                                    <input type="checkbox" wire:model="cekmece.turkce_gbf_uygun">
+                                    GBF Türkçe hazırlanmış ve KKDİK Ek-18 onaylı KDU imzası doğrulanmıştır
+                                </label>
                             </div>
                             <div>
                                 <label style="{{ $lbl }}">Fiziksel hâl</label>

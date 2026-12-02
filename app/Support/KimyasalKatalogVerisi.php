@@ -68,6 +68,8 @@ class KimyasalKatalogVerisi
                 'ec_no' => 'EC No',
                 'sds_tarihi' => 'GBF tarihi',
                 'gbf_surumu' => 'GBF sürümü',
+                'kdu_ad_soyad' => 'KDU Ad Soyad (KKDİK m.27)',
+                'kdu_sertifika_no' => 'KDU Sertifika No',
                 'fiziksel_hal' => 'Fiziksel hâl',
                 'formul' => 'Formül',
                 'un_no' => 'UN No',
@@ -267,6 +269,10 @@ class KimyasalKatalogVerisi
         return [
             'ec_no' => (string) ($o['ec_no'] ?? ''),
             'gbf_surumu' => (string) ($o['gbf_surumu'] ?? ''),
+            'kdu_ad_soyad' => (string) ($o['kdu_ad_soyad'] ?? ''),
+            'kdu_sertifika_no' => (string) ($o['kdu_sertifika_no'] ?? ''),
+            'kdu_gecerlilik' => (string) ($o['kdu_gecerlilik'] ?? ''),
+            'turkce_gbf_uygun' => (bool) ($o['turkce_gbf_uygun'] ?? false),
             'formul' => (string) ($o['formul'] ?? ''),
             'un_no' => (string) ($o['un_no'] ?? ''),
             'miktar_sayi' => $miktarSayi,
@@ -421,6 +427,96 @@ class KimyasalKatalogVerisi
         }
 
         return $cakismalar;
+    }
+
+    /**
+     * BEKRA (Büyük Endüstriyel Kazaların Önlenmesi Hk. Yön. — Seveso III) Ek-1
+     * eşik analizi: firmanın kayıtlı kimyasal stoklarını (kg/ton/L) alt ve üst
+     * seviye tonaj eşikleriyle karşılaştırır.
+     *
+     * @param  Collection<int, KimyasalUrun>  $urunler
+     * @return array{seviye: 'ust'|'alt'|'yaklasan'|'kapsam_disi', etiket: string, kalemler: array<int, array{madde: string, ton: float, alt_esik: float, ust_esik: float, oran_alt: float}>}
+     */
+    public static function bekraAnalizi(Collection $urunler): array
+    {
+        // [CAS => [alt_esik_ton, ust_esik_ton]]
+        $esikler = [
+            '7782-50-5' => [10.0, 25.0],     // Klor
+            '74-86-2' => [5.0, 50.0],        // Asetilen
+            '50-00-0' => [5.0, 50.0],        // Formaldehit
+            '1333-74-0' => [5.0, 50.0],      // Hidrojen
+            '7647-01-0' => [25.0, 250.0],    // HCl (gaz/sıvılaşmış referans)
+            '68476-85-7' => [50.0, 200.0],   // LPG
+            '1336-21-6' => [50.0, 200.0],    // Amonyak
+            '7782-44-7' => [200.0, 2000.0],  // Oksijen
+            '67-56-1' => [500.0, 5000.0],    // Metanol
+            '86290-81-5' => [2500.0, 25000.0], // Benzin
+            '68334-30-5' => [2500.0, 25000.0], // Motorin
+        ];
+
+        $kalemler = [];
+        $toplamAltOran = 0.0;
+        $toplamUstOran = 0.0;
+
+        foreach ($urunler as $u) {
+            $d = static::detayOku($u);
+            $sayi = (float) str_replace(',', '.', preg_replace('/[^0-9.,]/', '', (string) ($d['miktar_sayi'] ?? '')) ?: '0');
+            if ($sayi <= 0) {
+                continue;
+            }
+
+            $birim = mb_strtolower((string) ($d['birim'] ?? ''), 'UTF-8');
+            $ton = match ($birim) {
+                'ton' => $sayi,
+                'kg', 'l' => $sayi / 1000.0,
+                default => 0.0,
+            };
+            if ($ton <= 0) {
+                continue;
+            }
+
+            $cas = trim((string) $u->cas_no);
+            $ghs = $u->ghsKodlari();
+
+            if (isset($esikler[$cas])) {
+                [$alt, $ust] = $esikler[$cas];
+            } elseif (in_array('ghs06', $ghs, true)) {
+                [$alt, $ust] = [5.0, 20.0]; // H1/H2 Akut Toksik
+            } elseif (in_array('ghs03', $ghs, true)) {
+                [$alt, $ust] = [50.0, 200.0]; // P8 Oksitleyici
+            } elseif (in_array('ghs02', $ghs, true)) {
+                [$alt, $ust] = [5000.0, 50000.0]; // P5c Alevlenir sıvı
+            } else {
+                continue;
+            }
+
+            $oranAlt = $ton / $alt;
+            $oranUst = $ton / $ust;
+            $toplamAltOran += $oranAlt;
+            $toplamUstOran += $oranUst;
+
+            if ($oranAlt >= 0.1) {
+                $kalemler[] = [
+                    'madde' => $u->urun_adi,
+                    'ton' => round($ton, 3),
+                    'alt_esik' => $alt,
+                    'ust_esik' => $ust,
+                    'oran_alt' => round($oranAlt * 100, 1),
+                ];
+            }
+        }
+
+        if ($toplamUstOran >= 1.0) {
+            return ['seviye' => 'ust', 'etiket' => 'ÜST SEVİYELİ BEKRA KURULUŞU — Güvenlik Raporu, BÖP ve Dahili Acil Durum Planı ZORUNLU!', 'kalemler' => $kalemler];
+        }
+        if ($toplamAltOran >= 1.0) {
+            return ['seviye' => 'alt', 'etiket' => 'ALT SEVİYELİ BEKRA KURULUŞU — Büyük Kaza Önleme Politikası (BÖP) & BEKRA Bildirimi ZORUNLU!', 'kalemler' => $kalemler];
+        }
+        if ($toplamAltOran >= 0.5) {
+            return ['seviye' => 'yaklasan', 'etiket' => 'BEKRA Eşiği Yaklaşıyor (%'.round($toplamAltOran * 100).' — stok artışı yakından izlenmelidir)', 'kalemler' => $kalemler];
+        }
+
+        return ['seviye' => 'kapsam_disi', 'etiket' => 'BEKRA Kapsam Dışı', 'kalemler' => $kalemler];
     }
 
     /**
@@ -1280,6 +1376,181 @@ class KimyasalKatalogVerisi
                 'otoyanma' => '500 °C (H2)', 'buhar_yogunlugu' => '0.07 (H2)', 'nfpa' => 'S:3 Y:0 R:2',
                 'yangin' => 'CO₂ veya kuru kimyevi toz (elektrik enerjisini kesin).',
                 'kaynak_notu' => 'Forklift şarj alanlarında göz duşu + hidrojen havalandırması zorunludur.',
+            ],
+            [
+                'ad' => 'Hidrojen Gazı', 'en_ad' => 'Hydrogen', 'gundelik' => 'H2, kaynak/enerji gazı',
+                'cas' => '1333-74-0', 'ec' => '215-605-7', 'formul' => 'H2', 'un' => '1049', 'hal' => 'gaz',
+                'sinyal' => 'Tehlike', 'ghs' => ['ghs02', 'ghs04'], 'h_ifadeleri' => 'H220, H280', 'p_ifadeleri' => 'P210, P377, P381, P403',
+                'zararlilik_sinifi' => 'Çok kolay alevlenir gaz Kat. 1; Basınçlı gaz', 'depolama' => 'Açık havada, üstten havalandırmalı ATEX tüp kafesinde, oksijenden >6 m ayrı.',
+                'uyumsuz' => 'Oksijen, klor, halojenler, oksitleyiciler', 'maruziyet' => 'Basit boğucu (O₂ ≥ %19.5)',
+                'kkd' => 'Antistatik iş elbisesi ve ayakkabı, H₂ gaz dedektörü', 'ilk_yardim' => 'Temiz havaya çıkarın, 112.',
+                'dokulme' => 'Tavana birikir (havadan 14 kat hafif); kıvılcım kaynaklarını kesin, üstten havalandırın.',
+                'kanserojenlik' => 'Yok', 'parlama_noktasi' => 'Gaz', 'lel' => '4.0', 'uel' => '75.0', 'otoyanma' => '500 °C',
+                'buhar_yogunlugu' => '0.07', 'nfpa' => 'S:0 Y:4 R:0', 'yangin' => 'Gaz kesilmeden alevi söndürmeyin (alev renksizdir!).',
+                'kaynak_notu' => 'BEKRA Ek-1 (5t / 50t) ve PKD kapsamındadır.',
+            ],
+            [
+                'ad' => 'Hidrojen Sülfür', 'en_ad' => 'Hydrogen Sulfide', 'gundelik' => 'H2S, kanalizasyon gazı, çürük yumurta gazı',
+                'cas' => '7783-06-4', 'ec' => '231-977-3', 'formul' => 'H2S', 'un' => '1053', 'hal' => 'gaz',
+                'sinyal' => 'Tehlike', 'ghs' => ['ghs02', 'ghs04', 'ghs06', 'ghs09'], 'h_ifadeleri' => 'H220, H280, H330, H400', 'p_ifadeleri' => 'P210, P260, P273, P304+P340, P310',
+                'zararlilik_sinifi' => 'Çok kolay alevlenir gaz Kat. 1; Akut toks. (solunum) Kat. 2; Sucul akut Kat. 1',
+                'depolama' => 'Kapalı alan/arıtma tesislerinde sürekli H₂S gaz dedektörü zorunludur.', 'uyumsuz' => 'Oksitleyiciler, nitrik asit, metaller',
+                'maruziyet' => 'TWA 5 ppm (7 mg/m³) · STEL 10 ppm (14 mg/m³)', 'kkd' => '4 gaz dedektörü, SCBA (100 ppm üstünde koku alma sinirini felç eder!)',
+                'ilk_yardim' => 'Kurtarıcı SCBA olmadan girmemeli! Temiz hava, acil 112.', 'dokulme' => 'Zeminde birikir; alanı boşaltın, ateş kaynaklarını kesin.',
+                'kanserojenlik' => 'Yok', 'parlama_noktasi' => 'Gaz', 'lel' => '4.0', 'uel' => '44.0', 'otoyanma' => '260 °C',
+                'buhar_yogunlugu' => '1.19 (havadan ağır)', 'nfpa' => 'S:4 Y:4 R:0', 'yangin' => 'Gaz akışını kesin; SCBA zorunlu.',
+                'kaynak_notu' => 'Kapalı alan ölümlerinin baş sebebidir — giriş öncesi mutlaka 4 gaz ölçümü yapılmalıdır.',
+            ],
+            [
+                'ad' => 'Karbonmonoksit', 'en_ad' => 'Carbon Monoxide', 'gundelik' => 'CO, egzoz gazı, baca gazı',
+                'cas' => '630-08-0', 'ec' => '211-128-3', 'formul' => 'CO', 'un' => '1016', 'hal' => 'gaz',
+                'sinyal' => 'Tehlike', 'ghs' => ['ghs02', 'ghs04', 'ghs06', 'ghs08'], 'h_ifadeleri' => 'H220, H280, H331, H360D, H372', 'p_ifadeleri' => 'P201, P210, P260, P304+P340, P311',
+                'zararlilik_sinifi' => 'Çok kolay alevlenir gaz; Akut toks. Kat. 3; Üreme toks. Kat. 1A', 'depolama' => 'İyi havalandırılan kapalı alan dışı bölümde, CO dedektörlü.',
+                'uyumsuz' => 'Oksitleyiciler, halojenler', 'maruziyet' => 'TWA 20 ppm (23 mg/m³) · STEL 100 ppm (117 mg/m³)',
+                'kkd' => 'CO gaz dedektörü, acil durumda SCBA', 'ilk_yardim' => 'Temiz hava + %100 oksijen desteği, acil 112.',
+                'dokulme' => 'Kokusuz ve renksizdir; alarmda derhal tahliye edin.', 'kanserojenlik' => 'Üreme toks. Kat. 1A (H360D)',
+                'parlama_noktasi' => 'Gaz', 'lel' => '12.5', 'uel' => '74.0', 'otoyanma' => '609 °C', 'buhar_yogunlugu' => '0.97',
+                'nfpa' => 'S:3 Y:4 R:0', 'yangin' => 'Gaz akışını kesin, tüpleri soğutun.', 'kaynak_notu' => 'Kapalı garaj, kazan dairesi ve kaynak alanlarında CO izleme şarttır.',
+            ],
+            [
+                'ad' => 'Hidroflorik Asit (%40)', 'en_ad' => 'Hydrofluoric Acid', 'gundelik' => 'cam asidi, HF',
+                'cas' => '7664-39-3', 'ec' => '231-634-8', 'formul' => 'HF', 'un' => '1790', 'hal' => 'sivi',
+                'sinyal' => 'Tehlike', 'ghs' => ['ghs05', 'ghs06'], 'h_ifadeleri' => 'H300, H310, H314, H330', 'p_ifadeleri' => 'P260, P280, P301+P310, P303+P361+P353, P305+P351+P338',
+                'zararlilik_sinifi' => 'Akut toks. Kat. 1-2 (deriden ölümcül!); Cilt aşındırma Kat. 1A', 'depolama' => 'Yalnız HDPE/PTFE kapta (camı eritir!), kilitli özel asit dolabında.',
+                'uyumsuz' => 'Cam, seramik, silikatlar, bazlar, metaller', 'maruziyet' => 'TWA 1.8 ppm · STEL 3 ppm',
+                'kkd' => 'SCBA / E-P3 maske, kalın neopren/butil eldiven, tam yüz siperi; KALSİYUM GLUKONAT JELİ sahada hazır!',
+                'ilk_yardim' => 'ACİL! 5 dk suyla yıkayıp DERHAL %2.5 Kalsiyum Glukonat Jeli sürün, acil 112 (hipokalsemi/kalp durması riski!).',
+                'dokulme' => 'Kalsiyum karbonat/kireç ile nötralize edin; cam kullanmayın.', 'kanserojenlik' => 'Yok',
+                'parlama_noktasi' => 'Yanıcı değil', 'lel' => '-', 'uel' => '-', 'otoyanma' => '-', 'buhar_yogunlugu' => '0.7',
+                'nfpa' => 'S:4 Y:0 R:1', 'yangin' => 'Su sisi ile dumanı bastırın.', 'kaynak_notu' => 'Ciltte %2 vücut alanı teması dahi ölümcül olabilir — Kalsiyum Glukonat jeli zorunludur.',
+            ],
+            [
+                'ad' => 'Kristal Silika (Kuvars Tozu)', 'en_ad' => 'Respirable Crystalline Silica (Quartz)', 'gundelik' => 'kuvars tozu, taş/kum/mermer tozu, silikozis',
+                'cas' => '14808-60-7', 'ec' => '238-878-4', 'formul' => 'SiO2', 'un' => '-', 'hal' => 'toz',
+                'sinyal' => 'Tehlike', 'ghs' => ['ghs08'], 'h_ifadeleri' => 'H350i, H372', 'p_ifadeleri' => 'P201, P260, P280, P308+P313',
+                'zararlilik_sinifi' => 'Kanserojen Kat. 1A (solunum); BHOT Tekrarlı Kat. 1 (Silikozis)', 'depolama' => 'Kapalı torba/siloda; ıslak kesim ve lokal toz emiş zorunlu.',
+                'uyumsuz' => 'Hidroflorik asit, flor', 'maruziyet' => 'Solunabilir kristal silika ≤ 0.1 mg/m³ (KMM Yön. Ek-3)',
+                'kkd' => 'FFP3 toz maskesi (fit testli), toz gözlüğü; kuru süpürme ve basınçlı hava ile temizlik YASAK!',
+                'ilk_yardim' => 'Temiz havaya çıkarın; düzenli ILO pnömokonyoz akciğer grafisi takibi.', 'dokulme' => 'HEPA vakum veya ıslak temizlik.',
+                'kanserojenlik' => 'IARC Grup 1 (Kanserojen — 40 yıl kayıt saklama!)', 'parlama_noktasi' => 'Yanıcı değil', 'lel' => '-', 'uel' => '-',
+                'otoyanma' => '-', 'buhar_yogunlugu' => '-', 'nfpa' => 'S:2 Y:0 R:0', 'yangin' => 'Yanmaz.',
+                'kaynak_notu' => 'Tozla Mücadele Yönetmeliği & KMM Yön. (40 yıl saklama) kapsamındadır.',
+            ],
+            [
+                'ad' => 'Asbest (Krizotil / Yıkım Malzemesi)', 'en_ad' => 'Asbestos (Chrysotile)', 'gundelik' => 'eternit, asbestli çatı, amyant',
+                'cas' => '12001-29-5', 'ec' => '601-650-3', 'formul' => 'Mg3(Si2O5)(OH)4', 'un' => '2590', 'hal' => 'kati',
+                'sinyal' => 'Tehlike', 'ghs' => ['ghs08'], 'h_ifadeleri' => 'H350, H372', 'p_ifadeleri' => 'P201, P260, P280, P308+P313',
+                'zararlilik_sinifi' => 'Kanserojen Kat. 1A (Mezotelyoma / Akciğer Kanseri); BHOT Tekrarlı Kat. 1',
+                'depolama' => 'Çift katlı sızdırmaz etiketli asbest atık torbasında, lisanslı bertaraf.', 'uyumsuz' => 'Mekanik kırma/kesme/taşlama kesinlikle YASAK!',
+                'maruziyet' => '≤ 0.1 lif/cm³ (8 saat TWA — Asbest Yön.)', 'kkd' => 'Yalnızca Asbest Söküm Uzmanı gözetiminde P3 tam yüz maske + Tip 5/6 tek kullanımlık tulum + dekontaminasyon duşu',
+                'ilk_yardim' => '40 yıl sağlık kaydı saklama zorunludur.', 'dokulme' => 'Kuru süpürmeyin; ıslatıp H-sınıfı vakumla toplayın.',
+                'kanserojenlik' => 'IARC Grup 1 (Kesin Kanserojen — 40 yıl saklama!)', 'parlama_noktasi' => 'Yanmaz', 'lel' => '-', 'uel' => '-',
+                'otoyanma' => '-', 'buhar_yogunlugu' => '-', 'nfpa' => 'S:3 Y:0 R:0', 'yangin' => 'Yanmaz.',
+                'kaynak_notu' => 'İş başlamadan önce İŞKUR İl Müdürlüğü\'ne Asbest İş Planı bildirimi zorunludur.',
+            ],
+            [
+                'ad' => 'n-Hekzan', 'en_ad' => 'n-Hexane', 'gundelik' => 'hekzan, ayakkabı/yapıştırıcı solventi',
+                'cas' => '110-54-3', 'ec' => '203-777-6', 'formul' => 'C6H14', 'un' => '1208', 'hal' => 'sivi',
+                'sinyal' => 'Tehlike', 'ghs' => ['ghs02', 'ghs07', 'ghs08', 'ghs09'], 'h_ifadeleri' => 'H225, H304, H315, H336, H361f, H373, H411', 'p_ifadeleri' => 'P210, P260, P273, P280, P301+P310',
+                'zararlilik_sinifi' => 'Alevlenir sıvı Kat. 2; Üreme toks. Kat. 2; BHOT Tekrarlı Kat. 2 (Polinöropati!); Sucul kronik Kat. 2',
+                'depolama' => 'ATEX yanıcı sıvı dolabında, topraklı.', 'uyumsuz' => 'Kuvvetli oksitleyiciler',
+                'maruziyet' => 'TWA 20 ppm (72 mg/m³) — biyolojik izlem: idrar 2,5-hekzandion',
+                'kkd' => 'A2 organik buhar maskesi, nitril eldiven, kimyasal gözlük', 'ilk_yardim' => 'Temiz hava; yutmada kusturmayın, 112.',
+                'dokulme' => 'Kıvılcım kaynaklarını kesin, inert emici ile toplayın.', 'kanserojenlik' => 'Periferik sinir toksini (H373)',
+                'parlama_noktasi' => '-22 °C', 'lel' => '1.1', 'uel' => '7.5', 'otoyanma' => '225 °C', 'buhar_yogunlugu' => '3.0',
+                'nfpa' => 'S:2 Y:3 R:0', 'yangin' => 'Köpük, CO₂, kuru toz.', 'kaynak_notu' => 'ICSC 0279 · Mümkünse n-heptan ile ikame edilmelidir.',
+            ],
+            [
+                'ad' => 'Perkloretilen (Tetrakloroetilen)', 'en_ad' => 'Tetrachloroethylene (PCE)', 'gundelik' => 'perk, kuru temizleme solventi, yağ çözücü',
+                'cas' => '127-18-4', 'ec' => '204-825-9', 'formul' => 'C2Cl4', 'un' => '1897', 'hal' => 'sivi',
+                'sinyal' => 'Dikkat', 'ghs' => ['ghs07', 'ghs08', 'ghs09'], 'h_ifadeleri' => 'H336, H351, H411', 'p_ifadeleri' => 'P201, P260, P273, P280',
+                'zararlilik_sinifi' => 'Kanserojen Kat. 2; BHOT Tek Mrz. Kat. 3; Sucul kronik Kat. 2', 'depolama' => 'Serin, kapalı, UV ışıktan uzak.',
+                'uyumsuz' => 'Kuvvetli bazlar, alüminyum tozu, açık alev (fosgen!)', 'maruziyet' => 'TWA 20 ppm (138 mg/m³) · STEL 40 ppm (275 mg/m³)',
+                'kkd' => 'A2 organik buhar filtresi, Viton/PVA eldiven, gözlük', 'ilk_yardim' => 'Temiz hava, 112.',
+                'dokulme' => 'Emici ile toplayıp tehlikeli atığa alın.', 'kanserojenlik' => 'IARC Grup 2A (H351)',
+                'parlama_noktasi' => 'Yanıcı değil', 'lel' => '-', 'uel' => '-', 'otoyanma' => '-', 'buhar_yogunlugu' => '5.7',
+                'nfpa' => 'S:2 Y:0 R:0', 'yangin' => 'Yangında toksik fosgen ve HCl çıkar; SCBA zorunlu.', 'kaynak_notu' => 'ICSC 0076.',
+            ],
+            [
+                'ad' => 'Fenol (Karbolik Asit)', 'en_ad' => 'Phenol', 'gundelik' => 'fenol, karbolik asit',
+                'cas' => '108-95-2', 'ec' => '203-632-7', 'formul' => 'C6H5OH', 'un' => '1671', 'hal' => 'kati',
+                'sinyal' => 'Tehlike', 'ghs' => ['ghs05', 'ghs06', 'ghs08'], 'h_ifadeleri' => 'H301, H311, H314, H331, H341, H373', 'p_ifadeleri' => 'P260, P280, P301+P310, P305+P351+P338',
+                'zararlilik_sinifi' => 'Akut toks. Kat. 3 (deriden emilir!); Cilt aşındırma Kat. 1B; Mutajen Kat. 2', 'depolama' => 'Kilitli toksik dolapta, ışıktan uzak.',
+                'uyumsuz' => 'Oksitleyiciler, alüminyum klorür, formaldehit', 'maruziyet' => 'TWA 2 ppm (8 mg/m³) · STEL 4 ppm (16 mg/m³) · Deri',
+                'kkd' => 'A-P3 maske, butil/neopren eldiven, tam yüz siperi; PEG 300/400 yıkama solüsyonu hazır',
+                'ilk_yardim' => 'Deri: PEG 400 veya bol suyla 20 dk yıkayın, acil 112!', 'dokulme' => 'Tam KKD ile inert emici kullanarak toplayın.',
+                'kanserojenlik' => 'Mutajen Kat. 2 (H341)', 'parlama_noktasi' => '79 °C', 'lel' => '1.7', 'uel' => '8.6', 'otoyanma' => '715 °C',
+                'buhar_yogunlugu' => '3.2', 'nfpa' => 'S:4 Y:2 R:0', 'yangin' => 'Köpük, CO₂, kuru toz, su sisi.', 'kaynak_notu' => 'ICSC 0070.',
+            ],
+            [
+                'ad' => 'Sitrik Asit (Limon Tuzu)', 'en_ad' => 'Citric Acid', 'gundelik' => 'limon tuzu, gıda asidi, kireç çözücü',
+                'cas' => '77-92-9', 'ec' => '201-069-1', 'formul' => 'C6H8O7', 'un' => '-', 'hal' => 'toz',
+                'sinyal' => 'Dikkat', 'ghs' => ['ghs07'], 'h_ifadeleri' => 'H319, H335', 'p_ifadeleri' => 'P261, P280, P305+P351+P338',
+                'zararlilik_sinifi' => 'Göz tahrişi Kat. 2; Solunum tahrişi Kat. 3', 'depolama' => 'Kuru, serin, kapalı kapta.',
+                'uyumsuz' => 'Kuvvetli oksitleyiciler, bazlar, nitratlar', 'maruziyet' => 'Genel toz sınırı',
+                'kkd' => 'Koruyucu gözlük, nitril eldiven, tozlu ortamda FFP2', 'ilk_yardim' => 'Göz: 15 dk bol suyla yıkayın.',
+                'dokulme' => 'Süpürerek toplayın, kalıntıyı suyla yıkayın.', 'kanserojenlik' => 'Yok',
+                'parlama_noktasi' => 'Yanıcı toz patlama riski (kapalıda)', 'lel' => '-', 'uel' => '-', 'otoyanma' => '1010 °C', 'buhar_yogunlugu' => '-',
+                'nfpa' => 'S:2 Y:1 R:0', 'yangin' => 'Su sisi, köpük, kuru toz.', 'kaynak_notu' => 'Gıda ve temizlik sektöründe kuvvetli asitlere güvenli ikame olarak tercih edilir.',
+            ],
+            [
+                'ad' => 'Kalsiyum Hipoklorit (Toz / Tablet Klor)', 'en_ad' => 'Calcium Hypochlorite', 'gundelik' => 'havuz kloru, toz klor, tablet klor',
+                'cas' => '7778-54-3', 'ec' => '231-908-7', 'formul' => 'Ca(ClO)2', 'un' => '1748', 'hal' => 'kati',
+                'sinyal' => 'Tehlike', 'ghs' => ['ghs03', 'ghs05', 'ghs07', 'ghs09'], 'h_ifadeleri' => 'H272, H302, H314, H400, EUH031', 'p_ifadeleri' => 'P220, P273, P280, P305+P351+P338',
+                'zararlilik_sinifi' => 'Oksitleyici katı Kat. 2; Cilt aşındırma Kat. 1B; Sucul akut Kat. 1',
+                'depolama' => 'Kuru, serin, havalandırmalı yerde; organik maddelerden ve pH düşürücü ASİTLERDEN kesinlikle ayrı!',
+                'uyumsuz' => 'Asitler (ölümcül klor gazı!), yağ/organik maddeler (kendiliğinden yanar!), amonyak, nem',
+                'maruziyet' => 'Klor gazı STEL 0.5 ppm', 'kkd' => 'B-P3 maske, nitril eldiven, kimyasal gözlük',
+                'ilk_yardim' => 'Deri/Göz: 20 dk bol su. Solunum: Temiz hava, 112.', 'dokulme' => 'Kuru toplayın; organik bez/talaş kullanmayın!',
+                'kanserojenlik' => 'IARC Grup 3', 'parlama_noktasi' => 'Güçlü oksitleyici', 'lel' => '-', 'uel' => '-', 'otoyanma' => '-', 'buhar_yogunlugu' => '-',
+                'nfpa' => 'S:3 Y:0 R:1 OX', 'yangin' => 'Yalnızca bol su kullanın (kuru toz/CO₂ etkisiz veya tepkimeli olabilir!).', 'kaynak_notu' => 'Otel/havuz kimyasal odalarında asitlerle aynı odada depolanması yasaktır.',
+            ],
+            [
+                'ad' => 'Kurşun ve İnorganik Bileşikleri', 'en_ad' => 'Lead and Inorganic Compounds', 'gundelik' => 'kurşun, lehim kurşunu, akü plakası, Pb',
+                'cas' => '7439-92-1', 'ec' => '231-100-4', 'formul' => 'Pb', 'un' => '-', 'hal' => 'kati',
+                'sinyal' => 'Tehlike', 'ghs' => ['ghs08', 'ghs09'], 'h_ifadeleri' => 'H360FD, H362, H372, H410', 'p_ifadeleri' => 'P201, P260, P273, P280, P308+P313',
+                'zararlilik_sinifi' => 'Üreme toks. Kat. 1A; Emzirme zararı; BHOT Tekrarlı Kat. 1; Sucul kronik Kat. 1',
+                'depolama' => 'Kapalı, etiketli alanda; yeme-içme ve sigara kesinlikle yasak.', 'uyumsuz' => 'Kuvvetli asitler, oksitleyiciler, hidrojen peroksit',
+                'maruziyet' => 'Hava TWA 0.15 mg/m³ · Kan kurşunu biyolojik sınır 70 µg/100 ml (Gebe çalışanlar kesinlikle çalıştırılamaz!)',
+                'kkd' => 'FFP3/P3 maske, iş elbisesi (eve götürülmez!), eldiven, duş zorunlu', 'ilk_yardim' => 'Biyolojik kan kurşunu izlemi + işyeri hekimi takibi.',
+                'dokulme' => 'HEPA vakumla kuru veya ıslak temizlik.', 'kanserojenlik' => 'IARC Grup 2A/2B · Üreme toks. 1A (40 yıl saklama!)',
+                'parlama_noktasi' => 'Yanıcı değil', 'lel' => '-', 'uel' => '-', 'otoyanma' => '-', 'buhar_yogunlugu' => '-',
+                'nfpa' => 'S:3 Y:0 R:0', 'yangin' => 'Çevre yangınında toksik kurşun dumanı — SCBA.', 'kaynak_notu' => 'Kimyasal Maddeler Yön. Ek-2 Biyolojik Sınır Değer kapsamındadır.',
+            ],
+            [
+                'ad' => 'Kaynak Dumanı (Paslanmaz / Karbon Çelik)', 'en_ad' => 'Welding Fumes (Cr VI / Mn / Ni)', 'gundelik' => 'kaynak dumanı, elektrot dumanı, taşlama dumanı',
+                'cas' => '', 'ec' => '', 'formul' => 'Metal Oksitler (Fe, Mn, Cr6+)', 'un' => '-', 'hal' => 'toz',
+                'sinyal' => 'Tehlike', 'ghs' => ['ghs08'], 'h_ifadeleri' => 'H317, H334, H350, H372', 'p_ifadeleri' => 'P201, P260, P280, P308+P313',
+                'zararlilik_sinifi' => 'Kanserojen (IARC Grup 1 — kaynak dumanı!); Solunum hassaslaştırma; BHOT Tekrarlı',
+                'depolama' => 'Lokal akrobat duman emiş (LEV) zorunludur.', 'uyumsuz' => 'Klorlu solvent buharları (UV ışınla ölümcül fosgen gazı oluşturur!)',
+                'maruziyet' => 'Cr(VI) 0.005 mg/m³ · Mn 0.05 mg/m³ (solunabilir)', 'kkd' => 'Lokal duman emiş + FFP2/FFP3 kaynak maskesi, kararan kaynak başlığı, deri eldiven/önlük',
+                'ilk_yardim' => 'Metal dumanı ateşinde temiz hava ve hekim kontrolü.', 'dokulme' => '-',
+                'kanserojenlik' => 'IARC Grup 1 (Kaynak Dumanı — 40 yıl sağlık kaydı!)', 'parlama_noktasi' => '-', 'lel' => '-', 'uel' => '-',
+                'otoyanma' => '-', 'buhar_yogunlugu' => '-', 'nfpa' => 'S:3 Y:0 R:0', 'yangin' => 'Sıcak iş izni (PTW) + 6 kg KKT tüp + 30 dk yangın gözcüsü.',
+                'kaynak_notu' => 'IARC 2017 kararıyla tüm kaynak dumanları Grup 1 Kanserojen sınıflandırılmıştır.',
+            ],
+            [
+                'ad' => 'Sodyum Siyanür', 'en_ad' => 'Sodium Cyanide', 'gundelik' => 'siyanür, kaplama/maden siyanürü, NaCN',
+                'cas' => '143-33-9', 'ec' => '205-599-4', 'formul' => 'NaCN', 'un' => '1689', 'hal' => 'kati',
+                'sinyal' => 'Tehlike', 'ghs' => ['ghs05', 'ghs06', 'ghs09'], 'h_ifadeleri' => 'H290, H300, H310, H330, H372, H410, EUH032', 'p_ifadeleri' => 'P260, P273, P280, P301+P310, P304+P340',
+                'zararlilik_sinifi' => 'Akut toks. Kat. 1 (ölümcül zehir!); Sucul kronik Kat. 1; Asitle ölümcül HCN gazı!',
+                'depolama' => 'Çift kilitli, kuru, HCN gaz dedektörlü zehir deposunda; TÜM ASİTLERDEN tamamen ayrı!',
+                'uyumsuz' => 'TÜM ASİTLER ve SU/NEM (anında ölümcül hidrojen siyanür HCN gazı!), oksitleyiciler, CO₂',
+                'maruziyet' => 'HCN Tavan 1 mg/m³ (0.9 ppm) · Deri', 'kkd' => 'SCBA, gaz geçirmez tulum, nitril/butil eldiven; Siyanür antidot kiti (Hidroksokobalamin) revirde hazır!',
+                'ilk_yardim' => 'ACİL 112 + 114 UZEM + Antidot! Kurtarıcı SCBA olmadan müdahale edemez.', 'dokulme' => 'Kuru toplayın; asla asit/CO₂ söndürücü kullanmayın.',
+                'kanserojenlik' => 'Yok', 'parlama_noktasi' => 'Yanıcı değil (HCN gazı alevlenir!)', 'lel' => '-', 'uel' => '-', 'otoyanma' => '-', 'buhar_yogunlugu' => '-',
+                'nfpa' => 'S:4 Y:0 R:0', 'yangin' => 'Kuru kum / alkalin kuru toz (ASLA su veya CO₂ sıkmayın!).', 'kaynak_notu' => 'BEKRA Ek-1 (5t / 20t) yüksek tehlikeli zehir!',
+            ],
+            [
+                'ad' => 'Kromik Asit (Krom Trioksit / Cr VI)', 'en_ad' => 'Chromium Trioxide (Cr VI)', 'gundelik' => 'krom kaplama banyosu, kromik asit',
+                'cas' => '1333-82-0', 'ec' => '215-607-8', 'formul' => 'CrO3', 'un' => '1463', 'hal' => 'kati',
+                'sinyal' => 'Tehlike', 'ghs' => ['ghs03', 'ghs05', 'ghs06', 'ghs08', 'ghs09'], 'h_ifadeleri' => 'H271, H301, H311, H314, H317, H330, H334, H340, H350, H361f, H372, H410', 'p_ifadeleri' => 'P201, P220, P260, P273, P280, P308+P313',
+                'zararlilik_sinifi' => 'Güçlü oksitleyici Kat. 1; Kanserojen Kat. 1A; Mutajen Kat. 1B; Akut toks. Kat. 2; Cilt aşındırma Kat. 1A',
+                'depolama' => 'Kilitli oksitleyici/CMR dolabında, tüm organik maddelerden ayrı.', 'uyumsuz' => 'Organik maddeler, solventler, asetik asit, alkoller (şiddetle tutuşur!)',
+                'maruziyet' => 'Cr(VI) TWA 0.005 mg/m³ (KMM Yön. — 40 yıl saklama!)', 'kkd' => 'P3 tam yüz maske, PVC/neopren eldiven ve önlük, banyo kenar emişi',
+                'ilk_yardim' => 'Göz/Deri: 20 dk bol su + acil tıbbi yardım.', 'dokulme' => 'Organik emici KULLANMAYIN; inert emici + sodyum bisülfit ile Cr(III) indirgeme.',
+                'kanserojenlik' => 'IARC Grup 1 (Kanserojen & Mutajen — 40 yıl saklama!)', 'parlama_noktasi' => 'Güçlü oksitleyici', 'lel' => '-', 'uel' => '-',
+                'otoyanma' => '-', 'buhar_yogunlugu' => '-', 'nfpa' => 'S:4 Y:0 R:1 OX', 'yangin' => 'Bol su sisi; SCBA.', 'kaynak_notu' => 'KKDİK Ek-14 izne tabi madde — Cr(III) ikamesi önceliklidir.',
             ],
         ];
     }

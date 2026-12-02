@@ -129,7 +129,21 @@ class FirmaEkipmanlari extends Page
 
     public string $ekipnetNo = '';
 
+    public string $akreditasyonNo = '';
+
+    public ?string $yscSonDolum = null;
+
+    public ?string $yscSonHidrostatik = null;
+
     public string $serbestNot = '';
+
+    // --- Toplu seçim işlemleri ---
+    /** @var array<int, int|string> */
+    public array $seciliIdler = [];
+
+    public ?string $topluMuayeneTarihi = null;
+
+    public string $topluMuayeneSonuc = 'uygun';
 
     // --- 6'lı Liste Filtreleri ---
     public string $arama = '';
@@ -407,6 +421,9 @@ class FirmaEkipmanlari extends Page
             'kusur_derecesi' => $this->kusurDerecesi,
             'kusur_giderildi' => $this->kusurGiderildi,
             'ekipnet_no' => $this->ekipnetNo,
+            'akreditasyon_no' => $this->akreditasyonNo,
+            'ysc_son_dolum' => $this->tarihNormalize($this->yscSonDolum),
+            'ysc_son_hidrostatik' => $this->tarihNormalize($this->yscSonHidrostatik),
             'azami_basinc' => $this->azamiBasinc,
             'kapasite_degeri' => $this->kapasiteDegeri,
             'bolum' => $this->bolum,
@@ -484,6 +501,9 @@ class FirmaEkipmanlari extends Page
         $this->kusurGiderildi = $meta['kusur_giderildi'];
         $this->muayeneYapan = (string) ($e->muayene_yapan ?? '');
         $this->ekipnetNo = $meta['ekipnet_no'] ?: (string) ($e->rapor_no ?? '');
+        $this->akreditasyonNo = $meta['akreditasyon_no'] ?? '';
+        $this->yscSonDolum = $meta['ysc_son_dolum'] ?? null;
+        $this->yscSonHidrostatik = $meta['ysc_son_hidrostatik'] ?? null;
         $this->serbestNot = $meta['serbest_not'];
 
         $this->yeniFormAcik = true;
@@ -534,7 +554,34 @@ class FirmaEkipmanlari extends Page
         $this->kusurGiderildi = null;
         $this->muayeneYapan = '';
         $this->ekipnetNo = '';
+        $this->akreditasyonNo = '';
+        $this->yscSonDolum = null;
+        $this->yscSonHidrostatik = null;
         $this->serbestNot = '';
+    }
+
+    /** Seçili ekipmanlara toplu muayene tarihi ve sonuç işler. */
+    public function topluMuayeneGir(): void
+    {
+        if (! $this->firma || ! $this->seciliIdler) {
+            return;
+        }
+
+        $tarih = $this->tarihNormalize($this->topluMuayeneTarihi) ?: now()->toDateString();
+        $idler = array_map('intval', $this->seciliIdler);
+        $ekipmanlar = IsEkipmani::where('firma_id', $this->firma->id)->whereIn('id', $idler)->get();
+
+        foreach ($ekipmanlar as $e) {
+            $e->update([
+                'son_muayene_tarihi' => $tarih,
+                'sonuc' => $this->topluMuayeneSonuc ?: 'uygun',
+            ]);
+        }
+
+        $sayi = $ekipmanlar->count();
+        $this->seciliIdler = [];
+        Notification::make()->title("{$sayi} ekipmanın muayenesi güncellendi ({$tarih})")->success()->send();
+        unset($this->tumEkipmanlar, $this->ekipmanlar, $this->ozet);
     }
 
     public function filtreTemizle(): void

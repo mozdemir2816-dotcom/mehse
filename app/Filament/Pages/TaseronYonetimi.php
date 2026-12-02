@@ -642,6 +642,28 @@ class TaseronYonetimi extends Page
     protected function getHeaderActions(): array
     {
         return [
+            Action::make('koordinasyonPdf')
+                ->label('Koordinasyon Tutanağı (PDF)')
+                ->icon('heroicon-o-document-text')
+                ->color('info')
+                ->visible(fn () => (bool) $this->firmaId)
+                ->action(function () {
+                    $firma = Firma::where('user_id', Filament::auth()->id())->find($this->firmaId);
+
+                    return $firma ? \App\Support\TaseronKoordinasyonUretici::pdf($firma) : null;
+                }),
+
+            Action::make('koordinasyonWord')
+                ->label('Koordinasyon (Word)')
+                ->icon('heroicon-o-document-arrow-down')
+                ->color('gray')
+                ->visible(fn () => (bool) $this->firmaId)
+                ->action(function () {
+                    $firma = Firma::where('user_id', Filament::auth()->id())->find($this->firmaId);
+
+                    return $firma ? \App\Support\TaseronKoordinasyonUretici::word($firma) : null;
+                }),
+
             Action::make('basvuruLinkiUret')
                 ->label('Taşeron Başvuru Linki / QR Üret')
                 ->icon('heroicon-o-qr-code')

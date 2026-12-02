@@ -433,6 +433,23 @@
                                         @endif
                                     </div>
                                     <div>
+                                        <label style="{{ $lbl }}">TÜRKAK Akreditasyon No</label>
+                                        <input type="text" wire:model.live.debounce.250ms="akreditasyonNo" placeholder="AB-0123-M" style="{{ $inp }};font-family:ui-monospace,monospace">
+                                        <span style="{{ $hint }}">Muayene kuruluşu akreditasyon no</span>
+                                    </div>
+                                    @if ($ek3Kalemi === 'T3_YANGIN_TESISATI')
+                                        <div>
+                                            <label style="{{ $lbl }}">YSC Son Dolum (4 yıl)</label>
+                                            <input type="date" wire:model.live="yscSonDolum" style="{{ $inp }}">
+                                            <span style="{{ $hint }}">TS ISO 11602-2 · 4 yılda tekrar dolum</span>
+                                        </div>
+                                        <div>
+                                            <label style="{{ $lbl }}">YSC Hidrostatik Test (10 yıl)</label>
+                                            <input type="date" wire:model.live="yscSonHidrostatik" style="{{ $inp }}">
+                                            <span style="{{ $hint }}">10 yılda hidrostatik basınç testi</span>
+                                        </div>
+                                    @endif
+                                    <div>
                                         <label style="{{ $lbl }}">Özel not (opsiyonel)</label>
                                         <input type="text" wire:model.live.debounce.250ms="serbestNot" placeholder="Bakım/emniyet notu..." style="{{ $inp }}">
                                     </div>
@@ -544,6 +561,20 @@
                     </div>
                 </div>
 
+                @if (count($seciliIdler) > 0)
+                    <div style="display:flex;align-items:center;gap:.65rem;flex-wrap:wrap;padding:.6rem .85rem;margin-bottom:.75rem;border-radius:.6rem;background:rgb(15 118 110 / .08);border:1px solid rgb(15 118 110 / .35)">
+                        <span style="font-size:.8rem;font-weight:800;color:rgb(15 118 110)">✓ {{ count($seciliIdler) }} ekipman seçildi</span>
+                        <input type="date" wire:model="topluMuayeneTarihi" style="padding:.32rem .5rem;border-radius:.4rem;border:1px solid rgb(107 114 128 / .3);background:transparent;font-size:.78rem">
+                        <select wire:model="topluMuayeneSonuc" style="padding:.32rem .5rem;border-radius:.4rem;border:1px solid rgb(107 114 128 / .3);background:transparent;font-size:.78rem">
+                            <option value="uygun">Uygun</option>
+                            <option value="sartli">Şartlı uygun</option>
+                            <option value="uygun_degil">Uygun değil</option>
+                        </select>
+                        <x-filament::button size="xs" color="success" wire:click="topluMuayeneGir">Toplu Muayene İşle</x-filament::button>
+                        <button type="button" wire:click="$set('seciliIdler', [])" style="font-size:.74rem;color:rgb(107 114 128);background:none;border:none;cursor:pointer">Seçimi temizle</button>
+                    </div>
+                @endif
+
                 @if ($this->ekipmanlar->isEmpty())
                     <div style="border:1.5px dashed rgb(107 114 128 / .3);border-radius:.75rem;padding:2.3rem 1.2rem;text-align:center;color:rgb(107 114 128)">
                         <div style="font-size:.92rem;font-weight:700;margin-bottom:.3rem">
@@ -558,6 +589,7 @@
                         <table style="width:100%;border-collapse:collapse;font-size:.81rem">
                             <thead>
                                 <tr style="border-bottom:1.5px solid rgb(107 114 128 / .22);text-align:left;font-size:.72rem;color:rgb(107 114 128);text-transform:uppercase;letter-spacing:.03em">
+                                    <th style="padding:.55rem .35rem;width:28px"></th>
                                     <th style="padding:.55rem .5rem">Ekipman & Marka / Model</th>
                                     <th style="padding:.55rem .5rem">EK-III / Tür</th>
                                     <th style="padding:.55rem .5rem">Seri & Konum</th>
@@ -578,6 +610,9 @@
                                         $ek3Kisa = $ek3Kalemler[$m['ek3_kalemi'] ?? '']['kisa'] ?? $e->kategoriAdi();
                                     @endphp
                                     <tr style="border-bottom:1px solid rgb(107 114 128 / .14);background:{{ $kullanilamaz ? 'rgb(220 38 38 / .04)' : 'transparent' }}">
+                                        <td style="padding:.6rem .35rem;vertical-align:top">
+                                            <input type="checkbox" wire:model.live="seciliIdler" value="{{ $e->id }}">
+                                        </td>
                                         <td style="padding:.6rem .5rem;vertical-align:top">
                                             <div style="font-weight:800;display:flex;align-items:center;gap:.35rem;flex-wrap:wrap">
                                                 <span>{{ $e->ekipman_adi }}</span>
@@ -666,6 +701,17 @@
                                             @php $ekpNo = $m['ekipnet_no'] ?: $e->rapor_no; @endphp
                                             @if (filled($ekpNo))
                                                 <div style="font-size:.71rem;font-family:ui-monospace,monospace;color:rgb(15 118 110);margin-top:.12rem">EKİPNET: {{ $ekpNo }}</div>
+                                            @endif
+                                            @if (filled($m['akreditasyon_no'] ?? null))
+                                                <div style="font-size:.69rem;color:rgb(107 114 128)">TÜRKAK: {{ $m['akreditasyon_no'] }}</div>
+                                            @endif
+                                            @if (filled($m['ysc_son_dolum'] ?? null))
+                                                @php $dolumVade = \Carbon\Carbon::parse($m['ysc_son_dolum'])->addYears(4); @endphp
+                                                <div style="font-size:.68rem;font-weight:700;color:{{ $dolumVade->isPast() ? '#b91c1c' : '#15803d' }}">YSC 4y Dolum: {{ $dolumVade->format('d.m.Y') }}</div>
+                                            @endif
+                                            @if (filled($m['ysc_son_hidrostatik'] ?? null))
+                                                @php $hidroVade = \Carbon\Carbon::parse($m['ysc_son_hidrostatik'])->addYears(10); @endphp
+                                                <div style="font-size:.68rem;font-weight:700;color:{{ $hidroVade->isPast() ? '#b91c1c' : '#15803d' }}">YSC 10y Hidro: {{ $hidroVade->format('d.m.Y') }}</div>
                                             @endif
                                         </td>
 

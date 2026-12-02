@@ -146,6 +146,15 @@ class AdminPanelProvider extends PanelProvider
                 PanelsRenderHook::BODY_END,
                 fn () => view('filament.components.pwa-yukle'),
             )
+            // Hızlı Firma Değiştirici (Alt+F — 40+ firma arasında anında geçiş).
+            ->renderHook(
+                PanelsRenderHook::BODY_END,
+                fn () => view('filament.components.hizli-firma-secici'),
+            )
+            ->renderHook(
+                PanelsRenderHook::USER_MENU_BEFORE,
+                fn () => new \Illuminate\Support\HtmlString('<button type="button" onclick="window.dispatchEvent(new CustomEvent(\'mehse-firma-secici-ac\'))" title="Hızlı Firma Değiştir (Alt+F)" style="display:inline-flex;align-items:center;gap:.35rem;padding:.3rem .6rem;border-radius:.45rem;border:1px solid rgb(107 114 128 / .3);background:transparent;font-size:.75rem;font-weight:700;cursor:pointer;color:inherit;margin-right:.35rem">🏢 <span class="hidden sm:inline">Firma Geçiş</span> <kbd style="font-size:.64rem;opacity:.7;padding:0 .25rem;border:1px solid rgb(107 114 128 / .3);border-radius:.25rem">Alt+F</kbd></button>'),
+            )
             // "Gemini'de elle yap" penceresi — yapay zekâ isteği başarısız olunca açılır (GeminiElleMod, 12.11.2026).
             ->renderHook(
                 PanelsRenderHook::BODY_END,

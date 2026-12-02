@@ -133,6 +133,22 @@ class FirmaCalisanlari extends Page
 
     public string $durumFiltre = 'aktif'; // aktif | pasif | tumu
 
+    /** @var array<int, int|string> */
+    public array $seciliIdler = [];
+
+    public function topluDurumDegistir(bool $aktifYap): void
+    {
+        if (! $this->firma || ! $this->seciliIdler) {
+            return;
+        }
+
+        $idler = array_map('intval', $this->seciliIdler);
+        $adet = Calisan::where('firma_id', $this->firma->id)->whereIn('id', $idler)->update(['aktif' => $aktifYap]);
+        $this->seciliIdler = [];
+        Notification::make()->title($adet.' çalışan '.($aktifYap ? 'aktife alındı' : 'pasife alındı'))->success()->send();
+        unset($this->calisanlar, $this->aktifSayi);
+    }
+
     public function mount(): void
     {
         if ($firmaId = request()->integer('firma') ?: \App\Support\KomutaFirma::baslangic($this->firmalar)) {
