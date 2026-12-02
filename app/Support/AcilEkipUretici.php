@@ -108,4 +108,23 @@ class AcilEkipUretici
 
         return response()->streamDownload(fn () => print ($pdf->output()), 'acil-durum-ekipleri-'.Str::slug($firma->unvan).'.pdf');
     }
+
+    /**
+     * Acil Durum Kurtarma Araçları Envanter & Kontrol Formu + İlkyardımcı Kontenjan Raporu (PDF).
+     *
+     * @param  Collection<int, AcilEkip>|null  $ekipler
+     */
+    public static function kurtarmaEnvanteriPdf(Firma $firma, ?Collection $ekipler = null): StreamedResponse
+    {
+        $ekipler ??= AcilEkipDurumu::ekipler($firma);
+
+        $pdf = Pdf::loadView('pdf.acil-kurtarma-envanteri', [
+            'firma' => $firma,
+            'kontenjan' => AcilEkipDurumu::ilkyardimciKontenjani($firma, $ekipler),
+            'ekipmanlar' => AcilEkipDurumu::kurtarmaAraclariKatalogu($firma->tehlike_sinifi),
+            'tarih' => now()->format('d.m.Y'),
+        ])->setPaper('a4');
+
+        return response()->streamDownload(fn () => print ($pdf->output()), 'acil-kurtarma-araclari-envanteri-'.Str::slug($firma->unvan).'.pdf');
+    }
 }

@@ -1176,6 +1176,13 @@ class KurulToplantisi extends Page
                 ->color('gray')
                 ->visible(fn () => $this->toplanti() !== null)
                 ->action(fn () => KurulToplantisiUretici::excel($this->toplanti())),
+
+            Action::make('kurulEgitimTesti')
+                ->label('📝 Kurul Sınavı (10 Soru PDF)')
+                ->icon('heroicon-o-academic-cap')
+                ->color('gray')
+                ->visible(fn () => $this->firma !== null)
+                ->action(fn () => \App\Support\EkipEgitimTestiUretici::pdf('isg_kurulu', $this->firma)),
         ];
     }
 

@@ -223,4 +223,77 @@ class AcilEkipDurumu
 
         return $liste;
     }
+
+    /**
+     * İlkyardım Yönetmeliği m.19 (29.07.2015 / 29429 RG) sertifikalı ilkyardımcı kontenjan hesabı:
+     *  - Çok Tehlikeli: her 10 çalışana kadar 1 ilkyardımcı
+     *  - Tehlikeli:     her 15 çalışana kadar 1 ilkyardımcı
+     *  - Az Tehlikeli:  her 20 çalışana kadar 1 ilkyardımcı
+     *
+     * @return array{calisan: int, oran: int, zorunlu: int, mevcut_asil: int, gecerli_belgeli: int, eksik: int, uygun: bool, sinif_etiket: string, mesaj: string}
+     */
+    public static function ilkyardimciKontenjani(Firma $firma, ?Collection $ekipler = null): array
+    {
+        $ekipler ??= static::ekipler($firma);
+        $calisan = static::calisanSayisi($firma);
+        $sinif = $firma->tehlike_sinifi ?: 'az_tehlikeli';
+        $oran = match ($sinif) {
+            'cok_tehlikeli' => 10,
+            'tehlikeli' => 15,
+            default => 20,
+        };
+        $zorunlu = $calisan > 0 ? max(1, (int) ceil($calisan / $oran)) : 1;
+
+        $ilkyardimUyeleri = $ekipler->where('tur', 'ilk_yardim')->flatMap->uyeler;
+        $asilUyeler = $ilkyardimUyeleri->where('uyelik', '!=', 'yedek');
+        $mevcutAsil = $asilUyeler->count();
+        $gecerliBelgeli = $asilUyeler->filter(fn (AcilEkipUyesi $u) => in_array($u->belgeDurumu(), ['gecerli', 'yaklasan'], true))->count();
+        $eksik = max(0, $zorunlu - $mevcutAsil);
+        $belgeEksik = max(0, $zorunlu - $gecerliBelgeli);
+        $uygun = $eksik === 0 && $belgeEksik === 0;
+
+        $mesaj = match (true) {
+            $eksik > 0 => "İlkyardım Yön. m.19 gereği en az {$zorunlu} sertifikalı ilkyardımcı gerekli (her {$oran} çalışana 1); {$eksik} kişi eksik.",
+            $belgeEksik > 0 => "Asıl ilkyardımcı sayısı ({$mevcutAsil}/{$zorunlu}) yeterli ancak {$belgeEksik} kişinin geçerli Sağlık Bakanlığı ilkyardımcı sertifikası eksik veya süresi dolmuş.",
+            default => "İlkyardımcı yasal kontenjanı tam ({$gecerliBelgeli}/{$zorunlu} geçerli sertifikalı — her {$oran} çalışana 1).",
+        };
+
+        return [
+            'calisan' => $calisan,
+            'oran' => $oran,
+            'zorunlu' => $zorunlu,
+            'mevcut_asil' => $mevcutAsil,
+            'gecerli_belgeli' => $gecerliBelgeli,
+            'eksik' => $eksik,
+            'uygun' => $uygun,
+            'sinif_etiket' => $firma->tehlikeSinifiEtiketi(),
+            'mesaj' => $mesaj,
+        ];
+    }
+
+    /**
+     * Acil Durum Kurtarma Araçları ve Ekipman Envanteri kontrol listesi
+     * (İşyerlerinde Acil Durumlar Hk. Yönetmelik m.10 & İlkyardım Yön.).
+     *
+     * @return array<int, array{ekipman: string, kategori: string, asgari: string, kontrol_periyodu: string, aciklama: string}>
+     */
+    public static function kurtarmaAraclariKatalogu(?string $tehlikeSinifi = null): array
+    {
+        $yuksekRisk = in_array($tehlikeSinifi, ['tehlikeli', 'cok_tehlikeli'], true);
+
+        return [
+            ['ekipman' => 'Katlanır / Faraş / Sepet Sedye & Sabitleme Kemerleri', 'kategori' => 'Kurtarma & Taşıma', 'asgari' => $yuksekRisk ? 'En az 2 adet' : 'En az 1 adet', 'kontrol_periyodu' => '3 Aylık', 'aciklama' => 'Yaralı sabitleme ve güvenli nakil için kolay erişilebilir noktada.'],
+            ['ekipman' => 'İlkyardım Dolabı / Taşınabilir Acil İlkyardım Çantası', 'kategori' => 'İlkyardım', 'asgari' => 'Her kat / bölümde 1 adet', 'kontrol_periyodu' => 'Aylık (SKT kontrol)', 'aciklama' => 'Steril gazlı bez, turnike, boyunluk, atel, eldiven, makas, antiseptik.'],
+            ['ekipman' => 'Yangın Battaniyesi (EN 1869)', 'kategori' => 'Yangın & Kurtarma', 'asgari' => $yuksekRisk ? 'En az 2 adet' : 'En az 1 adet', 'kontrol_periyodu' => '6 Aylık', 'aciklama' => 'Kıyafet tutuşması ve küçük yağ/kimyasal alevlenmelerde boğma amaçlı.'],
+            ['ekipman' => 'Şarjlı / Pilli Acil Durum Projektörü & El Feneri (Ex-proof gerekiyorsa ATEX)', 'kategori' => 'Aydınlatma & Tahliye', 'asgari' => 'Ekip başına 2 adet', 'kontrol_periyodu' => 'Aylık', 'aciklama' => 'Elektrik kesintisi ve dumanlı ortamda arama-kurtarma için.'],
+            ['ekipman' => 'Megafon / Telsiz & Düdük Seti', 'kategori' => 'Haberleşme', 'asgari' => 'En az 1 megafon + ekip düdükleri', 'kontrol_periyodu' => '3 Aylık', 'aciklama' => 'Tahliye anonsu ve toplanma alanı koordinasyonu için.'],
+            ['ekipman' => 'Acil Göz ve Vücut Duşu / Yanık Jeli & Solüsyonu', 'kategori' => 'Kimyasal & İlkyardım', 'asgari' => $yuksekRisk ? 'Kimyasal/bakım alanında zorunlu' : 'İhtiyaca göre', 'kontrol_periyodu' => 'Haftalık akış / Aylık SKT', 'aciklama' => 'Kimyasal sıçrama ve termal yanıklara ilk 10 saniye müdahalesi.'],
+            ['ekipman' => 'Mekanik Kurtarma Seti (Levye, Balyoz, Demir Makası, Balta, Halat)', 'kategori' => 'Kurtarma & Enkaz', 'asgari' => '1 tam set (Acil Dolabı)', 'kontrol_periyodu' => '6 Aylık', 'aciklama' => 'Sıkışma, kapı açma ve deprem sonrası enkaz müdahalesi için.'],
+            ['ekipman' => 'Kaçış Maskesi / Tam Yüz Gaz Maskesi (ABEK / P3 Filtreli)', 'kategori' => 'Solunum Koruma', 'asgari' => $yuksekRisk ? 'Kurtarma ekibi kadar' : 'En az 2 adet', 'kontrol_periyodu' => '6 Aylık (Filtre SKT)', 'aciklama' => 'Duman ve tehlikeli gaz ortamından tahliye/kurtarma amaçlı.'],
+            ['ekipman' => 'Ekip KKD Seti (Reflektörlü Yelek, Baret, Isıya Dayanıklı Eldiven, İş Gözlüğü)', 'kategori' => 'Ekip KKD', 'asgari' => 'Her destek elemanı için 1 set', 'kontrol_periyodu' => '6 Aylık', 'aciklama' => 'Acil durumda destek elemanlarının görünürlüğü ve kişisel güvenliği.'],
+            ['ekipman' => 'Taşınabilir Yangın Söndürme Cihazları (YSC — 6 kg KKT / CO2) & Yangın Dolabı', 'kategori' => 'Yangın Müdahale', 'asgari' => 'Binaların Yangından Korunması Yön. m.99', 'kontrol_periyodu' => 'Aylık göz / 6 Aylık + Yıllık dolum', 'aciklama' => 'Basınç manometresi yeşil bölgede, pimi mühürlü ve erişimi açık.'],
+            ['ekipman' => 'Emniyet Şeridi, Uyarı Konileri ve Kilitleme/Enerji Kesme Etiketleri', 'kategori' => 'Koruma & Çevre Güvenliği', 'asgari' => 'En az 2 rulo şerit + 4 koni', 'kontrol_periyodu' => '6 Aylık', 'aciklama' => 'Olay mahallini izole etme ve ikinci kazaları önleme.'],
+            ['ekipman' => 'Toplanma Alanı Yoklama Panosu, Güncel Personel Listesi & Acil Dosyası', 'kategori' => 'Tahliye & Koordinasyon', 'asgari' => '1 su geçirmez dosya', 'kontrol_periyodu' => 'Aylık (Personel güncelleme)', 'aciklama' => 'Tahliye sonrası eksiksiz baş sayımı ve 112/AFAD bilgi aktarımı.'],
+        ];
+    }
 }

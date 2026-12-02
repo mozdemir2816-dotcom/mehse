@@ -489,6 +489,24 @@ class AtamaYazilari extends Page
                 ])
                 ->action(fn (array $data) => AtamaYazisiUretici::pdf($this->bosFormKaydi($data), ImzaSecenegi::secili($data))),
 
+            Action::make('ekipEgitimTesti')
+                ->label('📝 Ekip Eğitim Sınavı (PDF)')
+                ->icon('heroicon-o-academic-cap')
+                ->color('info')
+                ->visible(fn () => $this->firma !== null)
+                ->modalHeading('Yasal İSG Ekip Eğitim Sınavı (10 Soru + Cevap Anahtarı)')
+                ->modalDescription('Çalışan Temsilcisi, İSG Kurulu, Risk Değerlendirme Ekibi veya Acil Durum Destek Ekipleri için 10 soruluk sınav ve cevap anahtarı PDF\'i üretir.')
+                ->modalSubmitActionLabel('Sınav PDF İndir')
+                ->schema([
+                    \Filament\Forms\Components\Select::make('tur')
+                        ->label('Ekip / Sınav Türü')
+                        ->required()
+                        ->native(false)
+                        ->default('rd_ekibi')
+                        ->options(\App\Support\EkipEgitimTestiUretici::TURLER),
+                ])
+                ->action(fn (array $data) => \App\Support\EkipEgitimTestiUretici::pdf((string) $data['tur'], $this->firma)),
+
             Action::make('pdf')
                 ->label('PDF İndir')
                 ->icon('heroicon-o-document-arrow-down')

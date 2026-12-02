@@ -158,6 +158,8 @@ class CezaTeblig extends Page
 
     public ?string $serbestIhlalMetniIpc = null;
 
+    public string $ipcArama = '';
+
     public ?float $cezaTutari = null;
 
     public bool $odemeYapildi = false;
@@ -230,7 +232,21 @@ class CezaTeblig extends Page
     #[Computed]
     public function ipcMaddeKatalogu(): array
     {
-        return config('isg.ceza_teblig.ipc_maddeleri');
+        $tum = config('isg.ceza_teblig.ipc_maddeleri', []);
+        $q = mb_strtolower(trim($this->ipcArama), 'UTF-8');
+
+        if ($q === '') {
+            return $tum;
+        }
+
+        return array_values(array_filter($tum, function (array $m) use ($q): bool {
+            $hedef = mb_strtolower(
+                ($m['baslik'] ?? '').' '.($m['madde'] ?? '').' '.($m['kategori'] ?? '').' '.($m['aciklama'] ?? ''),
+                'UTF-8'
+            );
+
+            return str_contains($hedef, $q);
+        }));
     }
 
     /** @return Collection<int, IpcTebligi> */
@@ -561,6 +577,17 @@ class CezaTeblig extends Page
 
                     return $t ? IpcTebligiUretici::pdf($t, ImzaSecenegi::secili($data)) : null;
                 }),
+
+            Action::make('wordIpc')
+                ->label('📝 Önleme Raporu (Word)')
+                ->icon('heroicon-o-document-text')
+                ->color('info')
+                ->visible(fn () => $this->firma !== null && $this->aktifSekme === 'ipc')
+                ->action(function () {
+                    $t = $this->kaydetIpc();
+
+                    return $t ? IpcTebligiUretici::word($t) : null;
+                }),
         ];
     }
 
@@ -582,6 +609,13 @@ class CezaTeblig extends Page
         $t = $this->firma?->ipcTebligleri()->find($id);
 
         return $t ? IpcTebligiUretici::pdf($t) : null;
+    }
+
+    public function gecmisIpcWord(int $id)
+    {
+        $t = $this->firma?->ipcTebligleri()->find($id);
+
+        return $t ? IpcTebligiUretici::word($t) : null;
     }
 
     public function gecmisIpcSil(int $id): void

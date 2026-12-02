@@ -719,6 +719,50 @@ class IsKazasiRaporu extends Page
                 ->color('gray')
                 ->action(fn () => IsKazasiIstatistikUretici::pdf($this->firma, (int) Filament::auth()->id())),
 
+            Action::make('donusEgitimiPdf')
+                ->label('🎓 İşe Dönüş Eğitimi (PDF)')
+                ->icon('heroicon-o-academic-cap')
+                ->color('success')
+                ->visible(fn () => $this->firma !== null)
+                ->modalHeading('İş Kazası Sonrası İşe Dönüş Eğitimi Tutanağı')
+                ->modalDescription('İSG Eğitim Yön. m.6/4 gereği iş kazası geçiren çalışana işe başlamadan önce verilen ilave eğitim tutanağı üretilir.')
+                ->modalSubmitActionLabel('Tutanağı İndir (PDF)')
+                ->schema([
+                    \Filament\Forms\Components\DatePicker::make('egitim_tarihi')->label('Eğitim Tarihi')->default(now()->toDateString()),
+                    \Filament\Forms\Components\DatePicker::make('ise_donus_tarihi')->label('Fiili İşe Dönüş Tarihi')->default(now()->toDateString()),
+                    \Filament\Forms\Components\DatePicker::make('istirahat_baslangic')->label('İstirahat Başlangıç')->default(fn () => $this->kazaTarihi),
+                    \Filament\Forms\Components\DatePicker::make('istirahat_bitis')->label('İstirahat Bitiş'),
+                    \Filament\Forms\Components\TextInput::make('egitim_suresi')->label('Eğitim Süresi')->default('En az 2 saat (İlave İşe Dönüş Eğitimi)'),
+                    \Filament\Forms\Components\Textarea::make('ek_not')->label('İlave Eğitici Notu')->rows(2),
+                ])
+                ->action(function (array $data) {
+                    $kayit = $this->kaydet('taslak');
+
+                    return $kayit ? IsKazasiRaporuUretici::donusEgitimiPdf($kayit, $data) : null;
+                }),
+
+            Action::make('sgkBildirimPdf')
+                ->label('🏛️ SGK 3 İş Günü Üst Yazısı (PDF)')
+                ->icon('heroicon-o-building-library')
+                ->color('warning')
+                ->visible(fn () => $this->firma !== null)
+                ->action(function () {
+                    $kayit = $this->kaydet('taslak');
+
+                    return $kayit ? IsKazasiRaporuUretici::sgkBildirimYazisiPdf($kayit) : null;
+                }),
+
+            Action::make('sgkBildirimWord')
+                ->label('📝 SGK Üst Yazısı (Word)')
+                ->icon('heroicon-o-document-text')
+                ->color('gray')
+                ->visible(fn () => $this->firma !== null)
+                ->action(function () {
+                    $kayit = $this->kaydet('taslak');
+
+                    return $kayit ? IsKazasiRaporuUretici::sgkBildirimYazisiWord($kayit) : null;
+                }),
+
             Action::make('riskAnalizineEkle')
                 ->label(fn () => $this->sonRiskDegerlendirmesi ? 'Risk Analizine Ekle' : 'Önce Risk Değerlendirmesi Oluşturun')
                 ->icon('heroicon-o-shield-exclamation')
@@ -809,6 +853,27 @@ class IsKazasiRaporu extends Page
         $r = $this->firma?->isKazasiRaporlari()->find($id);
 
         return $r ? IsKazasiRaporuUretici::pdf($r) : null;
+    }
+
+    public function gecmisDonusEgitimiPdf(int $id)
+    {
+        $r = $this->firma?->isKazasiRaporlari()->find($id);
+
+        return $r ? IsKazasiRaporuUretici::donusEgitimiPdf($r) : null;
+    }
+
+    public function gecmisSgkPdf(int $id)
+    {
+        $r = $this->firma?->isKazasiRaporlari()->find($id);
+
+        return $r ? IsKazasiRaporuUretici::sgkBildirimYazisiPdf($r) : null;
+    }
+
+    public function gecmisSgkWord(int $id)
+    {
+        $r = $this->firma?->isKazasiRaporlari()->find($id);
+
+        return $r ? IsKazasiRaporuUretici::sgkBildirimYazisiWord($r) : null;
     }
 
     /** Kayıtlı iş kazası raporunu firmanın aktif/taslak İSG Kurulu toplantı gündemine ekler. */

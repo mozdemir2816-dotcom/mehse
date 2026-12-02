@@ -43,6 +43,27 @@ class CalisanTemsilcisiSecimiUretici
         return static::indir($secim, 'atama-tutanagi', 'pdf.calisan-temsilcisi-tutanak');
     }
 
+    /**
+     * 6331 s.K. m.20/1-2: Aday çıkmaması veya seçimle belirlenememesi halinde
+     * işveren tarafından atama yoluyla Çalışan Temsilcisi görevlendirme tutanağı (PDF).
+     *
+     * @param  array{atanan_ad_soyad?: ?string, atanan_tc?: ?string, atanan_unvan?: ?string, atama_tarihi?: ?string, gerekce?: ?string}  $ek
+     */
+    public static function secimsizAtamaPdf(CalisanTemsilcisiSecimi $secim, array $ek = []): StreamedResponse
+    {
+        $secim->loadMissing('firma.igu');
+
+        $pdf = Pdf::loadView('pdf.calisan-temsilcisi-secimsiz-atama', [
+            'secim' => $secim,
+            'firma' => $secim->firma,
+            'ek' => $ek,
+        ])->setPaper('a4');
+
+        $dosyaAdi = 'calisan-temsilcisi-secimsiz-atama-'.Str::slug($secim->firma?->unvan ?? 'firma').'.pdf';
+
+        return response()->streamDownload(fn () => print ($pdf->output()), $dosyaAdi);
+    }
+
     private static function indir(CalisanTemsilcisiSecimi $secim, string $ad, string $view): StreamedResponse
     {
         $secim->loadMissing('firma');

@@ -102,6 +102,19 @@ class AcilDurumEkipleri extends Page
         return $this->firma ? AcilEkipDurumu::ozet($this->firma, $this->ekipler) : null;
     }
 
+    #[Computed]
+    public function ilkyardimciKontenjani(): ?array
+    {
+        return $this->firma ? AcilEkipDurumu::ilkyardimciKontenjani($this->firma, $this->ekipler) : null;
+    }
+
+    /** @return array<int, array{ekipman: string, kategori: string, asgari: string, kontrol_periyodu: string, aciklama: string}> */
+    #[Computed]
+    public function kurtarmaAraclari(): array
+    {
+        return AcilEkipDurumu::kurtarmaAraclariKatalogu($this->firma?->tehlike_sinifi);
+    }
+
     /** @return Collection<int, AcilEkipUyesi> */
     #[Computed]
     public function uyeler(): Collection
@@ -419,6 +432,18 @@ class AcilDurumEkipleri extends Page
     public function pdf()
     {
         return $this->firma ? AcilEkipUretici::pdf($this->firma, $this->ekipler) : null;
+    }
+
+    /** "📝 Destek Ekibi Sınavı (10 Soru PDF)" — Acil Durum Yön. m.11 / İlkyardım Yön. m.19. */
+    public function destekEgitimTesti()
+    {
+        return $this->firma ? \App\Support\EkipEgitimTestiUretici::pdf('destek_ekibi', $this->firma) : null;
+    }
+
+    /** "🧰 Kurtarma Araçları Envanteri (PDF)" — İlkyardımcı kontenjanı + 12 kalem acil ekipman kontrol listesi. */
+    public function kurtarmaEnvanteriPdf()
+    {
+        return $this->firma ? AcilEkipUretici::kurtarmaEnvanteriPdf($this->firma, $this->ekipler) : null;
     }
 
     /** "📄 Tebellüğ Belgeleri (PDF)" — tüm üyeler; $uyeId ile tek üye (02.11.2026). */

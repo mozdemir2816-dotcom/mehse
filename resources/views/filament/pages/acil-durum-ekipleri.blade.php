@@ -29,6 +29,10 @@
             <x-filament::button size="sm" color="gray" icon="heroicon-o-document-arrow-down" wire:click="pdf">PDF</x-filament::button>
             <x-filament::button size="sm" color="gray" icon="heroicon-o-document-text" wire:click="tebellugPdf" :disabled="$this->ekipler->flatMap->uyeler->isEmpty()"
                 tooltip="Her destek elemanı için tek sayfalık görevlendirme ve tebellüğ belgesi (Acil Durumlar Yön. Md.11)">📄 Tebellüğ Belgeleri (PDF)</x-filament::button>
+            <x-filament::button size="sm" color="info" icon="heroicon-o-academic-cap" wire:click="destekEgitimTesti"
+                tooltip="Acil durum destek ekipleri için 10 soruluk sınav ve cevap anahtarı (PDF)">📝 Destek Ekibi Sınavı (PDF)</x-filament::button>
+            <x-filament::button size="sm" color="success" icon="heroicon-o-wrench-screwdriver" wire:click="kurtarmaEnvanteriPdf"
+                tooltip="İlkyardımcı yasal kontenjanı ve 12 kalem acil durum kurtarma ekipmanları envanter kontrol formu (PDF)">🧰 Kurtarma Araçları Envanteri (PDF)</x-filament::button>
         @endif
     </div>
 
@@ -84,6 +88,20 @@
                 <ul style="margin:0;padding-left:1.1rem;font-size:.78rem;list-style:disc">
                     @foreach ($o['oneriler'] as $oneri)<li>{{ $oneri }}</li>@endforeach
                 </ul>
+            </div>
+        @endif
+
+        @if ($knt = $this->ilkyardimciKontenjani)
+            <div style="border:1px solid {{ $knt['uygun'] ? 'rgb(21 128 61 / .45)' : 'rgb(220 38 38 / .45)' }};border-left:4px solid {{ $knt['uygun'] ? 'rgb(21 128 61)' : 'rgb(220 38 38)' }};border-radius:.6rem;padding:.65rem .95rem;display:flex;justify-content:space-between;align-items:center;gap:.75rem;flex-wrap:wrap">
+                <div style="font-size:.8rem">
+                    <strong>🩺 İlkyardımcı Yasal Kontenjan Kontrolü (İlkyardım Yön. m.19):</strong>
+                    <span style="font-weight:700;color:{{ $knt['uygun'] ? 'rgb(21 128 61)' : 'rgb(220 38 38)' }}">
+                        {{ $knt['gecerli_belgeli'] }} / {{ $knt['zorunlu'] }} geçerli sertifikalı
+                    </span>
+                    <span class="mehse-soluk">(Atanan asıl: {{ $knt['mevcut_asil'] }} · {{ $knt['sinif_etiket'] }}: her {{ $knt['oran'] }} çalışana 1)</span>
+                    <div class="mehse-soluk" style="margin-top:.15rem">{{ $knt['mesaj'] }}</div>
+                </div>
+                <x-filament::button size="xs" color="gray" icon="heroicon-o-wrench-screwdriver" wire:click="kurtarmaEnvanteriPdf">🧰 Kurtarma Envanteri (PDF)</x-filament::button>
             </div>
         @endif
 

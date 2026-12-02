@@ -398,8 +398,11 @@
                             <td class="mehse-td">{{ $k->kazazede_ad_soyad }} — {{ $k->kaza_tarihi?->format('d.m.Y') }}</td>
                             <td class="mehse-td">{{ $k->durumEtiketi() }}</td>
                             <td style="padding:.35rem .5rem;text-align:right;white-space:nowrap">
+                                <x-filament::button size="xs" color="success" wire:click="gecmisDonusEgitimiPdf({{ $k->id }})" title="İSG Eğitim Yön. m.6/4 İş Kazası Sonrası İşe Dönüş Eğitimi Tutanağı (PDF)">🎓 Dönüş Eğitimi</x-filament::button>
+                                <x-filament::button size="xs" color="warning" wire:click="gecmisSgkPdf({{ $k->id }})" title="SGK İl Müdürlüğü 3 İş Günü Resmi Bildirim Üst Yazısı (PDF)">🏛️ SGK PDF</x-filament::button>
+                                <x-filament::button size="xs" color="gray" wire:click="gecmisSgkWord({{ $k->id }})" title="SGK Resmi Bildirim Üst Yazısı (Düzenlenebilir Word)">SGK Word</x-filament::button>
                                 <x-filament::button size="xs" color="success" wire:click="dofModuluneAktar({{ $k->id }})" title="Bu kazanın DÖF maddelerini DÖF Oluştur modülüne aktar">📤 DÖF'e Aktar</x-filament::button>
-                                <x-filament::button size="xs" color="warning" wire:click="kurulGundemineEkle({{ $k->id }})" title="İSG Kurulu toplantı gündemine ekle">📋 Kurul Gündemine Ekle</x-filament::button>
+                                <x-filament::button size="xs" color="warning" wire:click="kurulGundemineEkle({{ $k->id }})" title="İSG Kurulu toplantı gündemine ekle">📋 Kurul Gündemi</x-filament::button>
                                 <x-filament::button size="xs" color="gray" wire:click="duzenle({{ $k->id }})">Düzenle</x-filament::button>
                                 <x-filament::button size="xs" color="gray" wire:click="gecmisPdf({{ $k->id }})">PDF</x-filament::button>
                                 <x-filament::button size="xs" color="danger" wire:click="gecmisSil({{ $k->id }})">Sil</x-filament::button>

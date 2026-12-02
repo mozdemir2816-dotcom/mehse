@@ -377,6 +377,31 @@ class CalisanTemsilcisiSecimi extends Page
                 ->disabled(fn () => $this->secilenAdayIndex === null)
                 ->tooltip(fn () => $this->secilenAdayIndex === null ? 'Önce aday listesinden kazananı işaretleyin' : null)
                 ->action(fn () => ($kayit = $this->kaydet()) ? CalisanTemsilcisiSecimiUretici::tutanakPdf($kayit) : null),
+
+            Action::make('secimsizAtama')
+                ->label('Seçimsiz Atama (6331 m.20)')
+                ->icon('heroicon-o-identification')
+                ->color('warning')
+                ->visible(fn () => $this->firma !== null)
+                ->modalHeading('Çalışan Temsilcisi Seçimsiz Atama Tutanağı (6331 m.20/1-2)')
+                ->modalDescription('İşyerinde aday çıkmaması veya seçim yapılamaması halinde işveren tarafından atama yoluyla görevlendirme tutanağı üretir.')
+                ->modalSubmitActionLabel('Tutanağı İndir (PDF)')
+                ->schema([
+                    \Filament\Forms\Components\TextInput::make('atanan_ad_soyad')->label('Atanan Çalışan Adı Soyadı')->placeholder('Boş bırakılırsa elle doldurulabilir'),
+                    \Filament\Forms\Components\TextInput::make('atanan_tc')->label('T.C. Kimlik No')->maxLength(11),
+                    \Filament\Forms\Components\TextInput::make('atanan_unvan')->label('Görevi / Bölümü'),
+                    \Filament\Forms\Components\DatePicker::make('atama_tarihi')->label('Atama Tarihi')->default(now()->toDateString()),
+                    \Filament\Forms\Components\Textarea::make('gerekce')->label('Seçimsiz Atama Gerekçesi')->rows(2)
+                        ->default('Seçim duyurusu ilan edilmiş olmasına rağmen yasal başvuru süresi sonunda aday çıkmaması / seçim yapılamaması'),
+                ])
+                ->action(fn (array $data) => ($kayit = $this->kaydet()) ? CalisanTemsilcisiSecimiUretici::secimsizAtamaPdf($kayit, $data) : null),
+
+            Action::make('temsilciEgitimTesti')
+                ->label('📝 Temsilci Sınavı (10 Soru PDF)')
+                ->icon('heroicon-o-academic-cap')
+                ->color('info')
+                ->visible(fn () => $this->firma !== null)
+                ->action(fn () => \App\Support\EkipEgitimTestiUretici::pdf('calisan_temsilcisi', $this->firma)),
         ];
     }
 }

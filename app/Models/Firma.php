@@ -473,6 +473,11 @@ class Firma extends Model
      * 11=Aralık) döndürür: 0 → kısıt yok, 12 → o yılın tamamı kilitli
      * (sözleşme sonraki yıl başlıyor).
      */
+    public function sivilSavunmaPlanlari(): HasMany
+    {
+        return $this->hasMany(SivilSavunmaPlani::class);
+    }
+
     public function planKilitAyIndeksi(int $yil): int
     {
         $baslangic = $this->sozlesme_baslangic;

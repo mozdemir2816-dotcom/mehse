@@ -342,10 +342,16 @@
 
             {{-- 2. İHLAL EDİLEN HÜKÜMLER --}}
             <x-filament::section icon="heroicon-o-x-circle" icon-color="warning">
-                <x-slot name="heading">2. İhlal Edilen Hükümler ({{ count($ihlallerIpc) }} seçili)</x-slot>
-                <x-slot name="description">6331 sayılı Kanun m.26 kapsamındaki kategorilerden seçin; tutar TL cinsinden aşağıda ayrıca girilir.</x-slot>
+                <x-slot name="heading">2. İhlal Edilen Hükümler — 6331 m.26 Tam Katalog ({{ count($ihlallerIpc) }} seçili / {{ count(config('isg.ceza_teblig.ipc_maddeleri', [])) }} fıkra)</x-slot>
+                <x-slot name="description">6331 sayılı Kanun m.26 kapsamındaki tüm fıkralardan arayıp seçin; Word (.docx) Önleme Raporu veya PDF tebliği alın.</x-slot>
 
-                <div style="display:flex;flex-direction:column;gap:.3rem">
+                <div style="margin-bottom:.6rem">
+                    <input type="search" wire:model.live.debounce.250ms="ipcArama"
+                        placeholder="Madde, başlık veya kategori ara (örn: m.26, periyodik, KKD, eğitim, maden, PKD)..."
+                        class="mehse-girdi">
+                </div>
+
+                <div style="display:flex;flex-direction:column;gap:.3rem;max-height:26rem;overflow-y:auto;padding-right:.2rem">
                     @foreach ($this->ipcMaddeKatalogu as $m)
                         @php
                             $secili = $this->ihlalIpcSeciliMi($m['baslik']);
@@ -356,7 +362,15 @@
                                 border:1px solid {{ $secili ? '#b45309' : 'rgb(107 114 128 / .3)' }};
                                 background:{{ $secili ? 'rgb(180 83 9 / .08)' : 'transparent' }}">
                             <div style="display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap">
-                                <span>{{ $secili ? '☑' : '☐' }} <strong>{{ $m['baslik'] }}</strong></span>
+                                <span>
+                                    {{ $secili ? '☑' : '☐' }} <strong>{{ $m['baslik'] }}</strong>
+                                    @if (! empty($m['madde']))
+                                        <span style="font-size:.7rem;font-weight:600;color:rgb(37 99 235);background:rgb(37 99 235 / .1);padding:.05rem .35rem;border-radius:.3rem;margin-left:.25rem">{{ $m['madde'] }}</span>
+                                    @endif
+                                    @if (! empty($m['kategori']))
+                                        <span style="font-size:.68rem;color:rgb(107 114 128);margin-left:.2rem">· {{ $m['kategori'] }}</span>
+                                    @endif
+                                </span>
                                 @if ($maddeTutar)
                                     <span style="font-size:.74rem;font-weight:700;color:#b45309;background:rgb(180 83 9 / .12);padding:.1rem .45rem;border-radius:999px">
                                         2026 Referans: {{ number_format($maddeTutar, 0, ',', '.') }} TL
@@ -435,6 +449,7 @@
                                 <td style="padding:.3rem .5rem">{{ $t->belge_no }} — {{ $t->teblig_tarihi?->format('d.m.Y') }}</td>
                                 <td style="padding:.3rem .5rem;text-align:right;white-space:nowrap">
                                     <x-filament::button size="xs" color="gray" wire:click="gecmisIpcPdf({{ $t->id }})">PDF</x-filament::button>
+                                    <x-filament::button size="xs" color="info" wire:click="gecmisIpcWord({{ $t->id }})">Word</x-filament::button>
                                     <x-filament::button size="xs" color="danger" wire:click="gecmisIpcSil({{ $t->id }})">Sil</x-filament::button>
                                 </td>
                             </tr>

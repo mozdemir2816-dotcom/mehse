@@ -657,6 +657,16 @@ class SayfaRehberi
                 ],
                 'ipucu' => 'Acil Durum Planı Çok Tehlikeli sınıfta 2, Tehlikeli sınıfta 4, Az Tehlikeli sınıfta 6 yılda bir yenilenir.',
             ],
+            Pages\SivilSavunmaPlani::class => [
+                'baslik' => 'Sivil Savunma Planı (7126 s.K.)',
+                'ozet' => '7126 sayılı Sivil Savunma Kanunu uyarınca işyerine kalıcı Sivil Savunma Planı oluşturun, 7 yasal servisi mevcut acil durum ekiplerinden otomatik doldurun, PDF ve Word (.docx) alın.',
+                'adimlar' => [
+                    'Firmayı seçip tesis künyesi, sığınak durumu, toplanma alanı ve Sivil Savunma Amirini girin.',
+                    '"Acil Durum Ekiplerinden Otomatik Doldur" ile 7 yasal servisi tek tıkla doldurun ve 6 plan bölümünü gözden geçirin.',
+                    'Kaydet veya Yeni Revizyon Kaydet ile arşivleyin; PDF veya düzenlenebilir Word (.docx) indirin.',
+                ],
+                'ipucu' => 'Sivil Savunma Planı yılda bir gözden geçirilir; personel veya tesis değişikliğinde revize edilir.',
+            ],
             FirmaResource::class => [
                 'baslik' => 'Firmalar (Portföy Yönetimi)',
                 'ozet' => 'Hizmet verdiğiniz tüm işyerlerinin SGK, NACE, tehlike sınıfı, çalışan sayısı ve uzman atamalarını yönetin.',
