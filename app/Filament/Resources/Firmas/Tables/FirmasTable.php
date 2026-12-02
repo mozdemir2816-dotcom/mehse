@@ -97,6 +97,11 @@ class FirmasTable
                         ->icon('heroicon-o-wrench-screwdriver')
                         ->color('warning')
                         ->url(fn (Firma $record) => \App\Filament\Pages\FirmaEkipmanlari::getUrl(['firma' => $record->id])),
+                    Action::make('firmaKimyasallari')
+                        ->label('Kimyasal Envanter & Katalog')
+                        ->icon('heroicon-o-beaker')
+                        ->color('info')
+                        ->url(fn (Firma $record) => \App\Filament\Pages\FirmaKimyasallari::getUrl(['firma' => $record->id])),
                     Action::make('hizliEvrakMatrisi')
                         ->label('Hızlı Evrak Matrisi')
                         ->icon('heroicon-o-squares-2x2')

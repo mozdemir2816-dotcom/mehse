@@ -3,13 +3,23 @@
 namespace App\Support;
 
 use App\Models\Firma;
+use App\Models\KimyasalUrun;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
+use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
+use PhpOffice\PhpSpreadsheet\IOFactory;
+use PhpOffice\PhpSpreadsheet\Shared\Date;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Style\Fill;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use Throwable;
 
 /**
- * Kimyasal Ürün Envanter Listesi PDF'i (dompdf) — Kimyasal Maddelerle Çalışmalarda
- * İSG Yönetmeliği kapsamında istenen tehlikeli kimyasal envanteri.
+ * Kimyasal Ürün Envanter Listesi üreticisi — geriye dönük uyumlu PDF/Excel +
+ * 35 sütun seçicili Excel, 2 biçimli PDF (Özet Tablo + Madde Kartları / Tablo)
+ * ve toplu Excel şablonu / içe aktarıcı.
  */
 class KimyasalEnvanterUretici
 {
@@ -28,12 +38,70 @@ class KimyasalEnvanterUretici
         return response()->streamDownload(fn () => print ($pdf->output()), $ad);
     }
 
-    /** SDS / GBF sicili Excel'i (isgsuite "Excel Rapor" sütunları + GHS ve depolama). */
+    /**
+     * 2 biçimli profesyonel Kimyasal Envanter PDF'i:
+     * - 'belge': 1) Özet tablo + 2) Her madde için GHS görselli tam teknik Madde Kartları (ÖNERİLEN)
+     * - 'tablo': Seçili sütunlarla yatay A4 tablo
+     *
+     * @param  array<int, string>  $sutunlar
+     */
+    public static function belgePdf(Firma $firma, array $sutunlar = [], string $bicim = 'belge'): StreamedResponse
+    {
+        $urunler = $firma->kimyasalUrunler()->where('aktif', true)->orderBy('urun_adi')->get();
+        $secili = $sutunlar ?: KimyasalKatalogVerisi::varsayilanCiktiSutunlari();
+        $tumSutunlar = static::duzSutunHaritasi();
+        $secili = array_values(array_filter($secili, fn ($k) => isset($tumSutunlar[$k])));
+        if (! $secili) {
+            $secili = ['urun_adi', 'cas_no', 'fiziksel_hal', 'sinyal_kelime', 'h_ifadeleri'];
+        }
+
+        $ghsDataUri = [];
+        foreach (array_keys(KimyasalKatalogVerisi::GHS_PIKTOGRAMLARI) as $kod) {
+            $yol = resource_path("images/ghs/{$kod}.png");
+            if (is_file($yol)) {
+                $ghsDataUri[$kod] = 'data:image/png;base64,'.base64_encode((string) file_get_contents($yol));
+            }
+        }
+
+        $satirlar = $urunler->map(function (KimyasalUrun $u): array {
+            $detay = KimyasalKatalogVerisi::detayOku($u);
+
+            return [
+                'model' => $u,
+                'detay' => $detay,
+                'uyarilar' => KimyasalKatalogVerisi::uyarilar($u, $detay),
+                'h_listesi' => KimyasalKatalogVerisi::hKodlariniCoz($detay['h_ifadeleri'] ?? ''),
+                'degerler' => static::satirDegerleri($u, $detay),
+            ];
+        });
+
+        $uyumsuzluklar = KimyasalKatalogVerisi::depolamaUyumsuzluklari($urunler);
+
+        $pdf = Pdf::loadView('pdf.kimyasal-envanter-belge', [
+            'firma' => $firma,
+            'satirlar' => $satirlar,
+            'seciliSutunlar' => $secili,
+            'sutunEtiketleri' => $tumSutunlar,
+            'bicim' => $bicim === 'tablo' ? 'tablo' : 'belge',
+            'ghsDataUri' => $ghsDataUri,
+            'uyumsuzluklar' => $uyumsuzluklar,
+            'tarih' => now()->format('d.m.Y H:i'),
+            'gbfTarihsiz' => $urunler->filter(fn ($u) => $u->sds_tarihi === null)->count(),
+            'gbfDosyasiz' => $urunler->reject->sdsVarMi()->count(),
+        ])->setPaper('a4', 'landscape');
+
+        $ek = $bicim === 'tablo' ? 'tablo' : 'belge';
+        $ad = "kimyasal-envanter-{$ek}-".Str::slug($firma->unvan ?? 'firma').'.pdf';
+
+        return response()->streamDownload(fn () => print ($pdf->output()), $ad);
+    }
+
+    /** SDS / GBF sicili Excel'i (geriye dönük uyumlu 13 sütunlu standart çıktı). */
     public static function excel(Firma $firma): StreamedResponse
     {
         ExcelBellek::artir();
 
-        $kitap = new \PhpOffice\PhpSpreadsheet\Spreadsheet;
+        $kitap = new Spreadsheet;
         $s = $kitap->getActiveSheet();
         $s->setTitle('SDS Sicili');
 
@@ -41,10 +109,10 @@ class KimyasalEnvanterUretici
             'Ürün', 'CAS', 'Tedarikçi', 'Fiziksel Hal', 'Kullanım Alanı', 'Miktar', 'GHS / CLP',
             'SDS', 'SDS Tarihi', 'Sonraki Gözden Geçirme', 'Durum', 'Depolama', 'Açıklama',
         ];
-        $son = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex(count($basliklar));
+        $son = Coordinate::stringFromColumnIndex(count($basliklar));
         $s->fromArray($basliklar, null, 'A1');
         $s->getStyle("A1:{$son}1")->getFont()->setBold(true);
-        $s->getStyle("A1:{$son}1")->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)->getStartColor()->setRGB('E8E5F2');
+        $s->getStyle("A1:{$son}1")->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB('E8E5F2');
 
         $durum = ['gecikmis' => 'Gecikmiş', 'yaklasan' => 'Yaklaşıyor'];
 
@@ -66,17 +134,341 @@ class KimyasalEnvanterUretici
             ], null, 'A'.($i + 2));
         }
 
-        foreach (range(1, count($basliklar)) as $i) {
-            $s->getColumnDimension(\PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex($i))->setAutoSize(true);
+        for ($i = 1; $i <= count($basliklar); $i++) {
+            $s->getColumnDimension(Coordinate::stringFromColumnIndex($i))->setAutoSize(true);
         }
         $s->freezePane('A2');
 
         $tmp = tempnam(sys_get_temp_dir(), 'sds').'.xlsx';
-        (new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($kitap))->save($tmp);
+        (new Xlsx($kitap))->save($tmp);
 
         return response()->streamDownload(function () use ($tmp) {
             echo file_get_contents($tmp);
             @unlink($tmp);
         }, 'sds-sicili-'.Str::slug($firma->unvan ?? 'firma').'.xlsx');
+    }
+
+    /**
+     * 35 sütun seçicili özel Excel (.xlsx) çıktısı.
+     *
+     * @param  array<int, string>  $sutunlar
+     */
+    public static function ozelExcel(Firma $firma, array $sutunlar = []): StreamedResponse
+    {
+        ExcelBellek::artir();
+
+        $tumSutunlar = static::duzSutunHaritasi();
+        $secili = array_values(array_filter(
+            $sutunlar ?: KimyasalKatalogVerisi::varsayilanCiktiSutunlari(),
+            fn ($k) => isset($tumSutunlar[$k])
+        ));
+        if (! $secili) {
+            $secili = ['urun_adi', 'cas_no', 'fiziksel_hal', 'sinyal_kelime', 'h_ifadeleri'];
+        }
+
+        $kitap = new Spreadsheet;
+        $s = $kitap->getActiveSheet();
+        $s->setTitle('Kimyasal Envanter');
+
+        $basliklar = array_map(fn ($k) => $tumSutunlar[$k], $secili);
+        $son = Coordinate::stringFromColumnIndex(count($basliklar));
+        $s->fromArray($basliklar, null, 'A1');
+        $s->getStyle("A1:{$son}1")->getFont()->setBold(true);
+        $s->getStyle("A1:{$son}1")->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB('CCFBF1');
+
+        $urunler = $firma->kimyasalUrunler()->where('aktif', true)->orderBy('urun_adi')->get()->values();
+        foreach ($urunler as $i => $u) {
+            $detay = KimyasalKatalogVerisi::detayOku($u);
+            $degerler = static::satirDegerleri($u, $detay);
+            $satir = array_map(fn ($k) => $degerler[$k] ?? '', $secili);
+            $s->fromArray($satir, null, 'A'.($i + 2));
+        }
+
+        for ($i = 1; $i <= count($basliklar); $i++) {
+            $s->getColumnDimension(Coordinate::stringFromColumnIndex($i))->setAutoSize(true);
+        }
+        $s->freezePane('A2');
+
+        $tmp = tempnam(sys_get_temp_dir(), 'kim').'.xlsx';
+        (new Xlsx($kitap))->save($tmp);
+
+        return response()->streamDownload(function () use ($tmp) {
+            echo file_get_contents($tmp);
+            @unlink($tmp);
+        }, 'kimyasal-envanter-'.Str::slug($firma->unvan ?? 'firma').'.xlsx');
+    }
+
+    /** Toplu kimyasal yükleme Excel şablonu. */
+    public static function sablonIndir(): StreamedResponse
+    {
+        $kitap = new Spreadsheet;
+        $s = $kitap->getActiveSheet();
+        $s->setTitle('KİMYASAL ENVANTER');
+
+        $basliklar = [
+            'Madde Adı *', 'CAS No', 'Üretici / Tedarikçi', 'Fiziksel Hâl', 'Miktar', 'Birim',
+            'Kullanım Alanı', 'Depolama Yeri', 'Sinyal Kelimesi', 'H İfadeleri', 'Gerekli KKD',
+            'Birlikte Depolanmamalı', 'GBF Tarihi (GG.AA.YYYY)', 'GBF Sürümü', 'UN No',
+        ];
+
+        $s->fromArray($basliklar, null, 'A1');
+        $s->fromArray([
+            'Aseton', '67-64-1', 'Örnek Kimya A.Ş.', 'Sıvı', '200', 'L',
+            'Boyahane Temizlik', 'Yanıcı Dolap 1', 'Tehlike', 'H225, H319, H336',
+            'A tipi maske, butil eldiven, gözlük', 'Kuvvetli oksitleyiciler', now()->subMonths(3)->format('d.m.Y'), 'Rev.2', '1090',
+        ], null, 'A2');
+        $s->fromArray([
+            'Hidroklorik Asit (%32-37)', '7647-01-0', 'Örnek Kimya A.Ş.', 'Sıvı', '50', 'L',
+            'Yüzey Temizleme', 'Asit Dolabı', 'Tehlike', 'H290, H314, H335',
+            'E tipi maske, neopren eldiven, yüz siperi', 'Bazlar, çamaşır suyu (klor gazı!)', now()->subMonths(5)->format('d.m.Y'), 'Rev.1', '1789',
+        ], null, 'A3');
+
+        $son = Coordinate::stringFromColumnIndex(count($basliklar));
+        $s->getStyle("A1:{$son}1")->getFont()->setBold(true);
+        $s->getStyle("A1:{$son}1")->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB('CCFBF1');
+        $s->freezePane('A2');
+        for ($i = 1; $i <= count($basliklar); $i++) {
+            $s->getColumnDimension(Coordinate::stringFromColumnIndex($i))->setAutoSize(true);
+        }
+
+        $yazici = new Xlsx($kitap);
+
+        return response()->streamDownload(fn () => $yazici->save('php://output'), 'kimyasal-toplu-yukleme-sablonu.xlsx');
+    }
+
+    /**
+     * Excel / CSV'den firmaya toplu kimyasal aktarımı (katalogla otomatik zenginleştirir).
+     *
+     * @return array{basarili: int, guncellenen: int, hatalar: array<int, string>}
+     */
+    public static function excelIceAktar(string $dosyaYolu, Firma $firma): array
+    {
+        ExcelBellek::artir();
+
+        $reader = IOFactory::createReaderForFile($dosyaYolu);
+        $reader->setReadDataOnly(true);
+        $satirlar = $reader->load($dosyaYolu)->getActiveSheet()->toArray(null, true, false, false);
+
+        if (count($satirlar) < 2) {
+            return ['basarili' => 0, 'guncellenen' => 0, 'hatalar' => ['Dosyada veri satırı bulunamadı.']];
+        }
+
+        $eslesme = [
+            'maddeadi' => 'urun_adi', 'urunadi' => 'urun_adi', 'kimyasaladi' => 'urun_adi', 'urun' => 'urun_adi', 'madde' => 'urun_adi',
+            'casno' => 'cas_no', 'cas' => 'cas_no',
+            'ureticitedarikci' => 'tedarikci', 'tedarikci' => 'tedarikci', 'uretici' => 'tedarikci',
+            'fizikselhal' => 'fiziksel_hal', 'hal' => 'fiziksel_hal',
+            'miktar' => 'miktar_sayi', 'birim' => 'birim',
+            'kullanimalani' => 'kullanim_alani', 'kullanimamaci' => 'kullanim_alani', 'bolum' => 'kullanim_alani',
+            'depolamayeri' => 'depolama_yeri', 'depolama' => 'depolama',
+            'sinyalkelimesi' => 'sinyal_kelime', 'sinyal' => 'sinyal_kelime',
+            'hifadeleri' => 'h_ifadeleri', 'hkodlari' => 'h_ifadeleri',
+            'pifadeleri' => 'p_ifadeleri',
+            'gereklikkd' => 'kkd', 'kkd' => 'kkd',
+            'birliktedepolanmamali' => 'uyumsuz', 'uyumsuz' => 'uyumsuz',
+            'gbftarihiggaayyyy' => 'sds_tarihi', 'gbftarihi' => 'sds_tarihi', 'sdstarihi' => 'sds_tarihi',
+            'gbfsurumu' => 'gbf_surumu', 'unno' => 'un_no', 'ecno' => 'ec_no',
+        ];
+
+        $baslik = array_shift($satirlar);
+        $sutunlar = [];
+        foreach ($baslik as $i => $b) {
+            $sutunlar[$i] = $eslesme[static::norm((string) $b)] ?? null;
+        }
+
+        if (! in_array('urun_adi', $sutunlar, true)) {
+            return ['basarili' => 0, 'guncellenen' => 0, 'hatalar' => ['"Madde Adı *" sütunu bulunamadı.']];
+        }
+
+        $basarili = 0;
+        $guncellenen = 0;
+        $hatalar = [];
+
+        foreach ($satirlar as $idx => $satir) {
+            $no = $idx + 2;
+            if (collect($satir)->every(fn ($h) => blank(is_string($h) ? trim($h) : $h))) {
+                continue;
+            }
+
+            $v = [];
+            foreach ($sutunlar as $i => $alan) {
+                if ($alan === null) {
+                    continue;
+                }
+                $deger = is_string($satir[$i] ?? null) ? trim($satir[$i]) : ($satir[$i] ?? null);
+                if ($deger === '' || $deger === null) {
+                    continue;
+                }
+                $v[$alan] = $alan === 'sds_tarihi' ? static::tarihCoz($deger) : (string) $deger;
+            }
+
+            if (blank($v['urun_adi'] ?? null)) {
+                $hatalar[] = "Satır {$no}: Madde Adı boş, atlandı.";
+
+                continue;
+            }
+
+            try {
+                // Katalogdan eksik teknik bilgileri otomatik zenginleştir
+                $katalog = KimyasalKatalogVerisi::katalogAra($v['cas_no'] ?? $v['urun_adi'], 1)[0] ?? null;
+
+                $hal = static::halCoz($v['fiziksel_hal'] ?? ($katalog['hal'] ?? ''));
+                $miktarBirlesik = trim(($v['miktar_sayi'] ?? '').' '.($v['birim'] ?? '')) ?: null;
+
+                $ozet = [
+                    'ec_no' => $v['ec_no'] ?? ($katalog['ec'] ?? ''),
+                    'gbf_surumu' => $v['gbf_surumu'] ?? '',
+                    'formul' => $katalog['formul'] ?? '',
+                    'un_no' => $v['un_no'] ?? ($katalog['un'] ?? ''),
+                    'miktar_sayi' => $v['miktar_sayi'] ?? '',
+                    'birim' => $v['birim'] ?? '',
+                    'depolama_yeri' => $v['depolama_yeri'] ?? '',
+                    'uyumsuz' => $v['uyumsuz'] ?? ($katalog['uyumsuz'] ?? ''),
+                    'sinyal_kelime' => $v['sinyal_kelime'] ?? ($katalog['sinyal'] ?? ''),
+                    'h_ifadeleri' => $v['h_ifadeleri'] ?? ($katalog['h_ifadeleri'] ?? ''),
+                    'p_ifadeleri' => $v['p_ifadeleri'] ?? ($katalog['p_ifadeleri'] ?? ''),
+                    'zararlilik_sinifi' => $katalog['zararlilik_sinifi'] ?? '',
+                    'maruziyet' => $katalog['maruziyet'] ?? '',
+                    'kkd' => $v['kkd'] ?? ($katalog['kkd'] ?? ''),
+                    'ilk_yardim' => $katalog['ilk_yardim'] ?? '',
+                    'dokulme' => $katalog['dokulme'] ?? '',
+                    'kanserojenlik' => $katalog['kanserojenlik'] ?? '',
+                    'parlama_noktasi' => $katalog['parlama_noktasi'] ?? '',
+                    'lel' => $katalog['lel'] ?? '',
+                    'uel' => $katalog['uel'] ?? '',
+                    'otoyanma' => $katalog['otoyanma'] ?? '',
+                    'buhar_yogunlugu' => $katalog['buhar_yogunlugu'] ?? '',
+                    'nfpa' => $katalog['nfpa'] ?? '',
+                    'yangin' => $katalog['yangin'] ?? '',
+                    'veri_kaynagi' => $katalog ? 'Excel + MEHSE Katalog' : 'Excel yükleme',
+                    'kaynak_notu' => $katalog['kaynak_notu'] ?? '',
+                ];
+
+                $kayit = [
+                    'firma_id' => $firma->id,
+                    'urun_adi' => $v['urun_adi'],
+                    'cas_no' => $v['cas_no'] ?? ($katalog['cas'] ?? null),
+                    'tedarikci' => $v['tedarikci'] ?? null,
+                    'fiziksel_hal' => $hal ?: null,
+                    'kullanim_alani' => $v['kullanim_alani'] ?? null,
+                    'miktar' => $miktarBirlesik,
+                    'depolama' => $v['depolama'] ?? ($katalog['depolama'] ?? null),
+                    'ghs' => $katalog['ghs'] ?? [],
+                    'sds_tarihi' => $v['sds_tarihi'] ?? null,
+                    'aktif' => true,
+                ];
+
+                $mevcut = filled($kayit['cas_no'])
+                    ? KimyasalUrun::where('firma_id', $firma->id)->where('cas_no', $kayit['cas_no'])->where('urun_adi', $kayit['urun_adi'])->first()
+                    : KimyasalUrun::where('firma_id', $firma->id)->where('urun_adi', $kayit['urun_adi'])->first();
+
+                if ($mevcut) {
+                    $kayit['ozet'] = KimyasalKatalogVerisi::ozetBirlestir($mevcut->ozet ?? [], array_filter($ozet, fn ($x) => $x !== ''));
+                    $mevcut->update(array_filter($kayit, fn ($x) => $x !== null && $x !== []));
+                    $guncellenen++;
+                } else {
+                    $kayit['ozet'] = $ozet;
+                    KimyasalUrun::create($kayit);
+                    $basarili++;
+                }
+            } catch (Throwable $e) {
+                $hatalar[] = "Satır {$no}: {$e->getMessage()}";
+            }
+        }
+
+        return ['basarili' => $basarili, 'guncellenen' => $guncellenen, 'hatalar' => $hatalar];
+    }
+
+    /** @return array<string, string> */
+    public static function duzSutunHaritasi(): array
+    {
+        $duz = [];
+        foreach (KimyasalKatalogVerisi::ciktiSutunGruplari() as $alanlar) {
+            foreach ($alanlar as $k => $v) {
+                $duz[$k] = $v;
+            }
+        }
+
+        return $duz;
+    }
+
+    /** @return array<string, string> */
+    public static function satirDegerleri(KimyasalUrun $u, array $d): array
+    {
+        $uyarilar = KimyasalKatalogVerisi::uyarilar($u, $d);
+
+        return [
+            'urun_adi' => (string) $u->urun_adi,
+            'cas_no' => (string) ($u->cas_no ?: '—'),
+            'tedarikci' => (string) ($u->tedarikci ?: '—'),
+            'ec_no' => $d['ec_no'] ?: '—',
+            'sds_tarihi' => $u->sds_tarihi?->format('d.m.Y') ?: '—',
+            'gbf_surumu' => $d['gbf_surumu'] ?: '—',
+            'fiziksel_hal' => KimyasalKatalogVerisi::FIZIKSEL_HALLER[$u->fiziksel_hal ?? ''] ?? ($u->fiziksel_hal ?: '—'),
+            'formul' => $d['formul'] ?: '—',
+            'un_no' => $d['un_no'] ?: '—',
+            'miktar_sayi' => $d['miktar_sayi'] ?: '—',
+            'birim' => KimyasalKatalogVerisi::BIRIMLER[$d['birim'] ?? ''] ?? ($d['birim'] ?: '—'),
+            'kullanim_alani' => (string) ($u->kullanim_alani ?: '—'),
+            'depolama_yeri' => $d['depolama_yeri'] ?: '—',
+            'depolama' => (string) ($u->depolama ?: '—'),
+            'uyumsuz' => $d['uyumsuz'] ?: '—',
+            'sinyal_kelime' => $d['sinyal_kelime'] ?: '—',
+            'ghs' => implode(', ', array_map('strtoupper', $u->ghsKodlari())) ?: '—',
+            'h_ifadeleri' => $d['h_ifadeleri'] ?: '—',
+            'p_ifadeleri' => $d['p_ifadeleri'] ?: '—',
+            'zararlilik_sinifi' => $d['zararlilik_sinifi'] ?: '—',
+            'uyarilar' => implode(' · ', array_column($uyarilar, 'metin')) ?: '—',
+            'maruziyet' => $d['maruziyet'] ?: '—',
+            'kkd' => $d['kkd'] ?: '—',
+            'ilk_yardim' => $d['ilk_yardim'] ?: '—',
+            'dokulme' => $d['dokulme'] ?: '—',
+            'kanserojenlik' => $d['kanserojenlik'] ?: '—',
+            'sorumlu' => $d['sorumlu'] ?: '—',
+            'sds_durumu' => $u->sdsVarMi() ? 'Yüklü' : 'Eksik',
+            'veri_kaynagi' => $d['veri_kaynagi'] ?: '—',
+            'parlama_noktasi' => $d['parlama_noktasi'] ?: '—',
+            'lel' => $d['lel'] ?: '—',
+            'uel' => $d['uel'] ?: '—',
+            'otoyanma' => $d['otoyanma'] ?: '—',
+            'buhar_yogunlugu' => $d['buhar_yogunlugu'] ?: '—',
+            'nfpa' => $d['nfpa'] ?: '—',
+            'yangin' => $d['yangin'] ?: '—',
+        ];
+    }
+
+    private static function halCoz(string $ham): string
+    {
+        $n = static::norm($ham);
+
+        return match (true) {
+            str_contains($n, 'sivi') => 'sivi',
+            str_contains($n, 'kati') => 'kati',
+            str_contains($n, 'gaz') => 'gaz',
+            str_contains($n, 'aerosol') || str_contains($n, 'sprey') => 'aerosol',
+            str_contains($n, 'toz') => 'toz',
+            str_contains($n, 'macun') || str_contains($n, 'jel') => 'macun',
+            default => '',
+        };
+    }
+
+    private static function tarihCoz(mixed $deger): ?string
+    {
+        try {
+            if (is_numeric($deger)) {
+                return Date::excelToDateTimeObject((float) $deger)->format('Y-m-d');
+            }
+
+            return Carbon::parse((string) $deger)->toDateString();
+        } catch (Throwable) {
+            return null;
+        }
+    }
+
+    private static function norm(string $s): string
+    {
+        $s = strtr($s, ['Ç' => 'c', 'ç' => 'c', 'Ğ' => 'g', 'ğ' => 'g', 'İ' => 'i', 'I' => 'i', 'ı' => 'i', 'Ö' => 'o', 'ö' => 'o', 'Ş' => 's', 'ş' => 's', 'Ü' => 'u', 'ü' => 'u']);
+
+        return preg_replace('/[^a-z0-9]/', '', mb_strtolower($s)) ?? '';
     }
 }

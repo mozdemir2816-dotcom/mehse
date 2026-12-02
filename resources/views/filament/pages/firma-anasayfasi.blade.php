@@ -46,6 +46,10 @@
                         :href="\App\Filament\Pages\FirmaEkipmanlari::getUrl(['firma' => $firma->id])">
                         Ekipman Listesi
                     </x-filament::button>
+                    <x-filament::button tag="a" size="sm" color="info" outlined icon="heroicon-o-beaker"
+                        :href="\App\Filament\Pages\FirmaKimyasallari::getUrl(['firma' => $firma->id])">
+                        Kimyasal Envanter
+                    </x-filament::button>
                     <x-filament::button tag="a" size="sm" color="gray" icon="heroicon-o-pencil-square"
                         :href="\App\Filament\Resources\Firmas\FirmaResource::getUrl('edit', ['record' => $firma])">
                         Firma Bilgileri
@@ -145,7 +149,7 @@
                     <div style="font-size:1.7rem;font-weight:800;line-height:1.1">{{ $v['kpi']['ekipman'] }}</div>
                     <div style="font-size:.8rem;color:rgb(107 114 128);margin-top:.25rem">Ekipman</div>
                 </a>
-                <a href="{{ \App\Filament\Pages\KimyasalYonetimi::getUrl(['firma' => $firma->id]) }}" style="{{ $kart }};text-decoration:none;color:inherit">
+                <a href="{{ \App\Filament\Pages\FirmaKimyasallari::getUrl(['firma' => $firma->id]) }}" style="{{ $kart }};text-decoration:none;color:inherit">
                     <div style="font-size:1.7rem;font-weight:800;line-height:1.1">{{ $v['kpi']['kimyasal'] }}</div>
                     <div style="font-size:.8rem;color:rgb(107 114 128);margin-top:.25rem">Kimyasal Madde</div>
                 </a>

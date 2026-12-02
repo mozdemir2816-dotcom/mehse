@@ -130,7 +130,7 @@ class FirmaAnasayfasi extends Page
                 ['ad' => 'Risk Değerlendirmesi', 'url' => RiskSihirbazi::getUrl($fid)],
                 ['ad' => 'Yapı İşleri SGP', 'url' => SaglikGuvenlikPlani::getUrl($fid)],
                 ['ad' => 'Maden İSG (SGD / ÖFK)', 'url' => MadenIsg::getUrl($fid)],
-                ['ad' => 'Kimyasal Envanter', 'url' => KimyasalYonetimi::getUrl($fid)],
+                ['ad' => 'Kimyasal Envanter (Katalog & GBF)', 'url' => FirmaKimyasallari::getUrl($fid)],
                 ['ad' => 'Patlamadan Korunma (PKD)', 'url' => PkdSicili::getUrl($fid)],
                 ['ad' => 'Yıllık Çalışma Planı', 'url' => YillikPlan\YillikCalismaPlani::getUrl($fid)],
                 ['ad' => 'Yıllık Eğitim Planı', 'url' => YillikPlan\YillikEgitimPlani::getUrl($fid)],

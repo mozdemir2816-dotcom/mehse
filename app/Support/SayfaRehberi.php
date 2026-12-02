@@ -209,6 +209,16 @@ class SayfaRehberi
                 ],
                 'ipucu' => 'Ağır kusurlu veya "Uygun değil" işaretlenen ekipmanlar kırmızı KULLANILAMAZ etiketi alır ve vize geçerli sayılmaz.',
             ],
+            Pages\FirmaKimyasallari::class => [
+                'baslik' => 'Firma Kimyasal Madde Envanteri (Katalog, GBF & Uyumsuzluk)',
+                'ozet' => 'Endüstriyel katalogdan (ad, CAS, EC veya gündelik adla) tek tıkla kimyasal ekleyin, 12 sütunlu tabloda satır içi düzenleyin, 35+ alanlı sağ çekmeceden GHS/H-P/KKD/GBF PDF yönetin ve 35 sütun seçicili Excel/PDF alın.',
+                'adimlar' => [
+                    '"Kimyasal seç" kutusuna madde adı, CAS No veya gündelik ad (örn. tuz ruhu, aseton, tiner) yazarak tek tıkla ekleyin.',
+                    'Satır üzerindeki "Aç →" butonuyla 6 bölümlü teknik çekmeceyi açıp 9 GHS piktogramını, GBF PDF dosyasını, depolama uyumsuzluğunu ve yangın/patlama değerlerini güncelleyin.',
+                    '"Önizle" ile belgeyi kontrol edin; "İndir ▾" menüsünden PDF Belge (Özet + Madde Kartları), PDF Tablo veya Excel indirin.',
+                ],
+                'ipucu' => 'Asit + Çamaşır Suyu veya Oksitleyici + Alevlenir maddeler aynı firmada eklendiğinde MEHSE otomatik çapraz depolama uyumsuzluğu uyarısı üretir.',
+            ],
             Pages\ErisimDefteri::class => [
                 'baslik' => 'KVKK Erişim Defteri',
                 'ozet' => 'Firma Anasayfası görüntüleme, Denetim Dosyası (ZIP) indirme ve kritik belge aktarımlarını kullanıcı/tarih/IP bazında izleyin ve CSV olarak dışa aktarın.',

@@ -352,7 +352,7 @@ final class MevzuatYukumlulukMotoru
                 'durum_etiket' => $kimyasalSayisi > 0 ? "{$kimyasalSayisi} kimyasal" : 'Veri girilmemiş',
                 'durum_renk' => $kimyasalSayisi > 0 ? 'success' : 'gray',
                 'ozet' => 'GBF / SDS envanteri ve kimyasal risk değerlendirmesi',
-                'url' => Pages\KimyasalYonetimi::getUrl($fid),
+                'url' => Pages\FirmaKimyasallari::getUrl($fid),
             ],
             [
                 'baslik' => 'Patlamadan Korunma (PKD)',
