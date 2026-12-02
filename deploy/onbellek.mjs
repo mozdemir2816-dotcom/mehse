@@ -58,7 +58,7 @@ export async function onbellekYenile({ temizle = false, sessiz = false, ozelKomu
     const env = envDeploy();
     const site = (env.SITE_URL || 'https://mehse.com').replace(/\/$/, '');
     // kurulum:* — tek tabloyu kuran, tekrar çalıştırılabilir komutlar (14.11.2026, ör. kurulum:kontrol-karti).
-    if (ozelKomut && !/^(risk|kurulum):[a-z:-]+( --?[a-zA-Z-]+(=[A-Za-z0-9._-]+)?)*$/.test(ozelKomut)) {
+    if (ozelKomut && !/^(risk|kurulum):[a-z0-9:-]+( --?[a-zA-Z0-9-]+(=[A-Za-z0-9._-]+)?)*$/.test(ozelKomut)) {
         throw new Error(`İzin verilmeyen komut: ${ozelKomut} (yalnız "risk:..." / "kurulum:..." ve basit seçenekler)`);
     }
     const komut = ozelKomut ?? (temizle ? 'optimize:clear' : 'optimize');
