@@ -67,6 +67,8 @@ class MeslekHastaligiBildirimi extends Page
 
     public ?string $meslekHastaligiTanisi = null;
 
+    public string $icdArama = '';
+
     public bool $sgkBildirimiYapildi = false;
 
     public ?string $sgkBildirimTarihi = null;
@@ -118,6 +120,23 @@ class MeslekHastaligiBildirimi extends Page
     public function ogrenmeKaynaklari(): array
     {
         return config('isg.meslek_hastaligi.ogrenme_kaynaklari');
+    }
+
+    /** @return array<int, array{kod: string, ad: string, grup: string}> */
+    #[Computed]
+    public function icdSonuclari(): array
+    {
+        if (trim($this->icdArama) === '') {
+            return [];
+        }
+
+        return \App\Support\TibbiKatalog::icd10Ara($this->icdArama, null, 8);
+    }
+
+    public function icdSec(string $kod, string $ad): void
+    {
+        $this->meslekHastaligiTanisi = "[{$kod}] {$ad}";
+        $this->icdArama = '';
     }
 
     #[Computed]

@@ -51,6 +51,7 @@ class SayfaAileleri
                 [Pages\RiskSihirbazi::class, 'Yeni Değerlendirme'],
                 [RiskDegerlendirmesiResource::class, 'Kayıtlı Değerlendirmeler'],
                 [Pages\SaglikGuvenlikPlani::class, 'Sağlık & Güvenlik Planı (SGP)'],
+                [Pages\MadenIsg::class, 'Maden İSG (SGD / ÖFK)'],
                 [Pages\JsaDegerlendirmesi::class, 'JSA (İşe Özgü Risk)'],
                 [Pages\KimyasalYonetimi::class, 'Kimyasal Yönetimi'],
                 [Pages\KimyasalRiskDegerlendirmesi::class, 'Kimyasal Risk Değ.'],
@@ -268,7 +269,7 @@ class SayfaAileleri
             [
                 'etiket' => 'Risk Analiz Sihirbazı & Değerlendirmeler',
                 'ikon' => 'heroicon-o-bolt',
-                'siniflar' => [Pages\RiskSihirbazi::class, RiskDegerlendirmesiResource::class, Pages\SaglikGuvenlikPlani::class, Pages\JsaDegerlendirmesi::class],
+                'siniflar' => [Pages\RiskSihirbazi::class, RiskDegerlendirmesiResource::class, Pages\SaglikGuvenlikPlani::class, Pages\MadenIsg::class, Pages\JsaDegerlendirmesi::class],
             ],
             [
                 'etiket' => 'Kimyasal, PKD & Tehlike Analitiği',

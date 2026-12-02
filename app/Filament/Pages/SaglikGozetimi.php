@@ -63,6 +63,7 @@ class SaglikGozetimi extends Page
     public string $revirIslem = '';
     public string $revirSonuc = 'ayakta';
     public ?int $revirIstirahatGun = null;
+    public string $icdArama = '';
 
     // --- K1 Ecza Dolabı formu ---
     public string $eczaAd = '';
@@ -72,6 +73,7 @@ class SaglikGozetimi extends Page
     public string $eczaBirim = 'Adet';
     public ?string $eczaSkt = null;
     public string $eczaKonum = 'Revir / Ana Dolap';
+    public string $ilacArama = '';
 
     // --- K1 Aşı Takibi formu ---
     public ?int $asiCalisanId = null;
@@ -157,6 +159,42 @@ class SaglikGozetimi extends Page
         $u = Filament::auth()->user();
 
         return ! $u instanceof \App\Models\User || $u->tibbiVeriGorebilirMi();
+    }
+
+    /** @return array<int, array{kod: string, ad: string, grup: string}> */
+    #[Computed]
+    public function icdSonuclari(): array
+    {
+        if (trim($this->icdArama) === '') {
+            return [];
+        }
+
+        return \App\Support\TibbiKatalog::icd10Ara($this->icdArama, null, 8);
+    }
+
+    public function icdSec(string $kod, string $ad): void
+    {
+        $this->revirTani = "[{$kod}] {$ad}";
+        $this->icdArama = '';
+    }
+
+    /** @return array<int, array{ad: string, etken: string, kategori: string, ecza_kategori: string, birim: string, kullanim: string}> */
+    #[Computed]
+    public function ilacSonuclari(): array
+    {
+        if (trim($this->ilacArama) === '') {
+            return [];
+        }
+
+        return \App\Support\TibbiKatalog::ilacAra($this->ilacArama, null, 8);
+    }
+
+    public function ilacSec(string $ad, string $kategori, string $birim): void
+    {
+        $this->eczaAd = $ad;
+        $this->eczaKategori = $kategori;
+        $this->eczaBirim = $birim;
+        $this->ilacArama = '';
     }
 
     #[Computed]

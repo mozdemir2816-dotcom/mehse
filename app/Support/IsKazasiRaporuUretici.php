@@ -35,6 +35,104 @@ class IsKazasiRaporuUretici
     }
 
     /**
+     * İş Kazası İnceleme ve Kök Neden Analiz Raporu — düzenlenebilir Word (.docx).
+     */
+    public static function word(IsKazasiRaporu $r): StreamedResponse
+    {
+        $r->loadMissing(['firma.igu', 'firma.isyeriHekimi']);
+        $firma = $r->firma;
+
+        $phpWord = new PhpWord;
+        $phpWord->setDefaultFontName('Calibri');
+        $phpWord->setDefaultFontSize(10);
+
+        $section = $phpWord->addSection(['marginTop' => 800, 'marginBottom' => 800, 'marginLeft' => 900, 'marginRight' => 900]);
+        $baslik = ['bold' => true, 'size' => 13.5, 'color' => '991B1B'];
+        $bolum = ['bold' => true, 'size' => 10.5, 'color' => '991B1B'];
+        $kalin = ['bold' => true];
+        $tabloStil = ['borderSize' => 6, 'borderColor' => '999999', 'cellMargin' => 60];
+
+        $section->addText('İŞ KAZASI İNCELEME VE KÖK NEDEN ANALİZ RAPORU', $baslik, ['alignment' => Jc::CENTER, 'spaceAfter' => 25]);
+        $section->addText(
+            ($firma?->unvan ?: 'İşyeri').'  ·  Belge No: '.($r->belge_no ?: 'IKR').'  ·  Durum: '.$r->durumEtiketi(),
+            ['size' => 9, 'color' => '555555'],
+            ['alignment' => Jc::CENTER, 'spaceAfter' => 120]
+        );
+
+        $section->addText('1. GENEL BİLGİLER VE KAZA ÖZETİ', $bolum, ['spaceAfter' => 50]);
+        $kunye = $section->addTable($tabloStil);
+        foreach ([
+            ['İşyeri Unvanı / SGK Sicil', ($firma?->unvan ?: '—').' / '.($firma?->sgk_sicil_no ?: '—')],
+            ['Kazazede Adı Soyadı / T.C.', ($r->kazazede_ad_soyad ?: '—').' / '.($r->kazazede_tc ?: '—')],
+            ['Görevi / Kıdemi', ($r->kazazede_gorev ?: '—').' / '.($r->kazazede_kidem ?: '—')],
+            ['Kaza Tarihi / Saati / Yeri', ($r->kaza_tarihi?->format('d.m.Y') ?? '—').' '.($r->kaza_saati ?: '').' — '.($r->kaza_yeri ?: '—')],
+            ['Kaza Türü / Ağırlık / Kayıp Gün', $r->kazaTuruEtiketi().' / '.$r->agirlikDerecesiEtiketi().' / '.($r->kayip_gun_sayisi !== null ? $r->kayip_gun_sayisi.' gün' : '—')],
+            ['Kaza Oluş Özeti', $r->kaza_tanimi ?: '—'],
+            ['SGK Bildirim Durumu', $r->sgk_bildirimi_yapildi ? 'Bildirildi ('.($r->sgk_bildirim_tarihi?->format('d.m.Y') ?? '—').')' : 'Bekliyor (Son: '.(static::sgkSonBildirimTarihi($r->kaza_tarihi)?->format('d.m.Y') ?? '—').')'],
+        ] as [$k, $v]) {
+            $kunye->addRow();
+            $kunye->addCell(3200, ['bgColor' => 'FEF2F2'])->addText($k, $kalin, ['spaceAfter' => 0]);
+            $kunye->addCell(6400)->addText((string) $v, [], ['spaceAfter' => 0]);
+        }
+
+        $section->addTextBreak(1);
+        $section->addText('2. 5 NEDEN (5 WHYS) KÖK NEDEN ANALİZİ', $bolum, ['spaceAfter' => 50]);
+        $bes = $section->addTable($tabloStil);
+        foreach ($r->besNedenSatirlari() as $satir) {
+            $bes->addRow();
+            $bes->addCell(2800, ['bgColor' => 'F9FAFB'])->addText($satir['no'].'. '.$satir['soru'], $kalin, ['spaceAfter' => 0]);
+            $bes->addCell(6800)->addText($satir['yanit'] ?: '—', [], ['spaceAfter' => 0]);
+        }
+
+        $section->addTextBreak(1);
+        $section->addText('3. DÜZELTİCİ VE ÖNLEYİCİ FAALİYETLER (DÖF)', $bolum, ['spaceAfter' => 50]);
+        $dofTablo = $section->addTable($tabloStil);
+        $dofTablo->addRow();
+        foreach ([['#', 500], ['Tip', 1300], ['Düzeltici / Önleyici Faaliyet', 4400], ['Sorumlu', 1700], ['Hedef Tarih', 1700]] as [$h, $w]) {
+            $dofTablo->addCell($w, ['bgColor' => '991B1B'])->addText($h, ['bold' => true, 'color' => 'FFFFFF', 'size' => 8.5], ['spaceAfter' => 0]);
+        }
+        $doflar = is_array($r->dof_maddeleri) ? $r->dof_maddeleri : [];
+        if ($doflar === []) {
+            $dofTablo->addRow();
+            $dofTablo->addCell(9600, ['gridSpan' => 5])->addText('DÖF maddesi girilmemiş.', ['italic' => true], ['spaceAfter' => 0]);
+        } else {
+            foreach ($doflar as $i => $d) {
+                $dofTablo->addRow();
+                $dofTablo->addCell(500)->addText((string) ($i + 1), $kalin, ['alignment' => Jc::CENTER, 'spaceAfter' => 0]);
+                $dofTablo->addCell(1300)->addText((string) ($d['tip'] ?? '—'), [], ['spaceAfter' => 0]);
+                $dofTablo->addCell(4400)->addText((string) ($d['aciklama'] ?? '—'), [], ['spaceAfter' => 0]);
+                $dofTablo->addCell(1700)->addText((string) ($d['sorumlu'] ?? '—'), [], ['spaceAfter' => 0]);
+                $dofTablo->addCell(1700)->addText((string) ($d['hedef_tarih'] ?? '—'), [], ['spaceAfter' => 0]);
+            }
+        }
+
+        if (filled($r->kritik_notlar)) {
+            $section->addTextBreak(1);
+            $section->addText('4. KRİTİK NOTLAR VE GÖZLEMLER', $bolum, ['spaceAfter' => 40]);
+            $section->addText((string) $r->kritik_notlar, [], ['alignment' => Jc::BOTH, 'spaceAfter' => 60]);
+        }
+
+        $section->addTextBreak(2);
+        $imza = $section->addTable(['borderSize' => 0, 'cellMargin' => 60]);
+        $imza->addRow();
+        $imza->addCell(3200)->addText("İŞ GÜVENLİĞİ UZMANI\n".($r->rapor_hazirlayan ?: ($firma?->igu?->ad_soyad ?: '........................'))."\nİmza", ['size' => 9], ['alignment' => Jc::CENTER]);
+        $imza->addCell(3200)->addText("İŞYERİ HEKİMİ\n".($r->isyeri_hekimi_adi ?: ($firma?->isyeriHekimi?->ad_soyad ?: '........................'))."\nİmza", ['size' => 9], ['alignment' => Jc::CENTER]);
+        $imza->addCell(3200)->addText("İŞVEREN / VEKİLİ\n".($firma?->isveren_vekili ?: ($firma?->isveren_ad ?: '........................'))."\nKaşe / İmza", ['size' => 9], ['alignment' => Jc::CENTER]);
+
+        $gecici = tempnam(sys_get_temp_dir(), 'mehse-ikr').'.docx';
+        IOFactory::createWriter($phpWord, 'Word2007')->save($gecici);
+
+        $ad = 'is-kazasi-raporu-'.Str::slug($firma?->unvan ?? 'firma').'.docx';
+
+        return response()->streamDownload(function () use ($gecici) {
+            echo file_get_contents($gecici);
+            @unlink($gecici);
+        }, $ad, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        ]);
+    }
+
+    /**
      * 6331 s.K. m.14 & 5510 s.K. m.13 uyarınca kazadan sonraki 3 iş günü son bildirim tarihi.
      * Hafta sonları (Cumartesi/Pazar) atlanarak hesaplanır.
      */

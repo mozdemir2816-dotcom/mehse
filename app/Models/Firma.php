@@ -478,6 +478,11 @@ class Firma extends Model
         return $this->hasMany(SivilSavunmaPlani::class);
     }
 
+    public function madenSgDokumanlari(): HasMany
+    {
+        return $this->hasMany(MadenSgDokumani::class);
+    }
+
     public function planKilitAyIndeksi(int $yil): int
     {
         $baslangic = $this->sozlesme_baslangic;

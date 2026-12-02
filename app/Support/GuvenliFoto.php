@@ -3,10 +3,12 @@
 namespace App\Support;
 
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 
 /**
- * Saha, DÖF, olay ve tutanak fotoğraf yüklemeleri için merkezi sunucu doğrulaması.
- * Yalnız gerçek görsel MIME türüne ve güvenli uzantıya (JPG/PNG/WEBP, ≤ 10 MB) izin verir.
+ * Saha, DÖF, olay ve tutanak fotoğraf yüklemeleri için merkezi sunucu doğrulaması
+ * ve SHA-256 içerik tekilleştirme (aynı fotoğraf ikinci kez yüklendiğinde diskte
+ * mükerrer kopya oluşturmaz, tekil hash yolunu yeniden kullanır).
  */
 final class GuvenliFoto
 {
@@ -28,6 +30,10 @@ final class GuvenliFoto
             && $dosya->getSize() <= self::MAX_BAYT;
     }
 
+    /**
+     * Güvenli fotoğrafı SHA-256 parmak iziyle tekilleştirerek kaydeder.
+     * Aynı içerik ilgili klasörde zaten varsa mevcut yolu döndürür.
+     */
     public static function yukle(mixed $dosya, string $klasor, string $disk = 'public'): ?string
     {
         if (! self::gecerliMi($dosya)) {
@@ -35,6 +41,36 @@ final class GuvenliFoto
         }
 
         /** @var UploadedFile $dosya */
-        return $dosya->store($klasor, $disk);
+        $gercekYol = $dosya->getRealPath();
+        $uzanti = strtolower($dosya->getClientOriginalExtension());
+        $temizKlasor = trim($klasor, '/');
+
+        if ($gercekYol && is_readable($gercekYol)) {
+            $hash = hash_file('sha256', $gercekYol);
+            if ($hash !== false) {
+                $dosyaAdi = 'sha256-'.$hash.'.'.$uzanti;
+                $hedef = $temizKlasor.'/'.$dosyaAdi;
+
+                if (Storage::disk($disk)->exists($hedef)) {
+                    return $hedef;
+                }
+
+                return $dosya->storeAs($temizKlasor, $dosyaAdi, $disk);
+            }
+        }
+
+        return $dosya->store($temizKlasor, $disk);
+    }
+
+    /** Kayıtlı fotoğrafın SHA-256 doğrulama özetini döndürür. */
+    public static function sha256(string $yol, string $disk = 'public'): ?string
+    {
+        if (! Storage::disk($disk)->exists($yol)) {
+            return null;
+        }
+
+        $tamYol = Storage::disk($disk)->path($yol);
+
+        return is_readable($tamYol) ? (hash_file('sha256', $tamYol) ?: null) : null;
     }
 }

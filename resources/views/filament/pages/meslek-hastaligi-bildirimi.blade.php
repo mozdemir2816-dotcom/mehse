@@ -109,6 +109,20 @@
                     <input type="text" wire:model="saglikKuruluRaporNo" style="{{ $girdi }}">
                 </div>
             </div>
+            <div style="margin-top:.75rem">
+                <label style="font-weight:600;font-size:.78rem;display:block">🔎 ICD-10 Meslek Hastalıkları Kataloğundan Hızlı Seç</label>
+                <input type="search" wire:model.live.debounce.250ms="icdArama" placeholder="ICD-10 kodu veya hastalık ara (örn: J62, silikozis, H83.3, karpal, kurşun, dermatit)..." style="{{ $girdi }};margin-top:.2rem">
+                @if ($this->icdSonuclari)
+                    <div style="display:flex;flex-wrap:wrap;gap:.35rem;margin-top:.4rem">
+                        @foreach ($this->icdSonuclari as $icd)
+                            <button type="button" wire:click="icdSec('{{ addslashes($icd['kod']) }}', '{{ addslashes($icd['ad']) }}')"
+                                style="font-size:.73rem;padding:.2rem .5rem;border-radius:.4rem;border:1px solid rgb(14 116 144 / .4);background:rgb(14 116 144 / .08);cursor:pointer;text-align:left">
+                                <strong>{{ $icd['kod'] }}</strong> — {{ $icd['ad'] }}
+                            </button>
+                        @endforeach
+                    </div>
+                @endif
+            </div>
             <label style="font-weight:600;font-size:.8rem;margin-top:.75rem;display:block">Meslek Hastalığı Tanısı</label>
             <textarea wire:model="meslekHastaligiTanisi" rows="2" placeholder="Teşhis edilen hastalık ve ilişkilendirilen maruziyet"
                 style="width:100%;margin-top:.2rem;padding:.5rem .7rem;border-radius:.4rem;border:1px solid rgb(107 114 128 / .3);background:transparent;font-family:inherit;font-size:.82rem"></textarea>

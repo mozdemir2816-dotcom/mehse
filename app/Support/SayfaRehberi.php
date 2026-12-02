@@ -199,6 +199,16 @@ class SayfaRehberi
                 ],
                 'ipucu' => '30 iş gününden fazla sürecek ve devamlı 20\'den fazla çalışan istihdam edilecek (veya 500 yevmiye üstü) yapı işlerinde Ek-3 bildirimi zorunludur.',
             ],
+            Pages\MadenIsg::class => [
+                'baslik' => 'Maden İşyerleri İSG (SGD / 7 Yönerge / ÖFK)',
+                'ozet' => 'Maden İşyerlerinde İSG Yönetmeliği (28770 RG) uyarınca kalıcı Sağlık ve Güvenlik Dokümanı (SGD), 7 zorunlu maden yönergesi ve Oksijenli Ferdi Kurtarıcı (ÖFK) seri/lot/SKT zimmet takibi.',
+                'adimlar' => [
+                    'Firmayı ve ocak türünü (Açık Ocak, Taş Ocağı, Yeraltı Kömür/Metalik) seçip nezaretçi ve ruhsat bilgilerini girin.',
+                    '"Seçili Ocak Türüne Göre Planları & 7 Yönergeyi Doldur" ile havalandırma, gaz, tahkimat, sığınma odası ve hayat hattı planlarını oluşturun.',
+                    'ÖFK cihazlarını seri/lot/SKT ile kaydedip SGD PDF/Word, 7 Yönerge PDF ve ÖFK Zimmet PDF çıktılarını alın.',
+                ],
+                'ipucu' => 'Maden işyerlerinde acil durum tatbikatları en geç 6 ayda bir yenilenir ve her yeraltı çalışanına EN 13794 standartlı geçerli ÖFK zimmetlenir.',
+            ],
             RiskDegerlendirmesiResource::class => [
                 'baslik' => 'Kayıtlı Risk Değerlendirmeleri',
                 'ozet' => 'Hazırlanmış tüm risk değerlendirmelerini görüntüleyin, güncelleyin, PDF indirin veya işverene WhatsApp ile gönderin.',

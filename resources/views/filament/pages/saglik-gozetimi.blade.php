@@ -206,6 +206,20 @@
                         🔒 <strong>6331 m.15/5 &amp; KVKK m.6 Gizlilik Koruması:</strong> Çalışanların tıbbi tanı ve klinik işlem detayları yalnızca İşyeri Hekimi / DSP yetkisinde görünür; bu ekranda maskelenmiştir.
                     </div>
                 @endunless
+                <div style="margin-bottom:.75rem">
+                    <label style="font-size:.75rem;font-weight:600">🔎 ICD-10 Tanı Kataloğundan Hızlı Seç (90+ İSG / Meslek Hastalığı / Revir Kodu)</label>
+                    <input type="search" wire:model.live.debounce.250ms="icdArama" style="{{ $girdi }};margin-top:.2rem" placeholder="ICD-10 kodu veya tanı ara (örn: H83, silikozis, bel, hipertansiyon, çapak, yanık)...">
+                    @if ($this->icdSonuclari)
+                        <div style="display:flex;flex-wrap:wrap;gap:.35rem;margin-top:.4rem">
+                            @foreach ($this->icdSonuclari as $icd)
+                                <button type="button" wire:click="icdSec('{{ addslashes($icd['kod']) }}', '{{ addslashes($icd['ad']) }}')"
+                                    style="font-size:.73rem;padding:.2rem .5rem;border-radius:.4rem;border:1px solid rgb(37 99 235 / .4);background:rgb(37 99 235 / .08);cursor:pointer;text-align:left">
+                                    <strong>{{ $icd['kod'] }}</strong> — {{ $icd['ad'] }} <span style="opacity:.65">({{ $icd['grup'] }})</span>
+                                </button>
+                            @endforeach
+                        </div>
+                    @endif
+                </div>
                 <div style="{{ $kutu }};display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:.55rem;margin-bottom:1rem;align-items:end">
                     <div>
                         <label style="font-size:.75rem;font-weight:600">Çalışan (Kayıtlı)</label>
@@ -264,6 +278,20 @@
         @elseif ($sekme === 'ecza')
             <x-filament::section icon="heroicon-o-beaker" icon-color="primary">
                 <x-slot name="heading">Ecza Dolabı &amp; İlk Yardım Çantası Stoğu ({{ $this->eczaKalemleri->count() }})</x-slot>
+                <div style="margin-bottom:.75rem">
+                    <label style="font-size:.75rem;font-weight:600">💊 İSG Revir / İlaç & Ecza Kataloğundan Hızlı Doldur (55+ Standart Kalem)</label>
+                    <input type="search" wire:model.live.debounce.250ms="ilacArama" style="{{ $girdi }};margin-top:.2rem" placeholder="İlaç, etken madde veya malzeme ara (örn: batikon, adrenalin, yanık, göz, parasetamol, turnike)...">
+                    @if ($this->ilacSonuclari)
+                        <div style="display:flex;flex-wrap:wrap;gap:.35rem;margin-top:.4rem">
+                            @foreach ($this->ilacSonuclari as $ilac)
+                                <button type="button" wire:click="ilacSec('{{ addslashes($ilac['ad']) }}', '{{ addslashes($ilac['ecza_kategori']) }}', '{{ addslashes($ilac['birim']) }}')"
+                                    style="font-size:.73rem;padding:.2rem .5rem;border-radius:.4rem;border:1px solid rgb(15 118 110 / .4);background:rgb(15 118 110 / .08);cursor:pointer;text-align:left">
+                                    <strong>{{ $ilac['ad'] }}</strong> <span style="opacity:.7">· {{ $ilac['kategori'] }} ({{ $ilac['kullanim'] }})</span>
+                                </button>
+                            @endforeach
+                        </div>
+                    @endif
+                </div>
                 <div style="{{ $kutu }};display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.55rem;margin-bottom:1rem;align-items:end">
                     <div><label style="font-size:.75rem;font-weight:600">Malzeme / İlaç Adı *</label><input type="text" wire:model="eczaAd" style="{{ $girdi }}" placeholder="Örn: Steril gazlı bez"></div>
                     <div>

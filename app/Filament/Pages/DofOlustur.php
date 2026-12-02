@@ -763,6 +763,23 @@ class DofOlustur extends Page
                     return DofRaporuUretici::pdf($d, ImzaSecenegi::secili($data));
                 }),
 
+            Action::make('word')
+                ->label('Word (.docx) İndir')
+                ->icon('heroicon-o-document-text')
+                ->color('info')
+                ->visible(fn () => $this->firma !== null)
+                ->action(function () {
+                    $d = $this->kaydet();
+
+                    if (! $d) {
+                        return null;
+                    }
+
+                    $this->ciktiAlindi();
+
+                    return DofRaporuUretici::word($d);
+                }),
+
             Action::make('whatsapp')
                 ->label('WhatsApp ile İşverene Gönder')
                 ->color('success')
@@ -797,6 +814,13 @@ class DofOlustur extends Page
         $d = $this->firma?->dofRaporlari()->find($id);
 
         return $d ? DofRaporuUretici::pdf($d) : null;
+    }
+
+    public function gecmisWord(int $id)
+    {
+        $d = $this->firma?->dofRaporlari()->find($id);
+
+        return $d ? DofRaporuUretici::word($d) : null;
     }
 
     public function gecmisSil(int $id): void

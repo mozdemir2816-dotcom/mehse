@@ -713,6 +713,17 @@ class IsKazasiRaporu extends Page
                     return IsKazasiRaporuUretici::pdf($kayit, ImzaSecenegi::secili($data));
                 }),
 
+            Action::make('raporWord')
+                ->label('Raporu Word (.docx) İndir')
+                ->icon('heroicon-o-document-text')
+                ->color('info')
+                ->visible(fn () => $this->firma !== null)
+                ->action(function () {
+                    $kayit = $this->kaydet('taslak');
+
+                    return $kayit ? IsKazasiRaporuUretici::word($kayit) : null;
+                }),
+
             Action::make('kazaIstatistikleriPdf')
                 ->label('📊 Kaza İstatistikleri (12 Kırılım PDF)')
                 ->icon('heroicon-o-chart-bar')
@@ -853,6 +864,13 @@ class IsKazasiRaporu extends Page
         $r = $this->firma?->isKazasiRaporlari()->find($id);
 
         return $r ? IsKazasiRaporuUretici::pdf($r) : null;
+    }
+
+    public function gecmisWord(int $id)
+    {
+        $r = $this->firma?->isKazasiRaporlari()->find($id);
+
+        return $r ? IsKazasiRaporuUretici::word($r) : null;
     }
 
     public function gecmisDonusEgitimiPdf(int $id)
