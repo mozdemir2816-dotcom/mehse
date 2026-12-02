@@ -42,6 +42,12 @@ class Mevzuat extends Page
 
     public string $kategori = 'tumu';
 
+    public string $maddeArama = '';
+
+    public string $maddeMevzuat = 'tumu';
+
+    public string $tehlikeEslemeMetni = '';
+
     public string $mevzuatSoru = '';
 
     public ?string $danismanYaniti = null;
@@ -93,5 +99,17 @@ class Mevzuat extends Page
     public function kategoriSec(string $kategori): void
     {
         $this->kategori = $kategori;
+    }
+
+    /** @return array<int, array{kod: string, mevzuat: string, madde: string, baslik: string, ozet: string, anahtarlar: array<int, string>}> */
+    public function maddeSonuclari(): array
+    {
+        return \App\Support\MevzuatMaddeRehberi::ara($this->maddeArama, $this->maddeMevzuat);
+    }
+
+    /** @return array<int, array{kod: string, mevzuat: string, madde: string, baslik: string, ozet: string, skor: int}> */
+    public function tehlikeMaddeOnerileri(): array
+    {
+        return \App\Support\MevzuatMaddeRehberi::tehlikeIcinOner($this->tehlikeEslemeMetni, 5);
     }
 }

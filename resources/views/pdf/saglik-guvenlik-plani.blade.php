@@ -37,7 +37,7 @@
     <table class="kunye">
         <tr>
             <td class="etiket">İşveren / Firma Unvanı</td><td>{{ $firma->unvan }}</td>
-            <td class="etiket">Doküman No / Düzenleme Tarihi</td><td>{{ $veri['dokuman_no'] ?? 'SGP-001' }} · {{ $veri['duzenleme_tarihi'] ?? now()->format('d.m.Y') }}</td>
+            <td class="etiket">Doküman No / Revizyon / Tarih</td><td>{{ $veri['dokuman_no'] ?? 'SGP-001' }} · Rev.{{ $veri['revizyon_no'] ?? '00' }} · {{ $veri['duzenleme_tarihi'] ?? now()->format('d.m.Y') }}</td>
         </tr>
         <tr>
             <td class="etiket">SGK Sicil / NACE</td><td>{{ $firma->sgk_sicil_no ?: '—' }} / {{ $firma->nace_kodu ?: '—' }}</td>
@@ -47,16 +47,28 @@
             <td class="etiket">Proje / Şantiye Adı</td><td>{{ $veri['santiye_adi'] }}</td>
             <td class="etiket">Şantiye Adresi</td><td>{{ $veri['santiye_adresi'] ?: '—' }}</td>
         </tr>
+        @if (! empty($veri['isin_sahibi']) || ! empty($veri['yapi_denetim_firmasi']))
         <tr>
-            <td class="etiket">İşveren / Proje Müdürü</td><td>{{ $veri['proje_muduru'] }}</td>
-            <td class="etiket">Başlangıç Tarihi</td><td>{{ $veri['baslangic_tarihi'] }}</td>
+            <td class="etiket">İşin Sahibi</td><td>{{ $veri['isin_sahibi'] ?: '—' }}</td>
+            <td class="etiket">Yapı Denetim Firması</td><td>{{ $veri['yapi_denetim_firmasi'] ?: '—' }}</td>
+        </tr>
+        @endif
+        <tr>
+            <td class="etiket">İşveren / Proje Müdürü</td><td>{{ $veri['proje_muduru'] }}@if (! empty($veri['proje_sorumlusu_detay']))<br><span style="font-size:8px;color:#475569">{{ $veri['proje_sorumlusu_detay'] }}</span>@endif</td>
+            <td class="etiket">Proje Başlangıç / Bitiş</td><td>{{ $veri['baslangic_tarihi'] }}@if (! empty($veri['bitis_tarihi'])) – {{ $veri['bitis_tarihi'] }}@endif</td>
         </tr>
         <tr>
             <td class="etiket">Sağlık ve Güvenlik Koordinatörü</td>
-            <td>Hazırlık: {{ $veri['hazirlik_koordinatoru'] }} / Uygulama: {{ $veri['uygulama_koordinatoru'] }}</td>
+            <td>Hazırlık: {{ $veri['hazirlik_koordinatoru'] }}@if (! empty($veri['hazirlik_koordinatoru_detay'])) ({{ $veri['hazirlik_koordinatoru_detay'] }})@endif<br>Uygulama: {{ $veri['uygulama_koordinatoru'] }}@if (! empty($veri['uygulama_koordinatoru_detay'])) ({{ $veri['uygulama_koordinatoru_detay'] }})@endif</td>
             <td class="etiket">İSG Profesyonelleri</td>
-            <td>İGU: {{ $firma->igu?->ad_soyad ?: '—' }}{{ $firma->igu?->sertifika_no ? ' ('.$firma->igu->sertifika_no.')' : '' }} | İH: {{ $firma->isyeriHekimi?->ad_soyad ?: '—' }}{{ $firma->isyeriHekimi?->sertifika_no ? ' ('.$firma->isyeriHekimi->sertifika_no.')' : '' }}</td>
+            <td>İGU: {{ $firma->igu?->ad_soyad ?: '—' }}{{ $firma->igu?->sertifika_no ? ' ('.$firma->igu->sertifika_no.')' : '' }} | İH: {{ $firma->isyeriHekimi?->ad_soyad ?: '—' }}{{ $firma->isyeriHekimi?->sertifika_no ? ' ('.$firma->isyeriHekimi->sertifika_no.')' : '' }}@if (! empty($veri['calisan_temsilcisi']))<br>Çalışan Temsilcisi: {{ $veri['calisan_temsilcisi'] }}@endif</td>
         </tr>
+        @if (! empty($veri['proje_tanimi']) || ! empty($veri['ana_yuklenici']))
+        <tr>
+            <td class="etiket">Ana Yüklenici</td><td>{{ $veri['ana_yuklenici'] ?: '—' }}</td>
+            <td class="etiket">Proje Tanımı</td><td>{{ $veri['proje_tanimi'] ?: '—' }}</td>
+        </tr>
+        @endif
         <tr>
             <td class="etiket">Tahmini Süre / Azami Çalışan</td>
             <td>{{ $veri['tahmini_sure_gun'] }} İş Günü / Aynı Anda Azami {{ $veri['azami_calisan'] }} Çalışan</td>
@@ -99,7 +111,29 @@
         </tbody>
     </table>
 
-    @if ($taseronlar->isNotEmpty())
+    @if (! empty($veri['kayitli_alt_isverenler']))
+        <h2>3. ŞANTİYEDE FAALİYET GÖSTEREN ALT İŞVERENLER (TAŞERON KOORDİNASYONU)</h2>
+        <table class="liste">
+            <thead>
+            <tr>
+                <th>Alt İşveren Unvanı / SGK No</th>
+                <th>Yapılan İş / Faaliyet</th>
+                <th>Başlama – Bitiş</th>
+                <th>Alt İşveren İGU / İşyeri Hekimi</th>
+            </tr>
+            </thead>
+            <tbody>
+            @foreach ($veri['kayitli_alt_isverenler'] as $a)
+                <tr>
+                    <td><strong>{{ $a['unvan'] ?? '—' }}</strong>@if (! empty($a['sgk_no']))<br><span style="font-size:8px;color:#475569">SGK: {{ $a['sgk_no'] }}</span>@endif</td>
+                    <td>{{ $a['is_detayi'] ?? '—' }}</td>
+                    <td style="white-space:nowrap">{{ collect([$a['baslama'] ?? null, $a['bitis'] ?? null])->filter()->implode(' – ') ?: '—' }}</td>
+                    <td>İGU: {{ $a['igu'] ?? '—' }}<br>İH: {{ $a['iyh'] ?? '—' }}</td>
+                </tr>
+            @endforeach
+            </tbody>
+        </table>
+    @elseif ($taseronlar->isNotEmpty())
         <h2>3. ŞANTİYEDE FAALİYET GÖSTEREN ALT İŞVERENLER (TAŞERON KOORDİNASYONU)</h2>
         <table class="liste">
             <thead>
@@ -117,6 +151,30 @@
                     <td>{{ $t->faaliyet ?: '—' }}</td>
                     <td>{{ $t->yetkili ?: '—' }} {{ $t->telefon ? '('.$t->telefon.')' : '' }}</td>
                     <td>SGK İşe Giriş, İSG Eğitimi, Periyodik Muayene (EK-2), MYK ve KKD Zimmet kontrolü zorunludur.</td>
+                </tr>
+            @endforeach
+            </tbody>
+        </table>
+    @endif
+
+    @if (! empty($veri['kendi_namina_calisanlar']))
+        <h2>3.B. KENDİ NAM VE HESABINA ÇALIŞANLAR (YAPI İŞLERİ YÖN. m.5)</h2>
+        <table class="liste">
+            <thead>
+            <tr>
+                <th>Ad Soyad / T.C.</th>
+                <th>GSM / Adres</th>
+                <th>Yapılan İş Detayı</th>
+                <th>Başlama – Bitiş</th>
+            </tr>
+            </thead>
+            <tbody>
+            @foreach ($veri['kendi_namina_calisanlar'] as $k)
+                <tr>
+                    <td><strong>{{ $k['ad_soyad'] ?? '—' }}</strong>@if (! empty($k['tc'])) ({{ $k['tc'] }})@endif</td>
+                    <td>{{ collect([$k['gsm'] ?? null, $k['adres'] ?? null])->filter()->implode(' · ') ?: '—' }}</td>
+                    <td>{{ $k['is_detayi'] ?? '—' }}</td>
+                    <td style="white-space:nowrap">{{ collect([$k['baslama'] ?? null, $k['bitis'] ?? null])->filter()->implode(' – ') ?: '—' }}</td>
                 </tr>
             @endforeach
             </tbody>

@@ -26,6 +26,8 @@ class KurulToplantisi extends Model
         'katilimcilar' => 'array',
         'gundem' => 'array',
         'kararlar' => 'array',
+        'serhler' => 'array',
+        'surum_gecmisi' => 'array',
     ];
 
     /** Karar durumları; "tamamlandi" dışındakiler kapanmamış sayılır ve sonraki toplantıya devreder. */
@@ -237,5 +239,41 @@ class KurulToplantisi extends Model
     public static function devredenOzet(array $d): string
     {
         return collect([self::KARAR_DURUMLARI[$d['durum']] ?? $d['durum'], $d['not'] ?? null])->filter()->implode(' — ');
+    }
+
+    /**
+     * Tutanak kesinleştirme veya revizyona açma anında değiştirilemez sürüm/denetim izi kaydı ekler.
+     *
+     * @return array<string, mixed>
+     */
+    public function surumKaydiOlustur(string $tur, ?string $gerekce = null, ?string $kullanici = null): array
+    {
+        $gecmis = is_array($this->surum_gecmisi) ? $this->surum_gecmisi : [];
+        $icerikOzeti = hash('sha256', json_encode([
+            'gundem' => $this->gundem ?? [],
+            'kararlar' => $this->kararlar ?? [],
+            'serhler' => $this->serhler ?? [],
+            'katilimcilar' => $this->katilimcilar ?? [],
+        ], JSON_UNESCAPED_UNICODE));
+
+        $kayit = [
+            'surum_no' => count($gecmis) + 1,
+            'revizyon_no' => $this->revizyon_no ?: '00',
+            'tur' => $tur,
+            'durum' => $this->durum,
+            'gerekce' => $gerekce ? trim($gerekce) : null,
+            'kullanici' => $kullanici ?: (auth()->user()?->name ?? 'Sistem'),
+            'zaman' => now()->toDateTimeString(),
+            'katilan_sayisi' => $this->katilanSayisi(),
+            'gundem_sayisi' => count($this->gundem ?? []),
+            'karar_sayisi' => count($this->kararlar ?? []),
+            'serh_sayisi' => count($this->serhler ?? []),
+            'ozet_hash' => substr($icerikOzeti, 0, 16),
+        ];
+
+        $gecmis[] = $kayit;
+        $this->surum_gecmisi = $gecmis;
+
+        return $kayit;
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\Firma;
+use App\Models\SaglikGuvenlikPlani as SgpModel;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Closure;
 use Filament\Actions\Action;
@@ -12,6 +13,9 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Illuminate\Support\Str;
+use PhpOffice\PhpWord\IOFactory as WordIO;
+use PhpOffice\PhpWord\PhpWord;
+use PhpOffice\PhpWord\SimpleType\Jc;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -144,18 +148,33 @@ class SaglikGuvenlikPlaniUretici
             'veri' => [
                 'santiye_adi' => ! empty($veri['santiye_adi']) ? $veri['santiye_adi'] : ($firma->unvan.' Şantiyesi'),
                 'santiye_adresi' => ! empty($veri['santiye_adresi']) ? $veri['santiye_adresi'] : ($firma->adres ?: $firma->il),
+                'proje_tanimi' => $veri['proje_tanimi'] ?? null,
+                'isin_sahibi' => $veri['isin_sahibi'] ?? null,
+                'yapi_denetim_firmasi' => $veri['yapi_denetim_firmasi'] ?? null,
+                'tebligat_adresi' => $veri['tebligat_adresi'] ?? null,
+                'tel_fax' => $veri['tel_fax'] ?? null,
+                'web_adresi' => $veri['web_adresi'] ?? null,
                 'proje_muduru' => ! empty($veri['proje_muduru']) ? $veri['proje_muduru'] : $isverenAd,
+                'proje_sorumlusu_detay' => $veri['proje_sorumlusu_detay'] ?? null,
                 'hazirlik_koordinatoru' => ! empty($veri['hazirlik_koordinatoru']) ? $veri['hazirlik_koordinatoru'] : ($firma->igu?->ad_soyad ?: '—'),
+                'hazirlik_koordinatoru_detay' => $veri['hazirlik_koordinatoru_detay'] ?? null,
                 'uygulama_koordinatoru' => ! empty($veri['uygulama_koordinatoru']) ? $veri['uygulama_koordinatoru'] : ($firma->igu?->ad_soyad ?: '—'),
+                'uygulama_koordinatoru_detay' => $veri['uygulama_koordinatoru_detay'] ?? null,
+                'calisan_temsilcisi' => $veri['calisan_temsilcisi'] ?? null,
+                'ana_yuklenici' => $veri['ana_yuklenici'] ?? null,
                 'baslangic_tarihi' => ! empty($veri['baslangic_tarihi']) ? $veri['baslangic_tarihi'] : now()->format('d.m.Y'),
-                'duzenleme_tarihi' => now()->format('d.m.Y'),
-                'dokuman_no' => 'SGP-'.now()->format('Y').'-'.str_pad((string) $firma->id, 3, '0', STR_PAD_LEFT),
+                'bitis_tarihi' => $veri['bitis_tarihi'] ?? null,
+                'duzenleme_tarihi' => ! empty($veri['duzenleme_tarihi']) ? $veri['duzenleme_tarihi'] : now()->format('d.m.Y'),
+                'dokuman_no' => ! empty($veri['dokuman_no']) ? $veri['dokuman_no'] : ('SGP-'.now()->format('Y').'-'.str_pad((string) $firma->id, 3, '0', STR_PAD_LEFT)),
+                'revizyon_no' => $veri['revizyon_no'] ?? '00',
                 'tahmini_sure_gun' => $sureGun,
                 'azami_calisan' => $azamiCalisan,
                 'toplam_yevmiye' => $toplamYevmiye,
                 'taseron_sayisi' => (int) ($veri['taseron_sayisi'] ?? $firma->taseronlar->where('aktif', true)->count()),
                 'ek3_zorunlu' => static::ek3BildirimZorunluMu($sureGun, $azamiCalisan, $toplamYevmiye),
                 'ozel_kurallar' => $veri['ozel_kurallar'] ?? null,
+                'kayitli_alt_isverenler' => $veri['kayitli_alt_isverenler'] ?? [],
+                'kendi_namina_calisanlar' => $veri['kendi_namina_calisanlar'] ?? [],
             ],
             'fazlar' => $fazlar,
             'taseronlar' => $firma->taseronlar->where('aktif', true)->values(),
@@ -172,6 +191,187 @@ class SaglikGuvenlikPlaniUretici
         $dosyaAdi = 'saglik-guvenlik-plani-'.Str::slug($firma->secimEtiketi()).'.pdf';
 
         return response()->streamDownload(fn () => print ($dompdf->output()), $dosyaAdi);
+    }
+
+    /** Kayıtlı SGP modelini PDF üreticisinin beklediği diziye çevirir. */
+    public static function kayitVerisi(SgpModel $sgp): array
+    {
+        $kisiDetay = fn (?string $tc, ?string $meslek, ?string $gsm): ?string => collect([
+            filled($tc) ? 'T.C.: '.$tc : null,
+            filled($meslek) ? $meslek : null,
+            filled($gsm) ? 'Tel: '.$gsm : null,
+        ])->filter()->implode(' · ') ?: null;
+
+        $altlar = is_array($sgp->alt_isverenler) ? $sgp->alt_isverenler : [];
+
+        return [
+            'dokuman_no' => $sgp->dokuman_no ?: SgpModel::sonrakiDokumanNo($sgp->firma),
+            'revizyon_no' => $sgp->revizyon_no ?: '00',
+            'duzenleme_tarihi' => $sgp->hazirlama_tarihi?->format('d.m.Y') ?? now()->format('d.m.Y'),
+            'santiye_adi' => $sgp->proje_adi ?: ($sgp->firma->unvan.' Şantiyesi'),
+            'santiye_adresi' => $sgp->yapi_acik_adresi ?: ($sgp->firma->adres ?: $sgp->firma->il),
+            'proje_tanimi' => $sgp->proje_tanimi,
+            'isin_sahibi' => $sgp->isin_sahibi,
+            'yapi_denetim_firmasi' => $sgp->yapi_denetim_firmasi,
+            'tebligat_adresi' => $sgp->tebligat_adresi,
+            'tel_fax' => $sgp->tel_fax,
+            'web_adresi' => $sgp->web_adresi,
+            'baslangic_tarihi' => $sgp->proje_baslama_tarihi?->format('d.m.Y') ?? now()->format('d.m.Y'),
+            'bitis_tarihi' => $sgp->proje_bitis_tarihi?->format('d.m.Y'),
+            'proje_muduru' => $sgp->proje_sorumlusu_adi ?: ($sgp->firma->isveren_vekili ?: ($sgp->firma->isveren_ad ?: '—')),
+            'proje_sorumlusu_detay' => $kisiDetay($sgp->proje_sorumlusu_tc, $sgp->proje_sorumlusu_meslek, $sgp->proje_sorumlusu_gsm),
+            'hazirlik_koordinatoru' => $sgp->hazirlik_koordinatoru_adi ?: ($sgp->firma->igu?->ad_soyad ?: '—'),
+            'hazirlik_koordinatoru_detay' => $kisiDetay($sgp->hazirlik_koordinatoru_tc, $sgp->hazirlik_koordinatoru_meslek, $sgp->hazirlik_koordinatoru_gsm),
+            'uygulama_koordinatoru' => $sgp->uygulama_koordinatoru_adi ?: ($sgp->firma->igu?->ad_soyad ?: '—'),
+            'uygulama_koordinatoru_detay' => $kisiDetay($sgp->uygulama_koordinatoru_tc, $sgp->uygulama_koordinatoru_meslek, $sgp->uygulama_koordinatoru_gsm),
+            'calisan_temsilcisi' => filled($sgp->calisan_temsilcisi_adi)
+                ? trim($sgp->calisan_temsilcisi_adi.' '.($kisiDetay($sgp->calisan_temsilcisi_tc, $sgp->calisan_temsilcisi_gorevi, $sgp->calisan_temsilcisi_gsm) ? '('.$kisiDetay($sgp->calisan_temsilcisi_tc, $sgp->calisan_temsilcisi_gorevi, $sgp->calisan_temsilcisi_gsm).')' : ''))
+                : null,
+            'ana_yuklenici' => filled($sgp->ana_yuklenici_unvani) ? trim($sgp->ana_yuklenici_unvani.($sgp->ana_yuklenici_sgk_no ? ' · SGK: '.$sgp->ana_yuklenici_sgk_no : '').($sgp->ana_yuklenici_isveren ? ' · Yetkili: '.$sgp->ana_yuklenici_isveren : '')) : null,
+            'tahmini_sure_gun' => (int) ($sgp->tahmini_sure_gun ?: 90),
+            'azami_calisan' => (int) ($sgp->azami_calisan ?: 25),
+            'toplam_yevmiye' => (int) ($sgp->toplam_yevmiye ?: 600),
+            'taseron_sayisi' => count($altlar) ?: $sgp->firma->taseronlar()->where('aktif', true)->count(),
+            'fazlar' => is_array($sgp->fazlar) && $sgp->fazlar !== [] ? $sgp->fazlar : array_keys(static::isFazlari()),
+            'ozel_kurallar' => $sgp->ozel_kurallar,
+            'kayitli_alt_isverenler' => $altlar,
+            'kendi_namina_calisanlar' => is_array($sgp->kendi_namina_calisanlar) ? $sgp->kendi_namina_calisanlar : [],
+        ];
+    }
+
+    /** Veritabanına kayıtlı SGP'den resmi PDF üretir. */
+    public static function kayittanPdf(SgpModel $sgp): StreamedResponse
+    {
+        $sgp->loadMissing(['firma.igu', 'firma.isyeriHekimi', 'firma.dsp', 'firma.taseronlar']);
+
+        return static::pdf($sgp->firma, static::kayitVerisi($sgp));
+    }
+
+    /** Veritabanına kayıtlı SGP'den düzenlenebilir Word (.docx) belgesi üretir. */
+    public static function kayittanWord(SgpModel $sgp): StreamedResponse
+    {
+        $sgp->loadMissing(['firma.igu', 'firma.isyeriHekimi']);
+        $firma = $sgp->firma;
+        $v = static::kayitVerisi($sgp);
+        $tumFazlar = static::isFazlari();
+        $fazlar = collect($v['fazlar'])->map(fn (string $k) => $tumFazlar[$k] ?? null)->filter()->values()->all();
+
+        $word = new PhpWord;
+        $word->setDefaultFontName('Arial');
+        $word->setDefaultFontSize(9);
+
+        $kenar = ['borderSize' => 6, 'borderColor' => '94A3B8', 'cellMargin' => 70];
+        $baslikBg = ['bgColor' => 'E2E8F0', 'valign' => 'center'];
+        $etiketBg = ['bgColor' => 'F1F5F9'];
+        $h2 = ['bold' => true, 'size' => 10.5, 'color' => '0F172A'];
+        $h2p = ['spaceBefore' => 180, 'spaceAfter' => 60];
+
+        $bolum = $word->addSection(['marginTop' => 600, 'marginBottom' => 650, 'marginLeft' => 650, 'marginRight' => 650]);
+        $bolum->addFooter()->addPreserveText(
+            'Yapı İşleri Sağlık ve Güvenlik Planı (SGP) · '.($firma?->unvan ?? '').' · '.$v['dokuman_no'].' Rev.'.$v['revizyon_no'].' · Sayfa {PAGE} / {NUMPAGES}',
+            ['size' => 7, 'color' => '64748B'], ['alignment' => Jc::END]
+        );
+
+        $bolum->addText('YAPI İŞLERİ SAĞLIK VE GÜVENLİK PLANI (SGP)', ['bold' => true, 'size' => 13, 'color' => '0F172A'], ['alignment' => Jc::CENTER, 'spaceAfter' => 40]);
+        $bolum->addText('6331 Sayılı İSG Kanunu ve Yapı İşlerinde İSG Yönetmeliği (m.5, m.7, m.8, Ek-1, Ek-2, Ek-3)', ['size' => 8.5, 'color' => '475569'], ['alignment' => Jc::CENTER, 'spaceAfter' => 160]);
+
+        $bolum->addText('1. PROJE / ŞANTİYE KÜNYESİ VE SORUMLULAR', $h2, $h2p);
+        $t = $bolum->addTable($kenar + ['width' => 100 * 50, 'unit' => 'pct']);
+        foreach ([
+            ['İşveren / Firma Unvanı', $firma->unvan, 'Doküman No / Revizyon', $v['dokuman_no'].' · Rev.'.$v['revizyon_no'].' · '.$v['duzenleme_tarihi']],
+            ['SGK Sicil / NACE', ($firma->sgk_sicil_no ?: '—').' / '.($firma->nace_kodu ?: '—'), 'Tehlike Sınıfı', $firma->tehlikeSinifiEtiketi()],
+            ['Proje / Şantiye Adı', $v['santiye_adi'], 'Yapı Açık Adresi', $v['santiye_adresi'] ?: '—'],
+            ['İşin Sahibi', $v['isin_sahibi'] ?: '—', 'Yapı Denetim Firması', $v['yapi_denetim_firmasi'] ?: '—'],
+            ['Proje Başlama / Bitiş', $v['baslangic_tarihi'].($v['bitis_tarihi'] ? ' – '.$v['bitis_tarihi'] : ''), 'Süre / Azami Çalışan / Yevmiye', $v['tahmini_sure_gun'].' gün / '.$v['azami_calisan'].' kişi / '.$v['toplam_yevmiye'].' yevmiye'],
+            ['Proje Sorumlusu / Müdürü', trim($v['proje_muduru'].' '.($v['proje_sorumlusu_detay'] ? '('.$v['proje_sorumlusu_detay'].')' : '')), 'Çalışan Temsilcisi', $v['calisan_temsilcisi'] ?: '—'],
+            ['Hazırlık Koordinatörü', trim($v['hazirlik_koordinatoru'].' '.($v['hazirlik_koordinatoru_detay'] ? '('.$v['hazirlik_koordinatoru_detay'].')' : '')), 'Uygulama Koordinatörü', trim($v['uygulama_koordinatoru'].' '.($v['uygulama_koordinatoru_detay'] ? '('.$v['uygulama_koordinatoru_detay'].')' : ''))],
+            ['İGU / İşyeri Hekimi', 'İGU: '.($firma->igu?->ad_soyad ?: '—').' | İH: '.($firma->isyeriHekimi?->ad_soyad ?: '—'), 'Ek-3 Bildirim Durumu', static::ek3BildirimZorunluMu($v['tahmini_sure_gun'], $v['azami_calisan'], $v['toplam_yevmiye']) ? 'ZORUNLU (Yön. m.8)' : 'İhtiyari / Standart SGP'],
+        ] as $row) {
+            $t->addRow();
+            $t->addCell(2100, $etiketBg)->addText($row[0], ['bold' => true]);
+            $t->addCell(3000)->addText((string) $row[1]);
+            $t->addCell(2100, $etiketBg)->addText($row[2], ['bold' => true]);
+            $t->addCell(3000)->addText((string) $row[3]);
+        }
+
+        if (filled($v['proje_tanimi'])) {
+            $bolum->addText('Proje Tanımı: '.$v['proje_tanimi'], [], ['spaceBefore' => 80]);
+        }
+
+        $bolum->addText('2. YAPI İŞ FAZLARI, EK-2 ÖZEL RİSKLER VE TEDBİRLER', $h2, $h2p);
+        $ft = $bolum->addTable($kenar + ['width' => 100 * 50, 'unit' => 'pct']);
+        $ft->addRow();
+        foreach ([['Yapı İş Fazı', 2400], ['Tehlike ve Riskler', 2300], ['Teknik Önlemler', 3600], ['Zorunlu KKD', 1900]] as [$b, $g]) {
+            $ft->addCell($g, $baslikBg)->addText($b, ['bold' => true]);
+        }
+        foreach ($fazlar as $f) {
+            $ft->addRow();
+            $ft->addCell(2400)->addText($f['baslik'], ['bold' => true]);
+            $ft->addCell(2300)->addText($f['tehlikeler']);
+            $ft->addCell(3600)->addText($f['onlemler']);
+            $ft->addCell(1900)->addText($f['kkd']);
+        }
+
+        if (! empty($v['kayitli_alt_isverenler'])) {
+            $bolum->addText('3. ALT İŞVERENLER (TAŞERON KOORDİNASYONU)', $h2, $h2p);
+            $at = $bolum->addTable($kenar + ['width' => 100 * 50, 'unit' => 'pct']);
+            $at->addRow();
+            foreach ([['Alt İşveren / SGK No', 2600], ['Yapılan İş', 2800], ['Başlama – Bitiş', 2000], ['İGU / İşyeri Hekimi', 2800]] as [$b, $g]) {
+                $at->addCell($g, $baslikBg)->addText($b, ['bold' => true]);
+            }
+            foreach ($v['kayitli_alt_isverenler'] as $a) {
+                $at->addRow();
+                $at->addCell(2600)->addText(trim(($a['unvan'] ?? '—').(filled($a['sgk_no'] ?? null) ? "\nSGK: ".$a['sgk_no'] : '')));
+                $at->addCell(2800)->addText((string) ($a['is_detayi'] ?? '—'));
+                $at->addCell(2000)->addText(collect([$a['baslama'] ?? null, $a['bitis'] ?? null])->filter()->implode(' – ') ?: '—');
+                $at->addCell(2800)->addText('İGU: '.($a['igu'] ?? '—')."\nİH: ".($a['iyh'] ?? '—'));
+            }
+        }
+
+        if (! empty($v['kendi_namina_calisanlar'])) {
+            $bolum->addText('4. KENDİ NAM VE HESABINA ÇALIŞANLAR', $h2, $h2p);
+            $kt = $bolum->addTable($kenar + ['width' => 100 * 50, 'unit' => 'pct']);
+            $kt->addRow();
+            foreach ([['Ad Soyad / T.C.', 2800], ['GSM / Adres', 2600], ['İş Detayı', 3000], ['Tarih Aralığı', 1800]] as [$b, $g]) {
+                $kt->addCell($g, $baslikBg)->addText($b, ['bold' => true]);
+            }
+            foreach ($v['kendi_namina_calisanlar'] as $k) {
+                $kt->addRow();
+                $kt->addCell(2800)->addText(trim(($k['ad_soyad'] ?? '—').(filled($k['tc'] ?? null) ? ' ('.$k['tc'].')' : '')));
+                $kt->addCell(2600)->addText(collect([$k['gsm'] ?? null, $k['adres'] ?? null])->filter()->implode(' · ') ?: '—');
+                $kt->addCell(3000)->addText((string) ($k['is_detayi'] ?? '—'));
+                $kt->addCell(1800)->addText(collect([$k['baslama'] ?? null, $k['bitis'] ?? null])->filter()->implode(' – ') ?: '—');
+            }
+        }
+
+        if (filled($v['ozel_kurallar'])) {
+            $bolum->addText('PROJEYE ÖZEL ŞANTİYE KURALLARI', $h2, $h2p);
+            $bolum->addText((string) $v['ozel_kurallar']);
+        }
+
+        $bolum->addTextBreak(1);
+        $imza = $bolum->addTable($kenar + ['width' => 100 * 50, 'unit' => 'pct']);
+        $imza->addRow(900);
+        foreach ([
+            ['SAĞLIK VE GÜVENLİK KOORDİNATÖRÜ / İGU', $v['uygulama_koordinatoru']],
+            ['İŞYERİ HEKİMİ', $firma->isyeriHekimi?->ad_soyad ?: '............................'],
+            ['İŞVEREN / PROJE MÜDÜRÜ', $v['proje_muduru']],
+        ] as [$rol, $ad]) {
+            $cell = $imza->addCell(3400);
+            $cell->addText($rol, ['bold' => true, 'size' => 8], ['alignment' => Jc::CENTER]);
+            $cell->addText($ad, ['size' => 8.5], ['alignment' => Jc::CENTER, 'spaceBefore' => 60]);
+            $cell->addText('(İmza – Kaşe)', ['size' => 7.5, 'color' => '64748B'], ['alignment' => Jc::CENTER, 'spaceBefore' => 180]);
+        }
+
+        $gecici = tempnam(sys_get_temp_dir(), 'mehse-sgp').'.docx';
+        WordIO::createWriter($word, 'Word2007')->save($gecici);
+
+        $dosyaAdi = 'saglik-guvenlik-plani-'.Str::slug($firma->secimEtiketi()).'-'.Str::slug($v['dokuman_no']).'.docx';
+
+        return response()->streamDownload(function () use ($gecici): void {
+            echo file_get_contents($gecici);
+            @unlink($gecici);
+        }, $dosyaAdi);
     }
 
     /**

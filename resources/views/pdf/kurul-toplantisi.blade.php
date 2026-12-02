@@ -151,6 +151,28 @@
     @endforelse
 </table>
 
+@if (! empty($toplanti->serhler))
+    <h2>Muhalefet Şerhleri (İSG Kurulları Yön. m.9/5)</h2>
+    <table class="liste">
+        <tr>
+            <th style="width:4%">#</th>
+            <th style="width:20%">Şerh Koyan Üye</th>
+            <th style="width:16%">Görevi</th>
+            <th style="width:12%">Karar No</th>
+            <th>Şerh Metni ve Gerekçesi</th>
+        </tr>
+        @foreach ($toplanti->serhler as $si => $s)
+            <tr>
+                <td class="ortala">{{ $si + 1 }}</td>
+                <td><strong>{{ $s['uye_ad'] ?? '—' }}</strong></td>
+                <td>{{ $s['uye_gorev'] ?? 'Kurul Üyesi' }}</td>
+                <td>{{ $s['karar_no'] ?? 'Genel' }}</td>
+                <td style="white-space:pre-line">{{ $s['metin'] ?? '' }}</td>
+            </tr>
+        @endforeach
+    </table>
+@endif
+
 @if (filled($toplanti->notlar))
     <h2>Notlar</h2>
     <div style="font-size:9.5px;white-space:pre-line">{{ $toplanti->notlar }}</div>

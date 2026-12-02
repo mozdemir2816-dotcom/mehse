@@ -189,6 +189,16 @@ class SayfaRehberi
                 ],
                 'ipucu' => '6331 m.10 gereği Risk Değerlendirmesi Çok Tehlikeli sınıfta 2, Tehlikeli sınıfta 4, Az Tehlikeli sınıfta 6 yılda bir yenilenir.',
             ],
+            Pages\SaglikGuvenlikPlani::class => [
+                'baslik' => 'Yapı İşleri Sağlık ve Güvenlik Planı (SGP)',
+                'ozet' => 'Yapı İşlerinde İSG Yönetmeliği (m.5, m.7, m.8, Ek-1/2/3) uyarınca şantiyeye kalıcı SGP kaydı oluşturun, alt işveren ve koordinatörleri takip edin, PDF ve düzenlenebilir Word (.docx) alın.',
+                'adimlar' => [
+                    'Firmayı seçip proje adı, yapı denetim firması, işin sahibi, tahmini iş günü ve azami çalışan sayısını girin (Ek-3 bildirim zorunluluğu otomatik hesaplanır).',
+                    'Hazırlık/uygulama koordinatörleri, çalışan temsilcisi, alt işverenler ve kendi namına çalışanları ekleyin.',
+                    'Kaydet veya "Yeni Revizyon Kaydet" ile arşivleyin; tek tıkla PDF veya düzenlenebilir Word (.docx) indirin.',
+                ],
+                'ipucu' => '30 iş gününden fazla sürecek ve devamlı 20\'den fazla çalışan istihdam edilecek (veya 500 yevmiye üstü) yapı işlerinde Ek-3 bildirimi zorunludur.',
+            ],
             RiskDegerlendirmesiResource::class => [
                 'baslik' => 'Kayıtlı Risk Değerlendirmeleri',
                 'ozet' => 'Hazırlanmış tüm risk değerlendirmelerini görüntüleyin, güncelleyin, PDF indirin veya işverene WhatsApp ile gönderin.',

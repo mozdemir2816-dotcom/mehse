@@ -147,6 +147,13 @@ class KurulToplantisi extends Page
 
     public ?string $gundemDuzenMetni = null;
 
+    /** Muhalefet şerhi giriş alanları (İSG Kurulları Yön. m.9/5). */
+    public ?string $yeniSerhUye = null;
+
+    public ?string $yeniSerhKararNo = null;
+
+    public ?string $yeniSerhMetni = null;
+
     public function mount(): void
     {
         $this->firmaId = request()->integer('firma')
@@ -542,8 +549,9 @@ class KurulToplantisi extends Page
         }
 
         $durum = $this->izinliDurum((string) $this->durum);
+        $oncekiDurum = $t->durum;
 
-        $t->update([
+        $t->fill([
             'toplanti_no' => $this->toplantiNo,
             'belge_no' => $this->belgeNo,
             'revizyon_no' => $this->revizyonNo,
@@ -557,6 +565,12 @@ class KurulToplantisi extends Page
             'sonraki_toplanti' => $this->sonrakiToplanti ?: null,
             'notlar' => $this->notlar,
         ]);
+
+        if ($durum === 'tamamlandi' && $oncekiDurum !== 'tamamlandi') {
+            $t->surumKaydiOlustur('kesinlestirme', 'Tutanak tamamlandı ve imzaya kesinleştirildi.');
+        }
+
+        $t->save();
 
         unset($this->toplantilar, $this->metrikler, $this->toplanti);
 
@@ -590,8 +604,8 @@ class KurulToplantisi extends Page
         return true;
     }
 
-    /** Kilitli (tamamlanmış) toplantıyı açık onayla revizyona (taslak) açar. */
-    public function revizyonaAc(int $id): void
+    /** Kilitli (tamamlanmış) toplantıyı açık onayla revizyona (taslak) açar; revizyon numarasını artırır ve sürüm geçmişine işler. */
+    public function revizyonaAc(int $id, ?string $gerekce = null): void
     {
         $t = $this->firma?->kurulToplantilari()->find($id);
 
@@ -599,12 +613,74 @@ class KurulToplantisi extends Page
             return;
         }
 
-        $t->update(['durum' => 'taslak']);
+        $yeniRev = str_pad((string) (((int) preg_replace('/\D/', '', (string) $t->revizyon_no)) + 1), 2, '0', STR_PAD_LEFT);
+        $t->durum = 'taslak';
+        $t->revizyon_no = $yeniRev;
+        $t->surumKaydiOlustur('revizyona_acma', $gerekce ?: 'Kesinleştirilmiş tutanak revizyon amacıyla tekrar açıldı.');
+        $t->save();
+
         if ($this->toplantiId === $t->id) {
             $this->durum = 'taslak';
+            $this->revizyonNo = $yeniRev;
         }
         unset($this->toplantilar, $this->metrikler, $this->toplanti);
-        Notification::make()->title(($t->toplanti_no ?: 'Toplantı').' revizyona açıldı (Taslak)')->warning()->send();
+        Notification::make()->title(($t->toplanti_no ?: 'Toplantı')." Rev.{$yeniRev} olarak revizyona açıldı")->warning()->send();
+    }
+
+    /** İSG Kurulları Yönetmeliği m.9/5 gereği kararlara muhalefet şerhi ekler. */
+    public function serhEkle(): void
+    {
+        $t = $this->toplanti();
+        $uye = trim((string) $this->yeniSerhUye);
+        $metin = trim((string) $this->yeniSerhMetni);
+
+        if (! $t || $uye === '' || $metin === '') {
+            Notification::make()->title('Şerh koyan üye adı ve şerh gerekçesi zorunludur')->warning()->send();
+
+            return;
+        }
+
+        // Katılımcı listesinden üyenin görevini bul (varsa)
+        $eslesen = collect($t->katilimcilar ?? [])->first(fn ($k) => mb_strtolower(trim((string) ($k['ad_soyad'] ?? ''))) === mb_strtolower($uye));
+        $gorev = $eslesen['gorev'] ?? (filled($eslesen['rol'] ?? null) ? config('isg.kurul_toplantisi.roller.'.$eslesen['rol'].'.ad', $eslesen['rol']) : 'Kurul Üyesi');
+
+        $serhler = is_array($t->serhler) ? $t->serhler : [];
+        $serhler[] = [
+            'id' => \Illuminate\Support\Str::lower(\Illuminate\Support\Str::random(8)),
+            'uye_ad' => $uye,
+            'uye_gorev' => $gorev,
+            'karar_no' => filled($this->yeniSerhKararNo) ? trim((string) $this->yeniSerhKararNo) : 'Genel',
+            'metin' => $metin,
+            'tarih' => now()->format('d.m.Y H:i'),
+            'kullanici' => auth()->user()?->name ?? 'Uzman',
+        ];
+        $t->serhler = $serhler;
+        if ($t->durum === 'tamamlandi') {
+            $t->surumKaydiOlustur('serh_eklendi', $uye.' tarafından muhalefet şerhi işlendi.');
+        }
+        $t->save();
+
+        $this->reset('yeniSerhUye', 'yeniSerhKararNo', 'yeniSerhMetni');
+        unset($this->toplanti);
+        Notification::make()->title('Muhalefet şerhi tutanağa işlendi')->success()->send();
+    }
+
+    public function serhSil(int $index): void
+    {
+        $t = $this->toplanti();
+
+        if (! $t || $this->kilitEngeli($t)) {
+            return;
+        }
+
+        $serhler = is_array($t->serhler) ? $t->serhler : [];
+        if (! isset($serhler[$index])) {
+            return;
+        }
+
+        unset($serhler[$index]);
+        $t->update(['serhler' => array_values($serhler)]);
+        unset($this->toplanti);
     }
 
     public function toplantiSil(int $id): void

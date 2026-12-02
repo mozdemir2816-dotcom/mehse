@@ -82,7 +82,7 @@ class GeminiMevzuatDanismani
             }
         }
 
-        // 3. Yedek (API anahtarı yoksa veya bağlantı kurulamadığında): anahtar kelime eşleşmesi
+        // 3. Yedek (API anahtarı yoksa veya bağlantı kurulamadığında): doğrulanmış madde rehberi + anahtar kelime eşleşmesi
         $kucuk = Str::lower($temizSoru);
         foreach (self::HAZIR_SORULAR as $hazir) {
             foreach ($hazir['anahtar_kelimeler'] as $kelime) {
@@ -90,6 +90,18 @@ class GeminiMevzuatDanismani
                     return ['yanit' => $hazir['yanit'], 'kaynaklar' => $kaynaklar];
                 }
             }
+        }
+
+        $maddeOnerileri = MevzuatMaddeRehberi::tehlikeIcinOner($temizSoru, 4);
+        if ($maddeOnerileri !== []) {
+            $satirlar = collect($maddeOnerileri)
+                ->map(fn (array $m) => "• {$m['mevzuat']} {$m['madde']} — {$m['baslik']}: {$m['ozet']}")
+                ->implode("\n");
+
+            return [
+                'yanit' => "Sorunuzla doğrudan eşleşen doğrulanmış İSG mevzuat hükümleri:\n{$satirlar}",
+                'kaynaklar' => $kaynaklar,
+            ];
         }
 
         if ($kaynaklar !== []) {

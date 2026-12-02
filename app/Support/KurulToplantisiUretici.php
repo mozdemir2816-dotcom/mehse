@@ -315,6 +315,23 @@ class KurulToplantisiUretici
             }
         }
 
+        if (! empty($toplanti->serhler)) {
+            $bolum->addText('Muhalefet Şerhleri (İSG Kurulları Yön. m.9/5)', $h2, $h2p);
+            $st = $bolum->addTable($kenar + ['width' => 100 * 50, 'unit' => 'pct']);
+            $st->addRow();
+            foreach ([['#', 500], ['Şerh Koyan Üye', 2100], ['Görevi', 1800], ['Karar', 1100], ['Şerh Gerekçesi', 4700]] as [$b, $g]) {
+                $st->addCell($g, $baslikHucre)->addText($b, $kalin);
+            }
+            foreach ($toplanti->serhler as $si => $s) {
+                $st->addRow();
+                $st->addCell(500)->addText((string) ($si + 1), [], ['alignment' => Jc::CENTER]);
+                $st->addCell(2100)->addText((string) ($s['uye_ad'] ?? '—'), ['bold' => true]);
+                $st->addCell(1800)->addText((string) ($s['uye_gorev'] ?? 'Kurul Üyesi'));
+                $st->addCell(1100)->addText((string) ($s['karar_no'] ?? 'Genel'));
+                $st->addCell(4700)->addText((string) ($s['metin'] ?? ''));
+            }
+        }
+
         if (filled($toplanti->notlar)) {
             $bolum->addText('Notlar', $h2, $h2p);
             foreach (preg_split('/\r\n|\r|\n/', (string) $toplanti->notlar) as $satir) {

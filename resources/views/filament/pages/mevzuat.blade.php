@@ -70,6 +70,62 @@
         @endif
     </div>
 
+    {{-- DOĞRULANMIŞ MEVZUAT MADDE REHBERİ & TEHLİKE → MADDE OTOMATİK EŞLEŞTİRİCİ --}}
+    @php
+        $maddeSonuclari = $this->maddeSonuclari();
+        $eslemeOnerileri = $this->tehlikeMaddeOnerileri();
+    @endphp
+    <div style="{{ $kutu }};margin-top:.85rem;background:rgb(37 99 235 / .04);border-color:rgb(37 99 235 / .28)">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.5rem">
+            <div style="font-weight:700;font-size:.95rem;color:#1e3a8a">📚 Tehlike → Resmî Mevzuat Maddesi Eşleştirici &amp; Madde Rehberi</div>
+            <span style="font-size:.72rem;font-weight:700;padding:.15rem .55rem;border-radius:999px;background:rgb(37 99 235 / .12);color:#1d4ed8">
+                {{ count(\App\Support\MevzuatMaddeRehberi::maddeler()) }} Doğrulanmış Çekirdek Madde
+            </span>
+        </div>
+        <div style="font-size:.8rem;color:rgb(107 114 128);margin-top:.2rem">
+            Risk değerlendirmesi, DÖF veya Onaylı Defterde kullanmak istediğiniz tehlikeyi yazın (ör. <em>asansör boşluğu korkuluk</em>, <em>topraklama kaçak akım</em>, <em>iskele</em>, <em>forklift</em>, <em>gürültü</em>) — ilgili resmî madde atıfları anında gelsin:
+        </div>
+
+        <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.55rem">
+            <input type="text" wire:model.live.debounce.250ms="tehlikeEslemeMetni"
+                placeholder="Tehlike / bulgu yazın → resmî mevzuat maddesi önerilsin..."
+                style="{{ $girdi }};margin-top:0;flex:1;min-width:240px">
+        </div>
+
+        @if ($eslemeOnerileri)
+            <div style="margin-top:.65rem;display:flex;flex-direction:column;gap:.4rem">
+                @foreach ($eslemeOnerileri as $oneri)
+                    <div style="background:#fff;border:1px solid rgb(37 99 235 / .3);border-radius:.55rem;padding:.55rem .75rem;font-size:.8rem">
+                        <strong style="color:#1d4ed8">{{ $oneri['mevzuat'] }} {{ $oneri['madde'] }}</strong> — <strong>{{ $oneri['baslik'] }}</strong>
+                        <div style="color:#475569;margin-top:.15rem;line-height:1.4">{{ $oneri['ozet'] }}</div>
+                    </div>
+                @endforeach
+            </div>
+        @endif
+
+        <details style="margin-top:.7rem">
+            <summary style="cursor:pointer;font-weight:700;font-size:.82rem;color:#1e3a8a">Tüm Doğrulanmış İSG Mevzuat Maddelerinde Ara ({{ count($maddeSonuclari) }} madde) ▾</summary>
+            <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin:.55rem 0">
+                <input type="text" wire:model.live.debounce.250ms="maddeArama" placeholder="Madde veya konu ara..." style="{{ $girdi }};margin-top:0;flex:1;min-width:200px">
+                <select wire:model.live="maddeMevzuat" style="{{ $girdi }};margin-top:0;max-width:280px">
+                    <option value="tumu">Tüm Mevzuatlar</option>
+                    @foreach (\App\Support\MevzuatMaddeRehberi::mevzuatlar() as $mKod => $mAd)
+                        <option value="{{ $mKod }}">{{ $mAd }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:.5rem">
+                @foreach ($maddeSonuclari as $m)
+                    <div style="background:#fff;border:1px solid #e2e8f0;border-radius:.55rem;padding:.55rem .7rem;font-size:.77rem">
+                        <div style="font-weight:700;color:#0f172a">{{ $m['mevzuat'] }} · <span style="color:#2563eb">{{ $m['madde'] }}</span></div>
+                        <div style="font-weight:600;color:#334155;margin-top:.1rem">{{ $m['baslik'] }}</div>
+                        <div style="color:#64748b;margin-top:.2rem;line-height:1.4">{{ $m['ozet'] }}</div>
+                    </div>
+                @endforeach
+            </div>
+        </details>
+    </div>
+
     {{-- 6331 SAYILI KANUN SADE ANLATIM & PRATİK UYGULAMA REHBERİ --}}
     @php $rehber6331 = \App\Support\GeminiMevzuatDanismani::kanun6331Rehberi(); @endphp
     <details style="{{ $kutu }};margin-top:.85rem">

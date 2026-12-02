@@ -570,5 +570,88 @@
                 <p class="text-sm" style="color:var(--text-secondary)">Henüz karar alınmadı — bir gündem maddesinden "Karar yaz" ile ekleyin.</p>
             @endif
         </x-filament::section>
+
+        {{-- MUHALEFET ŞERHLERİ (İSG Kurulları Yönetmeliği m.9/5) --}}
+        <x-filament::section icon="heroicon-o-scale">
+            <x-slot name="heading">Muhalefet Şerhleri ({{ count($t->serhler ?? []) }})</x-slot>
+            <x-slot name="description">İSG Kurulları Yönetmeliği m.9/5 uyarınca alınan kararlara katılmayan kurul üyelerinin yazılı muhalefet şerhleri; tutanak PDF ve Word çıktısında ayrı bölüm olarak basılır.</x-slot>
+
+            @if (! empty($t->serhler))
+                <div class="mb-3 flex flex-col gap-2">
+                    @foreach ($t->serhler as $si => $s)
+                        <div style="border:1px solid rgb(217 119 6 / .45);background:rgb(251 191 36 / .08);border-radius:10px;padding:.65rem .85rem">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div class="text-sm font-semibold" style="color:#92400e">
+                                    ⚖️ {{ $s['uye_ad'] ?? '—' }}
+                                    <span style="font-weight:400;font-size:.78rem;color:var(--text-secondary)">({{ $s['uye_gorev'] ?? 'Kurul Üyesi' }}) · Karar: {{ $s['karar_no'] ?? 'Genel' }} · {{ $s['tarih'] ?? '' }}</span>
+                                </div>
+                                @if ($t->durum !== 'tamamlandi')
+                                    <x-filament::icon-button icon="heroicon-o-x-mark" color="danger" size="sm" label="Sil" wire:click="serhSil({{ $si }})" />
+                                @endif
+                            </div>
+                            <div class="mt-1 text-sm" style="white-space:pre-line">{{ $s['metin'] ?? '' }}</div>
+                        </div>
+                    @endforeach
+                </div>
+            @endif
+
+            <div class="grid gap-2 sm:grid-cols-3">
+                <div>
+                    <label style="{{ $etiket }}">Şerh Koyan Üye *</label>
+                    <input type="text" wire:model="yeniSerhUye" list="kurul-serh-uyeler" placeholder="Üye adı seçin veya yazın" style="{{ $girdi }}">
+                    <datalist id="kurul-serh-uyeler">
+                        @foreach (($t->katilimcilar ?? []) as $k)
+                            @if (filled($k['ad_soyad'] ?? null))<option value="{{ $k['ad_soyad'] }}"></option>@endif
+                        @endforeach
+                    </datalist>
+                </div>
+                <div>
+                    <label style="{{ $etiket }}">İlgili Karar No / Konu</label>
+                    <input type="text" wire:model="yeniSerhKararNo" placeholder="Örn: Karar #2 veya Genel" style="{{ $girdi }}">
+                </div>
+                <div class="flex items-end">
+                    <x-filament::button size="sm" color="warning" icon="heroicon-o-plus" wire:click="serhEkle">Muhalefet Şerhi İşle</x-filament::button>
+                </div>
+                <div class="sm:col-span-3">
+                    <label style="{{ $etiket }}">Şerh Gerekçesi *</label>
+                    <textarea wire:model="yeniSerhMetni" rows="2" placeholder="Karara katılmama gerekçesi ve önerilen alternatif önlem..." style="{{ $girdi }};font-family:inherit"></textarea>
+                </div>
+            </div>
+        </x-filament::section>
+
+        {{-- SÜRÜM VE KESİNLEŞTİRME GEÇMİŞİ (Denetim İzi) --}}
+        @if (! empty($t->surum_gecmisi))
+            <x-filament::section icon="heroicon-o-clock" collapsible collapsed>
+                <x-slot name="heading">Sürüm & Kesinleştirme Geçmişi ({{ count($t->surum_gecmisi) }} kayıt)</x-slot>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-xs">
+                        <thead>
+                            <tr style="color:var(--text-secondary);text-transform:uppercase">
+                                <th class="px-2 py-1 text-left">Sürüm</th>
+                                <th class="px-2 py-1 text-left">Rev</th>
+                                <th class="px-2 py-1 text-left">İşlem</th>
+                                <th class="px-2 py-1 text-left">Açıklama</th>
+                                <th class="px-2 py-1 text-left">Özet</th>
+                                <th class="px-2 py-1 text-left">Bütünlük Kodu</th>
+                                <th class="px-2 py-1 text-left">Kullanıcı / Zaman</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (array_reverse($t->surum_gecmisi) as $sg)
+                                <tr style="border-top:1px solid var(--border-light)">
+                                    <td class="px-2 py-1 font-bold">#{{ $sg['surum_no'] ?? '?' }}</td>
+                                    <td class="px-2 py-1">Rev.{{ $sg['revizyon_no'] ?? '00' }}</td>
+                                    <td class="px-2 py-1">{{ $sg['tur'] ?? '' }}</td>
+                                    <td class="px-2 py-1">{{ $sg['gerekce'] ?? '—' }}</td>
+                                    <td class="px-2 py-1">{{ $sg['karar_sayisi'] ?? 0 }} karar · {{ $sg['serh_sayisi'] ?? 0 }} şerh</td>
+                                    <td class="px-2 py-1 font-mono">{{ $sg['ozet_hash'] ?? '—' }}</td>
+                                    <td class="px-2 py-1">{{ $sg['kullanici'] ?? '' }} · {{ $sg['zaman'] ?? '' }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            </x-filament::section>
+        @endif
     @endif
 </x-filament-panels::page>

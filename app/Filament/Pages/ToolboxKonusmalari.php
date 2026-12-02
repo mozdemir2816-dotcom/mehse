@@ -46,6 +46,44 @@ class ToolboxKonusmalari extends Page
 
     protected static ?string $navigationLabel = 'Toolbox Konuşması';
 
+    public string $kartArama = '';
+
+    public string $kartKategori = 'tumu';
+
+    public string $paketArama = '';
+
+    /** @return array<string, array{baslik: string, kategori: string, maddeler: array<int, string>}> */
+    #[Computed]
+    public function filtrelenmisKartlar(): array
+    {
+        $ara = mb_strtolower(trim($this->kartArama));
+
+        return collect(\App\Support\ToolboxKartlari::liste())
+            ->filter(fn (array $k) => $this->kartKategori === 'tumu' || ($k['kategori'] ?? '') === $this->kartKategori)
+            ->filter(fn (array $k) => $ara === '' || str_contains(mb_strtolower($k['baslik'].' '.implode(' ', $k['maddeler'])), $ara))
+            ->all();
+    }
+
+    /** @return array<string, array{ad: string, egitim_baslik: string, toolbox: string, kategori: string}> */
+    #[Computed]
+    public function ucluPaketKonulari(): array
+    {
+        $ara = mb_strtolower(trim($this->paketArama));
+
+        return collect(\App\Support\UcluSahaPaketi::konular())
+            ->filter(fn (array $k) => $ara === '' || str_contains(mb_strtolower($k['ad'].' '.$k['kategori']), $ara))
+            ->all();
+    }
+
+    /** 35 konuluk bütünleşik 3'lü saha paketini (Özel Eğitim + Talimat + ToolBox) tek ZIP indirir. */
+    public function ucluPaketIndir(string $anahtar)
+    {
+        $firmaId = \App\Support\KomutaFirma::secili();
+        $firma = $firmaId ? \App\Models\Firma::where('user_id', Filament::auth()->id())->find($firmaId) : null;
+
+        return \App\Support\UcluSahaPaketi::zipIndir($anahtar, $firma);
+    }
+
     /** Hazır kartın boş katılım imza föyü (A4 PDF, sahada elle imza için). */
     public function imzaFoyu(string $anahtar)
     {
