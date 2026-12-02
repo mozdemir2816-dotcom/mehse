@@ -27,7 +27,7 @@
             <div class="firma">{{ $doc->ocak_adi ?: ($firma?->unvan ?: 'MADEN İŞLETMESİ') }}</div>
             <h1>OKSİJENLİ FERDİ KURTARICI (ÖFK) ENVANTERİ VE ZİMMET TUTANAĞI</h1>
         </div>
-        <div class="sag">Belge No: {{ $doc->belge_no }}-OFK<br>Tarih: {{ now()->format('d.m.Y') }}<br>Dayanak: Maden İSG Yön. Ek-3 m.11/3 (EN 13794)</div>
+        <div class="sag">Belge No: {{ $doc->belge_no }}-OFK<br>Tarih: {{ now()->format('d.m.Y') }}<br>Dayanak: Maden İSG Yön. Ek-3 m.10.12 & Ek Madde 1 (EN 13794)</div>
     </div>
 
     <div class="ozet">
@@ -35,7 +35,8 @@
         Toplam Cihaz: <strong>{{ $ofkOzet['toplam'] }}</strong> &nbsp;·&nbsp;
         Geçerli: <strong class="gecerli">{{ $ofkOzet['gecerli'] }}</strong> &nbsp;·&nbsp;
         30 Gün İçinde Dolan: <strong class="yaklasan">{{ $ofkOzet['yaklasan'] }}</strong> &nbsp;·&nbsp;
-        Süresi Dolan (Derhal Değiştir): <strong class="dolmus">{{ $ofkOzet['dolmus'] }}</strong>
+        Süresi Dolan (Derhal Değiştir): <strong class="dolmus">{{ $ofkOzet['dolmus'] }}</strong> &nbsp;·&nbsp;
+        SKT Girilmemiş: <strong class="yaklasan">{{ $ofkOzet['sktsiz'] }}</strong>
     </div>
 
     <table class="tablo">

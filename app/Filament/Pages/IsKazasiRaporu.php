@@ -665,7 +665,7 @@ class IsKazasiRaporu extends Page
             'isyeri_hekimi_kase' => $this->isyeriHekimiDahil ? $this->firma->isyeriHekimi?->kase_gorseli : null,
         ];
 
-        $yeniFoto = collect($this->yeniFotograflar)->map(fn ($f) => \App\Support\GuvenliFoto::yukle($f, 'is-kazasi-foto'))->filter()->values()->all();
+        $yeniFoto = \App\Support\GuvenliFoto::cokluYukle($this->yeniFotograflar, 'is-kazasi-foto');
 
         if ($this->duzenlenenId && $kayit = $this->firma->isKazasiRaporlari()->find($this->duzenlenenId)) {
             $veri['fotograflar'] = [...($kayit->fotograflar ?? []), ...$yeniFoto];

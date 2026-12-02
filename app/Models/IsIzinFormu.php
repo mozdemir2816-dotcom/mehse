@@ -114,6 +114,29 @@ class IsIzinFormu extends Model
         return array_intersect($this->izin_turleri ?? [], ['sicak_is', 'kapali_alan']) !== [];
     }
 
+    /**
+     * Sıcak iş / kapalı alan izninde tam onaya engel olan gaz ölçümü sorunu (yoksa null).
+     * Sınırlar formda gösterilen değerlerdir: O₂ %19,5–23,5 ve LEL %10'un altı.
+     */
+    public function gazOlcumEngeli(): ?string
+    {
+        if (! $this->gazOlcumuGerekliMi()) {
+            return null;
+        }
+
+        $olcum = $this->olcumVerileri();
+        $sayi = fn (string $anahtar): ?float => is_numeric($v = str_replace(',', '.', $olcum[$anahtar] ?? '')) ? (float) $v : null;
+        $o2 = $sayi('gaz_o2');
+        $lel = $sayi('gaz_lel');
+
+        return match (true) {
+            $o2 === null || $lel === null => 'O₂ ve LEL ölçümü sayı olarak girilmemiş.',
+            $o2 < 19.5 || $o2 > 23.5 => "O₂ %{$olcum['gaz_o2']} güvenli aralığın (%19,5–23,5) dışında.",
+            $lel < 0 || $lel >= 10 => "LEL %{$olcum['gaz_lel']} — %10'un altında olmalı.",
+            default => null,
+        };
+    }
+
     public function lotoGerekliMi(): bool
     {
         return array_intersect($this->izin_turleri ?? [], ['elektrik', 'bakim', 'kapali_alan']) !== [];

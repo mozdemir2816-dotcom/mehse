@@ -49,7 +49,7 @@
         </tr>
         <tr>
             <td class="etiket">Hazırlama / Geçerlilik</td><td>{{ $doc->hazirlama_tarihi?->format('d.m.Y') ?? '—' }} — {{ $doc->gecerlilik_tarihi?->format('d.m.Y') ?? '—' }}</td>
-            <td class="etiket">ÖFK Envanter Özeti</td><td>Toplam: {{ $ofkOzet['toplam'] }} · Geçerli: {{ $ofkOzet['gecerli'] }} · Süresi Dolan: {{ $ofkOzet['dolmus'] }}</td>
+            <td class="etiket">ÖFK Envanter Özeti</td><td>Toplam: {{ $ofkOzet['toplam'] }} · Geçerli: {{ $ofkOzet['gecerli'] }} · Süresi Dolan: {{ $ofkOzet['dolmus'] }} · SKT Girilmemiş: {{ $ofkOzet['sktsiz'] }}</td>
         </tr>
     </table>
 
@@ -69,7 +69,7 @@
     <div class="metin"><strong>Sığınma Odası / Toplanma:</strong> {{ $doc->siginma_odasi_bilgisi ?: '—' }}
 <strong>Hayat Hattı / Kaçış:</strong> {{ $doc->hayat_hatti_bilgisi ?: '—' }}</div>
 
-    <div class="bolum">6. ZORUNLU MADEN YÖNERGELERİ ({{ count($doc->yonergeler ?: []) }} YÖNERGE)</div>
+    <div class="bolum">6. MADEN YÖNERGELERİ ({{ count($doc->yonergeler ?: []) }} YÖNERGE)</div>
     <table class="tablo">
         <thead><tr><th style="width:28%">Yönerge</th><th style="width:18%">Dayanak</th><th>Uygulama Esasları</th></tr></thead>
         <tbody>

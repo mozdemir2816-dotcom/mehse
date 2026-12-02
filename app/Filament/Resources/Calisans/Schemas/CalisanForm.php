@@ -43,11 +43,6 @@ class CalisanForm
                             if ($tc === '') {
                                 return;
                             }
-                            if (! static::tcGecerliMi($tc)) {
-                                $fail('Geçersiz T.C. Kimlik No (11 haneli doğrulama algoritmasına uymuyor).');
-
-                                return;
-                            }
                             $hedefFirmaId = $firmaId ?? ($get('firma_id') ? (int) $get('firma_id') : ($record?->firma_id ?? null));
                             if ($hedefFirmaId) {
                                 $mukerrer = Calisan::query()
@@ -107,23 +102,5 @@ class CalisanForm
 
         return Calisan::query()->where('firma_id', (int) $firmaId)->whereNotNull('sube')
             ->distinct()->orderBy('sube')->pluck('sube')->all();
-    }
-
-    /** 11 haneli Türkiye Cumhuriyeti Kimlik Numarası resmi doğrulama algoritması. */
-    public static function tcGecerliMi(string $tc): bool
-    {
-        if (! preg_match('/^[1-9][0-9]{10}$/', $tc)) {
-            return false;
-        }
-        $d = array_map('intval', str_split($tc));
-        $tek = $d[0] + $d[2] + $d[4] + $d[6] + $d[8];
-        $cift = $d[1] + $d[3] + $d[5] + $d[7];
-        $h10 = (($tek * 7) - $cift) % 10;
-        if ($h10 < 0) {
-            $h10 += 10;
-        }
-        $h11 = array_sum(array_slice($d, 0, 10)) % 10;
-
-        return $d[9] === $h10 && $d[10] === $h11;
     }
 }

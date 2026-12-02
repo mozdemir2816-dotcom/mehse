@@ -14,13 +14,13 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Maden İşyerleri Sağlık ve Güvenlik Dokümanı (SGD — PDF & Word),
- * 7 Zorunlu Maden Yönergesi Kitapçığı (PDF) ve
+ * Maden Yönerge Şablonları Kitapçığı (PDF) ve
  * Oksijenli Ferdi Kurtarıcı (ÖFK) Envanter & Zimmet Tutanağı (PDF).
  */
 class MadenSgdUretici
 {
     /**
-     * Maden İşyerlerinde İSG Yönetmeliği kapsamındaki 7 zorunlu yönerge şablonu.
+     * Maden İşyerlerinde İSG Yönetmeliği kapsamındaki 7 başlıklı yönerge şablonu.
      *
      * @return array<int, array{kod: string, baslik: string, dayanak: string, icerik: string}>
      */
@@ -32,15 +32,15 @@ class MadenSgdUretici
             [
                 'kod' => 'havalandirma_gaz',
                 'baslik' => '1. Havalandırma ve Gaz Ölçüm Yönergesi',
-                'dayanak' => 'Maden İSG Yön. Ek-3 m.3 & m.4',
+                'dayanak' => $yeralti ? 'Maden İSG Yön. Ek-3 m.8 & m.10 (RG 21.07.2026 değişikliği dahil)' : 'Maden İSG Yön. Ek-1 & Ek-2',
                 'icerik' => $yeralti
-                    ? 'Yeraltı çalışma mahallerinde oksijen oranı %19\'un altına düşemez; metan (CH4) %1\'de ateşleme yasaklanır, %1,5\'te elektrik kesilir ve %2\'de ocak derhal tahliye edilir. CO (50 ppm), CO2 (%0,5) ve H2S (10 ppm) merkezi gaz izleme sensörleri ve portatif detektörlerle her vardiya ölçülüp kayıt altına alınır.'
+                    ? 'Yeraltı çalışma mahallerinde oksijen oranı %19\'un altına düşemez; metan (CH4) %1\'de ateşleme yasaklanır, %1,5\'te elektrik kesilir ve %2\'de ocak derhal tahliye edilir. CO (50 ppm), CO2 (%0,5) ve H2S (8 saatlik çalışma için en çok 20 ppm) merkezi gaz izleme sensörleri ve portatif detektörlerle sağlık ve güvenlik dokümanındaki sıklıkta ölçülüp havalandırma defterine kaydedilir. Grizulu ocaklarda ana havalandırma fanına eşdeğer yedek fan bulundurulur ve yedek fanın devreye girme testi en geç ayda bir yapılıp kaydedilir; tali havalandırma fanının yedeği kuruluma hazır halde fanın yanında tutulur (RG 21.07.2026/33316).'
                     : 'Açık ocak ve kırma-eleme tesislerinde solunabilir kristal silika tozu ve egzoz gazlarına karşı ıslak delme, sulama, toz bastırma ve periyodik kişisel maruziyet ölçümleri yürütülür.',
             ],
             [
                 'kod' => 'tahkimat_sev',
                 'baslik' => '2. Tahkimat ve Şev Stabilitesi Yönergesi',
-                'dayanak' => 'Maden İSG Yön. Ek-2 / Ek-3 m.2',
+                'dayanak' => 'Maden İSG Yön. Ek-2 / Ek-3',
                 'icerik' => $yeralti
                     ? 'Her arında jeolojik yapıya uygun tahkimat planı uygulanır; vardiya başlangıcında tavan yoklaması (kavlak sökümü) yapılmadan çalışmaya başlanmaz. Tahkimat aralığı ve malzeme standartları daimi nezaretçi onayına tabidir.'
                     : 'Açık ocak basamak yüksekliği, basamak genişliği ve genel şev açısı jeoteknik rapora uygun tutulur. Yağış, don çözülmesi ve patlatma sonrası şev yüzeyi kontrol edilmeden iş makinesi ve personel yaklaştırılmaz.',
@@ -48,34 +48,34 @@ class MadenSgdUretici
             [
                 'kod' => 'patlayici',
                 'baslik' => '3. Patlayıcı Madde Nakliyat, Doldurma ve Ateşleme Yönergesi',
-                'dayanak' => 'Maden İSG Yön. Ek-1 m.11 & 87/12028 Tüzük',
+                'dayanak' => 'Maden İSG Yön. Ek-1 & 87/12028 Tüzük',
                 'icerik' => 'Patlayıcı maddeler yalnızca ateşleyici yeterlilik belgesine sahip yetkili personelce taşınır ve doldurulur. Ateşleme öncesi emniyet mesafesi boşaltılır, sesli ikaz verilir; patlamamış delik (ateş almamış lağım) kontrol süresi dolmadan sahaya girilmez.',
             ],
             [
                 'kod' => 'nakliyat_makine',
                 'baslik' => '4. Nakliyat, İş Makinesi ve Konveyör Güvenliği Yönergesi',
-                'dayanak' => 'Maden İSG Yön. Ek-1 m.8 & Ek-2',
+                'dayanak' => 'Maden İSG Yön. Ek-1 & Ek-2',
                 'icerik' => 'Ocak içi nakliye yollarında tek yön/geçiş üstünlüğü, kenar güvenlik bermleri (tekerlek yarıçapı yüksekliğinde), hız sınırları, geri vites sesli/ışıklı ikazları ve bant konveyör acil durdurma çekme halatları (ripcord) sürekli çalışır durumda tutulur.',
             ],
             [
                 'kod' => 'siginma_hayat_hatti',
                 'baslik' => '5. Sığınma Odası, Hayat Hattı ve Acil Tahliye Yönergesi',
-                'dayanak' => 'Maden İSG Yön. Ek-3 m.11 & 6331 m.11',
+                'dayanak' => 'Maden İSG Yön. Ek-1, Ek-3 m.18 & 6331 m.11',
                 'icerik' => $yeralti
                     ? 'Yeraltı galerilerinde kesintisiz konik yön göstergeli hayat hattı tesis edilir; sığınma odası / temiz hava istasyonları en az 36 saatlik solunabilir hava, haberleşme ve ilkyardım donanımıyla hazır tutulur. Maden tatbikatları en geç 6 ayda bir yapılır.'
-                    : 'Açık ocakta toplanma alanları, heyelan/kaya düşmesi tehlike zonları dışı olarak işaretlenir; telsiz haberleşme ve yılda en az 1 (yeraltı kısımlarında 6 ayda 1) tatbikat düzenlenir.',
+                    : 'Açık ocakta toplanma alanları, heyelan/kaya düşmesi tehlike zonları dışı olarak işaretlenir; telsiz haberleşme sağlanır ve acil durum tatbikatı en geç 6 ayda bir yapılır.',
             ],
             [
                 'kod' => 'ofk_kullanim',
                 'baslik' => '6. Oksijenli Ferdi Kurtarıcı (ÖFK) Kullanım, Bakım ve Değişim Yönergesi',
-                'dayanak' => 'Maden İSG Yön. Ek-3 m.11/3',
-                'icerik' => 'Yeraltına inen her çalışan ve ziyaretçiye EN 13794 standardına uygun, mührü sağlam, son kullanma tarihi geçmemiş, en az 30 dakikalık Oksijenli Ferdi Kurtarıcı (ÖFK) zimmetle verilir; 6 ayda bir uygulamalı takma eğitimi tekrarlanır ve değişim istasyonları planlanır.',
+                'dayanak' => 'Maden İSG Yön. Ek Madde 1 & Ek-3 m.10.12',
+                'icerik' => 'Yeraltına inen her çalışan ve ziyaretçiye EN 13794 standardına uygun, mührü sağlam, son kullanma tarihi geçmemiş, kaçış süresini karşılayacak kapasitede Oksijenli Ferdi Kurtarıcı (ÖFK) zimmetle verilir; uygulamalı takma eğitimi en geç 6 ayda bir tekrarlanır (işyeri kuralı) ve kaçış hızı/süresi hesabına göre değişim istasyonları planlanır.',
             ],
             [
                 'kod' => 'yangin_su_baskini',
                 'baslik' => '7. Yangın, Grizu, Kömür Tozu Patlaması ve Su Baskını Müdahale Yönergesi',
-                'dayanak' => 'Maden İSG Yön. Ek-3 m.5, m.6, m.7',
-                'icerik' => 'Yangın algılama, su barajları/taş tozu barajları, alev sızdırmaz (Ex-proof) elektrik tesisatı ve su tahliye pompaları yedekli çalıştırılır. Eski imalatlara yaklaşılırken en az 25 metre önceden kontrol sondajı yapılır; tahlisiye ekibi 7/24 hazır tutulur.',
+                'dayanak' => 'Maden İSG Yön. Ek-3 m.11 & m.12',
+                'icerik' => 'Yangın algılama, su barajları/taş tozu barajları, alev sızdırmaz (Ex-proof) elektrik tesisatı ve su tahliye pompaları yedekli çalıştırılır. Yeraltı kömür ocaklarında su ve eski imalat birikmesine karşı ilerleme yönünde en az 25 metrelik kontrol sondajı yapılır ve her 10 metre ilerlemede (15 metre topuk kalacak şekilde) tekrarlanır; tahlisiye ekibi 7/24 hazır tutulur.',
             ],
         ];
     }
@@ -87,7 +87,7 @@ class MadenSgdUretici
 
         return [
             'havalandirma_plani' => $yeralti
-                ? 'Ana vantilatör ve yedek enerji jeneratörü ile mekanik havalandırma sağlanır; hava hızı, kesit ve debiler aylık havalandırma defterine işlenir.'
+                ? 'Ana havalandırma fanı yedek güç sistemine bağlıdır; grizulu ocaklarda eşdeğer yedek fan bulunur ve devreye girme testi en geç ayda bir kaydedilir. Tali fanın yedeği fanın yanında kuruluma hazır tutulur. Hava hızı 0,5 m/s altına düşmez; ölçümler havalandırma defterine işlenir (RG 21.07.2026/33316).'
                 : 'Doğal havalandırma ile birlikte kırma-eleme ve delme noktalarında sulu toz bastırma / lokal aspirasyon uygulanır.',
             'gaz_olcum_plani' => $yeralti
                 ? 'Merkezi gaz izleme sistemi (CH4, CO, O2, H2S) + her vardiya kalibrasyonlu el detektörleri ile ölçüm ve kayıt.'
@@ -106,10 +106,10 @@ class MadenSgdUretici
     }
 
     /**
-     * ÖFK envanter özeti: toplam, geçerli, 30 gün içinde dolan, süresi geçen.
+     * ÖFK envanter özeti: toplam, geçerli, 30 gün içinde dolan, süresi geçen, SKT girilmemiş.
      *
      * @param  array<int, array<string, mixed>>  $envanter
-     * @return array{toplam: int, gecerli: int, yaklasan: int, dolmus: int}
+     * @return array{toplam: int, gecerli: int, yaklasan: int, dolmus: int, sktsiz: int}
      */
     public static function ofkOzeti(array $envanter): array
     {
@@ -117,10 +117,11 @@ class MadenSgdUretici
         $gecerli = 0;
         $yaklasan = 0;
         $dolmus = 0;
+        $sktsiz = 0;
 
         foreach ($envanter as $kalem) {
             if (empty($kalem['skt'])) {
-                $gecerli++;
+                $sktsiz++;
 
                 continue;
             }
@@ -135,7 +136,7 @@ class MadenSgdUretici
             }
         }
 
-        return ['toplam' => count($envanter), 'gecerli' => $gecerli, 'yaklasan' => $yaklasan, 'dolmus' => $dolmus];
+        return ['toplam' => count($envanter), 'gecerli' => $gecerli, 'yaklasan' => $yaklasan, 'dolmus' => $dolmus, 'sktsiz' => $sktsiz];
     }
 
     public static function sgdPdf(MadenSgDokumani $doc): StreamedResponse
@@ -229,7 +230,7 @@ class MadenSgdUretici
         }
 
         $section->addTextBreak(1);
-        $section->addText('7. ZORUNLU MADEN İŞYERİ YÖNERGELERİ', $bolum, ['spaceAfter' => 60]);
+        $section->addText('7. MADEN İŞYERİ YÖNERGELERİ', $bolum, ['spaceAfter' => 60]);
         foreach (($doc->yonergeler ?: []) as $y) {
             $section->addText(($y['baslik'] ?? 'Yönerge').(! empty($y['dayanak']) ? ' ('.$y['dayanak'].')' : ''), $kalin, ['spaceAfter' => 20]);
             $section->addText((string) ($y['icerik'] ?? '—'), ['size' => 9.5], ['alignment' => Jc::BOTH, 'spaceAfter' => 70]);

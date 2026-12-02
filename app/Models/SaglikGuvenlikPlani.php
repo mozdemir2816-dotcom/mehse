@@ -49,8 +49,15 @@ class SaglikGuvenlikPlani extends Model
 
     public static function sonrakiDokumanNo(Firma $firma): string
     {
-        $adet = static::where('firma_id', $firma->id)->count() + 1;
+        $onEk = 'SGP-'.now()->format('Y').'-';
+        $enBuyuk = static::where('firma_id', $firma->id)->where('dokuman_no', 'like', $onEk.'%')->pluck('dokuman_no')
+            ->map(fn (string $no) => (int) substr($no, strlen($onEk)))->max();
 
-        return 'SGP-'.now()->format('Y').'-'.str_pad((string) $adet, 3, '0', STR_PAD_LEFT);
+        return $onEk.str_pad((string) ((int) $enBuyuk + 1), 3, '0', STR_PAD_LEFT);
+    }
+
+    public function arsivMi(): bool
+    {
+        return $this->durum === 'arsiv';
     }
 }

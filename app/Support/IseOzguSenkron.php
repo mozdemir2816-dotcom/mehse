@@ -104,7 +104,8 @@ class IseOzguSenkron
         $yeni = YillikPlanSablonu::iseOzguYerlestir($plan->egitimler ?? [], $satirlar);
         $yeni = YillikEgitimPlanlayici::satirlaraUygula($yeni, $firma, $aktifMod);
 
-        if ($yeni === ($plan->egitimler ?? [])) {
+        // Gevşek karşılaştırma bilerek: JSON'dan dönen anahtar sırası / 2 ile 2.0 farkı değişiklik sayılmaz.
+        if ($yeni == ($plan->egitimler ?? [])) {
             return false;
         }
 

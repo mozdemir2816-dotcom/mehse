@@ -100,7 +100,9 @@ class IsKalemiKutuphanesi
 
         $etkin = IseOzguSenkron::etkinGrup($firma);
 
-        return $etkin === 'insaat' || ($etkin === null && YillikPlanSablonu::insaatMi($firma));
+        // NACE 41-43 = inşaat. (santiyeMi iş kalemi seçili her firmayı kapsadığı için burada kullanılmaz.)
+        return $etkin === 'insaat'
+            || ($etkin === null && preg_match('/^4[123]/', preg_replace('/\D/', '', (string) $firma->nace_kodu)) === 1);
     }
 
     /** Verilen iş kalemi anahtarları arasında 'İnşaat / Şantiye' grubuna ait en az bir iş kalemi var mı? */

@@ -201,7 +201,7 @@ class SayfaRehberi
             ],
             Pages\MadenIsg::class => [
                 'baslik' => 'Maden İşyerleri İSG (SGD / 7 Yönerge / ÖFK)',
-                'ozet' => 'Maden İşyerlerinde İSG Yönetmeliği (28770 RG) uyarınca kalıcı Sağlık ve Güvenlik Dokümanı (SGD), 7 zorunlu maden yönergesi ve Oksijenli Ferdi Kurtarıcı (ÖFK) seri/lot/SKT zimmet takibi.',
+                'ozet' => 'Maden İşyerlerinde İSG Yönetmeliği (28770 RG) uyarınca kalıcı Sağlık ve Güvenlik Dokümanı (SGD), maden yönerge şablonları ve Oksijenli Ferdi Kurtarıcı (ÖFK) seri/lot/SKT zimmet takibi.',
                 'adimlar' => [
                     'Firmayı ve ocak türünü (Açık Ocak, Taş Ocağı, Yeraltı Kömür/Metalik) seçip nezaretçi ve ruhsat bilgilerini girin.',
                     '"Seçili Ocak Türüne Göre Planları & 7 Yönergeyi Doldur" ile havalandırma, gaz, tahkimat, sığınma odası ve hayat hattı planlarını oluşturun.',

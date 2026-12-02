@@ -203,7 +203,8 @@ class IsIzinFormuTest extends TestCase
     public function test_izin_onaya_gonderilir_iki_onayla_onaylanir(): void
     {
         $firma = Firma::factory()->for($this->uzman)->create();
-        $form = IsIzinFormu::create(['firma_id' => $firma->id, 'izin_turleri' => ['sicak_is']]);
+        $form = IsIzinFormu::create(['firma_id' => $firma->id, 'izin_turleri' => ['sicak_is'],
+            'kontroller' => ['_olcum' => ['gaz_o2' => '20.9', 'gaz_lel' => '0']] + array_map(fn () => 'uygun', config('isg.is_izin.operasyon_kontrolleri'))]);
 
         $component = Livewire::test(IzinSayfasi::class)
             ->set('firmaId', $firma->id)
@@ -329,7 +330,7 @@ class IsIzinFormuTest extends TestCase
     {
         $firma = Firma::factory()->for($this->uzman)->create();
         $form = IsIzinFormu::create(['firma_id' => $firma->id, 'izin_turleri' => ['sicak_is'],
-            'kontroller' => IsIzinFormu::varsayilanKontroller(['sicak_is'])]);
+            'kontroller' => IsIzinFormu::varsayilanKontroller(['sicak_is']) + ['_olcum' => ['gaz_o2' => '20.9', 'gaz_lel' => '0']]]);
 
         $sayfa = Livewire::test(IzinSayfasi::class)->set('firmaId', $firma->id)
             ->call('onayaGonder', $form->id)

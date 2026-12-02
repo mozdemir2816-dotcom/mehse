@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use Filament\Notifications\Notification;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 
@@ -60,6 +61,35 @@ final class GuvenliFoto
         }
 
         return $dosya->store($temizKlasor, $disk);
+    }
+
+    /**
+     * Birden çok fotoğrafı kaydeder; kabul edilmeyen (HEIC, 10 MB üstü vb.) varsa kullanıcıyı uyarır.
+     *
+     * @param  array<int, mixed>  $dosyalar
+     * @return array<int, string>
+     */
+    public static function cokluYukle(array $dosyalar, string $klasor): array
+    {
+        $yollar = [];
+        $reddedilen = [];
+
+        foreach ($dosyalar as $dosya) {
+            if ($yol = self::yukle($dosya, $klasor)) {
+                $yollar[] = $yol;
+            } elseif ($dosya instanceof UploadedFile) {
+                $reddedilen[] = $dosya->getClientOriginalName();
+            }
+        }
+
+        if ($reddedilen !== []) {
+            Notification::make()
+                ->title(count($reddedilen).' fotoğraf kaydedilemedi')
+                ->body('Yalnız JPG, PNG veya WEBP (en fazla 10 MB) kabul edilir: '.implode(', ', $reddedilen))
+                ->warning()->persistent()->send();
+        }
+
+        return $yollar;
     }
 
     /** Kayıtlı fotoğrafın SHA-256 doğrulama özetini döndürür. */

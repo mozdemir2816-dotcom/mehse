@@ -21,7 +21,9 @@
             @if ($this->firma)
                 <div class="flex items-end gap-2 sm:col-span-2 flex-wrap">
                     <x-filament::button size="sm" color="gray" icon="heroicon-o-plus" wire:click="yeniFormHazirla">Yeni SGP Planı</x-filament::button>
-                    <x-filament::button size="sm" color="primary" icon="heroicon-o-check" wire:click="kaydet(false)">Kaydet</x-filament::button>
+                    @unless ($arsivRevizyon)
+                        <x-filament::button size="sm" color="primary" icon="heroicon-o-check" wire:click="kaydet(false)">Kaydet</x-filament::button>
+                    @endunless
                     @if ($sgpId)
                         <x-filament::button size="sm" color="warning" icon="heroicon-o-arrow-path" wire:click="kaydet(true)">Yeni Revizyon Kaydet</x-filament::button>
                     @endif
@@ -31,12 +33,16 @@
             @endif
         </div>
 
+        @if ($arsivRevizyon)
+            <p class="mehse-uyari-not" style="margin-top:.75rem">Eski (arşiv) revizyon görüntüleniyor. PDF/Word saklandığı hâliyle indirilir; değişiklik yapacaksanız "Yeni Revizyon Kaydet" kullanın.</p>
+        @endif
+
         @if ($this->kayitlar->isNotEmpty())
             <div class="mt-3 flex flex-wrap gap-2">
                 @foreach ($this->kayitlar as $k)
                     <div style="display:inline-flex;align-items:center;gap:.4rem;padding:.3rem .65rem;border-radius:9999px;font-size:.78rem;border:1px solid {{ $sgpId === $k->id ? '#2563eb' : '#cbd5e1' }};background:{{ $sgpId === $k->id ? 'rgb(37 99 235 / .1)' : '#fff' }}">
                         <button type="button" wire:click="kayitYukle({{ $k->id }})" style="background:none;border:none;cursor:pointer;font-weight:{{ $sgpId === $k->id ? '700' : '500' }}">
-                            {{ $k->dokuman_no }} · Rev.{{ $k->revizyon_no }} — {{ \Illuminate\Support\Str::limit($k->proje_adi, 32) }}
+                            {{ $k->dokuman_no }} · Rev.{{ $k->revizyon_no }}{{ $k->arsivMi() ? ' (arşiv)' : '' }} — {{ \Illuminate\Support\Str::limit($k->proje_adi, 32) }}
                         </button>
                         <button type="button" wire:click="kayitSil({{ $k->id }})" wire:confirm="Bu SGP kaydı silinsin mi?" style="color:#dc2626;background:none;border:none;cursor:pointer">✕</button>
                     </div>

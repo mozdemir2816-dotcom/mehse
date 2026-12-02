@@ -87,6 +87,15 @@ return [
     ],
 
     // Risk değerlendirmesi geçerlilik süresi (yıl) — 6331 sayılı Kanun md.10.
+    // SGK 3 iş günü hesabında atlanan dinî bayram günleri (sabit ulusal tatiller SgkBildirimSayaci içinde).
+    // Her yıl bir sonraki yılın tarihleri eklenmeli.
+    'resmi_tatiller' => [
+        '2026-03-20', '2026-03-21', '2026-03-22',
+        '2026-05-27', '2026-05-28', '2026-05-29', '2026-05-30',
+        '2027-03-09', '2027-03-10', '2027-03-11',
+        '2027-05-16', '2027-05-17', '2027-05-18', '2027-05-19',
+    ],
+
     'risk_gecerlilik_yili' => [
         'az_tehlikeli' => 6,
         'tehlikeli' => 4,

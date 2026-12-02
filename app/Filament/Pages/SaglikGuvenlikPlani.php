@@ -50,6 +50,9 @@ class SaglikGuvenlikPlani extends Page
 
     public ?int $sgpId = null;
 
+    /** Yüklenen kayıt eski (arşiv) revizyon mu? */
+    public bool $arsivRevizyon = false;
+
     // Künye & Proje Bilgileri
     public ?string $dokumanNo = null;
 
@@ -242,6 +245,7 @@ class SaglikGuvenlikPlani extends Page
     {
         $f = $this->firma;
         $this->sgpId = null;
+        $this->arsivRevizyon = false;
         $this->dokumanNo = $f ? SgpModel::sonrakiDokumanNo($f) : null;
         $this->revizyonNo = '00';
         $this->hazirlamaTarihi = now()->toDateString();
@@ -308,6 +312,7 @@ class SaglikGuvenlikPlani extends Page
         }
 
         $this->sgpId = $sgp->id;
+        $this->arsivRevizyon = $sgp->arsivMi();
         $this->dokumanNo = $sgp->dokuman_no;
         $this->revizyonNo = $sgp->revizyon_no ?: '00';
         $this->hazirlamaTarihi = $sgp->hazirlama_tarihi?->toDateString();
@@ -422,8 +427,19 @@ class SaglikGuvenlikPlani extends Page
         }
 
         $mevcut = $this->sgpId ? SgpModel::where('firma_id', $this->firma->id)->find($this->sgpId) : null;
+        if ($mevcut?->arsivMi() && ! $revizyonArtir) {
+            Notification::make()->title('Arşiv revizyonu değiştirilemez')
+                ->body('Değişiklik için "Yeni Revizyon Kaydet" düğmesini kullanın.')->warning()->send();
+
+            return null;
+        }
+
+        $ayniBelge = null;
         if ($revizyonArtir && $mevcut) {
-            $this->revizyonNo = str_pad((string) (((int) preg_replace('/\D/', '', (string) $mevcut->revizyon_no)) + 1), 2, '0', STR_PAD_LEFT);
+            $ayniBelge = SgpModel::where('firma_id', $this->firma->id)->where('dokuman_no', $mevcut->dokuman_no);
+            $enBuyuk = (clone $ayniBelge)->pluck('revizyon_no')->map(fn ($r) => (int) preg_replace('/\D/', '', (string) $r))->max();
+            $this->revizyonNo = str_pad((string) ((int) $enBuyuk + 1), 2, '0', STR_PAD_LEFT);
+            $this->dokumanNo = $mevcut->dokuman_no;
         }
 
         $veri = [
@@ -471,8 +487,17 @@ class SaglikGuvenlikPlani extends Page
             'ozel_kurallar' => $this->ozelKurallar,
         ];
 
-        $sgp = $mevcut ? tap($mevcut)->update($veri) : SgpModel::create($veri);
+        if ($ayniBelge) {
+            $sgp = \Illuminate\Support\Facades\DB::transaction(function () use ($ayniBelge, $veri): SgpModel {
+                $ayniBelge->update(['durum' => 'arsiv']);
+
+                return SgpModel::create([...$veri, 'durum' => 'aktif']);
+            });
+        } else {
+            $sgp = $mevcut ? tap($mevcut)->update($veri) : SgpModel::create($veri);
+        }
         $this->sgpId = $sgp->id;
+        $this->arsivRevizyon = false;
         $this->dokumanNo = $sgp->dokuman_no;
         unset($this->kayitlar);
 
@@ -484,16 +509,26 @@ class SaglikGuvenlikPlani extends Page
         return $sgp;
     }
 
+    /** Arşiv revizyonu kaydedilmeden, saklandığı hâliyle çıktı verir. */
+    private function ciktiKaydi(): ?SgpModel
+    {
+        if ($this->arsivRevizyon && $this->firma) {
+            return SgpModel::where('firma_id', $this->firma->id)->find($this->sgpId);
+        }
+
+        return $this->kaydet();
+    }
+
     public function pdfIndir()
     {
-        $sgp = $this->kaydet();
+        $sgp = $this->ciktiKaydi();
 
         return $sgp ? SaglikGuvenlikPlaniUretici::kayittanPdf($sgp) : null;
     }
 
     public function wordIndir()
     {
-        $sgp = $this->kaydet();
+        $sgp = $this->ciktiKaydi();
 
         return $sgp ? SaglikGuvenlikPlaniUretici::kayittanWord($sgp) : null;
     }

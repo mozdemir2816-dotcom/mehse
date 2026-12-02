@@ -9,7 +9,7 @@
 
     <p class="mehse-bolum-aciklama">
         Maden İşyerlerinde İş Sağlığı ve Güvenliği Yönetmeliği (19.09.2013 / 28770 RG) uyarınca
-        <strong>Sağlık ve Güvenlik Dokümanı (SGD)</strong>, <strong>7 Zorunlu Maden Yönergesi</strong> ve
+        <strong>Sağlık ve Güvenlik Dokümanı (SGD)</strong>, <strong>Maden Yönergeleri</strong> ve
         <strong>Oksijenli Ferdi Kurtarıcı (ÖFK) Seri/Lot/SKT Envanteri & Zimmet Tutanağı</strong>.
     </p>
 
@@ -27,6 +27,7 @@
                 <span style="font-size:.78rem;color:rgb(107 114 128)">
                     Revizyon: <strong>{{ $revizyonNo }}</strong> · ÖFK Toplam: <strong>{{ $ofk['toplam'] }}</strong>
                     @if ($ofk['dolmus'] > 0) · <strong style="color:#dc2626">⚠ {{ $ofk['dolmus'] }} ÖFK SKT Dolmuş!</strong>@endif
+                    @if ($ofk['sktsiz'] > 0) · <strong style="color:#d97706">⚠ {{ $ofk['sktsiz'] }} ÖFK SKT girilmemiş</strong>@endif
                 </span>
             @endif
         </div>
@@ -80,7 +81,7 @@
         </x-filament::section>
 
         <x-filament::section icon="heroicon-o-book-open" icon-color="primary">
-            <x-slot name="heading">4. 7 Zorunlu Maden Yönergesi ({{ count($yonergeler) }})</x-slot>
+            <x-slot name="heading">4. Maden Yönergeleri ({{ count($yonergeler) }})</x-slot>
             <div style="margin-bottom:.65rem">
                 <x-filament::button size="xs" color="gray" icon="heroicon-o-plus" wire:click="yonergeEkle">Yönerge Ekle</x-filament::button>
             </div>

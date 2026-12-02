@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Filament\Pages\KontrolMerkezi;
 use App\Filament\Pages\TaseronYonetimi;
-use App\Filament\Resources\Calisans\Schemas\CalisanForm;
 use App\Models\Firma;
 use App\Models\Taseron;
 use App\Models\TaseronBasvurusu;
@@ -75,13 +74,5 @@ class Grup1IcerikVeMantikTest extends TestCase
 
         $sayfa->set('firmaId', $f1->id);
         $this->assertSame(1, $sayfa->get('ozet')['firma']);
-    }
-
-    public function test_tc_kimlik_no_dogrulama_algoritmasi_calisir(): void
-    {
-        $this->assertTrue(CalisanForm::tcGecerliMi('10000000146'));
-        $this->assertFalse(CalisanForm::tcGecerliMi('11111111111'));
-        $this->assertFalse(CalisanForm::tcGecerliMi('01234567890'));
-        $this->assertFalse(CalisanForm::tcGecerliMi('12345'));
     }
 }

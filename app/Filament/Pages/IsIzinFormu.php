@@ -115,6 +115,9 @@ class IsIzinFormu extends Page
     /** @var array<string, string> geçmiş kayıtta düzenlenen kontroller */
     public array $islemKontroller = [];
 
+    /** @var array<string, ?string> geçmiş kayıtta girilen gaz ölçümü */
+    public array $islemOlcum = [];
+
     // Kütüphane seçimi
     public string $sablonSecim = '';
 
@@ -452,6 +455,11 @@ class IsIzinFormu extends Page
             'saha_denetimi_id' => array_key_exists((int) $this->sahaDenetimiId, $this->sahaDenetimleri()) ? $this->sahaDenetimiId : null,
             'kontroller' => $kontroller,
         ]);
+        // Geçmiş listesinden girilen ölçüm, formdaki boş alanlarla yeniden kaydederken silinmez.
+        $eskiOlcum = $form->exists ? ($form->fresh()?->kontroller['_olcum'] ?? null) : null;
+        if ($olcum === [] && $eskiOlcum) {
+            $form->kontroller = [...$kontroller, '_olcum' => $eskiOlcum];
+        }
         $form->save();
 
         unset($this->gecmisFormlar, $this->ozet);
@@ -594,6 +602,15 @@ class IsIzinFormu extends Page
 
             return;
         }
+        // Ölçümü olmayan ya da sınır dışı sıcak iş / kapalı alan iznine çalışma yetkisi verilmez.
+        if ($digerOnayli && ($engel = $f->gazOlcumEngeli())) {
+            Notification::make()->title('Tam onay verilemez — gaz ölçümü')
+                ->body($engel.' "Kontroller" butonundan güncel ölçümü girin.')
+                ->danger()->send();
+
+            return;
+        }
+
         $f->{$alan.'_durum'} = 'onayladi';
         $f->{$alan.'_tarih'} = now();
 
@@ -645,12 +662,13 @@ class IsIzinFormu extends Page
 
         if ($turu === 'kontroller' && ($f = $this->kayit($id))) {
             $this->islemKontroller = $f->kontroller ?? IsIzinFormuModel::varsayilanKontroller($f->izin_turleri ?? []);
+            $this->islemOlcum = $f->olcumVerileri();
         }
     }
 
     public function islemIptal(): void
     {
-        $this->reset('islemId', 'islemTuru', 'islemNotu', 'islemSahaTeslim', 'islemKontroller');
+        $this->reset('islemId', 'islemTuru', 'islemNotu', 'islemSahaTeslim', 'islemKontroller', 'islemOlcum');
     }
 
     private function ayniOnayciMi(?string $ad1, ?string $ad2): bool
@@ -715,7 +733,15 @@ class IsIzinFormu extends Page
                 return;
             }
 
-            $f->update(['kontroller' => $this->gecerliKontroller($this->islemKontroller, $f->kontroller['_olcum'] ?? null)]);
+            $olcum = $f->olcumVerileri();
+            if ($f->gazOlcumuGerekliMi()) {
+                foreach (['gaz_o2', 'gaz_lel', 'gaz_co', 'gaz_h2s', 'gaz_saat'] as $alan) {
+                    $olcum[$alan] = mb_substr(trim((string) ($this->islemOlcum[$alan] ?? '')), 0, 20);
+                }
+                $olcum = array_filter($olcum, fn (string $v) => $v !== '');
+            }
+
+            $f->update(['kontroller' => $this->gecerliKontroller($this->islemKontroller, $olcum)]);
             Notification::make()->title($f->izin_no.' kontrolleri kaydedildi')->success()->send();
         }
 

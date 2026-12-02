@@ -544,7 +544,7 @@ class KurulToplantisi extends Page
     {
         $t = $this->toplanti();
 
-        if (! $t) {
+        if (! $t || $this->kilitEngeli($t)) {
             return;
         }
 

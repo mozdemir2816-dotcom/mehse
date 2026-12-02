@@ -367,6 +367,9 @@
                                             <br><span class="mehse-hata">Ret: {{ $f->red_gerekcesi }}</span>
                                         @endif
                                     @endif
+                                    @if (in_array($f->durum, ['taslak', 'onay_bekliyor']) && ($gazEngeli = $f->gazOlcumEngeli()))
+                                        <br><span class="mehse-hata">⚠ {{ $gazEngeli }}</span>
+                                    @endif
                                     @if ($f->kontroller !== null)
                                         @php
                                             $uygunDegil = $f->kontrolAdlari('uygun_degil');
@@ -431,6 +434,23 @@
                                                     </div>
                                                 @endforeach
                                             </div>
+                                            @if ($f->gazOlcumuGerekliMi())
+                                                <div style="margin-top:.75rem;padding:.65rem;border-radius:.5rem;border:1px solid rgb(245 158 11 / .45);background:rgb(245 158 11 / .06)">
+                                                    <div style="font-size:.82rem;font-weight:700">Gaz Ölçümü (tam onay için O₂ ve LEL zorunlu)</div>
+                                                    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:.6rem;margin-top:.5rem">
+                                                        @foreach (['gaz_o2' => 'O₂ (%) — 19,5–23,5', 'gaz_lel' => 'LEL (%) — 10 altı', 'gaz_co' => 'CO (ppm)', 'gaz_h2s' => 'H₂S (ppm)'] as $alan => $etiket)
+                                                            <div>
+                                                                <label for="olcum-{{ $alan }}" style="{{ $lbl }}">{{ $etiket }}</label>
+                                                                <input id="olcum-{{ $alan }}" type="text" inputmode="decimal" wire:model="islemOlcum.{{ $alan }}" style="{{ $inp }}">
+                                                            </div>
+                                                        @endforeach
+                                                        <div>
+                                                            <label for="olcum-gaz_saat" style="{{ $lbl }}">Ölçüm Saati</label>
+                                                            <input id="olcum-gaz_saat" type="time" wire:model="islemOlcum.gaz_saat" style="{{ $inp }}">
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            @endif
                                         @elseif ($islemTuru === 'reddet')
                                             <label style="{{ $lbl }}">Ret Gerekçesi <span class="mehse-hata">*</span></label>
                                             <textarea wire:model="islemNotu" rows="2" style="{{ $inp }};font-family:inherit;font-size:.82rem"></textarea>

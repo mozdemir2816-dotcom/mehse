@@ -21,11 +21,11 @@ class IsverenFirmaKarnesiUretici
 
         $calisan = max((int) $firma->calisanlar()->where('aktif', true)->count(), (int) $firma->calisan_sayisi);
         $sinif = $firma->tehlike_sinifi;
-        $iguDk = $firma->igu_hizmeti_yok ? 0 : ($firma->katip_aylik_dk ?: OsgbKadroAnalizi::yasalDakika($sinif, $calisan, 'igu'));
-        $hekimDk = $firma->hekim_hizmeti_yok ? 0 : OsgbKadroAnalizi::yasalDakika($sinif, $calisan, 'hekim');
+        $iguDk = $firma->igu_hizmeti_yok ? 0 : ($firma->katip_aylik_dk ?: OsgbKadroAnalizi::yasalDakika('igu', $sinif, $calisan));
+        $hekimDk = $firma->hekim_hizmeti_yok ? 0 : OsgbKadroAnalizi::yasalDakika('isyeri_hekimi', $sinif, $calisan);
         $dspDk = ($firma->dsp_hizmeti_yok || ($sinif === 'cok_tehlikeli' && $calisan >= 750))
             ? 0
-            : OsgbKadroAnalizi::yasalDakika($sinif, $calisan, 'dsp');
+            : OsgbKadroAnalizi::yasalDakika('dsp', $sinif, $calisan);
 
         $pdf = Pdf::loadView('pdf.isveren-firma-karnesi', [
             'firma' => $firma,

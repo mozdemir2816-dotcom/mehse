@@ -144,7 +144,15 @@ class Faz1IsgnetGelistirmeleriTest extends TestCase
 
         // Yeni revizyon kaydet: 00 → 01
         $sayfa->call('kaydet', true);
-        $this->assertSame('01', $sgp->fresh()->revizyon_no);
+        $this->assertSame('00', $sgp->fresh()->revizyon_no);
+        $this->assertSame('arsiv', $sgp->fresh()->durum);
+        $yeni = SaglikGuvenlikPlani::where('firma_id', $this->firma->id)->latest('id')->firstOrFail();
+        $this->assertSame('01', $yeni->revizyon_no);
+        $this->assertSame($sgp->dokuman_no, $yeni->dokuman_no);
+
+        // Arşiv revizyonu "Kaydet" ile değiştirilemez
+        $sayfa->call('kayitYukle', $sgp->id)->set('projeAdi', 'DEGISTI')->call('kaydet', false);
+        $this->assertSame('Nilüfer Konut Projesi', $sgp->fresh()->proje_adi);
 
         // PDF & Word çıktısı sorunsuz üretilir
         $pdfYanit = SaglikGuvenlikPlaniUretici::kayittanPdf($sgp->fresh());

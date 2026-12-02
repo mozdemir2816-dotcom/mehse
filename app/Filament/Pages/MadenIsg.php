@@ -19,7 +19,7 @@ use UnitEnum;
 
 /**
  * Maden İşyerleri İSG Modülü — Sağlık ve Güvenlik Dokümanı (SGD),
- * 7 Zorunlu Maden Yönergesi ve Oksijenli Ferdi Kurtarıcı (ÖFK) Seri/Lot/SKT Zimmeti.
+ * Maden yönerge şablonları ve Oksijenli Ferdi Kurtarıcı (ÖFK) Seri/Lot/SKT Zimmeti.
  */
 class MadenIsg extends Page
 {
@@ -256,8 +256,9 @@ class MadenIsg extends Page
             'seri_no' => '',
             'marka_model' => 'Dräger Oxy 3000 / MSA SSR 30/100',
             'lot_no' => '',
-            'uretim_tarihi' => now()->toDateString(),
-            'skt' => now()->addYears(5)->toDateString(),
+            // Tarihler cihaz etiketinden elle girilir; varsayılan tarih uydurulmaz.
+            'uretim_tarihi' => null,
+            'skt' => null,
             'calisan' => '',
             'durum' => 'Aktif',
         ];

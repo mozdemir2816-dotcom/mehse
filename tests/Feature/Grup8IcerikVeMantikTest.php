@@ -203,15 +203,7 @@ class Grup8IcerikVeMantikTest extends TestCase
         // Küçük geçerli PNG (200+ byte)
         $sahtePng = 'data:image/png;base64,'.base64_encode(str_repeat('PNGDATA1234567890', 20));
 
-        // 2) Geçersiz T.C. reddedilmeli
-        $this->post(route('canli-imza.kaydet', ['token' => $imza->imza_token]), [
-            'calisan_adi' => 'Mehmet Kaya',
-            'calisan_tc' => '11111111111',
-            'imza_veri' => $sahtePng,
-            'onay' => '1',
-        ])->assertSessionHasErrors('calisan_tc');
-
-        // 3) Geçerli T.C. ile başarıyla kaydedilmeli (10000000146 geçerli TC algoritması)
+        // 2) T.C. ile başarıyla kaydedilmeli (algoritma doğrulaması yok — yabancı uyruklular)
         $this->post(route('canli-imza.kaydet', ['token' => $imza->imza_token]), [
             'calisan_adi' => 'Mehmet Kaya',
             'calisan_tc' => '10000000146',

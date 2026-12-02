@@ -666,7 +666,7 @@ class OlayKayitlari extends Page
         $o->fill($this->formVerisi());
         $o->fotograflar = [
             ...($mevcut?->fotograflar ?? []),
-            ...collect($this->yeniFotograflar)->map(fn ($f) => \App\Support\GuvenliFoto::yukle($f, 'olay-kaydi-foto'))->filter()->values()->all(),
+            ...\App\Support\GuvenliFoto::cokluYukle($this->yeniFotograflar, 'olay-kaydi-foto'),
         ];
         $o->save();
 

@@ -603,7 +603,8 @@ class DofOlustur extends Page
         if ($durum === 'tamamlandi') {
             $madde = $this->maddeler[$index];
             $not = trim((string) ($kapatmaNotu ?? ($madde['kapatma_notu'] ?? '')));
-            $fotoVar = filled($madde['kapatma_foto'] ?? null) || filled($madde['foto_yolu'] ?? null);
+            // foto_yolu uygunsuzluğun tespit fotoğrafıdır; giderildiğinin kanıtı sayılmaz.
+            $fotoVar = filled($madde['kapatma_foto'] ?? null);
 
             if (in_array($madde['oncelik'] ?? 'orta', ['yuksek', 'kritik'], true) && ! $fotoVar && $not === '') {
                 Notification::make()

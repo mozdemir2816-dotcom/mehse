@@ -41,7 +41,7 @@ class EkipEgitimTestiUretici
                         'soru' => 'Seçilen veya atanan çalışan temsilcisinin görev süresi kural olarak kaç yıldır?',
                         'secenekler' => ['A' => '1 yıl', 'B' => '2 yıl', 'C' => '3 yıl', 'D' => '5 yıl'],
                         'dogru' => 'D',
-                        'aciklama' => 'Çalışan Temsilcisi Tebliği m.8/3 uyarınca seçilen temsilcinin görev süresi 5 yıldır.',
+                        'aciklama' => 'Çalışan Temsilcisi Tebliği m.8/2: Seçim, sonuçları itibarıyla beş yıl geçerlidir.',
                     ],
                     [
                         'soru' => 'Birden fazla çalışan temsilcisinin bulunduğu işyerlerinde "Baş Temsilci" nasıl belirlenir?',
@@ -89,7 +89,7 @@ class EkipEgitimTestiUretici
                         'soru' => 'Çalışan temsilcisi seçimlerinin geçerli sayılabilmesi için çalışanların en az ne kadarının oylamaya katılması gerekir?',
                         'secenekler' => ['A' => 'Yüzde 10', 'B' => 'Yüzde 25', 'C' => 'Yarıdan bir fazlası (salt çoğunluk)', 'D' => 'Tamamı (%100)'],
                         'dogru' => 'C',
-                        'aciklama' => 'Tebliğ m.8/2: Seçimlerin geçerli olması için işyerindeki çalışanların en az yarıdan bir fazlasının katılımı şarttır.',
+                        'aciklama' => 'Tebliğ m.8/1: Seçimlerin geçerli olması için işyerindeki çalışanların en az yarıdan bir fazlasının katılımı şarttır.',
                     ],
                 ],
             ],
