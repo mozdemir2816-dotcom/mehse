@@ -5,9 +5,11 @@ namespace App\Support;
 use App\Models\Firma;
 use App\Models\IsEkipmani;
 use Illuminate\Support\Carbon;
+use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Shared\Date;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Style\Fill;
 use PhpOffice\PhpSpreadsheet\Style\NumberFormat;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -15,10 +17,9 @@ use Throwable;
 
 /**
  * Ekipman & Periyodik Kontrol — bir firmaya Excel/CSV'den toplu iş ekipmanı
- * yükleme (isgpratik "Excel Şablonu İndir & Excel ile Toplu Ekipman Ekle").
- * Yalnız "Ekipman Adı / Tanımı" zorunludur; kategori veya tip belirtilmişse
- * config('isg.periyodik_kontrol') kataloguyla eşleştirilir ve yasal standart,
- * deney/test ile varsayılan periyot otomatik doldurulur.
+ * yükleme. Yalnız "Ekipman Adı *" zorunludur; EK-III kalemi, kategori veya tip
+ * belirtilmişse katalogla eşleştirilir; yasal standart, periyot, Exproof, kusur
+ * ve EKİPNET bilgileri otomatik işlenir.
  */
 class EkipmanExcelIceAktarici
 {
@@ -28,9 +29,14 @@ class EkipmanExcelIceAktarici
         'ekipmantanimi' => 'ekipman_adi',
         'ekipman' => 'ekipman_adi',
         'makineadi' => 'ekipman_adi',
+        'ekiiikalemi' => 'ek3_kalemi',
+        'ek3kalemi' => 'ek3_kalemi',
+        'ek3' => 'ek3_kalemi',
+        'ekiii' => 'ek3_kalemi',
         'kategori' => 'kategori',
         'ekipmankategorisi' => 'kategori',
         'ekipmantipi' => 'tip',
+        'ekipmanturu' => 'tip',
         'tip' => 'tip',
         'turu' => 'tip',
         'serinoplaka' => 'seri_no',
@@ -38,37 +44,73 @@ class EkipmanExcelIceAktarici
         'serinosasiplaka' => 'seri_no',
         'plaka' => 'seri_no',
         'markamodel' => 'marka_model',
-        'marka' => 'marka_model',
+        'marka' => 'marka',
+        'markasi' => 'marka',
+        'model' => 'model',
+        'modeli' => 'model',
+        'imalatyili' => 'uretim_yili',
+        'uretimyili' => 'uretim_yili',
+        'yil' => 'uretim_yili',
         'bulundugubolumkonum' => 'konum',
         'konum' => 'konum',
-        'bolum' => 'konum',
         'bulundugukonumbolum' => 'konum',
+        'bolum' => 'bolum',
+        'bolumu' => 'bolum',
+        'lokasyon' => 'lokasyon',
+        'yer' => 'lokasyon',
+        'azamibasinc' => 'azami_basinc',
+        'basinc' => 'azami_basinc',
+        'azamiisletmebasinci' => 'azami_basinc',
         'kapasite' => 'kapasite',
         'kapasiteisletmedegeri' => 'kapasite',
+        'kaldirmakapasitesi' => 'kapasite',
         'periyotay' => 'muayene_periyodu_ay',
         'periyot' => 'muayene_periyodu_ay',
         'muayeneperiyoduay' => 'muayene_periyodu_ay',
         'sonmuayenetarihiggaayyyy' => 'son_muayene_tarihi',
         'sonmuayenetarihi' => 'son_muayene_tarihi',
+        'sonperiyodikmuayene' => 'son_muayene_tarihi',
         'kontroltarihi' => 'son_muayene_tarihi',
         'muayeneyapankurumkisi' => 'muayene_yapan',
         'muayeneyapan' => 'muayene_yapan',
         'kontroleden' => 'muayene_yapan',
+        'kontroluyapanyetkili' => 'muayene_yapan',
         'raporno' => 'rapor_no',
+        'ekipnetno' => 'ekipnet_no',
+        'ekipnetkayitno' => 'ekipnet_no',
+        'ekipnet' => 'ekipnet_no',
+        'sonuc' => 'sonuc',
+        'sonkontrolunsonucu' => 'sonuc',
+        'kusurderecesi' => 'kusur_derecesi',
+        'kusur' => 'kusur_derecesi',
+        'kusurgiderildi' => 'kusur_giderildi',
+        'exproof' => 'exproof',
+        'exproofmu' => 'exproof',
+        'exproofetiketi' => 'exproof_etiketi',
+        'notlar' => 'serbest_not',
+        'not' => 'serbest_not',
     ];
 
     public const SABLON_BASLIKLARI = [
-        'Ekipman Adı / Tanımı',
-        'Kategori',
-        'Ekipman Tipi',
-        'Seri No / Plaka',
-        'Marka / Model',
-        'Bulunduğu Bölüm / Konum',
-        'Kapasite',
-        'Periyot (Ay)',
+        'Ekipman Adı *',
+        'EK-III Kalemi',
+        'Ekipman Türü',
+        'Marka',
+        'Model',
+        'Seri No',
+        'İmalat Yılı',
+        'Bölüm',
+        'Lokasyon',
         'Son Muayene Tarihi (GG.AA.YYYY)',
-        'Muayene Yapan Kurum/Kişi',
-        'Rapor No',
+        'Muayene Periyodu (Ay)',
+        'Azami Basınç',
+        'Kapasite',
+        'Sonuç',
+        'Kusur Derecesi',
+        'Kontrolü Yapan Yetkili',
+        'EKİPNET No',
+        'Exproof',
+        'Exproof Etiketi',
     ];
 
     /**
@@ -95,12 +137,13 @@ class EkipmanExcelIceAktarici
             return [
                 'basarili' => 0,
                 'guncellenen' => 0,
-                'hatalar' => ['"Ekipman Adı / Tanımı" sütunu bulunamadı. Şablonu indirip sütun adlarını kontrol edin.'],
+                'hatalar' => ['"Ekipman Adı *" sütunu bulunamadı. Şablonu indirip sütun adlarını kontrol edin.'],
             ];
         }
 
         $kategoriHaritasi = static::kategoriHaritasi();
         $tipHaritasi = static::tipHaritasi();
+        $ek3Kalemler = EkipmanEk3Meta::kalemler();
         $basarili = 0;
         $guncellenen = 0;
         $hatalar = [];
@@ -121,41 +164,83 @@ class EkipmanExcelIceAktarici
             }
 
             try {
-                // Tip eşleşmesi (varsa kategoriyi ve yasal standart/periyodu otomatik getirir)
                 $tipNorm = static::normalize($veri['tip'] ?? $veri['ekipman_adi']);
                 $tanimliTip = $tipHaritasi[$tipNorm] ?? null;
 
-                $kategoriAnahtar = $kategoriHaritasi[static::normalize($veri['kategori'] ?? '')]
-                    ?? ($tanimliTip['kategori'] ?? 'kaldirma');
+                $ek3Kod = EkipmanEk3Meta::metindenKodBul($veri['ek3_kalemi'] ?? null)
+                    ?? EkipmanEk3Meta::metindenKodBul($veri['kategori'] ?? null)
+                    ?? EkipmanEk3Meta::metindenKodBul($veri['tip'] ?? null)
+                    ?? EkipmanEk3Meta::metindenKodBul($veri['ekipman_adi']);
 
-                $kategoriAdi = config("isg.periyodik_kontrol.kategoriler.{$kategoriAnahtar}.ad", 'Kaldırma & İletme Ekipmanları');
-                $periyotAy = (int) (($veri['muayene_periyodu_ay'] ?? null) ?: ($tanimliTip['periyot_ay'] ?? 12));
+                $ek3Bilgi = $ek3Kod ? ($ek3Kalemler[$ek3Kod] ?? null) : null;
+
+                $kategoriAnahtar = $kategoriHaritasi[static::normalize($veri['kategori'] ?? '')]
+                    ?? ($ek3Bilgi['kategori'] ?? ($tanimliTip['kategori'] ?? 'kaldirma_iletme'));
+
+                $kategoriAdi = config("isg.periyodik_kontrol.kategoriler.{$kategoriAnahtar}.ad", 'Kaldırma & İletme Araçları');
+                $periyotAy = (int) (($veri['muayene_periyodu_ay'] ?? null) ?: ($ek3Bilgi['periyot_ay'] ?? ($tanimliTip['periyot_ay'] ?? 12)));
                 $sonMuayene = $veri['son_muayene_tarihi'] ?? null;
+
+                $markaModel = $veri['marka_model'] ?? null;
+                if (blank($markaModel) && (filled($veri['marka'] ?? null) || filled($veri['model'] ?? null))) {
+                    $markaModel = collect([$veri['marka'] ?? null, $veri['model'] ?? null])->filter()->implode(' / ');
+                }
+
+                $konum = $veri['konum'] ?? null;
+                if (blank($konum) && (filled($veri['bolum'] ?? null) || filled($veri['lokasyon'] ?? null))) {
+                    $konum = collect([$veri['bolum'] ?? null, $veri['lokasyon'] ?? null])->filter()->implode(' / ');
+                }
+
+                $kapasiteBirlesik = collect([$veri['azami_basinc'] ?? null, $veri['kapasite'] ?? null])
+                    ->filter()
+                    ->implode(' · ') ?: null;
+
+                $sonuc = static::sonucCoz($veri['sonuc'] ?? null, $sonMuayene !== null);
+                $kusur = static::kusurCoz($veri['kusur_derecesi'] ?? null);
+                if ($kusur === 'agir' && blank($veri['kusur_giderildi'] ?? null)) {
+                    $sonuc = 'uygun_degil';
+                }
+
+                $exproof = static::exproofCoz($veri['exproof'] ?? null);
+
+                $notlar = EkipmanEk3Meta::birlestir([
+                    'ek3_kalemi' => $ek3Kod ?? EkipmanEk3Meta::kategoridenKod($kategoriAnahtar, $veri['tip'] ?? null),
+                    'exproof' => $exproof,
+                    'exproof_etiketi' => $veri['exproof_etiketi'] ?? '',
+                    'kusur_derecesi' => $kusur,
+                    'kusur_giderildi' => $veri['kusur_giderildi'] ?? null,
+                    'ekipnet_no' => $veri['ekipnet_no'] ?? '',
+                    'azami_basinc' => $veri['azami_basinc'] ?? '',
+                    'kapasite_degeri' => $veri['kapasite'] ?? '',
+                    'bolum' => $veri['bolum'] ?? '',
+                    'lokasyon' => $veri['lokasyon'] ?? '',
+                ], $veri['serbest_not'] ?? null);
 
                 $kayitVerisi = [
                     'firma_id' => $firma->id,
                     'kategori' => $kategoriAnahtar,
                     'kategori_adi' => $kategoriAdi,
                     'ekipman_adi' => $veri['ekipman_adi'],
-                    'tip' => $tanimliTip['ad'] ?? ($veri['tip'] ?? $veri['ekipman_adi']),
+                    'tip' => $ek3Bilgi['tip'] ?? ($tanimliTip['ad'] ?? ($veri['tip'] ?? $veri['ekipman_adi'])),
                     'seri_no' => $veri['seri_no'] ?? null,
-                    'marka_model' => $veri['marka_model'] ?? null,
-                    'konum' => $veri['konum'] ?? null,
-                    'kapasite' => $veri['kapasite'] ?? null,
-                    'yasal_standart' => $tanimliTip['standart'] ?? null,
+                    'marka_model' => $markaModel,
+                    'uretim_yili' => isset($veri['uretim_yili']) ? (int) $veri['uretim_yili'] : null,
+                    'konum' => $konum,
+                    'kapasite' => $kapasiteBirlesik,
+                    'yasal_standart' => $tanimliTip['standart'] ?? ($ek3Bilgi['standart'] ?? null),
                     'deney_test' => $tanimliTip['deney'] ?? null,
                     'muayene_periyodu_ay' => max(1, $periyotAy),
                     'son_muayene_tarihi' => $sonMuayene,
                     'muayene_yapan' => $veri['muayene_yapan'] ?? null,
-                    'rapor_no' => $veri['rapor_no'] ?? null,
-                    'sonuc' => $sonMuayene ? 'uygun' : 'bekliyor',
+                    'rapor_no' => $veri['rapor_no'] ?? ($veri['ekipnet_no'] ?? null),
+                    'sonuc' => $sonuc,
+                    'ozel_notlar' => $notlar,
                     'aktif' => true,
                 ];
 
-                // Seri no doluysa aynı firmada mükerrer kayıt açmak yerine mevcut ekipmanı güncelle
                 $mevcut = filled($kayitVerisi['seri_no'])
                     ? IsEkipmani::where('firma_id', $firma->id)->where('seri_no', $kayitVerisi['seri_no'])->first()
-                    : null;
+                    : IsEkipmani::where('firma_id', $firma->id)->where('ekipman_adi', $kayitVerisi['ekipman_adi'])->first();
 
                 if ($mevcut) {
                     $mevcut->update(array_filter($kayitVerisi, fn ($v) => $v !== null));
@@ -181,38 +266,57 @@ class EkipmanExcelIceAktarici
 
         $sayfa->fromArray([
             'Dizel Forklift 3 Ton',
-            'Kaldırma & İletme Ekipmanları',
+            'T2_KALDIRMA_ILETME',
             'Forklift',
+            'Linde',
+            'H30D',
             'FRK-2024-001',
-            'Linde H30D',
+            '2024',
+            'Lojistik',
             'Ana Depo',
-            '3000 kg',
-            '12',
             now()->subMonths(2)->format('d.m.Y'),
+            '12',
+            '',
+            '3000 kg',
+            'Uygun',
+            '',
             'TÜRKAK Akredite Muayene A.Ş.',
-            'PK-2026-104',
+            'K19004521',
+            'Hayır',
+            '',
         ], null, 'A2');
 
         $sayfa->fromArray([
             'Vidalı Kompresör & Hava Tankı 500 Lt',
-            'Basınçlı Kap ve Tesisatlar',
+            'T1_BASINCLI_KAP',
             'Kompresör & Hava Tankı',
+            'Atlas Copco',
+            'GX7',
             'KMP-2023-088',
-            'Atlas Copco GX7',
+            '2023',
+            'Üretim',
             'Kompresör Odası',
-            '500 Litre / 10 Bar',
-            '12',
             now()->subMonths(4)->format('d.m.Y'),
+            '12',
+            '10 bar',
+            '500 Litre',
+            'Uygun',
+            '',
             'TÜRKAK Akredite Muayene A.Ş.',
-            'PK-2026-105',
+            'K19004522',
+            'Evet',
+            'Ex II 2G Ex db IIB T4',
         ], null, 'A3');
 
-        $sayfa->getStyle('A1:K1')->getFont()->setBold(true);
-        $sayfa->getStyle('D:D')->getNumberFormat()->setFormatCode(NumberFormat::FORMAT_TEXT);
+        $sonSutun = Coordinate::stringFromColumnIndex(count(static::SABLON_BASLIKLARI));
+        $sayfa->getStyle("A1:{$sonSutun}1")->getFont()->setBold(true);
+        $sayfa->getStyle("A1:{$sonSutun}1")->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB('CCFBF1');
+        $sayfa->getStyle('F:F')->getNumberFormat()->setFormatCode(NumberFormat::FORMAT_TEXT);
+        $sayfa->getStyle('Q:Q')->getNumberFormat()->setFormatCode(NumberFormat::FORMAT_TEXT);
         $sayfa->freezePane('A2');
 
-        foreach (range('A', 'K') as $harf) {
-            $sayfa->getColumnDimension($harf)->setAutoSize(true);
+        for ($c = 1; $c <= count(static::SABLON_BASLIKLARI); $c++) {
+            $sayfa->getColumnDimension(Coordinate::stringFromColumnIndex($c))->setAutoSize(true);
         }
 
         $yazici = new Xlsx($kitap);
@@ -251,13 +355,49 @@ class EkipmanExcelIceAktarici
             }
 
             $veri[$alan] = match ($alan) {
-                'son_muayene_tarihi' => static::tarihCoz($deger),
+                'son_muayene_tarihi', 'kusur_giderildi' => static::tarihCoz($deger),
                 'muayene_periyodu_ay' => (int) preg_replace('/\D/', '', (string) $deger) ?: 12,
+                'uretim_yili' => (int) preg_replace('/\D/', '', (string) $deger) ?: null,
                 default => is_string($deger) ? $deger : (string) $deger,
             };
         }
 
         return $veri;
+    }
+
+    private static function sonucCoz(?string $deger, bool $tarihVar): string
+    {
+        $n = static::normalize((string) $deger);
+
+        return match (true) {
+            str_contains($n, 'uygundegil') || str_contains($n, 'kullanilamaz') || str_contains($n, 'red') => 'uygun_degil',
+            str_contains($n, 'sartli') || str_contains($n, 'kismi') => 'sartli',
+            str_contains($n, 'uygun') => 'uygun',
+            str_contains($n, 'bekliyor') => 'bekliyor',
+            default => $tarihVar ? 'uygun' : 'bekliyor',
+        };
+    }
+
+    private static function kusurCoz(?string $deger): string
+    {
+        $n = static::normalize((string) $deger);
+
+        return match (true) {
+            str_contains($n, 'agir') => 'agir',
+            str_contains($n, 'hafif') => 'hafif',
+            default => '',
+        };
+    }
+
+    private static function exproofCoz(?string $deger): string
+    {
+        $n = static::normalize((string) $deger);
+
+        return match (true) {
+            in_array($n, ['evet', 'e', '1', 'true', 'var', 'ex'], true) => 'evet',
+            in_array($n, ['hayir', 'h', '0', 'false', 'yok'], true) => 'hayir',
+            default => '',
+        };
     }
 
     private static function tarihCoz(mixed $deger): ?string

@@ -199,6 +199,16 @@ class SayfaRehberi
                 ],
                 'ipucu' => 'Toplu yapıştırmada 11 haneli T.C., 05xx telefon ve gg.aa.yyyy tarih otomatik tanınır; aynı T.C./ad mükerrer oluşturmaz.',
             ],
+            Pages\FirmaEkipmanlari::class => [
+                'baslik' => 'Firma Ekipman Listesi, EK-III & QR Emniyet Kartı',
+                'ozet' => 'Tek firmanın iş ekipmanlarını EK-III sınıflarına göre 20 alanlı formdan veya Excel/Toplu Yapıştır ile ekleyin, canlı QR Emniyet Etiketi önizleyin ve tek tıkla QR Pasaport PDF basın.',
+                'adimlar' => [
+                    'EK-III kalemini seçtiğinizde yasal standart ve önerilen muayene periyodu (6 veya 12 ay) otomatik ayarlanır.',
+                    'Çoklu ekipman için Excel şablonunu yükleyin ya da "Toplu Metin / Tablo Yapıştır" sekmesine satır satır yapıştırın.',
+                    '6\'lı filtre çubuğundan EK-III, bölüm, Exproof, sonuç veya "Muayene bilgisi eksik" kayıtlara anında ulaşın.',
+                ],
+                'ipucu' => 'Ağır kusurlu veya "Uygun değil" işaretlenen ekipmanlar kırmızı KULLANILAMAZ etiketi alır ve vize geçerli sayılmaz.',
+            ],
             Pages\ErisimDefteri::class => [
                 'baslik' => 'KVKK Erişim Defteri',
                 'ozet' => 'Firma Anasayfası görüntüleme, Denetim Dosyası (ZIP) indirme ve kritik belge aktarımlarını kullanıcı/tarih/IP bazında izleyin ve CSV olarak dışa aktarın.',

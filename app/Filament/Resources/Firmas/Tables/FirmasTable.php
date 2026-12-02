@@ -92,6 +92,11 @@ class FirmasTable
                         ->icon('heroicon-o-users')
                         ->color('success')
                         ->url(fn (Firma $record) => \App\Filament\Pages\FirmaCalisanlari::getUrl(['firma' => $record->id])),
+                    Action::make('firmaEkipmanlari')
+                        ->label('Ekipman Listesi & Toplu Ekle')
+                        ->icon('heroicon-o-wrench-screwdriver')
+                        ->color('warning')
+                        ->url(fn (Firma $record) => \App\Filament\Pages\FirmaEkipmanlari::getUrl(['firma' => $record->id])),
                     Action::make('hizliEvrakMatrisi')
                         ->label('Hızlı Evrak Matrisi')
                         ->icon('heroicon-o-squares-2x2')

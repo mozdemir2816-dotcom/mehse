@@ -325,7 +325,7 @@ final class MevzuatYukumlulukMotoru
             ['no' => 3, 'baslik' => 'Risk değerlendirmesi', 'dayanak' => '6331 m.10', 'tamam' => $rdSayisi > 0, 'url' => Pages\RiskSihirbazi::getUrl($fid)],
             ['no' => 4, 'baslik' => 'Acil durum planı', 'dayanak' => '6331 m.11', 'tamam' => $adepVar, 'url' => Pages\AcilDurumPlani::getUrl($fid)],
             ['no' => 5, 'baslik' => 'Eğitim kayıtları', 'dayanak' => '6331 m.17', 'tamam' => $egitimSayisi > 0, 'url' => Pages\EgitimKatilim::getUrl($fid)],
-            ['no' => 6, 'baslik' => 'Ekipman listesi', 'dayanak' => 'İş Ekipmanları Yön. Ek-III', 'tamam' => $ekipmanSayisi > 0, 'url' => Pages\PeriyodikKontrol::getUrl($fid)],
+            ['no' => 6, 'baslik' => 'Ekipman listesi', 'dayanak' => 'İş Ekipmanları Yön. Ek-III', 'tamam' => $ekipmanSayisi > 0, 'url' => Pages\FirmaEkipmanlari::getUrl($fid)],
         ];
 
         // 18 Kartlık "Çalışmaların Durumu" Panosu

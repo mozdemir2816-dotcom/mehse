@@ -42,6 +42,10 @@
                         :href="\App\Filament\Pages\FirmaCalisanlari::getUrl(['firma' => $firma->id])">
                         Çalışan Listesi
                     </x-filament::button>
+                    <x-filament::button tag="a" size="sm" color="warning" outlined icon="heroicon-o-wrench-screwdriver"
+                        :href="\App\Filament\Pages\FirmaEkipmanlari::getUrl(['firma' => $firma->id])">
+                        Ekipman Listesi
+                    </x-filament::button>
                     <x-filament::button tag="a" size="sm" color="gray" icon="heroicon-o-pencil-square"
                         :href="\App\Filament\Resources\Firmas\FirmaResource::getUrl('edit', ['record' => $firma])">
                         Firma Bilgileri
@@ -137,7 +141,7 @@
                     </div>
                     <div style="font-size:.8rem;color:rgb(107 114 128);margin-top:.25rem">Çalışan</div>
                 </a>
-                <a href="{{ \App\Filament\Pages\PeriyodikKontrol::getUrl(['firma' => $firma->id]) }}" style="{{ $kart }};text-decoration:none;color:inherit">
+                <a href="{{ \App\Filament\Pages\FirmaEkipmanlari::getUrl(['firma' => $firma->id]) }}" style="{{ $kart }};text-decoration:none;color:inherit">
                     <div style="font-size:1.7rem;font-weight:800;line-height:1.1">{{ $v['kpi']['ekipman'] }}</div>
                     <div style="font-size:.8rem;color:rgb(107 114 128);margin-top:.25rem">Ekipman</div>
                 </a>
