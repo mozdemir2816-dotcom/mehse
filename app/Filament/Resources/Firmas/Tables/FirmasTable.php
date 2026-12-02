@@ -73,15 +73,20 @@ class FirmasTable
                     )
                     ->default(true),
             ])
-            // Çöp Kutusu'ndaki firma açılmaz; yalnız Geri Al / Kalıcı Sil.
-            ->recordUrl(fn (Firma $record) => $record->trashed() ? null : FirmaResource::getUrl('edit', ['record' => $record]))
+            // Çöp Kutusu'ndaki firma açılmaz; aktif firmalar tek tıkla "Firma Anasayfası (Atölye)" kokpitini açar.
+            ->recordUrl(fn (Firma $record) => $record->trashed() ? null : \App\Filament\Pages\FirmaAnasayfasi::getUrl(['firma' => $record->id]))
             ->recordActions([
                 RestoreAction::make()->label('Geri Al')->button()->color('success')
                     ->successNotificationTitle('Firma tüm kayıtlarıyla geri alındı'),
                 ForceDeleteAction::make()->label('Kalıcı Sil')
                     ->modalDescription('Firma ve bağlı TÜM kayıtları (çalışanlar, eğitimler, risk değerlendirmeleri...) kalıcı silinir. Bu işlem geri alınamaz.'),
-                EditAction::make()->iconButton()->tooltip('Düzenle')->hidden(fn (Firma $record) => $record->trashed()),
+                EditAction::make()->iconButton()->tooltip('Firma Bilgilerini Düzenle')->hidden(fn (Firma $record) => $record->trashed()),
                 ActionGroup::make([
+                    Action::make('firmaAnasayfasi')
+                        ->label('Firma Anasayfası (Atölye)')
+                        ->icon('heroicon-o-building-office-2')
+                        ->color('primary')
+                        ->url(fn (Firma $record) => \App\Filament\Pages\FirmaAnasayfasi::getUrl(['firma' => $record->id])),
                     Action::make('hizliEvrakMatrisi')
                         ->label('Hızlı Evrak Matrisi')
                         ->icon('heroicon-o-squares-2x2')

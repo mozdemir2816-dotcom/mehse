@@ -112,6 +112,7 @@ class SayfaAileleri
             'ayarlar' => [
                 [Pages\Ayarlar::class, 'Ayarlar'],
                 [Pages\Guvenlik::class, 'Güvenlik'],
+                [Pages\ErisimDefteri::class, 'KVKK Erişim Defteri'],
                 [Pages\KullaniciYonetimi::class, 'Kullanıcı Yetkileri'],
                 [Pages\Mevzuat::class, 'Mevzuat'],
                 [Pages\HazirIstemler::class, 'Hazır İstemler'],
@@ -180,7 +181,7 @@ class SayfaAileleri
         // Sistem Yönetim & Entegrasyon Merkezi
         'ayarlar' => [
             ['etiket' => 'Genel Ayarlar & Görünüm', 'ikon' => 'heroicon-o-cog-6-tooth', 'siniflar' => [Pages\Ayarlar::class]],
-            ['etiket' => 'Güvenlik, Oturumlar & Ekip Yetkileri', 'ikon' => 'heroicon-o-lock-closed', 'siniflar' => [Pages\Guvenlik::class, Pages\KullaniciYonetimi::class]],
+            ['etiket' => 'Güvenlik, Oturumlar & Ekip Yetkileri', 'ikon' => 'heroicon-o-lock-closed', 'siniflar' => [Pages\Guvenlik::class, Pages\ErisimDefteri::class, Pages\KullaniciYonetimi::class]],
             ['etiket' => 'Mevzuat & Hazır İstemler', 'ikon' => 'heroicon-o-book-open', 'siniflar' => [Pages\Mevzuat::class, Pages\HazirIstemler::class]],
         ],
         // Resmi Belge & Kurul Yönetim Merkezi (30.10.2026)

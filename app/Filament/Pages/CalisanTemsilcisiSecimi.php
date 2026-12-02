@@ -402,6 +402,13 @@ class CalisanTemsilcisiSecimi extends Page
                 ->color('info')
                 ->visible(fn () => $this->firma !== null)
                 ->action(fn () => \App\Support\EkipEgitimTestiUretici::pdf('calisan_temsilcisi', $this->firma)),
+
+            Action::make('sonucDuyurusu')
+                ->label('📢 İlan Panosu Duyurusu (B4)')
+                ->icon('heroicon-o-megaphone')
+                ->color('gray')
+                ->visible(fn () => $this->firma !== null)
+                ->action(fn () => ($kayit = $this->kaydet()) ? CalisanTemsilcisiSecimiUretici::secimSonucDuyurusuPdf($kayit) : null),
         ];
     }
 }

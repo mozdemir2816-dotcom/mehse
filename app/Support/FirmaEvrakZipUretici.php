@@ -69,6 +69,89 @@ class FirmaEvrakZipUretici
     }
 
     /**
+     * Tek tık "Denetim Dosyası (ZIP)" — KVKK m.6 gereği SAĞLIK KAYITLARI HARİÇ tüm
+     * işyeri İSG belgelerini + SHA-256 doğrulama özetli `00_ICINDEKILER_SHA256.txt`
+     * manifestini tek arşivde sunar.
+     */
+    public static function denetimDosyasiZip(Firma $firma): StreamedResponse
+    {
+        $saglikSiniflari = [
+            \App\Models\MuayeneFormu::class,
+            \App\Models\SaglikGozetimi::class,
+            \App\Models\IseDonusBelgesi::class,
+            \App\Models\MeslekHastaligiBildirimi::class,
+        ];
+
+        $satirlar = static::firmaSatirlari($firma)
+            ->reject(fn (array $s) => in_array(get_class($s['kayit']), $saglikSiniflari, true));
+
+        $anahtarlar = $satirlar->map(fn (array $s) => static::anahtar($s))->values()->all();
+        $dosyalar = $anahtarlar !== [] ? static::icerikler($firma, $anahtarlar) : [];
+
+        // Kalıcı Faz 1–3 belgelerinden en güncel kayıtları da denetim dosyasına ekle
+        if ($sgp = \App\Models\SaglikGuvenlikPlani::where('firma_id', $firma->id)->latest('id')->first()) {
+            $dosyalar['yapi-isleri-sgp-rev'.$sgp->revizyon_no.'.pdf'] = static::streamToString(SaglikGuvenlikPlaniUretici::kayittanPdf($sgp));
+        }
+        if ($ssp = \App\Models\SivilSavunmaPlani::where('firma_id', $firma->id)->latest('id')->first()) {
+            $dosyalar['sivil-savunma-plani-rev'.$ssp->revizyon_no.'.pdf'] = static::streamToString(SivilSavunmaPlaniUretici::pdf($ssp));
+        }
+        if ($maden = \App\Models\MadenSgDokumani::where('firma_id', $firma->id)->latest('id')->first()) {
+            $dosyalar['maden-sgd-rev'.$maden->revizyon_no.'.pdf'] = static::streamToString(MadenSgdUretici::sgdPdf($maden));
+        }
+
+        // 00_ICINDEKILER_SHA256.txt manifest
+        $manifestSatirlari = [
+            'MEHSE İSG — DENETİM DOSYASI (KVKK m.6 UYARINCA SAĞLIK KAYITLARI HARİÇ)',
+            '========================================================================',
+            'İşyeri Unvanı   : '.($firma->unvan ?: '—'),
+            'SGK Sicil No    : '.($firma->sgk_sicil_no ?: '—'),
+            'NACE / Tehlike  : '.($firma->nace_kodu ?: '—').' / '.$firma->tehlikeSinifiEtiketi(),
+            'Oluşturma Zamanı: '.now()->format('d.m.Y H:i:s'),
+            'Toplam Belge    : '.count($dosyalar).' PDF dosyası',
+            'KVKK Notu       : Özel nitelikli sağlık verileri (EK-2, revir, tetkik, meslek hastalığı) 6331 m.15/5 & KVKK m.6 gereği bu teftiş paketine dahil edilmemiştir.',
+            '',
+            'DOSYA LİSTESİ VE SHA-256 DOĞRULAMA ÖZETLERİ',
+            '------------------------------------------------------------------------',
+        ];
+
+        $zipYolu = tempnam(sys_get_temp_dir(), 'mehse-denetim').'.zip';
+        $zip = new ZipArchive;
+        $zip->open($zipYolu, ZipArchive::CREATE | ZipArchive::OVERWRITE);
+
+        $sira = 1;
+        foreach ($dosyalar as $ad => $icerik) {
+            $zip->addFromString($ad, $icerik);
+            $hash = hash('sha256', $icerik);
+            $boyutKb = number_format(strlen($icerik) / 1024, 1, ',', '.');
+            $manifestSatirlari[] = sprintf('%02d. %-48s | %8s KB | SHA256: %s', $sira++, $ad, $boyutKb, $hash);
+        }
+
+        if ($dosyalar === []) {
+            $manifestSatirlari[] = '(Bu firmada henüz üretilmiş denetim belgesi bulunmuyor.)';
+        }
+
+        $zip->addFromString('00_ICINDEKILER_SHA256.txt', implode("\r\n", $manifestSatirlari)."\r\n");
+        $zip->close();
+
+        \App\Models\ErisimKaydi::kaydet('denetim_zip', $firma, $firma->unvan, count($dosyalar).' belge + SHA-256 manifest');
+
+        $dosyaAdi = Str::slug($firma->unvan ?: 'firma').'-denetim-dosyasi-'.now()->format('Y-m-d').'.zip';
+
+        return response()->streamDownload(function () use ($zipYolu) {
+            echo file_get_contents($zipYolu);
+            @unlink($zipYolu);
+        }, $dosyaAdi);
+    }
+
+    private static function streamToString(StreamedResponse $yanit): string
+    {
+        ob_start();
+        $yanit->sendContent();
+
+        return (string) ob_get_clean();
+    }
+
+    /**
      * Seçilen kayıtlı evrakların PDF içerikleri (FirmaEvrakPaketi de kullanır).
      *
      * @return array<string, string> dosya adı => PDF

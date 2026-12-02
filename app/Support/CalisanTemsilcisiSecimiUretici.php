@@ -64,6 +64,14 @@ class CalisanTemsilcisiSecimiUretici
         return response()->streamDownload(fn () => print ($pdf->output()), $dosyaAdi);
     }
 
+    /**
+     * B4 — Çalışan Temsilcisi Seçim Sonucu İşyeri İlan Panosu Duyurusu (Tebliğ m.4/5).
+     */
+    public static function secimSonucDuyurusuPdf(CalisanTemsilcisiSecimi $secim): StreamedResponse
+    {
+        return static::indir($secim, 'sonuc-duyurusu', 'pdf.calisan-temsilcisi-sonuc-duyurusu');
+    }
+
     private static function indir(CalisanTemsilcisiSecimi $secim, string $ad, string $view): StreamedResponse
     {
         $secim->loadMissing('firma');

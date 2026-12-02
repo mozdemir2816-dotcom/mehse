@@ -179,6 +179,25 @@ class SayfaRehberi
                 ],
                 'ipucu' => 'Hızlı Evrak Matrisi sekmesinden işverene şifresiz, 30 gün geçerli salt-okunur uyum karnesi bağlantısı gönderebilirsiniz.',
             ],
+            Pages\FirmaAnasayfasi::class => [
+                'baslik' => 'Firma Anasayfası (Atölye)',
+                'ozet' => 'Tek bir firmanın 14 kalem canlı mevzuat yükümlülüklerini, 6 adımlı kurulum çubuğunu, 18 modül durum kartını ve KVKK uyumlu SHA-256 Denetim Dosyasını (ZIP) tek ekranda yönetin.',
+                'adimlar' => [
+                    'Firmalar listesinden herhangi bir firmaya tıklayarak doğrudan Firma Anasayfasına girin.',
+                    '14 kalem Mevzuat Yükümlülükleri tablosundan İGU/Hekim/DSP sürelerini, destek elemanı/ilkyardımcı/temsilci kontenjanlarını kontrol edin.',
+                    'Tek tıkla "Denetim dosyası indir (ZIP)" ile sağlık verileri hariç, SHA-256 doğrulama listeli teftiş paketini indirin.',
+                ],
+                'ipucu' => 'Üstteki "Firma Menüsü ▾" butonundan aynı firmadan kopmadan 30+ MEHSE modülüne tek tıkla geçebilirsiniz.',
+            ],
+            Pages\ErisimDefteri::class => [
+                'baslik' => 'KVKK Erişim Defteri',
+                'ozet' => 'Firma Anasayfası görüntüleme, Denetim Dosyası (ZIP) indirme ve kritik belge aktarımlarını kullanıcı/tarih/IP bazında izleyin ve CSV olarak dışa aktarın.',
+                'adimlar' => [
+                    'Üstten firma seçerek veya arama kutusuna işlem/kullanıcı adı yazarak kayıtları süzün.',
+                    'Sağ üstten "CSV olarak indir" butonuyla KVKK hesap verebilirlik denetim kaydını dışa aktarın.',
+                ],
+                'ipucu' => 'Erişim kayıtları değiştirilemez (append-only) olarak saklanır.',
+            ],
             Pages\RiskSihirbazi::class => [
                 'baslik' => 'Risk Değerlendirme Sihirbazı',
                 'ozet' => '5×5 Matris veya Fine-Kinney metoduyla sektöre özel yasal risk değerlendirmesi ve Yapı İşleri SGP hazırlayın.',
