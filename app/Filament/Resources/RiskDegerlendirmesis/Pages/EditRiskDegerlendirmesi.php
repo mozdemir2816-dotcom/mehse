@@ -286,6 +286,11 @@ class EditRiskDegerlendirmesi extends EditRecord
             }
         }
 
+        $ozet = $this->record->riskOzeti();
+        if (($ozet['toplam'] ?? 0) > 0) {
+            $parcalar[] = '📊 '.($ozet['toplam']).' madde · '.($ozet['yuksek_kritik']).' yüksek/kritik · Risk azaltma hedefi: %'.($ozet['risk_azaltma_yuzde']).' · SHA-256: '.strtoupper(substr($this->record->belgeHash(), 0, 12));
+        }
+
         if (\App\Support\KullaniciAyarlari::islakImzaZorunluMu()) {
             $canliImzaVar = \App\Models\CanliImza::query()
                 ->where('firma_id', $this->record->firma_id)

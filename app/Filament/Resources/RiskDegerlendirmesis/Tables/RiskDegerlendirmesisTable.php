@@ -65,6 +65,26 @@ class RiskDegerlendirmesisTable
                             $record->yururlugeAl();
                             Notification::make()->title($record->belge_no.' yürürlüğe alındı')->success()->send();
                         }),
+                    Action::make('yeniRevizyon')
+                        ->label('Yeni Revizyon Aç (Kopyala)')
+                        ->icon('heroicon-o-document-duplicate')
+                        ->color('warning')
+                        ->modalHeading('Mevcut Maddeleri Kopyalayarak Yeni Revizyon Aç')
+                        ->modalDescription('Bu değerlendirmedeki tüm risk maddeleri korunarak bir sonraki revizyon taslak olarak açılır; önceki sürüm aynen saklanır.')
+                        ->schema([
+                            \Filament\Forms\Components\TextInput::make('neden')
+                                ->label('Revizyon Nedeni')
+                                ->placeholder('Örn: Periyodik yenileme / yeni ekipman / ramak kala sonrası')
+                                ->maxLength(200),
+                        ])
+                        ->action(function (RiskDegerlendirmesi $record, array $data): void {
+                            $yeni = $record->yeniVersiyonAc($data['neden'] ?? null);
+                            Notification::make()
+                                ->title($yeni->belge_no.' (v'.$yeni->revizyon_no.') açıldı')
+                                ->body($yeni->maddeler()->count().' madde kopyalandı.')
+                                ->success()
+                                ->send();
+                        }),
                     DeleteAction::make()
                         ->visible(fn (RiskDegerlendirmesi $record) => ! $record->kilitliMi()),
                 ]),

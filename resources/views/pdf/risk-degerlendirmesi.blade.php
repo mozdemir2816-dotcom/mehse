@@ -182,6 +182,11 @@
             <td class="e">Planlanan yenileme tarihi</td><td>{{ $rd->gecerlilik_tarihi?->format('d.m.Y') ?? $bosTarih }}</td>
             <td class="e2">Yöntem</td><td>{{ $rd->yontemEtiketi() }}</td>
         </tr>
+        @if (! empty($belgeHash))
+        <tr>
+            <td class="e">Belge doğrulama (SHA-256)</td><td colspan="3" style="font-family:DejaVu Sans Mono, monospace;font-size:8px;color:#334155">{{ strtoupper(substr($belgeHash, 0, 32)) }}… <span style="color:#64748b">(Bütünlük Özeti)</span></td>
+        </tr>
+        @endif
     </table>
 
     <div class="k-baslik">RİSK DEĞERLENDİRMESİ EKİBİ</div>
@@ -317,6 +322,30 @@
 {{-- RİSK TABLOSU --}}
 <div class="sayfa">
     <h2>3. TEHLİKELERİN TANIMLANMASI VE RİSK DEĞERLENDİRME TABLOSU</h2>
+    @if (! empty($riskOzeti) && ($riskOzeti['toplam'] ?? 0) > 0 && $rd->yontem !== 'hazop')
+    <table class="ekip" style="margin-top:4px;margin-bottom:6px;font-size:8px">
+        <tr>
+            <th style="width:12%;text-align:center">Toplam Madde</th>
+            <th style="width:14%;text-align:center">Çok Yüksek / Yüksek</th>
+            <th style="width:16%;text-align:center">Ort. İlk → Artık Puan</th>
+            <th style="width:14%;text-align:center">Risk Azaltma</th>
+            <th>ISO 45001 Kontrol Hiyerarşisi Dağılımı</th>
+        </tr>
+        <tr>
+            <td style="text-align:center;font-weight:bold">{{ $riskOzeti['toplam'] }}</td>
+            <td style="text-align:center;font-weight:bold;color:{{ ($riskOzeti['yuksek_kritik'] ?? 0) > 0 ? '#b91c1c' : '#15803d' }}">{{ $riskOzeti['yuksek_kritik'] ?? 0 }}</td>
+            <td style="text-align:center">{{ $sayi($riskOzeti['ortalama_ilk_puan'] ?? 0) }} &rarr; <strong>{{ $sayi($riskOzeti['ortalama_son_puan'] ?? 0) }}</strong></td>
+            <td style="text-align:center;font-weight:bold;color:#15803d">%{{ $riskOzeti['risk_azaltma_yuzde'] ?? 0 }}</td>
+            <td>
+                Eliminasyon: <b>{{ $riskOzeti['hiyerarsi']['eliminasyon'] ?? 0 }}</b> &nbsp;|&nbsp;
+                İkame: <b>{{ $riskOzeti['hiyerarsi']['ikame'] ?? 0 }}</b> &nbsp;|&nbsp;
+                Mühendislik: <b>{{ $riskOzeti['hiyerarsi']['muhendislik'] ?? 0 }}</b> &nbsp;|&nbsp;
+                İdari: <b>{{ $riskOzeti['hiyerarsi']['idari'] ?? 0 }}</b> &nbsp;|&nbsp;
+                KKD: <b>{{ $riskOzeti['hiyerarsi']['kkd'] ?? 0 }}</b>
+            </td>
+        </tr>
+    </table>
+    @endif
     @if ($rd->yontem === 'hazop')
         @include('pdf.partials.hazop-tablo')
     @else
@@ -397,6 +426,33 @@
         <tr><td><strong>Gebe / Emziren Çalışan</strong></td><td style="text-align:center">{{ $ozelPolitika['gebe_emziren'] ?? 0 }}</td><td>Gebe/Emziren Yön. gereği günde 7,5 saati aşan çalışma, gece postası, ağır yük, titreşim, radyasyon, CMR ve tehlikeli kimyasal maruziyeti yasaktır.</td></tr>
         <tr><td><strong>Engelli Çalışan</strong></td><td style="text-align:center">{{ $ozelPolitika['engelli'] ?? 0 }}</td><td>Çalışma alanı ergonomisi ve erişilebilirliği sağlanır; acil durum tahliyesinde bireysel refakatçi atanır ve ADEP'e işlenir.</td></tr>
         <tr><td><strong>Yaşlı (60+) / Kronik Rahatsızlık</strong></td><td style="text-align:center">{{ $ozelPolitika['yasli'] ?? 0 }}</td><td>Yüksekte çalışma, ağır fiziksel yük ve termal stres işlerinde işyeri hekimi uygunluk değerlendirmesi ve sık sağlık gözetimi uygulanır.</td></tr>
+    </table>
+    @endif
+    @if (! empty($riskOzeti['dof_listesi']))
+    <h2 style="margin-bottom:6px">DÖF VE DÜZELTİCİ FAALİYET TAKİP ÇİZELGESİ (AÇIK / ÖNCELİKLİ AKSİYONLAR)</h2>
+    <table class="ekip" style="margin-bottom:14px;font-size:8px">
+        <tr>
+            <th style="width:4%;text-align:center">#</th>
+            <th style="width:12%">Bölüm</th>
+            <th style="width:22%">Tehlike</th>
+            <th style="width:9%;text-align:center">Kontrol</th>
+            <th style="width:27%">Planlanan Aksiyon (DÖF)</th>
+            <th style="width:10%">Sorumlu</th>
+            <th style="width:8%">Termin</th>
+            <th style="width:8%;text-align:center">İlk → Hedef</th>
+        </tr>
+        @foreach (array_slice($riskOzeti['dof_listesi'], 0, 50) as $di => $dof)
+        <tr>
+            <td style="text-align:center">{{ $di + 1 }}</td>
+            <td>{{ $dof['bolum'] }}</td>
+            <td>{{ \Illuminate\Support\Str::limit($dof['tehlike'], 90) }}</td>
+            <td style="text-align:center"><b>{{ $dof['hiyerarsi_etiket'] }}</b></td>
+            <td>{{ \Illuminate\Support\Str::limit($dof['oneri'], 115) }}</td>
+            <td>{{ $dof['sorumlu'] }}</td>
+            <td>{{ $dof['termin'] }}</td>
+            <td style="text-align:center">{{ $dof['duzey_kisa'] }} &rarr; <b>{{ $dof['son_duzey_kisa'] }}</b></td>
+        </tr>
+        @endforeach
     </table>
     @endif
     <h2>4. RİSK DEĞERLENDİRME EKİBİ</h2>

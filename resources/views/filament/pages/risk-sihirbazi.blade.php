@@ -72,13 +72,48 @@
                 </div>
 
                 @if ($this->firma)
+                    @php $hazirlik = $this->firmaHazirlikOzeti; @endphp
                     <div style="border:1px solid rgb(37 99 235 / .35);border-radius:.75rem;padding:1rem;background:rgb(37 99 235 / .06)">
-                        <div style="font-weight:700">{{ $this->firma->unvan }}</div>
-                        <div style="font-size:.85rem;color:rgb(107 114 128)">{{ $this->firma->adres ?: 'Adres girilmemiş' }}</div>
-                        <div style="margin-top:.5rem;display:flex;gap:.5rem;flex-wrap:wrap">
+                        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:.75rem;flex-wrap:wrap">
+                            <div>
+                                <div style="font-weight:700">{{ $this->firma->unvan }}</div>
+                                <div style="font-size:.85rem;color:rgb(107 114 128)">{{ $this->firma->adres ?: 'Adres girilmemiş' }}</div>
+                            </div>
+                            @if ($hazirlik)
+                                <x-filament::badge :color="$hazirlik['hazir_rol'] >= 6 ? 'success' : ($hazirlik['hazir_rol'] >= 4 ? 'warning' : 'danger')">
+                                    Md.6 Ekip: {{ $hazirlik['hazir_rol'] }} / {{ $hazirlik['toplam_rol'] }} rol hazır
+                                </x-filament::badge>
+                            @endif
+                        </div>
+                        <div style="margin-top:.5rem;display:flex;gap:.5rem;flex-wrap:wrap;align-items:center">
                             <x-filament::badge>{{ $this->firma->tehlikeSinifiEtiketi() }}</x-filament::badge>
                             <x-filament::badge color="gray">Geçerlilik: +{{ $this->firma->riskGecerlilikYili() }} yıl</x-filament::badge>
+                            @if ($hazirlik && $hazirlik['acik_bulgu'] > 0)
+                                <x-filament::badge color="warning">{{ $hazirlik['acik_bulgu'] }} açık saha bulgusu (Adım 2'den aktarılabilir)</x-filament::badge>
+                            @endif
                         </div>
+
+                        @if ($hazirlik && ! empty($hazirlik['eksik_roller']))
+                            <div style="margin-top:.6rem;font-size:.78rem;color:#b45309">
+                                <strong>⚠️ Eksik Md.6 Ekip Rolleri:</strong> {{ implode(' · ', $hazirlik['eksik_roller']) }}
+                            </div>
+                        @endif
+
+                        @if ($hazirlik && $hazirlik['mevcut_rd'])
+                            <div style="margin-top:.7rem;padding:.65rem .8rem;border-radius:.55rem;border:1px solid rgb(107 114 128 / .25);background:rgb(255 255 255 / .55);display:flex;align-items:center;justify-content:space-between;gap:.75rem;flex-wrap:wrap">
+                                <div style="font-size:.8rem">
+                                    <strong>Mevcut Geçerli RD:</strong> {{ $hazirlik['mevcut_rd']->belge_no }} (v{{ $hazirlik['mevcut_rd']->revizyon_no ?? '0' }} · {{ $hazirlik['mevcut_rd_madde'] }} madde · Geçerlilik: {{ $hazirlik['mevcut_rd']->gecerlilik_tarihi?->format('d.m.Y') ?? '—' }})
+                                    @if (! empty($hazirlik['revizyon_gerekceleri']))
+                                        <div style="color:#b91c1c;font-weight:600;margin-top:.2rem">
+                                            🔔 Yasal Yenileme Tetikleyicisi (Md.12): {{ implode(', ', $hazirlik['revizyon_gerekceleri']) }}
+                                        </div>
+                                    @endif
+                                </div>
+                                <x-filament::button size="xs" color="warning" icon="heroicon-o-document-duplicate" wire:click="mevcutRdYeniRevizyonAc">
+                                    Maddeleri Kopyalayarak Yeni Revizyon Aç
+                                </x-filament::button>
+                            </div>
+                        @endif
                     </div>
                 @endif
 
@@ -964,19 +999,77 @@
 
     {{-- ============================ ADIM 5 =============================== --}}
     @if ($adim === 5)
+        @php
+            $ozet5 = $this->risklerimOzeti;
+            $filtreliListe = $this->filtreliSecilenler();
+        @endphp
         <x-filament::section icon="heroicon-o-table-cells" icon-color="primary">
             <x-slot name="heading">Risklerim ({{ count($secilenler) }})</x-slot>
             <x-slot name="description">
-                {{ $this->fineKinney ? 'Olasılık × Frekans × Şiddet' : 'Olasılık × Şiddet' }} girin — puan otomatik hesaplanır
+                {{ $this->fineKinney ? 'Olasılık × Frekans × Şiddet' : 'Olasılık × Şiddet' }} girin — puan, kontrol hiyerarşisi ve risk azaltma otomatik hesaplanır
             </x-slot>
 
             @if (count($secilenler) === 0)
                 <p class="mehse-soluk-metin">Henüz madde yok. Adım 3'e dönüp ekleyin.</p>
+            @else
+                {{-- Canlı KPI Şeridi (FirstİSG + İSG Studio + İSG Suite) --}}
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:.55rem;margin-bottom:.85rem">
+                    <div style="{{ $kutu }};padding:.55rem .75rem">
+                        <div style="font-size:.7rem;color:rgb(107 114 128)">Toplam Madde</div>
+                        <div style="font-size:1.1rem;font-weight:800">{{ $ozet5['toplam'] }}</div>
+                    </div>
+                    <div style="{{ $kutu }};padding:.55rem .75rem;border-color:rgb(220 38 38 / .35)">
+                        <div style="font-size:.7rem;color:#b91c1c">Çok Yüksek / Yüksek</div>
+                        <div style="font-size:1.1rem;font-weight:800;color:#b91c1c">{{ $ozet5['yuksek_kritik'] }}</div>
+                    </div>
+                    <div style="{{ $kutu }};padding:.55rem .75rem;border-color:rgb(217 119 6 / .35)">
+                        <div style="font-size:.7rem;color:#b45309">Orta / Önemli</div>
+                        <div style="font-size:1.1rem;font-weight:800;color:#b45309">{{ $ozet5['orta'] }}</div>
+                    </div>
+                    <div style="{{ $kutu }};padding:.55rem .75rem;border-color:rgb(22 163 74 / .35)">
+                        <div style="font-size:.7rem;color:#15803d">Hedef Risk Azaltma</div>
+                        <div style="font-size:1.1rem;font-weight:800;color:#15803d">%{{ $ozet5['risk_azaltma_yuzde'] }}</div>
+                    </div>
+                    <div style="{{ $kutu }};padding:.55rem .75rem">
+                        <div style="font-size:.7rem;color:rgb(107 114 128)">Önlem Eksik / Puansız</div>
+                        <div style="font-size:1.1rem;font-weight:800">{{ $ozet5['eksik_onlem'] }} / {{ $ozet5['puansiz'] }}</div>
+                    </div>
+                </div>
+
+                {{-- Hızlı Filtre Çipleri + Arama + Tek Tık Toplu Doldurma --}}
+                <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.6rem;margin-bottom:.9rem;padding:.65rem .75rem;border-radius:.6rem;border:1px solid rgb(107 114 128 / .25);background:rgb(107 114 128 / .04)">
+                    <div style="display:flex;flex-wrap:wrap;gap:.35rem;align-items:center">
+                        @foreach ([
+                            'hepsi' => 'Hepsi ('.$ozet5['toplam'].')',
+                            'yuksek' => '🔴 Kritik / Yüksek ('.$ozet5['yuksek_kritik'].')',
+                            'eksik_onlem' => '📝 Önlem Eksik ('.$ozet5['eksik_onlem'].')',
+                            'puansiz' => '⚠️ Puansız ('.$ozet5['puansiz'].')',
+                        ] as $fKey => $fAd)
+                            <button type="button" wire:click="$set('riskFiltre', '{{ $fKey }}')"
+                                style="padding:.3rem .65rem;border-radius:9999px;font-size:.75rem;font-weight:600;cursor:pointer;border:1px solid {{ $riskFiltre === $fKey ? $mor : 'rgb(107 114 128 / .35)' }};background:{{ $riskFiltre === $fKey ? $mor : 'transparent' }};color:{{ $riskFiltre === $fKey ? '#fff' : 'inherit' }}">
+                                {{ $fAd }}
+                            </button>
+                        @endforeach
+                    </div>
+                    <div style="display:flex;flex-wrap:wrap;gap:.45rem;align-items:center">
+                        <input type="search" wire:model.live.debounce.250ms="riskArama" placeholder="Bölüm, tehlike veya önlem ara…"
+                            style="padding:.35rem .65rem;border-radius:.45rem;border:1px solid rgb(107 114 128 / .35);background:transparent;font-size:.8rem;min-width:200px">
+                        <x-filament::button size="xs" color="gray" icon="heroicon-o-bolt" wire:click="eksikMevcutOnlemleriDoldur">
+                            Boş Mevcut Durumu Doldur
+                        </x-filament::button>
+                        <x-filament::button size="xs" color="primary" icon="heroicon-o-plus" wire:click="bosMaddeEkle">
+                            + Madde
+                        </x-filament::button>
+                    </div>
+                </div>
             @endif
 
             <div style="display:flex;flex-direction:column;gap:.75rem">
-                @foreach ($secilenler as $i => $m)
-                    @php $p = $this->maddePuani($m); @endphp
+                @forelse ($filtreliListe as $i => $m)
+                    @php
+                        $p = $this->maddePuani($m);
+                        $aktifHiyerarsi = \App\Models\RiskDegerlendirmesi::kontrolHiyerarsisiTahmin($m['oneri'] ?? null);
+                    @endphp
                     <div wire:key="madde-{{ $m['anahtar'] }}" style="{{ $kutu }};padding:.85rem">
                         <div style="display:flex;justify-content:space-between;gap:1rem">
                             <div style="flex:1">
@@ -987,6 +1080,23 @@
                                         style="padding:.3rem .5rem;border-radius:.4rem;border:1px solid rgb(107 114 128 / .25);background:transparent;font-size:.82rem">
                                     <input type="text" wire:model.blur="secilenler.{{ $i }}.faaliyet" placeholder="Faaliyet"
                                         style="padding:.3rem .5rem;border-radius:.4rem;border:1px solid rgb(107 114 128 / .25);background:transparent;font-size:.82rem">
+                                </div>
+                                <div style="display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-top:.4rem">
+                                    <input type="text" wire:model.blur="secilenler.{{ $i }}.mevcut_onlem" placeholder="Mevcut durum / önlemler"
+                                        style="padding:.3rem .5rem;border-radius:.4rem;border:1px solid rgb(107 114 128 / .25);background:transparent;font-size:.8rem">
+                                    <input type="text" wire:model.blur="secilenler.{{ $i }}.oneri" placeholder="Alınacak önlem / DÖF"
+                                        style="padding:.3rem .5rem;border-radius:.4rem;border:1px solid rgb(107 114 128 / .25);background:transparent;font-size:.8rem">
+                                </div>
+                                {{-- ISO 45001 Kontrol Hiyerarşisi Tek Tık Etiketleri --}}
+                                <div style="display:flex;flex-wrap:wrap;gap:.3rem;align-items:center;margin-top:.4rem">
+                                    <span style="font-size:.7rem;color:rgb(107 114 128)">Kontrol Hiyerarşisi:</span>
+                                    @foreach (\App\Models\SahaBulgusu::KONTROL_HIYERARSISI_KISA as $hk => $hAd)
+                                        @php $secH = $aktifHiyerarsi === $hk; $hRenk = \App\Models\SahaBulgusu::KONTROL_HIYERARSISI_RENK[$hk] ?? '#64748b'; @endphp
+                                        <button type="button" wire:click="hiyerarsiEtiketiUygula({{ $i }}, '{{ $hk }}')"
+                                            style="padding:.12rem .45rem;border-radius:9999px;font-size:.68rem;font-weight:600;cursor:pointer;border:1px solid {{ $hRenk }};background:{{ $secH ? $hRenk : 'transparent' }};color:{{ $secH ? '#fff' : $hRenk }}">
+                                            {{ $hAd }}
+                                        </button>
+                                    @endforeach
                                 </div>
                                 @if (!empty($m['mevzuat']))
                                     <div style="font-size:.75rem;color:rgb(107 114 128);margin-top:.3rem">📖 {{ $m['mevzuat'] }}</div>
@@ -1048,7 +1158,11 @@
                         </div>
                         @endunless
                     </div>
-                @endforeach
+                @empty
+                    @if (count($secilenler) > 0)
+                        <p class="mehse-soluk-metin">Seçili filtre veya aramayla eşleşen risk maddesi bulunamadı.</p>
+                    @endif
+                @endforelse
             </div>
         </x-filament::section>
     @endif
@@ -1074,6 +1188,61 @@
                 @foreach ($this->duzeyDagilimi as $duzey => $adet)
                     <div style="{{ $kutu }};padding:.4rem .75rem;font-size:.85rem"><strong>{{ $adet }}</strong> · {{ $duzey }}</div>
                 @endforeach
+            </div>
+
+            {{-- Canlı Belge Önizleme (İSG Studio + İSG Pratik + FirstİSG) --}}
+            @php $ozet6 = $this->risklerimOzeti; @endphp
+            <div style="{{ $kutu }};padding:.9rem;margin-top:1rem">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:.75rem;flex-wrap:wrap">
+                    <div>
+                        <div style="font-weight:700;font-size:.92rem">📄 Canlı Belge Önizleme (Kapak + Risk Azaltma + Tablo)</div>
+                        <div style="font-size:.78rem;color:rgb(107 114 128)">
+                            Hedef risk azaltma: <strong style="color:#15803d">%{{ $ozet6['risk_azaltma_yuzde'] }}</strong> ·
+                            Kontrol Hiyerarşisi: Eliminasyon {{ $ozet6['hiyerarsi']['eliminasyon'] }}, İkame {{ $ozet6['hiyerarsi']['ikame'] }}, Mühendislik {{ $ozet6['hiyerarsi']['muhendislik'] }}, İdari {{ $ozet6['hiyerarsi']['idari'] }}, KKD {{ $ozet6['hiyerarsi']['kkd'] }}
+                        </div>
+                    </div>
+                    <x-filament::button size="xs" color="gray" wire:click="$toggle('canliOnizlemeAcik')">
+                        {{ $canliOnizlemeAcik ? 'Önizlemeyi Gizle' : 'Canlı Önizlemeyi Göster' }}
+                    </x-filament::button>
+                </div>
+
+                @if ($canliOnizlemeAcik && ! empty($ozet6['onizleme_maddeler']))
+                    <div style="margin-top:.75rem;overflow-x:auto">
+                        <table style="width:100%;border-collapse:collapse;font-size:.76rem">
+                            <thead>
+                                <tr style="background:rgb(37 99 235 / .1)">
+                                    <th style="text-align:left;padding:.4rem .5rem;border:1px solid rgb(107 114 128 / .25)">#</th>
+                                    <th style="text-align:left;padding:.4rem .5rem;border:1px solid rgb(107 114 128 / .25)">Bölüm</th>
+                                    <th style="text-align:left;padding:.4rem .5rem;border:1px solid rgb(107 114 128 / .25)">Tehlike</th>
+                                    <th style="text-align:center;padding:.4rem .5rem;border:1px solid rgb(107 114 128 / .25)">İlk Risk</th>
+                                    <th style="text-align:center;padding:.4rem .5rem;border:1px solid rgb(107 114 128 / .25)">Kontrol</th>
+                                    <th style="text-align:left;padding:.4rem .5rem;border:1px solid rgb(107 114 128 / .25)">Önlem / DÖF</th>
+                                    <th style="text-align:center;padding:.4rem .5rem;border:1px solid rgb(107 114 128 / .25)">Termin</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach ($ozet6['onizleme_maddeler'] as $oi => $om)
+                                    <tr>
+                                        <td style="padding:.35rem .5rem;border:1px solid rgb(107 114 128 / .2)">{{ $oi + 1 }}</td>
+                                        <td style="padding:.35rem .5rem;border:1px solid rgb(107 114 128 / .2)">{{ $om['bolum'] }}</td>
+                                        <td style="padding:.35rem .5rem;border:1px solid rgb(107 114 128 / .2)">{{ \Illuminate\Support\Str::limit($om['tehlike'], 75) }}</td>
+                                        <td style="text-align:center;padding:.35rem .5rem;border:1px solid rgb(107 114 128 / .2)">
+                                            <span style="display:inline-block;padding:.1rem .4rem;border-radius:.3rem;color:#fff;font-weight:700;background:{{ $om['renk'] }}">{{ $om['puan'] ? $om['puan'].' ('.$om['duzey_kisa'].')' : '—' }}</span>
+                                        </td>
+                                        <td style="text-align:center;padding:.35rem .5rem;border:1px solid rgb(107 114 128 / .2);font-weight:600">{{ $om['hiyerarsi_etiket'] }}</td>
+                                        <td style="padding:.35rem .5rem;border:1px solid rgb(107 114 128 / .2)">{{ \Illuminate\Support\Str::limit($om['oneri'], 85) }}</td>
+                                        <td style="text-align:center;padding:.35rem .5rem;border:1px solid rgb(107 114 128 / .2)">{{ $om['termin'] }}</td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                        @if ($ozet6['toplam'] > 15)
+                            <div style="font-size:.73rem;color:rgb(107 114 128);margin-top:.35rem">
+                                İlk 15 en yüksek riskli madde önizleniyor (toplam {{ $ozet6['toplam'] }} madde PDF, Word ve Excel çıktısına puana göre sıralı basılır; SHA-256 doğrulama özeti ve DÖF Takip Çizelgesi otomatik eklenir).
+                            </div>
+                        @endif
+                    </div>
+                @endif
             </div>
 
             {{-- Risk değerlendirme ekibi (imza bloğu) — sistemden otomatik --}}

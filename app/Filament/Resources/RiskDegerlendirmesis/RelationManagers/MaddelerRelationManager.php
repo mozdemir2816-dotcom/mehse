@@ -222,6 +222,19 @@ class MaddelerRelationManager extends RelationManager
                 TextColumn::make('son_puan')->label('Rezidüel')->alignCenter()->placeholder('—')
                     ->formatStateUsing(fn ($state, RiskMaddesi $r) => $state ? "{$state} · {$r->son_duzey}" : '—')
                     ->visible(fn (): bool => $this->yontem() !== 'hazop'),
+                TextColumn::make('kontrol_hiyerarsisi')->label('Kontrol')->badge()->alignCenter()
+                    ->state(function (RiskMaddesi $r): string {
+                        $h = \App\Models\RiskDegerlendirmesi::kontrolHiyerarsisiTahmin($r->oneri);
+
+                        return \App\Models\SahaBulgusu::KONTROL_HIYERARSISI_KISA[$h] ?? 'İdari';
+                    })
+                    ->color(fn (string $state): string => match ($state) {
+                        'Eliminasyon', 'İkame' => 'success',
+                        'Mühendislik' => 'info',
+                        'İdari' => 'warning',
+                        default => 'gray',
+                    })
+                    ->toggleable(),
                 TextColumn::make('termin')->label('Termin')->placeholder('—')->toggleable(),
                 TextColumn::make('durum')->label('Durum')->badge()
                     ->formatStateUsing(fn (string $state) => config('isg.risk_madde_durumlari.'.$state, $state))
@@ -231,6 +244,11 @@ class MaddelerRelationManager extends RelationManager
             ])
             ->filters([
                 SelectFilter::make('durum')->label('Durum')->options(config('isg.risk_madde_durumlari')),
+                SelectFilter::make('bolum')->label('Bölüm')
+                    ->options(fn () => $this->getOwnerRecord()->maddeler()->whereNotNull('bolum')->where('bolum', '!=', '')->distinct()->orderBy('bolum')->pluck('bolum', 'bolum')->all()),
+                SelectFilter::make('duzey')->label('Risk Düzeyi')
+                    ->visible(fn (): bool => $this->yontem() !== 'hazop')
+                    ->options(fn () => $this->getOwnerRecord()->maddeler()->whereNotNull('duzey')->where('duzey', '!=', '')->distinct()->pluck('duzey', 'duzey')->all()),
                 // 08.11.2026: boş alanlı maddeleri süz — elle doldurmak için.
                 SelectFilter::make('bos_alan')->label('Boş alan')->visible(fn (): bool => $this->yontem() !== 'hazop')
                     ->options(RiskAlanTamamlama::bosAlanSecenekleri(mevzuat: true))
@@ -314,6 +332,40 @@ class MaddelerRelationManager extends RelationManager
                 Action::make('excelleEkle')
                     ->label("Excel'den Toplu Ekle")->icon('heroicon-o-arrow-up-tray')->color('gray')
                     ->url(fn () => ExcelYukle::getUrl(['degerlendirme' => $this->getOwnerRecord()->id])),
+                Action::make('yukseklerdenDofAc')
+                    ->label('Yüksek Risklerden DÖF Aç')
+                    ->icon('heroicon-o-clipboard-document-check')
+                    ->color('warning')
+                    ->requiresConfirmation()
+                    ->modalHeading('Yüksek / Çok Yüksek Risklerden Kapalı Devre DÖF Oluştur')
+                    ->modalDescription('Bu değerlendirmedeki açık Yüksek ve Çok Yüksek risk maddeleri için (daha önce DÖF açılmamışsa) otomatik Saha Bulgusu / DÖF kaydı oluşturulur. DÖF kapatıldığında risk maddesi de otomatik "Kapandı" olarak güncellenir.')
+                    ->action(function (): void {
+                        $rd = $this->getOwnerRecord();
+                        $mevcutIdler = \App\Models\SahaBulgusu::query()
+                            ->where('firma_id', $rd->firma_id)
+                            ->where('kaynak_tablo', 'risk_maddeleri')
+                            ->pluck('kaynak_kayit_id')
+                            ->map(fn ($id) => (int) $id)
+                            ->all();
+
+                        $olusturulan = 0;
+                        foreach ($rd->maddeler()->where('durum', '!=', 'kapali')->get() as $m) {
+                            if (in_array((int) $m->id, $mevcutIdler, true)) {
+                                continue;
+                            }
+                            if (! in_array($m->duzeyKisa(), ['ÇY', 'YK', 'KR'], true)) {
+                                continue;
+                            }
+                            static::riskMaddesindenDofKaydet($m);
+                            $olusturulan++;
+                        }
+
+                        Notification::make()
+                            ->title($olusturulan ? "{$olusturulan} yüksek risk için DÖF oluşturuldu" : 'Yeni DÖF açılacak açık yüksek risk yok')
+                            ->body($olusturulan ? 'Saha Bulguları / DÖF ekranından takip edebilir, kapattığınızda risk maddesinin otomatik kapandığını görebilirsiniz.' : 'Tüm yüksek risklerin DÖF kaydı zaten mevcut.')
+                            ->color($olusturulan ? 'success' : 'info')
+                            ->send();
+                    }),
                 Action::make('bosOnerileriDoldur')
                     ->label('Boş Önerileri AI ile Doldur')
                     ->icon('heroicon-o-sparkles')
@@ -384,6 +436,31 @@ class MaddelerRelationManager extends RelationManager
                     }),
             ])
             ->recordActions([
+                Action::make('dofOlustur')
+                    ->label('DÖF Aç')
+                    ->icon('heroicon-o-clipboard-document-check')
+                    ->color('warning')
+                    ->visible(fn (RiskMaddesi $record) => $record->durum !== 'kapali')
+                    ->action(function (RiskMaddesi $record): void {
+                        $var = \App\Models\SahaBulgusu::query()
+                            ->where('firma_id', $record->riskDegerlendirmesi?->firma_id)
+                            ->where('kaynak_tablo', 'risk_maddeleri')
+                            ->where('kaynak_kayit_id', $record->id)
+                            ->first();
+
+                        if ($var) {
+                            Notification::make()->title('Bu madde için DÖF zaten açık ('.$var->bulgu_no.')')->info()->send();
+
+                            return;
+                        }
+
+                        $bulgu = static::riskMaddesindenDofKaydet($record);
+                        Notification::make()
+                            ->title('Kapalı devre DÖF oluşturuldu ('.$bulgu->bulgu_no.')')
+                            ->body('Bu DÖF kapatıldığında risk maddesi de otomatik kapatılır.')
+                            ->success()
+                            ->send();
+                    }),
                 EditAction::make()->modalWidth(Width::SixExtraLarge)
                     ->stickyModalHeader()->stickyModalFooter(),
                 DeleteAction::make(),
@@ -408,6 +485,61 @@ class MaddelerRelationManager extends RelationManager
     private function bosOneriSayisi(): int
     {
         return RiskOneriTamamla::bosOneriSorgusu()->where('risk_degerlendirmesi_id', $this->getOwnerRecord()->id)->count();
+    }
+
+    /**
+     * Bir risk maddesinden kapalı devre Saha Bulgusu / DÖF kaydı üretir.
+     * DÖF kapatıldığında SahaBulgusu::updated() hook'u bu risk maddesini de otomatik kapatır.
+     */
+    public static function riskMaddesindenDofKaydet(RiskMaddesi $m): \App\Models\SahaBulgusu
+    {
+        $rd = $m->riskDegerlendirmesi;
+        $kisa = $m->duzeyKisa();
+        $oncelik = match ($kisa) {
+            'ÇY', 'KR' => 'kritik',
+            'YK' => 'yuksek',
+            'ÖN', 'OD' => 'orta',
+            default => 'dusuk',
+        };
+        [$olasilik, $siddet] = \App\Models\SahaBulgusu::onceliktenRisk($oncelik);
+
+        $termin = null;
+        if (filled($m->termin) && preg_match('/^(\d{2})\.(\d{2})\.(\d{4})$/', trim((string) $m->termin), $tm)) {
+            $termin = "{$tm[3]}-{$tm[2]}-{$tm[1]}";
+        } else {
+            $termin = match ($oncelik) {
+                'kritik' => now()->addDays(3)->toDateString(),
+                'yuksek' => now()->addDays(14)->toDateString(),
+                'orta' => now()->addDays(30)->toDateString(),
+                default => now()->addDays(60)->toDateString(),
+            };
+        }
+
+        return \App\Models\SahaBulgusu::create([
+            'firma_id' => $rd?->firma_id,
+            'kaynak' => 'risk_maddesi',
+            'kaynak_tablo' => 'risk_maddeleri',
+            'kaynak_kayit_id' => $m->id,
+            'kaynak_sira' => $m->sira,
+            'bolum' => $m->bolum ?: 'Genel',
+            'gozlem_konumu' => $m->faaliyet ?: ($rd?->proje_adi ?: 'İşyeri Geneli'),
+            'kategori' => 'Risk Değerlendirmesi ('.($rd?->belge_no ?: 'RD').')',
+            'tehlike' => Str::limit((string) $m->tehlike, 240),
+            'uygunsuzluk' => trim((string) $m->tehlike.(filled($m->risk) ? ' — '.$m->risk : '')),
+            'mevcut_onlemler' => $m->mevcut_onlem,
+            'yasal_gerekce' => $m->mevzuat ?: '6331 Sayılı İSG Kanunu Md. 10',
+            'olasilik' => $olasilik,
+            'siddet' => $siddet,
+            'oncelik' => $oncelik,
+            'kontrol_hiyerarsisi' => \App\Models\RiskDegerlendirmesi::kontrolHiyerarsisiTahmin($m->oneri),
+            'hedef_olasilik' => 1,
+            'hedef_siddet' => max(1, min(5, $siddet - 1)),
+            'aksiyon' => $m->oneri ?: 'Risk değerlendirmesinde belirtilen kontrol önlemi uygulanacaktır.',
+            'sorumlu' => $m->sorumluMetni(),
+            'termin' => $termin,
+            'durum' => 'acik',
+            'kaydeden' => auth()->user()?->name ?? 'Sistem',
+        ]);
     }
 
     private static function rozetRengi(string $hex): string

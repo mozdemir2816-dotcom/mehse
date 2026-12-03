@@ -259,7 +259,7 @@ class RiskSihirbazi extends Page
             ->map(fn ($b) => [
                 'id' => 'bulgu_'.$b->id,
                 'kaynak_etiket' => 'Saha Bulgusu ('.($b->bulgu_no ?: '#'.$b->id).')',
-                'bolum' => $b->konum ?: 'Saha Geneli',
+                'bolum' => $b->bolum ?: ($b->gozlem_konumu ?: 'Saha Geneli'),
                 'faaliyet' => 'Saha Gözetimi',
                 'tehlike' => (string) $b->uygunsuzluk,
                 'risk' => 'İş kazası / yaralanma ve yasal uygunsuzluk riski',
@@ -323,6 +323,14 @@ class RiskSihirbazi extends Page
     public bool $etkilenenDiger = false;
 
     public ?string $varsayilanTermin = null;
+
+    // Adım 5 — Risklerim hızlı filtre & arama (İSG Suite + FirstİSG)
+    public string $riskFiltre = 'hepsi';
+
+    public string $riskArama = '';
+
+    // Adım 6 — Canlı Belge Önizleme paneli (İSG Studio + İSG Pratik)
+    public bool $canliOnizlemeAcik = true;
 
     /*
     | Adım 3 — "Yapay Zeka" (kural tabanlı) alt akışı (isgpratik 103-115)
@@ -503,6 +511,230 @@ class RiskSihirbazi extends Page
         }
 
         return $dagilim;
+    }
+
+    /**
+     * Adım 1 canlı hazırlık özeti: Md.6 ekip tamamlanma (X/6), yürürlükteki RD ve yasal revizyon tetikleyicileri.
+     *
+     * @return array<string, mixed>|null
+     */
+    #[Computed]
+    public function firmaHazirlikOzeti(): ?array
+    {
+        $firma = $this->firma;
+        if (! $firma) {
+            return null;
+        }
+
+        $gecerliRd = RiskDegerlendirmesi::gecerliOlan($firma->id);
+        $geciciRd = $gecerliRd ?? new RiskDegerlendirmesi(['firma_id' => $firma->id, 'igu_id' => $this->iguId ?: $firma->igu_id]);
+        $geciciRd->setRelation('firma', $firma);
+        $eksikRoller = $geciciRd->md6EkipEksikleri();
+        $hazirRol = max(0, 6 - count($eksikRoller));
+
+        return [
+            'hazir_rol' => $hazirRol,
+            'toplam_rol' => 6,
+            'eksik_roller' => $eksikRoller,
+            'mevcut_rd' => $gecerliRd,
+            'mevcut_rd_madde' => $gecerliRd ? $gecerliRd->maddeler()->count() : 0,
+            'revizyon_gerekceleri' => $gecerliRd ? $gecerliRd->revizyonGerekceleri() : [],
+            'acik_bulgu' => \App\Models\SahaBulgusu::where('firma_id', $firma->id)->whereIn('durum', ['acik', 'devam_ediyor'])->count(),
+        ];
+    }
+
+    /**
+     * Adım 1'den tek tıkla firmanın mevcut değerlendirmesinin TÜM maddelerini kopyalayarak
+     * yeni revizyon açar (boş sayfa açmaz — zaman kazandırır).
+     */
+    public function mevcutRdYeniRevizyonAc()
+    {
+        $firma = $this->firma;
+        if (! $firma) {
+            return null;
+        }
+
+        $mevcut = RiskDegerlendirmesi::gecerliOlan($firma->id);
+        if (! $mevcut) {
+            Notification::make()->title('Kopyalanacak mevcut risk değerlendirmesi bulunamadı')->warning()->send();
+
+            return null;
+        }
+
+        $yeni = $mevcut->yeniVersiyonAc('Sihirbazdan mevcut maddelerle yeni revizyon açıldı');
+        Notification::make()
+            ->title($yeni->belge_no.' (v'.$yeni->revizyon_no.') açıldı')
+            ->body($yeni->maddeler()->count().' madde mevcut değerlendirmeden kopyalandı.')
+            ->success()
+            ->send();
+
+        return $this->redirect(RiskDegerlendirmesiResource::getUrl('edit', ['record' => $yeni]));
+    }
+
+    /**
+     * Adım 5 & Adım 6 canlı KPI özeti: risk dağılımı, kontrol hiyerarşisi, risk azaltma oranı (%)
+     * ve Adım 6 canlı belge önizleme satırları.
+     *
+     * @return array<string, mixed>
+     */
+    #[Computed]
+    public function risklerimOzeti(): array
+    {
+        $toplam = count($this->secilenler);
+        $yuksek = 0;
+        $orta = 0;
+        $dusuk = 0;
+        $puansiz = 0;
+        $eksikOnlem = 0;
+        $ilkToplam = 0.0;
+        $sonToplam = 0.0;
+        $hiyerarsi = ['eliminasyon' => 0, 'ikame' => 0, 'muhendislik' => 0, 'idari' => 0, 'kkd' => 0];
+        $onizleme = [];
+
+        foreach ($this->secilenler as $m) {
+            $p = $this->maddePuani($m);
+            $kisa = $p['puan'] ? RiskSkorlama::kisaltma($this->yontem, $p['duzey']) : null;
+
+            if (! $p['puan']) {
+                $puansiz++;
+            } elseif (in_array($kisa, ['ÇY', 'YK', 'KR'], true)) {
+                $yuksek++;
+            } elseif (in_array($kisa, ['ÖN', 'OD'], true)) {
+                $orta++;
+            } else {
+                $dusuk++;
+            }
+
+            if (blank($m['mevcut_onlem'] ?? null) || blank($m['oneri'] ?? null)) {
+                $eksikOnlem++;
+            }
+
+            $sonPuan = null;
+            if ($p['puan']) {
+                $ilkToplam += (float) $p['puan'];
+                $sO = $this->sayiVeyaNull($m['son_olasilik'] ?? null) ?? RiskMaddesi::varsayilanSonOlasilik(
+                    $this->yontem,
+                    (float) ($m['olasilik'] ?? 1),
+                    $this->sayiVeyaNull($m['frekans'] ?? null),
+                    $this->sayiVeyaNull($m['siddet'] ?? null),
+                );
+                $sF = $this->fineKinney ? ($this->sayiVeyaNull($m['son_frekans'] ?? null) ?? $this->sayiVeyaNull($m['frekans'] ?? null)) : null;
+                $sS = $this->sayiVeyaNull($m['son_siddet'] ?? null) ?? $this->sayiVeyaNull($m['siddet'] ?? null);
+                $sonHesap = RiskSkorlama::hesapla($this->yontem, $sO, $sS, $sF);
+                $sonPuan = $sonHesap['puan'] ?: (float) $p['puan'];
+                $sonToplam += (float) $sonPuan;
+            }
+
+            $h = RiskDegerlendirmesi::kontrolHiyerarsisiTahmin($m['oneri'] ?? null);
+            $hiyerarsi[$h] = ($hiyerarsi[$h] ?? 0) + 1;
+
+            $onizleme[] = [
+                'bolum' => $m['bolum'] ?: 'Genel',
+                'faaliyet' => $m['faaliyet'] ?: '',
+                'tehlike' => $m['tehlike'] ?: '(tanımsız)',
+                'puan' => (float) ($p['puan'] ?? 0),
+                'duzey' => $p['duzey'] ?: '—',
+                'duzey_kisa' => $kisa ?: '—',
+                'renk' => $p['renk'] ?? '#6b7280',
+                'son_puan' => $sonPuan,
+                'hiyerarsi_etiket' => \App\Models\SahaBulgusu::KONTROL_HIYERARSISI_KISA[$h] ?? 'İdari',
+                'oneri' => $m['oneri'] ?: '—',
+                'termin' => ($m['termin'] ?? '') ?: ($this->varsayilanTermin ?: RiskMaddesi::varsayilanTermin($this->yontem, $p['duzey'] ?? null)),
+            ];
+        }
+
+        usort($onizleme, fn (array $a, array $b) => $b['puan'] <=> $a['puan']);
+        $azaltma = $ilkToplam > 0 ? max(0, min(100, (int) round((($ilkToplam - $sonToplam) / $ilkToplam) * 100))) : 0;
+
+        return [
+            'toplam' => $toplam,
+            'yuksek_kritik' => $yuksek,
+            'orta' => $orta,
+            'dusuk' => $dusuk,
+            'puansiz' => $puansiz,
+            'eksik_onlem' => $eksikOnlem,
+            'risk_azaltma_yuzde' => $azaltma,
+            'hiyerarsi' => $hiyerarsi,
+            'onizleme_maddeler' => array_slice($onizleme, 0, 15),
+        ];
+    }
+
+    /**
+     * Adım 5'te aktif filtre ve arama metnine göre görünen maddeleri orijinal indeksleriyle döndürür.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function filtreliSecilenler(): array
+    {
+        $ara = mb_strtolower(trim($this->riskArama), 'UTF-8');
+        $sonuc = [];
+
+        foreach ($this->secilenler as $i => $m) {
+            if ($ara !== '') {
+                $metin = mb_strtolower(implode(' ', [
+                    $m['bolum'] ?? '', $m['faaliyet'] ?? '', $m['tehlike'] ?? '', $m['risk'] ?? '', $m['oneri'] ?? '',
+                ]), 'UTF-8');
+                if (! str_contains($metin, $ara)) {
+                    continue;
+                }
+            }
+
+            if ($this->riskFiltre !== 'hepsi') {
+                $p = $this->maddePuani($m);
+                $kisa = $p['puan'] ? RiskSkorlama::kisaltma($this->yontem, $p['duzey']) : null;
+                $uygun = match ($this->riskFiltre) {
+                    'yuksek' => in_array($kisa, ['ÇY', 'YK', 'KR'], true),
+                    'puansiz' => ! $p['puan'],
+                    'eksik_onlem' => blank($m['mevcut_onlem'] ?? null) || blank($m['oneri'] ?? null),
+                    default => true,
+                };
+                if (! $uygun) {
+                    continue;
+                }
+            }
+
+            $sonuc[$i] = $m;
+        }
+
+        return $sonuc;
+    }
+
+    /**
+     * Adım 5 tek tık toplu doldurma (FirstİSG "Mevcut Durum'u doldur"): boş mevcut önlemleri doldurur.
+     */
+    public function eksikMevcutOnlemleriDoldur(): void
+    {
+        $doldurulan = 0;
+        foreach ($this->secilenler as $i => $m) {
+            if (blank($m['mevcut_onlem'] ?? null)) {
+                $this->secilenler[$i]['mevcut_onlem'] = 'Temel iş sağlığı ve güvenliği kuralları, saha gözetimi ve genel çalışma talimatları uygulanmaktadır.';
+                $doldurulan++;
+            }
+        }
+
+        Notification::make()
+            ->title($doldurulan ? "{$doldurulan} maddenin boş mevcut önlemi dolduruldu" : 'Mevcut önlemi boş madde yok')
+            ->color($doldurulan ? 'success' : 'info')
+            ->send();
+    }
+
+    /**
+     * Adım 5'te tek tık ISO 45001 Kontrol Hiyerarşisi etiketi ekler/değiştirir.
+     */
+    public function hiyerarsiEtiketiUygula(int $index, string $seviye): void
+    {
+        if (! isset($this->secilenler[$index])) {
+            return;
+        }
+
+        $etiket = \App\Models\SahaBulgusu::KONTROL_HIYERARSISI_KISA[$seviye] ?? null;
+        if (! $etiket) {
+            return;
+        }
+
+        $mevcut = trim((string) ($this->secilenler[$index]['oneri'] ?? ''));
+        $temiz = trim((string) preg_replace('/^\[(Eliminasyon|İkame|Mühendislik|İdari|KKD)\]\s*/u', '', $mevcut));
+        $this->secilenler[$index]['oneri'] = "[{$etiket}] ".($temiz !== '' ? $temiz : 'Gerekli güvenlik tedbiri uygulanmalıdır.');
     }
 
     /*

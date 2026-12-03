@@ -94,10 +94,20 @@ class SahaBulgusu extends Model
             \App\Support\DenetimKaydedici::kaydet('Saha Bulguları / DÖF', 'olusturdu', ($b->bulgu_no ?: 'Bulgu').': '.\Illuminate\Support\Str::limit((string) $b->uygunsuzluk, 120), $b->firma_id, static::class, $b->id);
         });
 
-        // Kapatma / yeniden açma bağlı DÖF maddelerine yansır.
+        // Kapatma / yeniden açma bağlı DÖF maddelerine ve kaynak Risk Maddesine (kapalı devre) yansır.
         static::updated(function (SahaBulgusu $b): void {
             if ($b->wasChanged('durum')) {
                 \App\Support\BulguHavuzu::dofaYansit($b);
+                if ($b->kaynak_tablo === 'risk_maddeleri' && $b->kaynak_kayit_id) {
+                    $rm = RiskMaddesi::with('riskDegerlendirmesi')->find($b->kaynak_kayit_id);
+                    if ($rm && ! $rm->riskDegerlendirmesi?->kilitliMi()) {
+                        $yeniDurum = $b->durum === 'kapandi' ? 'kapali' : ($b->durum === 'devam_ediyor' ? 'devam' : 'acik');
+                        $not = $b->durum === 'kapandi'
+                            ? trim(($rm->aciklama ? $rm->aciklama.' · ' : '').'DÖF ('.$b->bulgu_no.') '.now()->format('d.m.Y').' tarihinde kapatıldı.')
+                            : $rm->aciklama;
+                        $rm->update(['durum' => $yeniDurum, 'aciklama' => $not]);
+                    }
+                }
                 $islem = $b->durum === 'kapandi' ? 'onayladi' : 'guncelledi';
                 \App\Support\DenetimKaydedici::kaydet('Saha Bulguları / DÖF', $islem, ($b->bulgu_no ?: 'Bulgu').' durumu → '.(self::DURUMLAR[$b->durum] ?? $b->durum), $b->firma_id, static::class, $b->id);
             }

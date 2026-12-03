@@ -223,6 +223,8 @@ class RiskDegerlendirmesiUretici
             'ekipGosterim' => $ekipGosterim,
             'kaseUri' => $kaseUri,
             'ozelPolitika' => $ozelPolitika,
+            'belgeHash' => $rd->belgeHash(),
+            'riskOzeti' => $rd->riskOzeti(),
             'metodoloji' => config('isg.'.$yontemAnahtari),
             'eksenEtiketleri' => RiskSkorlama::eksenEtiketleri($rd->yontem),
             'prosedur' => $userId ? RiskProsedur::aktifIcin($userId, $rd->yontem) : null,

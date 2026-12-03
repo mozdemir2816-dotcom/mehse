@@ -339,4 +339,158 @@ class RiskDegerlendirmesi extends Model
         $this->pdf_hazir_at = null;
         $this->pdf_talep_edildi_at = null;
     }
+
+    /**
+     * ISO 45001 Kontrol Hiyerarşisi etiketi (Eliminasyon > İkame > Mühendislik > İdari > KKD).
+     * Önce açık etiketlere ([Eliminasyon], [Mühendislik] vb.), yoksa metindeki anahtar kelimelere bakar.
+     */
+    public static function kontrolHiyerarsisiTahmin(?string $metin): string
+    {
+        $ham = trim((string) $metin);
+        if ($ham === '') {
+            return 'idari';
+        }
+
+        $k = mb_strtolower(str_replace(['İ', 'I'], ['i', 'ı'], $ham), 'UTF-8');
+
+        if (str_contains($k, '[eliminasyon]') || preg_match('/\b(ortadan kald|iptal et|yasakla|bertaraf|kaldırıl|eliminasyon)/u', $k)) {
+            return 'eliminasyon';
+        }
+        if (str_contains($k, '[ikame]') || preg_match('/\b(ikame|daha az tehlikeli|su bazlı|alternatif madde|yerine kullan)/u', $k)) {
+            return 'ikame';
+        }
+        if (str_contains($k, '[mühendislik]') || str_contains($k, '[muhendislik]') || preg_match('/\b(koruyucu|korkuluk|havalandırma|topraklama|kaçak akım|sensör|kilit|kilitleme|bariyer|izolasyon|ekran|susturucu|yangın algılama|acil stop|emniyet valf|paratoner|mühendislik|periyodik kontrol)/u', $k)) {
+            return 'muhendislik';
+        }
+        if (str_contains($k, '[kkd]') || preg_match('/\b(kkd|baret|eldiven|gözlük|maske|emniyet kemeri|kulaklık|iş ayakkabısı|çelik burun|siperlik|yelek|tulum|kişisel koruyucu)/u', $k)) {
+            return 'kkd';
+        }
+
+        return 'idari';
+    }
+
+    /**
+     * Belge bütünlük özeti (SHA-256) — denetimde rapor içeriğinin değişmediğini doğrulamak için
+     * kapakta ve belge kaydında gösterilir.
+     */
+    public function belgeHash(): string
+    {
+        $maddeler = $this->relationLoaded('maddeler')
+            ? $this->maddeler
+            : $this->maddeler()->orderBy('sira')->get(['id', 'tehlike', 'puan', 'oneri', 'son_puan', 'durum']);
+
+        $govde = implode('|', [
+            'MEHSE-RD-V1',
+            (string) $this->id,
+            (string) $this->firma_id,
+            (string) $this->belge_no,
+            (string) ($this->revizyon_no ?? '00'),
+            (string) $this->yontem,
+            (string) $this->rapor_tarihi?->toDateString(),
+            (string) $this->kilitli_at?->toIso8601String(),
+            $maddeler->map(fn (RiskMaddesi $m) => implode(':', [
+                trim((string) $m->tehlike),
+                (string) $m->puan,
+                trim((string) $m->oneri),
+                (string) $m->son_puan,
+            ]))->implode(';'),
+        ]);
+
+        return hash('sha256', $govde);
+    }
+
+    /**
+     * Yönetici özeti, kontrol hiyerarşisi dağılımı ve açık/yüksek riskler için DÖF takip listesi.
+     *
+     * @return array<string, mixed>
+     */
+    public function riskOzeti(): array
+    {
+        $maddeler = $this->relationLoaded('maddeler')
+            ? $this->maddeler
+            : $this->maddeler()->orderBy('sira')->get();
+
+        $toplam = $maddeler->count();
+        $yuksekKritik = 0;
+        $orta = 0;
+        $dusuk = 0;
+        $acik = 0;
+        $kapali = 0;
+        $ilkToplam = 0.0;
+        $sonToplam = 0.0;
+        $puanliSayi = 0;
+        $hiyerarsi = [
+            'eliminasyon' => 0,
+            'ikame' => 0,
+            'muhendislik' => 0,
+            'idari' => 0,
+            'kkd' => 0,
+        ];
+        $dofListesi = [];
+
+        foreach ($maddeler as $m) {
+            $kisa = $m->duzeyKisa();
+            if (in_array($kisa, ['ÇY', 'YK', 'KR'], true)) {
+                $yuksekKritik++;
+            } elseif (in_array($kisa, ['ÖN', 'OD'], true)) {
+                $orta++;
+            } elseif ($kisa) {
+                $dusuk++;
+            }
+
+            if ($m->durum === 'kapali') {
+                $kapali++;
+            } else {
+                $acik++;
+            }
+
+            if ($m->puan !== null && (float) $m->puan > 0) {
+                $ilkToplam += (float) $m->puan;
+                $sonToplam += (float) ($m->son_puan ?? $m->puan);
+                $puanliSayi++;
+            }
+
+            $h = self::kontrolHiyerarsisiTahmin($m->oneri);
+            $hiyerarsi[$h] = ($hiyerarsi[$h] ?? 0) + 1;
+
+            if ($m->durum !== 'kapali' && (in_array($kisa, ['ÇY', 'YK', 'KR', 'ÖN', 'OD'], true) || ! RiskMaddesi::otomatikTerminMi($m->termin))) {
+                $dofListesi[] = [
+                    'id' => $m->id,
+                    'bolum' => $m->bolum ?: 'Genel',
+                    'tehlike' => $m->tehlike,
+                    'puan' => $m->puan,
+                    'duzey_kisa' => $kisa ?: '—',
+                    'renk' => $m->rengi(),
+                    'hiyerarsi' => $h,
+                    'hiyerarsi_etiket' => SahaBulgusu::KONTROL_HIYERARSISI_KISA[$h] ?? 'İdari',
+                    'oneri' => $m->oneri ?: '—',
+                    'sorumlu' => $m->sorumluMetni(),
+                    'termin' => $m->terminMetni($this->yontem),
+                    'son_puan' => $m->son_puan,
+                    'son_duzey_kisa' => $m->sonDuzeyKisa() ?: '—',
+                    'durum' => config('isg.risk_madde_durumlari.'.$m->durum, $m->durum ?: 'Açık'),
+                ];
+            }
+        }
+
+        usort($dofListesi, fn (array $a, array $b) => ((float) ($b['puan'] ?? 0) <=> (float) ($a['puan'] ?? 0)));
+
+        $ortIlk = $puanliSayi > 0 ? round($ilkToplam / $puanliSayi, 1) : 0.0;
+        $ortSon = $puanliSayi > 0 ? round($sonToplam / $puanliSayi, 1) : 0.0;
+        $azaltma = $ilkToplam > 0 ? max(0, min(100, (int) round((($ilkToplam - $sonToplam) / $ilkToplam) * 100))) : 0;
+
+        return [
+            'toplam' => $toplam,
+            'yuksek_kritik' => $yuksekKritik,
+            'orta' => $orta,
+            'dusuk' => $dusuk,
+            'acik_aksiyon' => $acik,
+            'kapali_aksiyon' => $kapali,
+            'ortalama_ilk_puan' => $ortIlk,
+            'ortalama_son_puan' => $ortSon,
+            'risk_azaltma_yuzde' => $azaltma,
+            'hiyerarsi' => $hiyerarsi,
+            'dof_listesi' => $dofListesi,
+        ];
+    }
 }
