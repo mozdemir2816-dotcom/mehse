@@ -384,21 +384,28 @@
                                             </td>
                                         @endforeach
                                     @endforeach
-                                    <td style="{{ $td }};font-size:.64rem;color:#475569;line-height:1.3">
-                                        {{ \Illuminate\Support\Str::limit($f['yasal_gereklilik'] ?? '', 95) }}
-                                        @if (filled($f['kayit_notu'] ?? null))
-                                            <div style="margin-top:.14rem;color:#1e293b"><strong>Not:</strong> {{ $f['kayit_notu'] }}</div>
-                                        @endif
-                                    </td>
                                     @php
-                                        $genelDurum = \App\Models\YillikPlan::faaliyetDurumu($f['aylar'] ?? []);
+                                        $kurulMuaf = \App\Models\YillikPlan::kurulMuafMi($f, $this->firma);
+                                        $genelDurum = $kurulMuaf ? 'Muaf (<50)' : \App\Models\YillikPlan::faaliyetDurumu($f['aylar'] ?? []);
                                         $durumStil = match ($genelDurum) {
                                             'Gerçekleşti' => 'background:#dcfce7;color:#166534',
                                             'Devam Ediyor' => 'background:#dbeafe;color:#1d4ed8',
                                             'Planlandı' => 'background:#fef3c7;color:#92400e',
+                                            'Muaf (<50)' => 'background:#eef2ff;color:#3730a3;border:1px solid #c7d2fe',
                                             default => 'background:#f1f5f9;color:#64748b',
                                         };
                                     @endphp
+                                    <td style="{{ $td }};font-size:.64rem;color:#475569;line-height:1.3">
+                                        {{ \Illuminate\Support\Str::limit($f['yasal_gereklilik'] ?? '', 95) }}
+                                        @if ($kurulMuaf)
+                                            <div style="margin-top:.18rem;padding:.18rem .35rem;border-radius:.35rem;background:#eef2ff;color:#3730a3;font-size:.62rem;font-weight:600;line-height:1.25">
+                                                ℹ️ {{ \App\Models\YillikPlan::KURUL_MUAF_ACIKLAMA }}
+                                            </div>
+                                        @endif
+                                        @if (filled($f['kayit_notu'] ?? null))
+                                            <div style="margin-top:.14rem;color:#1e293b"><strong>Not:</strong> {{ $f['kayit_notu'] }}</div>
+                                        @endif
+                                    </td>
                                     <td style="{{ $td }};text-align:center;vertical-align:middle">
                                         <span style="display:inline-block;padding:.15rem .4rem;border-radius:9999px;font-size:.63rem;font-weight:700;white-space:nowrap;{{ $durumStil }}">{{ $genelDurum }}</span>
                                     </td>

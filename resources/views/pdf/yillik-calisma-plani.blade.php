@@ -126,11 +126,13 @@
         @foreach (($plan->faaliyetler ?? []) as $i => $f)
             @php
                 $aylar = $f['aylar'] ?? array_fill(0, 12, 'bos');
-                $durumMetin = \App\Models\YillikPlan::faaliyetDurumu($aylar);
+                $kurulMuaf = \App\Models\YillikPlan::kurulMuafMi($f, $firma);
+                $durumMetin = $kurulMuaf ? 'Muaf (<50)' : \App\Models\YillikPlan::faaliyetDurumu($aylar);
                 $durumRenk = match ($durumMetin) {
                     'Gerçekleşti' => '#166534',
                     'Devam Ediyor' => '#1d4ed8',
                     'Planlandı' => '#92400e',
+                    'Muaf (<50)' => '#3730a3',
                     default => '#64748b',
                 };
             @endphp
@@ -152,6 +154,9 @@
                 @endforeach
                 <td class="mevzuat">
                     {{ $f['yasal_gereklilik'] ?? '' }}
+                    @if ($kurulMuaf)
+                        <br><strong style="color:#3730a3">Muafiyet:</strong> {{ \App\Models\YillikPlan::KURUL_MUAF_ACIKLAMA }}
+                    @endif
                     @if (filled($f['kayit_notu'] ?? null))
                         <br><strong>Not:</strong> {{ $f['kayit_notu'] }}
                     @endif

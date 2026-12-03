@@ -188,4 +188,34 @@ class YillikCalismaPlaniSuperYukseltmeTest extends TestCase
         $comp->call('ayiTopluGerceklestir', 2);
         $this->assertSame('tamamlandi', $plan->fresh()->faaliyetler[1]['aylar'][2]);
     }
+
+    public function test_elli_calisan_alti_isyerinde_isg_kurulu_satiri_muafiyet_aciklamasi_tasir(): void
+    {
+        [$user, $firma] = $this->hazirla();
+        $firma->update(['calisan_sayisi' => 18]);
+        $this->actingAs($user);
+
+        $plan = YillikPlan::firmaYilIcin($firma->fresh(), 2026);
+        $kurulIdx = collect($plan->faaliyetler)->search(fn ($f) => ($f['ana_konu'] ?? '') === 'İSG KURULU');
+        $this->assertNotFalse($kurulIdx);
+        $this->assertTrue(YillikPlan::kurulMuafMi($plan->faaliyetler[$kurulIdx], $firma->fresh()));
+
+        // PDF HTML & Excel çıktısında yönetmelik dayanaklı muafiyet açıklaması
+        $pdfHtml = view('pdf.yillik-calisma-plani', YillikCalismaBelgeUretici::veri($plan, true))->render();
+        $this->assertStringContainsString('Muaf (&lt;50)', $pdfHtml);
+        $this->assertStringContainsString('6331 s.K. md.22', $pdfHtml);
+
+        $kitap = YillikPlanExcelUretici::calismaDoldur($plan, null, false);
+        $sayfa = $kitap->getActiveSheet();
+        $kurulSatir = null;
+        for ($r = 8; $r <= 50; $r++) {
+            if (trim((string) $sayfa->getCell("B{$r}")->getValue()) === 'İSG KURULU') {
+                $kurulSatir = $r;
+                break;
+            }
+        }
+        $this->assertNotNull($kurulSatir);
+        $this->assertSame('Muaf (<50)', $sayfa->getCell("AE{$kurulSatir}")->getValue());
+        $this->assertStringContainsString('6331 s.K. md.22', (string) $sayfa->getCell("AD{$kurulSatir}")->getValue());
+    }
 }

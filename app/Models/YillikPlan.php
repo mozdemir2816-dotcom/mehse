@@ -172,6 +172,9 @@ class YillikPlan extends Model
         ];
     }
 
+    /** 50 çalışan altı işyerinde boş bırakılan İSG KURULU satırı için yönetmelik dayanaklı muafiyet açıklaması. */
+    public const KURUL_MUAF_ACIKLAMA = "6331 s.K. md.22 ve İSG Kurulları Hk. Yönetmelik md.4 gereği 50'den az çalışanı bulunan işyerinde İSG Kurulu kurma zorunluluğu bulunmamaktadır.";
+
     /** Satırın genel durumu — Excel "Durum" sütunu ve ekran aynı metni kullanır. */
     public static function faaliyetDurumu(array $aylar): string
     {
@@ -183,6 +186,22 @@ class YillikPlan extends Model
             $degerler->contains('planlandi') => 'Planlandı',
             default => '—',
         };
+    }
+
+    /** 50'den az çalışanı olan işyerinde boş bırakılan İSG KURULU satırı yönetmelikçe muaf mı? */
+    public static function kurulMuafMi(array $faaliyet, ?Firma $firma): bool
+    {
+        if (! $firma || (int) ($firma->calisan_sayisi ?? 0) >= 50) {
+            return false;
+        }
+
+        if (trim((string) ($faaliyet['ana_konu'] ?? '')) !== 'İSG KURULU') {
+            return false;
+        }
+
+        return ! collect($faaliyet['aylar'] ?? [])->contains(
+            fn ($d) => in_array($d, ['planlandi', 'tamamlandi'], true)
+        );
     }
 
     /**

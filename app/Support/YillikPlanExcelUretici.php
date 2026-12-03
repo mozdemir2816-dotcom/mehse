@@ -383,12 +383,16 @@ class YillikPlanExcelUretici
             // Şablonda bazı satırların ay hücreleri farklı yazı boyutunda — P/G tek tip.
             $s->getStyle("F{$r}:{$sonSutun}{$r}")->getFont()->setSize(self::CALISMA_PG_PUNTO)->setBold(false);
 
+            $kurulMuaf = YillikPlan::kurulMuafMi($f, $firma);
             $not = trim((string) ($f['yasal_gereklilik'] ?? ''));
+            if ($kurulMuaf) {
+                $not .= ($not !== '' ? "\n" : '').'Muafiyet: '.YillikPlan::KURUL_MUAF_ACIKLAMA;
+            }
             if (filled($f['kayit_notu'] ?? null)) {
                 $not .= ($not !== '' ? "\n" : '').'Kayıt/Not: '.$f['kayit_notu'];
             }
             $s->setCellValue("AD{$r}", $not);
-            $s->setCellValue("AE{$r}", YillikPlan::faaliyetDurumu($f['aylar'] ?? []));
+            $s->setCellValue("AE{$r}", $kurulMuaf ? 'Muaf (<50)' : YillikPlan::faaliyetDurumu($f['aylar'] ?? []));
         }
 
         // Boş kalan yedek satırlar da numaralı (elle doldurulabilsin — şablondaki 37, 38 gibi).

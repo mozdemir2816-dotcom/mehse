@@ -184,8 +184,16 @@ class YillikCalismaBelgeUretici
                 $row->addCell(420, $bg ? ['bgColor' => $bg] : [])->addText($kod, ['bold' => true, 'size' => 6.8], ['alignment' => Jc::CENTER]);
             }
 
-            $row->addCell(1950)->addText((string) ($f['yasal_gereklilik'] ?? ''), ['size' => 6.8]);
-            $row->addCell(820)->addText(YillikPlan::faaliyetDurumu($satirAylari), ['bold' => true, 'size' => 7], ['alignment' => Jc::CENTER]);
+            $kurulMuaf = YillikPlan::kurulMuafMi($f, $firma);
+            $mevzuatNotu = trim((string) ($f['yasal_gereklilik'] ?? ''));
+            if ($kurulMuaf) {
+                $mevzuatNotu .= ($mevzuatNotu !== '' ? ' · ' : '').'Muafiyet: '.YillikPlan::KURUL_MUAF_ACIKLAMA;
+            }
+            if (filled($f['kayit_notu'] ?? null)) {
+                $mevzuatNotu .= ($mevzuatNotu !== '' ? ' · ' : '').'Not: '.$f['kayit_notu'];
+            }
+            $row->addCell(1950)->addText($mevzuatNotu, ['size' => 6.8]);
+            $row->addCell(820)->addText($kurulMuaf ? 'Muaf (<50)' : YillikPlan::faaliyetDurumu($satirAylari), ['bold' => true, 'size' => 7], ['alignment' => Jc::CENTER]);
         }
 
         $section->addText(
