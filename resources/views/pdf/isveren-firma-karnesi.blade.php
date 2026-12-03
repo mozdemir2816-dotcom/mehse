@@ -39,7 +39,12 @@
     <div class="ust">
         <table class="ust-tablo">
             <tr>
-                <td style="width:76%;vertical-align:top">
+                <td style="width:14%;vertical-align:middle;padding-right:8px">
+                    @if ($logo = \App\Support\MarkaLogosu::firmaVeyaMehseDataUri($firma))
+                        <img src="{{ $logo }}" alt="MEHSE" style="max-height:34px;max-width:95px">
+                    @endif
+                </td>
+                <td style="width:62%;vertical-align:top">
                     <div class="baslik">{{ $firma->unvan }} — İŞVEREN İSG UYUM KARNESİ</div>
                     <div class="alt">
                         <strong>Tehlike Sınıfı:</strong> {{ $firma->tehlikeSinifiEtiketi() }}

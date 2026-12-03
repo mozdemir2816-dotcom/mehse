@@ -7,9 +7,14 @@
     * { font-family: DejaVu Sans, sans-serif; }
     body { margin: 0; color: #0f172a; font-size: 9px; }
     .sayfa { padding: 4px 2px; }
-    .baslik { text-align: center; border-bottom: 2.5px solid #1e3a8a; padding-bottom: 6px; margin-bottom: 8px; }
-    .baslik h1 { font-size: 13.5px; margin: 0 0 3px; color: #1e3a8a; }
-    .baslik .alt { font-size: 10px; font-weight: bold; color: #334155; }
+    .ust-serit { width: 100%; border-collapse: collapse; margin-bottom: 8px; border: 1px solid #cbd5e1; }
+    .ust-serit td { padding: 5px 8px; vertical-align: middle; }
+    .ust-logo { width: 15%; text-align: center; border-right: 1px solid #cbd5e1; }
+    .ust-logo img { max-height: 36px; max-width: 112px; }
+    .ust-baslik { width: 57%; text-align: center; border-right: 1px solid #cbd5e1; }
+    .ust-baslik h1 { font-size: 13px; margin: 0 0 2px; color: #1e3a8a; }
+    .ust-baslik .alt { font-size: 9.5px; font-weight: bold; color: #334155; }
+    .ust-meta { width: 28%; font-size: 7.4px; line-height: 1.45; }
     .kunye { width: 100%; border-collapse: collapse; margin-bottom: 7px; font-size: 8px; }
     .kunye td { border: 1px solid #cbd5e1; padding: 3px 6px; }
     .kunye td.e { background: #f1f5f9; font-weight: bold; color: #334155; width: 13%; }
@@ -43,10 +48,25 @@
 @endphp
 
 <div class="sayfa">
-    <div class="baslik">
-        <h1>İŞ SAĞLIĞI VE GÜVENLİĞİ YILLIK DEĞERLENDİRME RAPORU — {{ $plan->yil }}</h1>
-        <div class="alt">{{ $firma?->unvan }}</div>
-    </div>
+    <table class="ust-serit">
+        <tr>
+            <td class="ust-logo">
+                @if ($gorselLogo = \App\Support\MarkaLogosu::firmaVeyaMehseDataUri($firma))
+                    <img src="{{ $gorselLogo }}" alt="MEHSE">
+                @endif
+            </td>
+            <td class="ust-baslik">
+                <h1>İŞ SAĞLIĞI VE GÜVENLİĞİ YILLIK DEĞERLENDİRME RAPORU — {{ $plan->yil }}</h1>
+                <div class="alt">{{ $firma?->unvan }}</div>
+            </td>
+            <td class="ust-meta">
+                <strong>Belge No:</strong> {{ $belgeNo }}<br>
+                <strong>Dönem:</strong> {{ $k['donem'] }}<br>
+                <strong>Rapor Tarihi:</strong> {{ now()->format('d.m.Y') }}<br>
+                <strong>Durum:</strong> {{ ($imzali ?? true) ? 'Kaşeli / İmzalı Nüsha' : 'Islak İmza Nüshası' }}
+            </td>
+        </tr>
+    </table>
 
     <table class="kunye">
         <tr>
@@ -127,7 +147,12 @@
 
     @include('pdf.partials.yillik-plan-imza')
 
-    <div class="hash-alt">MEHSE İSG · {{ $belgeNo }} · SHA-256: {{ strtoupper($belgeHash) }}</div>
+    <div class="hash-alt">
+        @if ($sembol = \App\Support\MarkaLogosu::sembolDataUri())
+            <img src="{{ $sembol }}" alt="MEHSE" style="height:11px;vertical-align:middle;margin-right:3px">
+        @endif
+        {{ $belgeNo }} · SHA-256: {{ strtoupper($belgeHash) }}
+    </div>
 </div>
 
 </body>

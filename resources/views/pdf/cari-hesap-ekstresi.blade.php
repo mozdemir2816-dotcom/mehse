@@ -23,17 +23,28 @@
 </head>
 <body>
     <div class="ust">
-        <div class="baslik">MÜŞTERİ CARİ HESAP EKSTRESİ — İSG HİZMETLERİ</div>
-        <div class="alt">
-            <strong>Firma:</strong> {{ $firma->unvan }}
-            &nbsp;|&nbsp; <strong>Hizmet Veren:</strong> {{ $user->name }}
-            &nbsp;|&nbsp; <strong>Ekstre Tarihi:</strong> {{ $tarih }}
-        </div>
-        @if ($ozet['aylik_ucret'] > 0)
-            <div class="alt">
-                <strong>Aylık Sözleşme Bedeli:</strong> {{ number_format($ozet['aylik_ucret'], 2, ',', '.') }} TL + %{{ $ozet['kdv'] }} KDV
-            </div>
-        @endif
+        <table style="width:100%;border-collapse:collapse">
+            <tr>
+                <td style="vertical-align:middle">
+                    <div class="baslik">MÜŞTERİ CARİ HESAP EKSTRESİ — İSG HİZMETLERİ</div>
+                    <div class="alt">
+                        <strong>Firma:</strong> {{ $firma->unvan }}
+                        &nbsp;|&nbsp; <strong>Hizmet Veren:</strong> {{ $user->name }}
+                        &nbsp;|&nbsp; <strong>Ekstre Tarihi:</strong> {{ $tarih }}
+                    </div>
+                    @if ($ozet['aylik_ucret'] > 0)
+                        <div class="alt">
+                            <strong>Aylık Sözleşme Bedeli:</strong> {{ number_format($ozet['aylik_ucret'], 2, ',', '.') }} TL + %{{ $ozet['kdv'] }} KDV
+                        </div>
+                    @endif
+                </td>
+                <td style="width:130px;text-align:right;vertical-align:middle">
+                    @if ($logo = \App\Support\MarkaLogosu::logoDataUri())
+                        <img src="{{ $logo }}" alt="MEHSE" style="height:26px">
+                    @endif
+                </td>
+            </tr>
+        </table>
     </div>
 
     <table class="ozet">

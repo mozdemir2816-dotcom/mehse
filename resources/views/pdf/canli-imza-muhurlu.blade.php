@@ -15,8 +15,19 @@
 </head>
 <body>
     <div class="baslik">
-        <h1>QR DOĞRULAMALI BASİT ELEKTRONİK ONAY VE İMZA KAYIT BELGESİ</h1>
-        <div>{{ $imza->firma?->unvan }}</div>
+        <table style="width:100%;border-collapse:collapse;margin:0">
+            <tr>
+                <td style="border:none;padding:0;vertical-align:middle">
+                    <h1>QR DOĞRULAMALI BASİT ELEKTRONİK ONAY VE İMZA KAYIT BELGESİ</h1>
+                    <div>{{ $imza->firma?->unvan }}</div>
+                </td>
+                <td style="border:none;padding:0;width:130px;text-align:right;vertical-align:middle">
+                    @if ($logo = \App\Support\MarkaLogosu::logoDataUri())
+                        <img src="{{ $logo }}" alt="MEHSE" style="height:26px">
+                    @endif
+                </td>
+            </tr>
+        </table>
     </div>
 
     <table>
@@ -51,7 +62,10 @@
     </table>
 
     <div class="alt">
-        Bu belge Mehse İSG sisteminde dokunmatik ekran / fare üzerinden alınan basit elektronik onay ve imza görseli kaydıdır;
+        @if ($sembol = \App\Support\MarkaLogosu::sembolDataUri())
+            <img src="{{ $sembol }}" alt="MEHSE" style="height:11px;vertical-align:middle;margin-right:3px">
+        @endif
+        Bu belge dokunmatik ekran / fare üzerinden alınan basit elektronik onay ve imza görseli kaydıdır;
         5070 sayılı Elektronik İmza Kanunu anlamında nitelikli (güvenli) elektronik imza niteliği taşımaz.
         Doğrulama adresi: {{ $dogrulamaUrl ?: '—' }}
     </div>

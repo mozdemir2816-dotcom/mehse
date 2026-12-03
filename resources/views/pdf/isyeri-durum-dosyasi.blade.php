@@ -29,7 +29,13 @@
 @endphp
 
 {{-- Kapak --}}
-<div class="marka">MEHSE · İŞ SAĞLIĞI VE GÜVENLİĞİ</div>
+<div class="marka">
+    @if ($logo = \App\Support\MarkaLogosu::logoDataUri())
+        <img src="{{ $logo }}" alt="MEHSE" style="height:44px;margin-bottom:8px">
+    @else
+        MEHSE · İŞ SAĞLIĞI VE GÜVENLİĞİ
+    @endif
+</div>
 <h1>TAM FİRMA DOSYASI</h1>
 <div class="firma">{{ $firma->unvan }}</div>
 <table>

@@ -18,12 +18,23 @@
 <body>
 @php $tl = fn (int $n) => number_format($n, 0, ',', '.').' TL'; @endphp
 <div class="ust">
-    <h1>SANAL MÜFETTİŞ — 6331 SAYILI KANUN İPC RİSK RAPORU</h1>
-    <div>
-        {{ $firma->secimEtiketi() }} · {{ $firma->tehlikeSinifiEtiketi() }} · {{ $firma->calisan_sayisi ?: 1 }} Çalışan · {{ $tarih }}
-        @if ($firma->sgk_sicil_no) · SGK: {{ $firma->sgk_sicil_no }} @endif
-        @if ($firma->nace_kodu) · NACE: {{ $firma->nace_kodu }} @endif
-    </div>
+    <table style="width:100%;border-collapse:collapse">
+        <tr>
+            <td style="width:76%;vertical-align:middle">
+                <h1>SANAL MÜFETTİŞ — 6331 SAYILI KANUN İPC RİSK RAPORU</h1>
+                <div>
+                    {{ $firma->secimEtiketi() }} · {{ $firma->tehlikeSinifiEtiketi() }} · {{ $firma->calisan_sayisi ?: 1 }} Çalışan · {{ $tarih }}
+                    @if ($firma->sgk_sicil_no) · SGK: {{ $firma->sgk_sicil_no }} @endif
+                    @if ($firma->nace_kodu) · NACE: {{ $firma->nace_kodu }} @endif
+                </div>
+            </td>
+            <td style="width:24%;text-align:right;vertical-align:middle">
+                @if ($sembol = \App\Support\MarkaLogosu::sembolDataUri())
+                    <img src="{{ $sembol }}" alt="MEHSE" style="height:34px;background:#fff;padding:3px 5px;border-radius:5px">
+                @endif
+            </td>
+        </tr>
+    </table>
 </div>
 
 <table class="ozet">
@@ -77,7 +88,10 @@
 </table>
 
 <p style="margin-top:10px;font-size:8.5px;color:#475569">
-    Not: Bu rapor 6331 sayılı İş Sağlığı ve Güvenliği Kanunu m.26 esas alınarak işvereni olası teftiş riskleri konusunda bilgilendirmek üzere Mehse İSG tarafından üretilmiştir.
+    @if ($sembol = \App\Support\MarkaLogosu::sembolDataUri())
+        <img src="{{ $sembol }}" alt="MEHSE" style="height:11px;vertical-align:middle;margin-right:3px">
+    @endif
+    Not: Bu rapor 6331 sayılı İş Sağlığı ve Güvenliği Kanunu m.26 esas alınarak işvereni olası teftiş riskleri konusunda bilgilendirmek üzere üretilmiştir.
 </p>
 </body>
 </html>

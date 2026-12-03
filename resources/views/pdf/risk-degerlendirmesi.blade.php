@@ -147,8 +147,8 @@
     <div class="k-ort k-ort-alt"></div>
     {{-- Şablondaki "FİRMA LOGOSU / FİRMA UNVANI": logo varsa logo; yoksa unvan zaten aşağıda büyük yazıldığı için boş. --}}
     <div class="k-logo">
-        @if ($firma?->logo && is_file(storage_path('app/public/'.$firma->logo)))
-            <img src="{{ storage_path('app/public/'.$firma->logo) }}">
+        @if ($gorselLogo = \App\Support\MarkaLogosu::firmaVeyaMehseDataUri($firma))
+            <img src="{{ $gorselLogo }}" alt="MEHSE">
         @else
             &nbsp;
         @endif

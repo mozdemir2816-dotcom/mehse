@@ -52,10 +52,9 @@
 <table class="ust-serit">
     <tr>
         <td class="ust-logo">
-            @if (! empty($logoUri))
-                <img src="{{ $logoUri }}" alt="Logo">
-            @else
-                <strong style="font-size:9px;color:#1e3a8a">MEHSE İSG</strong>
+            @php $gorselLogo = ! empty($logoUri) ? $logoUri : \App\Support\MarkaLogosu::logoDataUri(); @endphp
+            @if ($gorselLogo)
+                <img src="{{ $gorselLogo }}" alt="MEHSE">
             @endif
         </td>
         <td class="ust-baslik">
@@ -198,6 +197,11 @@
     </tr>
 </table>
 
-<div class="hash-alt">MEHSE İSG · {{ $belgeNo }} · SHA-256: {{ strtoupper($belgeHash) }}</div>
+<div class="hash-alt">
+    @if ($sembol = \App\Support\MarkaLogosu::sembolDataUri())
+        <img src="{{ $sembol }}" alt="MEHSE" style="height:11px;vertical-align:middle;margin-right:3px">
+    @endif
+    {{ $belgeNo }} · SHA-256: {{ strtoupper($belgeHash) }}
+</div>
 </body>
 </html>

@@ -169,5 +169,15 @@ class YillikEgitimVeDegerlendirmeSuperTest extends TestCase
         $wordResp = YillikDegerlendirmeBelgeUretici::word($plan, true);
         $this->assertSame(200, $wordResp->getStatusCode());
         $this->assertStringContainsString('.docx', (string) $wordResp->headers->get('content-disposition'));
+
+        // Resmi MEHSE logosu & sembolü evraklarda düz metin yerine görsel olarak kullanılır
+        $this->assertStringStartsWith('data:image/png;base64,', (string) \App\Support\MarkaLogosu::logoDataUri());
+        $this->assertStringStartsWith('data:image/png;base64,', (string) \App\Support\MarkaLogosu::sembolDataUri());
+        $ycpHtml = view('pdf.yillik-calisma-plani', \App\Support\YillikCalismaBelgeUretici::veri($plan, true))->render();
+        $yepHtml = view('pdf.yillik-egitim-plani', \App\Support\YillikEgitimBelgeUretici::veri($plan, true))->render();
+        $this->assertStringContainsString('data:image/png;base64,', $ycpHtml);
+        $this->assertStringNotContainsString('>MEHSE İSG<', $ycpHtml);
+        $this->assertStringContainsString('data:image/png;base64,', $yepHtml);
+        $this->assertStringNotContainsString('>MEHSE İSG<', $yepHtml);
     }
 }

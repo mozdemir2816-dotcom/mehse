@@ -109,16 +109,27 @@ class YillikEgitimBelgeUretici
             'marginRight' => 450,
         ]);
 
-        $section->addText(
+        $ustTablo = $section->addTable(['borderSize' => 4, 'borderColor' => 'CBD5E1', 'cellMargin' => 60]);
+        $ustRow = $ustTablo->addRow();
+        $logoCell = $ustRow->addCell(2600, ['valign' => 'center']);
+        if ($logoYolu = MarkaLogosu::firmaVeyaMehseYolu($firma)) {
+            $logoCell->addImage($logoYolu, ['height' => 28, 'alignment' => Jc::CENTER]);
+        }
+        $baslikCell = $ustRow->addCell(10300, ['valign' => 'center']);
+        $baslikCell->addText(
             'İŞ SAĞLIĞI VE GÜVENLİĞİ YILLIK EĞİTİM PLANI — '.$plan->yil,
-            ['bold' => true, 'size' => 13, 'color' => '1E3A8A'],
-            ['alignment' => Jc::CENTER, 'spaceAfter' => 50]
+            ['bold' => true, 'size' => 12.5, 'color' => '1E3A8A'],
+            ['alignment' => Jc::CENTER, 'spaceAfter' => 30]
         );
-        $section->addText(
+        $baslikCell->addText(
             (string) ($firma?->unvan ?: '—'),
-            ['bold' => true, 'size' => 10, 'color' => '334155'],
-            ['alignment' => Jc::CENTER, 'spaceAfter' => 120]
+            ['bold' => true, 'size' => 9.5, 'color' => '334155'],
+            ['alignment' => Jc::CENTER, 'spaceAfter' => 0]
         );
+        $metaCell = $ustRow->addCell(2600, ['valign' => 'center']);
+        $metaCell->addText($v['belgeNo'], ['bold' => true, 'size' => 8, 'color' => '1E3A8A'], ['alignment' => Jc::RIGHT, 'spaceAfter' => 15]);
+        $metaCell->addText('Tarih: '.$v['hazirlanma']->format('d.m.Y'), ['size' => 7.5, 'color' => '475569'], ['alignment' => Jc::RIGHT, 'spaceAfter' => 0]);
+        $section->addTextBreak(1, ['size' => 4]);
 
         $tabloStil = ['borderSize' => 4, 'borderColor' => '94A3B8', 'cellMargin' => 40];
         $kunye = $section->addTable($tabloStil);

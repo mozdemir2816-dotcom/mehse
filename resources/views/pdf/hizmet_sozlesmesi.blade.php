@@ -46,8 +46,12 @@
     <table>
         <tr>
             <td>
-                <div class="marka">Mehse <span>İSG</span></div>
-                <div class="marka-alt">İş Sağlığı ve Güvenliği Yönetim Platformu · mehse.com</div>
+                @if ($logo = \App\Support\MarkaLogosu::logoDataUri())
+                    <img src="{{ $logo }}" alt="MEHSE" style="height:28px;margin-bottom:2px;display:block">
+                @else
+                    <div class="marka">Mehse <span>İSG</span></div>
+                @endif
+                <div class="marka-alt">mehse.com</div>
             </td>
             <td class="ust-sag">
                 {{ $metin['revizyon'] ?? '' }}<br>
