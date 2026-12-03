@@ -82,29 +82,37 @@ class RiskSihirbazi extends Page
 
     public const YONTEMLER = [
         'ai' => ['ad' => 'Yapay Zeka Sohbeti ile Risk Üret', 'onerilen' => true, 'hazir' => true,
+            'ikon' => 'heroicon-o-sparkles', 'renk' => '#2563eb', 'zemin' => 'rgb(37 99 235 / .11)',
             'aciklama' => 'Önce işyeriniz hakkında sektöre özel sorular sorulur, sonra kütüphane + duruma özel öneriler üretilir.',
             'maddeler' => ['Sektör-spesifik soru akışı', 'Cevaplardaki eksiklik → mevzuat riski', 'Mevzuat referanslı öneriler']],
         'hizli' => ['ad' => 'Hızlı Kurulum: Genel + Ekipman', 'onerilen' => false, 'hazir' => true,
+            'ikon' => 'heroicon-o-bolt', 'renk' => '#0284c7', 'zemin' => 'rgb(2 132 199 / .11)',
             'aciklama' => 'Önce her işyerinde ortak genel riskleri tek tıkla ekleyin, sonra tesisteki ekipmanları işaretleyip risklerini toplu aktarın.',
             'maddeler' => ['Tek tıkla ortak genel riskler', 'Çoklu ekipman / proses seçimi', 'Yönteme (5x5 / Fine-Kinney) göre puanlanır']],
         'manuel' => ['ad' => 'Manuel Seçim', 'onerilen' => false, 'hazir' => true,
-            'aciklama' => 'Risk kütüphanesinden kendiniz seçin.',
-            'maddeler' => ['Kategori bazlı filtreleme', 'Detaylı risk listesi', 'Tam kontrol']],
+            'ikon' => 'heroicon-o-book-open', 'renk' => '#0d9488', 'zemin' => 'rgb(13 148 136 / .11)',
+            'aciklama' => 'Risk kütüphanesinden sektörünüze göre filtreleyip tek tek veya klasör bazında kendiniz seçin.',
+            'maddeler' => ['Kategori bazlı filtreleme', 'Detaylı risk kütüphanesi', 'Tam kontrol']],
         'sablon' => ['ad' => 'Şablonlar & Paylaşılanlar', 'onerilen' => false, 'hazir' => true,
+            'ikon' => 'heroicon-o-rectangle-stack', 'renk' => '#7c3aed', 'zemin' => 'rgb(124 58 237 / .11)',
             'aciklama' => 'Sektöre göre kaydettiğiniz risk setleri; aynı sektörden yeni firmada tek tıkla uygulanır.',
             'maddeler' => ['Sektör bazlı gruplama', 'Kendi hazır risk setleriniz', 'Tek tıkla toplu ekleme']],
         'kayitli' => ['ad' => 'Kayıtlı Risklerim', 'onerilen' => false, 'hazir' => true,
+            'ikon' => 'heroicon-o-folder-open', 'renk' => '#4f46e5', 'zemin' => 'rgb(79 70 229 / .11)',
             'aciklama' => 'Daha önce başka firmalarda hazırladığınız risk değerlendirmelerinden madde seçip aktarın.',
             'maddeler' => ['Firma / değerlendirme bazlı görüntüleme', 'Arama ve filtreleme', 'Toplu veya tekli ekleme']],
         'saha' => ['ad' => 'Saha Denetimi & Bulgulardan Aktar', 'onerilen' => false, 'hazir' => true,
+            'ikon' => 'heroicon-o-clipboard-document-check', 'renk' => '#d97706', 'zemin' => 'rgb(217 119 6 / .11)',
             'aciklama' => 'Sahada tespit ettiğiniz açık uygunsuzlukları ve denetim bulgularını doğrudan risk maddesine dönüştürün.',
             'maddeler' => ['Saha bulgularından otomatik tehlike/önlem', 'Saha denetimi uygunsuzlukları', 'Tek tıkla risk analizine dahil etme']],
         'excel' => ['ad' => 'Risk Değerlendirmenizden Yükleyin', 'onerilen' => false, 'hazir' => true,
-            'aciklama' => 'Kendi Excel risk değerlendirmenizi yükleyin; sistem risk maddelerini otomatik ekler.',
+            'ikon' => 'heroicon-o-table-cells', 'renk' => '#16a34a', 'zemin' => 'rgb(22 163 74 / .11)',
+            'aciklama' => 'Kendi Excel risk değerlendirmenizi yükleyin; sistem başlıkları algılayıp risk maddelerini otomatik ekler.',
             'maddeler' => ['Her formatı akıllı algılama', 'Eksik puan/önlem tamamlama', 'Tüm maddeler otomatik eklenir']],
         'pdf' => ['ad' => 'PDF Yükleyin (AI ile Oku)', 'onerilen' => false, 'hazir' => true,
-            'aciklama' => 'Taranmış/görsel PDF risk analizinizi yükleyin; Gemini tabloyu okuyup maddeleri çıkarır.',
-            'maddeler' => ['Taranmış/görsel tabloları okur', 'Excel ile aynı inceleme ekranı', 'Gemini API anahtarı gerekir']],
+            'ikon' => 'heroicon-o-document-magnifying-glass', 'renk' => '#e11d48', 'zemin' => 'rgb(225 29 72 / .11)',
+            'aciklama' => 'Taranmış/görsel PDF risk analizinizi yükleyin; yapay zekâ tabloyu okuyup maddeleri çıkarır.',
+            'maddeler' => ['Taranmış/görsel tabloları okur', 'Excel ile aynı inceleme ekranı', 'Otomatik yapısal çıkarma']],
     ];
 
     /** Excel içe aktarımda "eksik puan/önlemi AI ile tamamla" tek seferde en fazla bu kadar madde işler. */
@@ -511,6 +519,33 @@ class RiskSihirbazi extends Page
         }
 
         return $dagilim;
+    }
+
+    /**
+     * Adım 6 için önem sırasına (en yüksekten en düşüğe) göre renkli düzey dağılımı.
+     *
+     * @return list<array{duzey: string, adet: int, renk: string}>
+     */
+    #[Computed]
+    public function siraliDuzeyDagilimi(): array
+    {
+        $bantlar = config('isg.risk_'.$this->yontem.'.bantlar', []);
+        $ham = $this->duzeyDagilimi;
+        $sonuc = [];
+
+        foreach ($bantlar as $bant) {
+            $ad = $bant['ad'];
+            if (isset($ham[$ad])) {
+                $sonuc[] = ['duzey' => $ad, 'adet' => $ham[$ad], 'renk' => $bant['renk'] ?? '#475569'];
+                unset($ham[$ad]);
+            }
+        }
+
+        foreach ($ham as $ad => $adet) {
+            $sonuc[] = ['duzey' => $ad, 'adet' => $adet, 'renk' => '#64748b'];
+        }
+
+        return $sonuc;
     }
 
     /**
@@ -2266,7 +2301,7 @@ class RiskSihirbazi extends Page
     {
         return [
             Action::make('aiKonuFotoRisk')
-                ->label('✨ AI ile Konu / Fotoğraftan Risk Ekle')
+                ->label('AI ile Konu / Fotoğraftan Risk Ekle')
                 ->icon('heroicon-o-sparkles')
                 ->color('primary')
                 ->visible(fn () => $this->firma !== null)

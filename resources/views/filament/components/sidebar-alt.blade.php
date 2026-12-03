@@ -226,14 +226,14 @@
             style="display:flex;gap:.35rem;margin-bottom:.45rem;flex-wrap:wrap"
         >
             <button type="button" x-on:click="sesliAc()" title="Mikrofonla sayfa aç (örn. Risk, Bulgu, Ziyaret, Profil)"
-                style="flex:1;padding:.28rem .45rem;border-radius:8px;border:1px solid rgb(255 255 255/.18);background:rgb(255 255 255/.08);color:inherit;font-size:.7rem;font-weight:700;cursor:pointer;white-space:nowrap">
-                <span x-text="dinliyor ? '🔴 Durdur' : '🎤 Sesli Aç'"></span>
+                style="flex:1;padding:.32rem .5rem;border-radius:8px;border:1px solid rgb(148 163 184/.35);background:rgb(148 163 184/.1);color:inherit;font-size:.7rem;font-weight:700;cursor:pointer;white-space:nowrap">
+                <span x-text="dinliyor ? 'Durdur' : 'Sesli Aç'"></span>
             </button>
             <button type="button" x-on:click="konumDegistir()" :disabled="konumYukleniyor"
                 title="{{ $canliKonumAktif && $canliKonumZaman ? 'Son paylaşım: '.$canliKonumZaman : 'OSGB yöneticisiyle canlı saha konumunu paylaş (isteğe bağlı)' }}"
-                :style="konumAktif ? 'border-color:#22c55e;background:rgb(34 197 94/.2);color:#bbf7d0' : 'border-color:rgb(255 255 255/.18);background:rgb(255 255 255/.08);color:inherit'"
-                style="flex:1;padding:.28rem .45rem;border-radius:8px;border:1px solid;font-size:.7rem;font-weight:700;cursor:pointer;white-space:nowrap">
-                <span x-text="konumYukleniyor ? '⏳ Konum…' : (konumAktif ? '📍 Konum Açık' : '📍 Konum Kapalı')"></span>
+                :style="konumAktif ? 'border-color:#16a34a;background:#dcfce7;color:#166534' : 'border-color:rgb(148 163 184/.35);background:rgb(148 163 184/.1);color:inherit'"
+                style="flex:1;padding:.32rem .5rem;border-radius:8px;border:1px solid;font-size:.7rem;font-weight:700;cursor:pointer;white-space:nowrap">
+                <span x-text="konumYukleniyor ? 'Konum…' : (konumAktif ? '● Konum Açık' : '○ Konum Kapalı')"></span>
             </button>
             <div x-show="durumMetni" x-text="durumMetni" :style="durumHata ? 'color:#fca5a5' : 'opacity:.85'" style="width:100%;font-size:.66rem;line-height:1.25"></div>
         </div>

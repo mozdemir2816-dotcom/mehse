@@ -23,21 +23,38 @@ class RiskDegerlendirmesisTable
         return $table
             ->modifyQueryUsing(fn ($query) => $query->with('firma')->withCount('maddeler'))
             ->columns([
-                TextColumn::make('belge_no')->label('Belge No')->searchable()->sortable(),
-                TextColumn::make('firma.unvan')->label('Firma')->searchable()->sortable()->weight('bold')->wrap()->limit(36),
-                TextColumn::make('proje_adi')->label('Birim / Proje')->searchable()->placeholder('—')->wrap()->limit(28)->toggleable(),
-                TextColumn::make('yontem')->label('Yöntem')->badge()
+                TextColumn::make('belge_no')->label('Belge No')->searchable()->sortable()->weight('bold')
+                    ->icon(fn (RiskDegerlendirmesi $r) => $r->kilitliMi() ? 'heroicon-m-lock-closed' : null)
+                    ->iconColor('success')
+                    ->description(fn (RiskDegerlendirmesi $r) => collect([
+                        filled($r->revizyon_no) ? 'v'.$r->revizyon_no : null,
+                        filled($r->proje_adi) ? $r->proje_adi : null,
+                    ])->filter()->implode(' · ') ?: null),
+                TextColumn::make('firma.unvan')->label('Firma')->searchable()->sortable()->weight('semibold')->limit(36)
+                    ->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('yontem')->label('Yöntem')->badge()->color('info')
                     ->formatStateUsing(fn (RiskDegerlendirmesi $r) => $r->yontemEtiketi()),
-                TextColumn::make('maddeler_count')->label('Madde')->alignCenter()->badge()->color('gray'),
+                TextColumn::make('maddeler_count')->label('Madde')->alignCenter()->badge()->color('primary')
+                    ->formatStateUsing(fn ($state) => $state.' madde'),
                 TextColumn::make('rapor_tarihi')->label('Rapor')->date('d.m.Y')->sortable()->placeholder('—'),
                 TextColumn::make('gecerlilik_tarihi')->label('Geçerlilik')->date('d.m.Y')->sortable()->placeholder('—')
                     ->color(fn (RiskDegerlendirmesi $r) => $r->gecerlilikGecti() ? 'danger' : null)
                     ->weight(fn (RiskDegerlendirmesi $r) => $r->gecerlilikGecti() ? 'bold' : null),
-                TextColumn::make('durum')->label('Durum')->badge()->wrap()
+                TextColumn::make('durum')->label('Durum')->badge()
                     ->formatStateUsing(fn (string $state) => RiskDegerlendirmesi::DURUMLAR[$state] ?? $state)
-                    ->color(fn (string $state) => RiskDegerlendirmesi::DURUM_RENKLERI[$state] ?? 'gray')
-                    ->description(fn (RiskDegerlendirmesi $r) => $r->durum !== 'arsiv' && ($g = $r->revizyonGerekceleri())
-                        ? 'Revizyon gerekebilir: '.implode(', ', $g) : null),
+                    ->color(fn (string $state) => RiskDegerlendirmesi::DURUM_RENKLERI[$state] ?? 'gray'),
+                TextColumn::make('revizyon_uyari')->label('Md.12 Takip')->badge()->alignCenter()
+                    ->state(function (RiskDegerlendirmesi $r): ?string {
+                        if ($r->durum === 'arsiv') {
+                            return null;
+                        }
+                        $g = $r->revizyonGerekceleri();
+
+                        return $g ? count($g).' tetikleyici' : 'Güncel';
+                    })
+                    ->color(fn (?string $state) => $state && str_contains($state, 'tetikleyici') ? 'warning' : 'success')
+                    ->tooltip(fn (RiskDegerlendirmesi $r) => ($g = $r->revizyonGerekceleri()) ? 'Revizyon gerekebilir: '.implode(', ', $g) : 'Rapor sonrası revizyon tetikleyicisi yok')
+                    ->placeholder('—'),
             ])
             ->filters([
                 SelectFilter::make('firma_id')->label('Firma')->relationship('firma', 'unvan')->searchable()->preload(),
