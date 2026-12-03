@@ -402,4 +402,190 @@ class YillikPlan extends Model
             'sorumlular' => $sorumluHarita,
         ];
     }
+
+    /** Yıllık Eğitim Planı için deterministik SHA-256 belge doğrulama özeti. */
+    public function egitimBelgeHash(): string
+    {
+        $satirlar = collect($this->egitimler ?? [])->map(fn (array $e) => implode(':', [
+            trim((string) ($e['kategori'] ?? '')),
+            trim((string) ($e['konu'] ?? '')),
+            trim((string) ($e['yontem'] ?? 'yuz_yuze')),
+            trim((string) ($e['egitim_yeri'] ?? '')),
+            (string) ($e['sure_saat'] ?? ''),
+            implode(',', (array) ($e['aylar'] ?? [])),
+        ]))->implode(';');
+
+        return hash('sha256', implode('|', [
+            'MEHSE-YEP-V1',
+            (string) $this->id,
+            (string) $this->firma_id,
+            (string) $this->yil,
+            $satirlar,
+        ]));
+    }
+
+    /** Yıllık Değerlendirme Raporu için deterministik SHA-256 belge doğrulama özeti. */
+    public function degerlendirmeBelgeHash(): string
+    {
+        $satirlar = collect($this->degerlendirmeler ?? [])->map(fn (array $d) => implode(':', [
+            trim((string) ($d['anahtar'] ?? '')),
+            trim((string) ($d['tarih'] ?? '')),
+            trim((string) ($d['calisma'] ?? '')),
+            trim((string) ($d['sonuc'] ?? '')),
+        ]))->implode(';');
+
+        return hash('sha256', implode('|', [
+            'MEHSE-YDR-V1',
+            (string) $this->id,
+            (string) $this->firma_id,
+            (string) $this->yil,
+            $satirlar,
+        ]));
+    }
+
+    /**
+     * Yalnız Yıllık Eğitim Planı'na özel detaylı analitik (Çalışma Planı karışmaz):
+     * KPI, 12 aylık eğitim dağılımı, 5 bölüm ilerleme çubukları ve Online/Yüz Yüze/Karma kırılımı.
+     *
+     * @return array<string, mixed>
+     */
+    public function egitimAnalizi(): array
+    {
+        $sinir = $this->gecikmeAyIndeksi();
+        $ayAdlari = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
+        $katEtiketleri = config('isg.yillik_plan.egitim_kategorileri', [
+            'genel' => 'Genel Konular',
+            'saglik' => 'Sağlık Konuları',
+            'teknik' => 'Teknik Konular',
+            'ise_ozgu' => 'İşe ve İşyerine Özgü',
+            'diger' => 'Diğer Konular',
+        ]);
+
+        $aylik = [];
+        for ($a = 0; $a < 12; $a++) {
+            $aylik[$a] = ['ay' => $a, 'ad' => $ayAdlari[$a], 'planlanan' => 0, 'gerceklesen' => 0, 'geciken' => 0, 'oran' => null];
+        }
+
+        $katHarita = [];
+        foreach ($katEtiketleri as $kod => $ad) {
+            $katHarita[$kod] = [
+                'kod' => $kod,
+                'ad' => $ad,
+                'satir' => 0,
+                'planlanan' => 0,
+                'vadesi_gelen' => 0,
+                'gerceklesen' => 0,
+                'geciken' => 0,
+                'saat' => 0.0,
+                'oran' => null,
+            ];
+        }
+
+        $yontemHarita = [
+            'uzaktan' => ['ad' => 'Online (Uzaktan)', 'satir' => 0, 'saat' => 0.0],
+            'yuz_yuze' => ['ad' => 'Yüz Yüze', 'satir' => 0, 'saat' => 0.0],
+            'karma' => ['ad' => 'Karma (Online + Yüz Yüze)', 'satir' => 0, 'saat' => 0.0],
+        ];
+
+        $planlananToplam = 0;
+        $vadesiGelen = 0;
+        $gerceklesen = 0;
+        $geciken = 0;
+        $toplamSaat = 0.0;
+        $onlineSaat = 0.0;
+        $yuzYuzeSaat = 0.0;
+
+        foreach (($this->egitimler ?? []) as $e) {
+            $kat = array_key_exists((string) ($e['kategori'] ?? ''), $katHarita) ? (string) $e['kategori'] : 'diger';
+            $yontem = array_key_exists((string) ($e['yontem'] ?? ''), $yontemHarita) ? (string) $e['yontem'] : 'yuz_yuze';
+            $sure = (float) ($e['sure_saat'] ?? 0);
+            $on = (float) ($e['online_saat'] ?? ($yontem === 'uzaktan' ? $sure : ($yontem === 'karma' ? round($sure / 2, 2) : 0.0)));
+            $yy = (float) ($e['yuz_yuze_saat'] ?? ($yontem === 'yuz_yuze' ? $sure : max(0.0, round($sure - $on, 2))));
+
+            $katHarita[$kat]['satir']++;
+            $katHarita[$kat]['saat'] = round($katHarita[$kat]['saat'] + $sure, 2);
+            $yontemHarita[$yontem]['satir']++;
+            $yontemHarita[$yontem]['saat'] = round($yontemHarita[$yontem]['saat'] + $sure, 2);
+
+            $toplamSaat = round($toplamSaat + $sure, 2);
+            $onlineSaat = round($onlineSaat + $on, 2);
+            $yuzYuzeSaat = round($yuzYuzeSaat + $yy, 2);
+
+            foreach (($e['aylar'] ?? []) as $ay => $durum) {
+                if ($ay < 0 || $ay > 11 || $durum === 'bos') {
+                    continue;
+                }
+
+                $planlananToplam++;
+                $aylik[$ay]['planlanan']++;
+                $katHarita[$kat]['planlanan']++;
+
+                if ($durum === 'tamamlandi') {
+                    $vadesiGelen++;
+                    $gerceklesen++;
+                    $aylik[$ay]['gerceklesen']++;
+                    $katHarita[$kat]['vadesi_gelen']++;
+                    $katHarita[$kat]['gerceklesen']++;
+                } elseif ($durum === 'planlandi' && $ay < $sinir) {
+                    $vadesiGelen++;
+                    $geciken++;
+                    $aylik[$ay]['geciken']++;
+                    $katHarita[$kat]['vadesi_gelen']++;
+                    $katHarita[$kat]['geciken']++;
+                }
+            }
+        }
+
+        $maxAylik = 1;
+        foreach ($aylik as $a => $row) {
+            $aylik[$a]['oran'] = $row['planlanan'] > 0 ? (int) round(100 * $row['gerceklesen'] / $row['planlanan']) : null;
+            if ($row['planlanan'] > $maxAylik) {
+                $maxAylik = $row['planlanan'];
+            }
+        }
+
+        foreach ($katHarita as $k => $row) {
+            $baz = $row['vadesi_gelen'] > 0 ? $row['vadesi_gelen'] : $row['planlanan'];
+            $katHarita[$k]['oran'] = $baz > 0 ? (int) round(100 * $row['gerceklesen'] / $baz) : null;
+        }
+
+        return [
+            'satir_sayisi' => count($this->egitimler ?? []),
+            'planlanan_toplam' => $planlananToplam,
+            'vadesi_gelen' => $vadesiGelen,
+            'gerceklesen' => $gerceklesen,
+            'geciken' => $geciken,
+            'oran' => $vadesiGelen > 0 ? (int) round(100 * $gerceklesen / $vadesiGelen) : ($planlananToplam > 0 ? 0 : null),
+            'yillik_oran' => $planlananToplam > 0 ? (int) round(100 * $gerceklesen / $planlananToplam) : null,
+            'toplam_saat' => $toplamSaat,
+            'online_saat' => $onlineSaat,
+            'yuz_yuze_saat' => $yuzYuzeSaat,
+            'max_aylik' => $maxAylik,
+            'aylik' => array_values($aylik),
+            'kategoriler' => array_values($katHarita),
+            'yontemler' => $yontemHarita,
+        ];
+    }
+
+    /** Yıllık Değerlendirme Raporu özet istatistikleri. */
+    public function degerlendirmeAnalizi(): array
+    {
+        $tum = collect($this->degerlendirmeler ?? []);
+        $calismalar = $tum->where('tur', '!=', 'genel');
+        $geneller = $tum->where('tur', 'genel');
+        $otomatik = $tum->filter(fn ($d) => ! empty($d['otomatik']))->count();
+        $elle = $tum->filter(fn ($d) => empty($d['otomatik']) && ! empty($d['elle']))->count();
+        $sablon = max(0, $tum->count() - $otomatik - $elle);
+        $dolu = $otomatik + $elle;
+
+        return [
+            'toplam' => $tum->count(),
+            'calisma_sayisi' => $calismalar->count(),
+            'genel_sayisi' => $geneller->count(),
+            'otomatik' => $otomatik,
+            'elle' => $elle,
+            'sablon' => $sablon,
+            'doluluk_orani' => $tum->count() > 0 ? (int) round(100 * $dolu / $tum->count()) : 0,
+        ];
+    }
 }

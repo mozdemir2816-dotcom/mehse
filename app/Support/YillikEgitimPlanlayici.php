@@ -31,6 +31,36 @@ class YillikEgitimPlanlayici
         'karma' => 'Karma (Online + Yüz Yüze)',
     ];
 
+    public const YONTEM_KISA = [
+        'uzaktan' => 'Online',
+        'yuz_yuze' => 'Yüz Yüze',
+        'karma' => 'Karma',
+    ];
+
+    /** İSGNET uyumlu satır bazlı Eğitim Yeri seçenekleri. */
+    public const EGITIM_YERLERI = [
+        'Online (MEHSE LMS)' => 'Online (MEHSE LMS)',
+        'Eğitim Salonu (Yüz Yüze)' => 'Eğitim Salonu (Yüz Yüze)',
+        'İşyeri / Saha (Uygulamalı)' => 'İşyeri / Saha (Uygulamalı)',
+        'Karma (LMS + Eğitim Salonu)' => 'Karma (LMS + Eğitim Salonu)',
+    ];
+
+    /** Yöntem ve bölüme göre varsayılan Eğitim Yeri döndürür. */
+    public static function varsayilanEgitimYeri(string $yontem, string $kategori = 'genel'): string
+    {
+        if ($yontem === 'uzaktan') {
+            return 'Online (MEHSE LMS)';
+        }
+
+        if ($yontem === 'karma') {
+            return 'Karma (LMS + Eğitim Salonu)';
+        }
+
+        return in_array($kategori, ['ise_ozgu', 'diger'], true)
+            ? 'İşyeri / Saha (Uygulamalı)'
+            : 'Eğitim Salonu (Yüz Yüze)';
+    }
+
     /** Çok tehlikeli sınıfta pratik/saha ağırlığı nedeniyle yüz yüze planlanan teknik konular. */
     public const COK_TEHLIKELI_YUZ_YUZE_TEKNIK = ['T4', 'T5', 'T10', 'T12'];
 
@@ -52,6 +82,11 @@ class YillikEgitimPlanlayici
         $kat = $satir['kategori'] ?? null;
 
         if ($kat === 'diger') {
+            return true;
+        }
+
+        $konu = mb_strtolower((string) ($satir['konu'] ?? ''), 'UTF-8');
+        if (str_contains($konu, 'işe başlama') || str_contains($konu, 'ise baslama')) {
             return true;
         }
 

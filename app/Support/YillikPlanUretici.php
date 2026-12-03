@@ -22,6 +22,12 @@ class YillikPlanUretici
             'firma' => $plan->firma,
             'aylar' => ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'],
             'imzali' => $imzali,
+            'belgeNo' => $plan->belgeNo('degerlendirme'),
+            'belgeHash' => $plan->degerlendirmeBelgeHash(),
+            'kurulOnay' => $plan->kurulOnayOzeti(),
+            'ycpAnaliz' => $plan->calismaAnalizi(),
+            'yepAnaliz' => $plan->egitimAnalizi(),
+            'ydrAnaliz' => $plan->degerlendirmeAnalizi(),
         ])->setPaper('a4', 'landscape');
 
         $ad = 'yillik-plan-'.Str::slug($plan->firma?->unvan ?? 'firma').'-'.$plan->yil.'.pdf';

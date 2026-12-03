@@ -14,9 +14,11 @@ use App\Support\IseOzguSenkron;
 use App\Support\IsKalemiKutuphanesi;
 use App\Support\YillikCalismaBelgeUretici;
 use App\Support\YillikCalismaSektorSablonu;
+use App\Support\YillikDegerlendirmeBelgeUretici;
 use App\Support\YillikDegerlendirmeExcelUretici;
 use App\Support\YillikDegerlendirmeFormUretici;
 use App\Support\YillikDegerlendirmeVerisi;
+use App\Support\YillikEgitimBelgeUretici;
 use App\Support\YillikEgitimPlanlayici;
 use App\Support\YillikPlanExcelIceAktarici;
 use App\Support\YillikPlanExcelUretici;
@@ -109,8 +111,46 @@ abstract class YillikPlanlar extends Page
 
     public string $yeniEgitimYontem = 'yuz_yuze';
 
+    public string $yeniEgitimYeri = '';
+
     /** Online / Yüz Yüze dağıtım modu (YillikEgitimPlanlayici::MODLAR). */
     public string $egitimPlanModu = YillikEgitimPlanlayici::VARSAYILAN_MOD;
+
+    // Yıllık Eğitim Planı SaaS filtre, grafik, ayar paneli & satır içi düzenleme
+    public string $egitimFiltre = 'hepsi';
+
+    public string $egitimArama = '';
+
+    public string $egitimKategoriFiltre = '';
+
+    public ?int $egitimSeciliAy = null;
+
+    public bool $egitimAnalitikAcik = true;
+
+    public bool $egitimAyarPanelAcik = false;
+
+    public ?int $duzenlenenEgitimIndex = null;
+
+    public string $duzenleEgitimKonu = '';
+
+    public string $duzenleEgitimKategori = 'genel';
+
+    public string $duzenleEgitimYontem = 'yuz_yuze';
+
+    public string $duzenleEgitimYeri = '';
+
+    public string $duzenleEgitimSure = '';
+
+    public string $duzenleEgitimEgitici = '';
+
+    public string $duzenleEgitimHedefKitle = '';
+
+    public string $duzenleEgitimHedef = '';
+
+    // Yıllık Değerlendirme Raporu filtre & arama
+    public string $ydFiltre = 'hepsi';
+
+    public string $ydArama = '';
 
     /** Firmanın elle seçilmiş "Gerçek İş Grubu" (NACE'si yapılan işle tutmayan firmalar için; null = NACE otomatik). */
     public ?string $firmaEgitimGrubu = null;
@@ -456,6 +496,7 @@ abstract class YillikPlanlar extends Page
 
         $satirlar[$index]['aylar'][$ayIndex] = $yeni;
         $p->update([$alan => $satirlar]);
+        unset($this->plan, $this->calismaAnalizi, $this->egitimAnalizi);
     }
 
     /** Çalışma planı tablosundaki P (Planlandı) / G (Gerçekleşti) hücresine tıklama. */
@@ -480,7 +521,7 @@ abstract class YillikPlanlar extends Page
 
         $satirlar[$index]['aylar'][$ayIndex] = YillikPlanModel::hucreDurumu($satirlar[$index]['aylar'][$ayIndex] ?? 'bos', $hucre);
         $p->update([$alan => $satirlar]);
-        unset($this->plan, $this->calismaAnalizi);
+        unset($this->plan, $this->calismaAnalizi, $this->egitimAnalizi);
     }
 
     /*
@@ -782,11 +823,16 @@ abstract class YillikPlanlar extends Page
         $onSaat = $sure !== null ? ($yontem === 'uzaktan' ? $sure : ($yontem === 'karma' ? round($sure / 2, 2) : 0.0)) : 0.0;
         $yySaat = $sure !== null ? round($sure - $onSaat, 2) : 0.0;
 
+        $yer = filled($this->yeniEgitimYeri)
+            ? trim($this->yeniEgitimYeri)
+            : YillikEgitimPlanlayici::varsayilanEgitimYeri($yontem, $kategori);
+
         $egitimler = $p->egitimler ?? [];
         $egitimler[] = [
             'konu' => $this->yeniEgitimKonu,
             'kategori' => $kategori,
             'yontem' => $yontem,
+            'egitim_yeri' => $yer,
             'plan_modu' => $this->egitimPlanModu,
             'hafta' => 2,
             'sure_saat' => $sure,
@@ -805,9 +851,445 @@ abstract class YillikPlanlar extends Page
         }
 
         $p->update(['egitimler' => $egitimler]);
-        unset($this->plan);
+        unset($this->plan, $this->egitimAnalizi);
 
-        $this->reset('yeniEgitimKonu', 'yeniEgitimSure', 'yeniEgitimEgitici', 'yeniEgitimHedefKitle');
+        $this->reset('yeniEgitimKonu', 'yeniEgitimSure', 'yeniEgitimEgitici', 'yeniEgitimHedefKitle', 'yeniEgitimYeri');
+    }
+
+    /** @return array<string, mixed> */
+    #[Computed]
+    public function egitimAnalizi(): array
+    {
+        $p = $this->plan();
+
+        return $p ? $p->egitimAnalizi() : [
+            'satir_sayisi' => 0, 'planlanan_toplam' => 0, 'vadesi_gelen' => 0, 'gerceklesen' => 0,
+            'geciken' => 0, 'oran' => null, 'yillik_oran' => null, 'toplam_saat' => 0.0,
+            'online_saat' => 0.0, 'yuz_yuze_saat' => 0.0, 'max_aylik' => 1,
+            'aylik' => [], 'kategoriler' => [], 'yontemler' => [
+                'uzaktan' => ['ad' => 'Online', 'satir' => 0, 'saat' => 0.0],
+                'yuz_yuze' => ['ad' => 'Yüz Yüze', 'satir' => 0, 'saat' => 0.0],
+                'karma' => ['ad' => 'Karma', 'satir' => 0, 'saat' => 0.0],
+            ],
+        ];
+    }
+
+    public function egitimAySec(?int $ay): void
+    {
+        $this->egitimSeciliAy = ($this->egitimSeciliAy === $ay) ? null : $ay;
+    }
+
+    public function egitimFiltreTemizle(): void
+    {
+        $this->egitimFiltre = 'hepsi';
+        $this->egitimArama = '';
+        $this->egitimKategoriFiltre = '';
+        $this->egitimSeciliAy = null;
+    }
+
+    /** @return array<int, array<string, mixed>> */
+    public function filtreliEgitimler(): array
+    {
+        $p = $this->plan();
+        if (! $p) {
+            return [];
+        }
+
+        $sinir = $p->gecikmeAyIndeksi();
+        $buAy = (int) now()->format('n') - 1;
+        $ara = mb_strtolower(str_replace(['İ', 'I'], ['i', 'ı'], trim($this->egitimArama)), 'UTF-8');
+        $sonuc = [];
+
+        foreach (($p->egitimler ?? []) as $i => $e) {
+            $aylar = $e['aylar'] ?? array_fill(0, 12, 'bos');
+            $yontem = (string) ($e['yontem'] ?? 'yuz_yuze');
+
+            if ($this->egitimKategoriFiltre !== '' && (string) ($e['kategori'] ?? '') !== $this->egitimKategoriFiltre) {
+                continue;
+            }
+
+            if ($this->egitimSeciliAy !== null && ($aylar[$this->egitimSeciliAy] ?? 'bos') === 'bos') {
+                continue;
+            }
+
+            if ($this->egitimFiltre !== 'hepsi') {
+                $gecikenVar = false;
+                foreach ($aylar as $ai => $d) {
+                    if ($d === 'planlandi' && $ai < $sinir) {
+                        $gecikenVar = true;
+                    }
+                }
+                $uygun = match ($this->egitimFiltre) {
+                    'uzaktan' => $yontem === 'uzaktan',
+                    'yuz_yuze' => $yontem === 'yuz_yuze',
+                    'karma' => $yontem === 'karma',
+                    'geciken' => $gecikenVar,
+                    'bu_ay' => ($aylar[$buAy] ?? 'bos') !== 'bos',
+                    default => true,
+                };
+                if (! $uygun) {
+                    continue;
+                }
+            }
+
+            if ($ara !== '') {
+                $metin = mb_strtolower(str_replace(['İ', 'I'], ['i', 'ı'], implode(' ', [
+                    $e['konu'] ?? '', $e['egitici'] ?? '', $e['egitim_yeri'] ?? '', $e['hedef_kitle'] ?? '', $e['hedef'] ?? '',
+                ])), 'UTF-8');
+                if (! str_contains($metin, $ara)) {
+                    continue;
+                }
+            }
+
+            $sonuc[$i] = $e;
+        }
+
+        return $sonuc;
+    }
+
+    /** İSGNET tarzı satır içi doğrudan yöntem seçimi (Online / Yüz Yüze / Karma — mevzuat kilidiyle). */
+    public function egitimYontemSec(int $index, string $yontem): void
+    {
+        $p = $this->plan();
+        $egitimler = $p?->egitimler ?? [];
+
+        if (! $p || ! isset($egitimler[$index]) || ! array_key_exists($yontem, YillikEgitimPlanlayici::YONTEMLER)) {
+            return;
+        }
+
+        $satir = $egitimler[$index];
+        if ($yontem !== 'yuz_yuze' && YillikEgitimPlanlayici::zorunluYuzYuzeMi($satir, $this->firma)) {
+            Notification::make()
+                ->title('Bu konu yüz yüze zorunludur')
+                ->body('RG 02.04.2026 (33212) Md.12/3 ve Md.7 gereği bu bölümdeki eğitimler online (uzaktan) verilemez.')
+                ->warning()
+                ->send();
+
+            return;
+        }
+
+        $toplam = (float) ($satir['sure_saat'] ?? ((float) ($satir['online_saat'] ?? 0) + (float) ($satir['yuz_yuze_saat'] ?? 0)));
+        if ($toplam <= 0) {
+            $toplam = 0.5;
+        }
+
+        $egitimler[$index]['yontem'] = $yontem;
+        $egitimler[$index]['sure_saat'] = round($toplam, 2);
+        if ($yontem === 'uzaktan') {
+            $egitimler[$index]['online_saat'] = round($toplam, 2);
+            $egitimler[$index]['yuz_yuze_saat'] = 0.0;
+        } elseif ($yontem === 'yuz_yuze') {
+            $egitimler[$index]['online_saat'] = 0.0;
+            $egitimler[$index]['yuz_yuze_saat'] = round($toplam, 2);
+        } else {
+            $on = round($toplam / 2, 2);
+            $egitimler[$index]['online_saat'] = $on;
+            $egitimler[$index]['yuz_yuze_saat'] = round($toplam - $on, 2);
+        }
+
+        // Eğitim yeri boş veya standart varsayılanlardan biriyse yeni yönteme göre otomatik güncelle.
+        $mevcutYer = (string) ($satir['egitim_yeri'] ?? '');
+        if ($mevcutYer === '' || array_key_exists($mevcutYer, YillikEgitimPlanlayici::EGITIM_YERLERI)) {
+            $egitimler[$index]['egitim_yeri'] = YillikEgitimPlanlayici::varsayilanEgitimYeri($yontem, (string) ($satir['kategori'] ?? 'genel'));
+        }
+
+        $p->update(['egitimler' => $egitimler]);
+        unset($this->plan, $this->egitimAnalizi);
+    }
+
+    /** İSGNET tarzı satır bazlı Eğitim Yeri güncellemesi. */
+    public function egitimYeriGuncelle(int $index, string $yer): void
+    {
+        $p = $this->plan();
+        $egitimler = $p?->egitimler ?? [];
+
+        if (! $p || ! isset($egitimler[$index])) {
+            return;
+        }
+
+        $egitimler[$index]['egitim_yeri'] = trim($yer);
+        $p->update(['egitimler' => $egitimler]);
+        unset($this->plan, $this->egitimAnalizi);
+    }
+
+    /** Mevzuatça izin verilen tüm satırları tek tıkla Online / Yüz Yüze / Karma yapar. */
+    public function egitimTopluYontemUygula(string $yontem): void
+    {
+        $p = $this->plan();
+        if (! $p || ! array_key_exists($yontem, YillikEgitimPlanlayici::YONTEMLER)) {
+            return;
+        }
+
+        $egitimler = $p->egitimler ?? [];
+        $degisen = 0;
+        $kilitliSayisi = 0;
+
+        foreach ($egitimler as $i => $satir) {
+            if ($yontem !== 'yuz_yuze' && YillikEgitimPlanlayici::zorunluYuzYuzeMi($satir, $this->firma)) {
+                $kilitliSayisi++;
+                continue;
+            }
+
+            $toplam = (float) ($satir['sure_saat'] ?? ((float) ($satir['online_saat'] ?? 0) + (float) ($satir['yuz_yuze_saat'] ?? 0)));
+            if ($toplam <= 0) {
+                $toplam = 0.5;
+            }
+
+            $egitimler[$i]['yontem'] = $yontem;
+            $egitimler[$i]['sure_saat'] = round($toplam, 2);
+            if ($yontem === 'uzaktan') {
+                $egitimler[$i]['online_saat'] = round($toplam, 2);
+                $egitimler[$i]['yuz_yuze_saat'] = 0.0;
+            } elseif ($yontem === 'yuz_yuze') {
+                $egitimler[$i]['online_saat'] = 0.0;
+                $egitimler[$i]['yuz_yuze_saat'] = round($toplam, 2);
+            } else {
+                $on = round($toplam / 2, 2);
+                $egitimler[$i]['online_saat'] = $on;
+                $egitimler[$i]['yuz_yuze_saat'] = round($toplam - $on, 2);
+            }
+            $egitimler[$i]['egitim_yeri'] = YillikEgitimPlanlayici::varsayilanEgitimYeri($yontem, (string) ($satir['kategori'] ?? 'genel'));
+            $degisen++;
+        }
+
+        $p->update(['egitimler' => $egitimler]);
+        unset($this->plan, $this->egitimAnalizi);
+
+        Notification::make()
+            ->title($degisen.' konu "'.YillikEgitimPlanlayici::YONTEMLER[$yontem].'" yapıldı')
+            ->body($kilitliSayisi > 0 ? $kilitliSayisi.' zorunlu yüz yüze konu (RG 02.04.2026 Md.12/3 & Md.7) korundu.' : null)
+            ->success()
+            ->send();
+    }
+
+    /** İSGNET Yıllık Eğitim Planı standart satırları: İşe Başlama Eğitimi (2 Saat, yüz yüze) + RG 02.04.2026 Bağımlılık/Teknoloji. */
+    public function iseBaslamaEgitimiEkle(): void
+    {
+        $p = $this->plan();
+        if (! $p) {
+            return;
+        }
+
+        $egitimler = $p->egitimler ?? [];
+        $eklenen = [];
+        $kilit = $this->kilitAyIndeksi();
+
+        $iseBaslamaVar = collect($egitimler)->contains(function (array $e): bool {
+            $k = mb_strtolower((string) ($e['konu'] ?? ''), 'UTF-8');
+
+            return str_contains($k, 'işe başlama') || str_contains($k, 'ise baslama');
+        });
+
+        if (! $iseBaslamaVar) {
+            $aylar = array_fill(0, 12, 'bos');
+            for ($a = max(0, $kilit); $a < 12; $a++) {
+                $aylar[$a] = 'planlandi';
+            }
+            $egitimler[] = [
+                'konu' => 'İşe Başlama Eğitimi (RG 02.04.2026 Md.7 — Yeni İşe Girenlere Fiilen Başlamadan Önce)',
+                'kategori' => 'diger',
+                'yontem' => 'yuz_yuze',
+                'egitim_yeri' => 'Eğitim Salonu (Yüz Yüze)',
+                'sure_saat' => 2.0,
+                'online_saat' => 0.0,
+                'yuz_yuze_saat' => 2.0,
+                'egitici' => 'İşveren / İGU / İşyeri Hekimi',
+                'hedef_kitle' => 'Yeni İşe Giren Çalışanlar',
+                'hedef' => 'Çalışan fiilen işe başlamadan önce işyerine özgü temel kurallar, KKD ve acil çıkış bilgilerinin yüz yüze aktarılması (en az 2 ders saati).',
+                'aylar' => $aylar,
+            ];
+            $eklenen[] = 'İşe Başlama Eğitimi (2 saat, zorunlu yüz yüze)';
+        }
+
+        $bagimlilikVar = collect($egitimler)->contains(function (array $e): bool {
+            $k = mb_strtolower((string) ($e['konu'] ?? ''), 'UTF-8');
+
+            return str_contains($k, 'teknoloji bağımlılı') || str_contains($k, 'bağımlılık yapıcı');
+        });
+
+        if (! $bagimlilikVar) {
+            $aylar = array_fill(0, 12, 'bos');
+            if ($kilit < 12) {
+                $aylar[min(11, max($kilit, 2))] = 'planlandi';
+            }
+            $egitimler[] = [
+                'konu' => 'Bağımlılık yapıcı maddelerin zararları ve teknoloji bağımlılığı (RG 02.04.2026)',
+                'kategori' => 'saglik',
+                'yontem' => 'uzaktan',
+                'egitim_yeri' => 'Online (MEHSE LMS)',
+                'sure_saat' => 0.5,
+                'online_saat' => 0.5,
+                'yuz_yuze_saat' => 0.0,
+                'egitici' => 'İşyeri Hekimi',
+                'hedef_kitle' => 'Tüm Çalışanlar',
+                'hedef' => 'Tütün, alkol, bağımlılık yapıcı maddeler ve teknoloji/ekran bağımlılığının iş güvenliği ve sağlığa etkileri konusunda farkındalık.',
+                'aylar' => $aylar,
+            ];
+            $eklenen[] = 'Bağımlılık ve Teknoloji Bağımlılığı (RG 02.04.2026)';
+        }
+
+        if ($eklenen === []) {
+            Notification::make()->title('İşe Başlama ve RG 02.04.2026 Bağımlılık konuları planda zaten mevcut')->info()->send();
+
+            return;
+        }
+
+        $p->update(['egitimler' => $egitimler]);
+        unset($this->plan, $this->egitimAnalizi);
+
+        Notification::make()
+            ->title('Standart satırlar plana eklendi')
+            ->body(implode(' · ', $eklenen))
+            ->success()
+            ->send();
+    }
+
+    public function egitimDuzenleAc(int $index): void
+    {
+        $e = ($this->plan()?->egitimler ?? [])[$index] ?? null;
+        if (! $e) {
+            return;
+        }
+
+        $yontem = (string) ($e['yontem'] ?? 'yuz_yuze');
+        $kat = (string) ($e['kategori'] ?? 'genel');
+
+        $this->duzenlenenEgitimIndex = $index;
+        $this->duzenleEgitimKonu = (string) ($e['konu'] ?? '');
+        $this->duzenleEgitimKategori = $kat;
+        $this->duzenleEgitimYontem = $yontem;
+        $this->duzenleEgitimYeri = filled($e['egitim_yeri'] ?? null)
+            ? (string) $e['egitim_yeri']
+            : YillikEgitimPlanlayici::varsayilanEgitimYeri($yontem, $kat);
+        $this->duzenleEgitimSure = $e['sure_saat'] !== null && $e['sure_saat'] !== '' ? (string) $e['sure_saat'] : '';
+        $this->duzenleEgitimEgitici = (string) ($e['egitici'] ?? '');
+        $this->duzenleEgitimHedefKitle = (string) ($e['hedef_kitle'] ?? '');
+        $this->duzenleEgitimHedef = (string) ($e['hedef'] ?? '');
+    }
+
+    public function egitimDuzenleIptal(): void
+    {
+        $this->duzenlenenEgitimIndex = null;
+    }
+
+    public function egitimDuzenleKaydet(): void
+    {
+        $p = $this->plan();
+        $idx = $this->duzenlenenEgitimIndex;
+        $egitimler = $p?->egitimler ?? [];
+
+        if (! $p || $idx === null || ! isset($egitimler[$idx]) || blank($this->duzenleEgitimKonu)) {
+            return;
+        }
+
+        $kat = array_key_exists($this->duzenleEgitimKategori, config('isg.yillik_plan.egitim_kategorileri', []))
+            ? $this->duzenleEgitimKategori : 'genel';
+        $yontem = array_key_exists($this->duzenleEgitimYontem, YillikEgitimPlanlayici::YONTEMLER)
+            ? $this->duzenleEgitimYontem : 'yuz_yuze';
+
+        $aday = [...$egitimler[$idx], 'konu' => trim($this->duzenleEgitimKonu), 'kategori' => $kat];
+        if (YillikEgitimPlanlayici::zorunluYuzYuzeMi($aday, $this->firma)) {
+            $yontem = 'yuz_yuze';
+        }
+
+        $sure = is_numeric($this->duzenleEgitimSure) && (float) $this->duzenleEgitimSure > 0
+            ? round((float) $this->duzenleEgitimSure, 2)
+            : (float) ($egitimler[$idx]['sure_saat'] ?? 0);
+        $onSaat = $yontem === 'uzaktan' ? $sure : ($yontem === 'karma' ? round($sure / 2, 2) : 0.0);
+        $yySaat = max(0.0, round($sure - $onSaat, 2));
+
+        $egitimler[$idx]['konu'] = trim($this->duzenleEgitimKonu);
+        $egitimler[$idx]['kategori'] = $kat;
+        $egitimler[$idx]['yontem'] = $yontem;
+        $egitimler[$idx]['egitim_yeri'] = trim($this->duzenleEgitimYeri) ?: YillikEgitimPlanlayici::varsayilanEgitimYeri($yontem, $kat);
+        $egitimler[$idx]['sure_saat'] = $sure > 0 ? $sure : null;
+        $egitimler[$idx]['online_saat'] = $onSaat;
+        $egitimler[$idx]['yuz_yuze_saat'] = $yySaat;
+        $egitimler[$idx]['egitici'] = trim($this->duzenleEgitimEgitici);
+        $egitimler[$idx]['hedef_kitle'] = trim($this->duzenleEgitimHedefKitle);
+        $egitimler[$idx]['hedef'] = trim($this->duzenleEgitimHedef);
+
+        $p->update(['egitimler' => $egitimler]);
+        $this->duzenlenenEgitimIndex = null;
+        unset($this->plan, $this->egitimAnalizi);
+
+        Notification::make()->title('Eğitim satırı güncellendi')->success()->send();
+    }
+
+    public function egitimTasi(int $index, int $yon): void
+    {
+        $p = $this->plan();
+        $egitimler = $p?->egitimler ?? [];
+        $hedef = $index + $yon;
+
+        if (! $p || ! isset($egitimler[$index]) || ! isset($egitimler[$hedef])) {
+            return;
+        }
+
+        [$egitimler[$index], $egitimler[$hedef]] = [$egitimler[$hedef], $egitimler[$index]];
+        $p->update(['egitimler' => array_values($egitimler)]);
+        unset($this->plan, $this->egitimAnalizi);
+    }
+
+    public function egitimPeriyotUygula(int $index, string $periyot): void
+    {
+        $p = $this->plan();
+        $egitimler = $p?->egitimler ?? [];
+
+        if (! $p || ! isset($egitimler[$index])) {
+            return;
+        }
+
+        $kilit = $this->kilitAyIndeksi();
+        $hedefAylar = match ($periyot) {
+            'aylik' => range(0, 11),
+            'uc_aylik' => [0, 3, 6, 9],
+            'alti_aylik' => [0, 6],
+            'yillik' => [max($kilit, 0) < 12 ? max($kilit, 0) : 0],
+            'temizle' => [],
+            default => [],
+        };
+
+        $mevcut = $egitimler[$index]['aylar'] ?? array_fill(0, 12, 'bos');
+        $yeniAylar = array_fill(0, 12, 'bos');
+        for ($a = 0; $a < 12; $a++) {
+            if (($mevcut[$a] ?? 'bos') === 'tamamlandi') {
+                $yeniAylar[$a] = 'tamamlandi';
+            } elseif ($a >= $kilit && in_array($a, $hedefAylar, true)) {
+                $yeniAylar[$a] = 'planlandi';
+            }
+        }
+
+        $egitimler[$index]['aylar'] = $yeniAylar;
+        $p->update(['egitimler' => $egitimler]);
+        unset($this->plan, $this->egitimAnalizi);
+    }
+
+    public function egitimAyiTopluGerceklestir(int $ay): void
+    {
+        $p = $this->plan();
+        if (! $p || $ay < 0 || $ay > 11 || $ay < $this->kilitAyIndeksi()) {
+            return;
+        }
+
+        $egitimler = $p->egitimler ?? [];
+        $degisen = 0;
+        foreach ($egitimler as $i => $e) {
+            if (($e['aylar'][$ay] ?? 'bos') === 'planlandi') {
+                $egitimler[$i]['aylar'][$ay] = 'tamamlandi';
+                $degisen++;
+            }
+        }
+
+        if ($degisen > 0) {
+            $p->update(['egitimler' => $egitimler]);
+            unset($this->plan, $this->egitimAnalizi);
+        }
+
+        Notification::make()
+            ->title($degisen ? self::AYLAR[$ay].' ayında '.$degisen.' eğitim Gerçekleşti (G) işaretlendi' : self::AYLAR[$ay].' ayında bekleyen P bulunamadı')
+            ->color($degisen ? 'success' : 'info')
+            ->send();
     }
 
     /** Seçili moda göre tüm satırların Online / Yüz Yüze yöntemini ve yasal saatlerini otomatik dağıtır. */
@@ -888,7 +1370,7 @@ abstract class YillikPlanlar extends Page
         }
 
         $p->update(['egitimler' => $egitimler]);
-        unset($this->plan);
+        unset($this->plan, $this->egitimAnalizi);
     }
 
     public function egitimSil(int $index): void
@@ -909,7 +1391,7 @@ abstract class YillikPlanlar extends Page
         }
 
         $p->update(['egitimler' => $egitimler]);
-        unset($this->plan);
+        unset($this->plan, $this->egitimAnalizi);
     }
 
     /*
@@ -917,6 +1399,79 @@ abstract class YillikPlanlar extends Page
     | Yıllık Değerlendirme Raporu (ay matrisi yok, satır bazlı serbest metin)
     |--------------------------------------------------------------------------
     */
+
+    public function ydFiltreTemizle(): void
+    {
+        $this->ydFiltre = 'hepsi';
+        $this->ydArama = '';
+    }
+
+    /** @return array<int, array<string, mixed>> */
+    public function filtreliDegerlendirmeler(): array
+    {
+        $p = $this->plan();
+        if (! $p) {
+            return [];
+        }
+
+        $ara = mb_strtolower(str_replace(['İ', 'I'], ['i', 'ı'], trim($this->ydArama)), 'UTF-8');
+        $sonuc = [];
+
+        foreach (($p->degerlendirmeler ?? []) as $i => $d) {
+            if (($d['tur'] ?? 'calisma') === 'genel') {
+                continue;
+            }
+
+            $otomatik = ! empty($d['otomatik']);
+            $elle = ! $otomatik && ! empty($d['elle']);
+            $sablon = ! $otomatik && ! $elle;
+
+            if ($this->ydFiltre !== 'hepsi') {
+                $uygun = match ($this->ydFiltre) {
+                    'otomatik' => $otomatik,
+                    'elle' => $elle,
+                    'sablon' => $sablon,
+                    default => true,
+                };
+                if (! $uygun) {
+                    continue;
+                }
+            }
+
+            if ($ara !== '') {
+                $metin = mb_strtolower(str_replace(['İ', 'I'], ['i', 'ı'], implode(' ', [
+                    $d['calisma'] ?? '', $d['yapan_kisi'] ?? '', $d['yontem'] ?? '', $d['sonuc'] ?? '', $d['tarih'] ?? '',
+                ])), 'UTF-8');
+                if (! str_contains($metin, $ara)) {
+                    continue;
+                }
+            }
+
+            $sonuc[$i] = $d;
+        }
+
+        return $sonuc;
+    }
+
+    /** YDR sayfasındaki "Verilerimi Getir" hızlı yenileme butonu (elle düzenlemeleri korur). */
+    public function degerlendirmeSistemdenHizliYenile(): void
+    {
+        $p = $this->plan();
+        if (! $p || ! $this->firma) {
+            return;
+        }
+
+        $sonuc = YillikDegerlendirmeVerisi::planiDoldur($this->firma, $this->yil, $p->degerlendirmeler ?? [], false);
+        $p->update(['degerlendirmeler' => $sonuc['satirlar']]);
+        unset($this->plan);
+
+        Notification::make()
+            ->title($sonuc['doldurulan'] > 0
+                ? $sonuc['doldurulan'].' satır sistem kayıtlarından güncellendi'
+                : 'Bu dönem için yeni sistem kaydı bulunamadı')
+            ->color($sonuc['doldurulan'] > 0 ? 'success' : 'info')
+            ->send();
+    }
 
     public function degerlendirmeGuncelle(int $index, string $alan, string $deger): void
     {
@@ -1811,16 +2366,71 @@ abstract class YillikPlanlar extends Page
                         ->success()->send();
                 }),
 
-            // Çalışma/eğitim planı çıktısı Excel şablonlarıyla (aşağıda); PDF yalnız
-            // Değerlendirme Raporu için kaldı.
-            Action::make('pdf')
-                ->label('Çıktı Al (PDF)')
+            // Yıllık Değerlendirme Raporu çıktı grubu: PDF + Excel (Form/YDR) + Word (.docx) + WhatsApp
+            ActionGroup::make([
+                Action::make('pdf')
+                    ->label('PDF İndir (A4 Yatay)')
+                    ->icon('heroicon-o-document-arrow-down')
+                    ->color('danger')
+                    ->modalHeading('Yıllık Değerlendirme Raporu — PDF Çıktısı')
+                    ->modalSubmitActionLabel('PDF İndir')
+                    ->schema([ImzaSecenegi::alan()->inline()])
+                    ->action(fn (array $data) => YillikPlanUretici::pdf($this->plan(), ImzaSecenegi::secili($data))),
+
+                Action::make('degerlendirmeExcel')
+                    ->label('Excel İndir (Form / İSG-YDR-01)')
+                    ->icon('heroicon-o-table-cells')
+                    ->color('success')
+                    ->modalHeading('Yıllık Değerlendirme Raporu — Excel Çıktısı')
+                    ->modalSubmitActionLabel('Excel İndir')
+                    ->schema([
+                        Radio::make('bicim')
+                            ->label('Biçim')
+                            ->options([
+                                'form' => 'İSG Plan ve Değerlendirme Formu (tek sayfa, 19 çalışma satırı)',
+                                'ydr' => 'İSG-YDR-01 (4 sayfa yatay, 36 satır — bu sayfadaki satırlarla)',
+                            ])
+                            ->default('form')
+                            ->required(),
+                        static::hazirlanmaTarihiAlani()->label('Rapor Tarihi'),
+                        ImzaSecenegi::alan()->inline(),
+                    ])
+                    ->action(fn (array $data) => ($data['bicim'] ?? 'form') === 'ydr'
+                        ? YillikDegerlendirmeExcelUretici::excel($this->plan(), static::secilenTarih($data))
+                        : YillikDegerlendirmeFormUretici::excel($this->firma, $this->yil, static::secilenTarih($data), ImzaSecenegi::secili($data))),
+
+                Action::make('degerlendirmeWord')
+                    ->label('Word İndir (.docx)')
+                    ->icon('heroicon-o-document-text')
+                    ->color('info')
+                    ->modalHeading('Yıllık Değerlendirme Raporu — Word (.docx)')
+                    ->modalSubmitActionLabel('Word İndir')
+                    ->schema([static::hazirlanmaTarihiAlani()->label('Rapor Tarihi'), ImzaSecenegi::alan()->inline()])
+                    ->action(fn (array $data) => YillikDegerlendirmeBelgeUretici::word($this->plan(), ImzaSecenegi::secili($data), static::secilenTarih($data))),
+
+                Action::make('degerlendirmeWhatsapp')
+                    ->label('WhatsApp ile Gönder')
+                    ->icon('heroicon-o-chat-bubble-left-right')
+                    ->color('success')
+                    ->visible(fn () => $this->firma && \App\Support\IsverenWhatsApp::telefon($this->firma) !== null)
+                    ->action(function (): void {
+                        $ycp = $this->plan()->calismaAnalizi();
+                        $yep = $this->plan()->egitimAnalizi();
+                        $ydr = $this->plan()->degerlendirmeAnalizi();
+                        $mesaj = "Sayın {$this->firma->unvan} Yetkilisi,\n\n"
+                            ."{$this->yil} Yılı İSG Yıllık Değerlendirme Raporu özeti ({$this->plan()->belgeNo('degerlendirme')}):\n"
+                            ."• Yıllık Çalışma Planı: ".($ycp['oran'] !== null ? '%'.$ycp['oran'] : '—')." ({$ycp['gerceklesen']} G / {$ycp['planlanan_toplam']} P)\n"
+                            ."• Yıllık Eğitim Planı: ".($yep['oran'] !== null ? '%'.$yep['oran'] : '—')." ({$yep['gerceklesen']} G / {$yep['planlanan_toplam']} P)\n"
+                            ."• Sistemden Otomatik Dolan: {$ydr['otomatik']} / {$ydr['toplam']} satır (%{$ydr['doluluk_orani']})\n\nMEHSE İSG";
+                        $url = \App\Support\IsverenWhatsApp::url($this->firma, $mesaj);
+                        $this->js('window.open('.json_encode($url).', "_blank")');
+                    }),
+            ])
+                ->label('Çıktı Al')
                 ->icon('heroicon-o-arrow-down-tray')
                 ->color('success')
-                ->tooltip('Yıllık Değerlendirme Raporu PDF olarak iner')
-                ->visible(fn () => $this->plan() !== null && $this->sekme === 'degerlendirme')
-                ->schema([ImzaSecenegi::alan()])
-                ->action(fn (array $data) => YillikPlanUretici::pdf($this->plan(), ImzaSecenegi::secili($data))),
+                ->button()
+                ->visible(fn () => $this->plan() !== null && $this->sekme === 'degerlendirme'),
 
             // Yıllık Çalışma Planı çıktı grubu: PDF + Word + İmzalı/İmzasız Excel + Tüm Firmalar ZIP + WhatsApp
             ActionGroup::make([
@@ -1934,71 +2544,111 @@ abstract class YillikPlanlar extends Page
                 ->button()
                 ->visible(fn () => $this->plan() !== null && $this->sekme === 'calisma'),
 
-            Action::make('egitimExcel')
-                ->label('Çıktı Al (Excel)')
+            // Yıllık Eğitim Planı çıktı grubu: PDF + Excel + Word (.docx) + Tüm Firmalar ZIP + WhatsApp
+            ActionGroup::make([
+                Action::make('egitimPdf')
+                    ->label('PDF İndir (A4 Yatay)')
+                    ->icon('heroicon-o-document-arrow-down')
+                    ->color('danger')
+                    ->modalHeading('Yıllık Eğitim Planı — PDF Çıktısı')
+                    ->modalSubmitActionLabel('PDF İndir')
+                    ->schema([static::hazirlanmaTarihiAlani(), ImzaSecenegi::alan()->inline()])
+                    ->action(fn (array $data) => YillikEgitimBelgeUretici::pdf($this->plan(), ImzaSecenegi::secili($data), static::secilenTarih($data))),
+
+                Action::make('egitimExcel')
+                    ->label('Excel İndir (A4 Yatay)')
+                    ->icon('heroicon-o-table-cells')
+                    ->color('success')
+                    ->modalHeading('Yıllık Eğitim Planı — Excel Çıktısı')
+                    ->modalSubmitActionLabel('Excel İndir')
+                    ->schema([static::hazirlanmaTarihiAlani(), ImzaSecenegi::alan()->inline()])
+                    ->action(fn (array $data) => YillikPlanExcelUretici::egitim($this->plan(), ImzaSecenegi::secili($data), static::secilenTarih($data))),
+
+                Action::make('egitimWord')
+                    ->label('Word İndir (.docx)')
+                    ->icon('heroicon-o-document-text')
+                    ->color('info')
+                    ->modalHeading('Yıllık Eğitim Planı — Word (.docx)')
+                    ->modalSubmitActionLabel('Word İndir')
+                    ->schema([static::hazirlanmaTarihiAlani(), ImzaSecenegi::alan()->inline()])
+                    ->action(fn (array $data) => YillikEgitimBelgeUretici::word($this->plan(), ImzaSecenegi::secili($data), static::secilenTarih($data))),
+
+                Action::make('tumFirmalarEgitimZip')
+                    ->label('Tüm Firmalar (Klasörlü ZIP)')
+                    ->icon('heroicon-o-folder-arrow-down')
+                    ->color('primary')
+                    ->modalHeading('Tüm Firmalar — Klasörlü Yıllık Eğitim Planı Paketi (ZIP)')
+                    ->modalDescription('Her aktif firmanız için ayrı klasör açılır ve o yılın Yıllık Eğitim Planı Excel dosyası içine konur. Yeni yıl planı yoksa bir önceki yılın (ör. 2026) 4. bölümü ve Online/Yüz Yüze dağılımı otomatik aktarılır.')
+                    ->modalSubmitActionLabel('Klasörlü ZIP İndir')
+                    ->schema([
+                        \Filament\Forms\Components\Select::make('hedef_yil')
+                            ->label('Plan Yılı')
+                            ->options(collect(range(now()->year, now()->year + 2))->mapWithKeys(fn (int $y) => [$y => (string) $y])->all())
+                            ->default(fn () => max($this->yil, now()->year + 1))
+                            ->required(),
+                        DatePicker::make('hazirlanma_tarihi')
+                            ->label('Hazırlanma Tarihi')
+                            ->default(fn () => static::varsayilanHazirlanmaTarihi(max($this->yil, now()->year + 1)))
+                            ->native(false)
+                            ->displayFormat('d.m.Y')
+                            ->required(),
+                        Toggle::make('onceki_yildan_aktar')
+                            ->label('Yeni yıl planı boşsa önceki yıldaki (ör. 2026) 4. bölümü ve karma modu aktar')
+                            ->default(true),
+                        ImzaSecenegi::alan()->inline(),
+                    ])
+                    ->action(function (array $data) {
+                        $firmalar = Firma::query()
+                            ->where('user_id', Filament::auth()->id())
+                            ->where('aktif', true)
+                            ->orderBy('unvan')
+                            ->get();
+
+                        if ($firmalar->isEmpty()) {
+                            Notification::make()->title('Aktif firma bulunamadı')->warning()->send();
+
+                            return null;
+                        }
+
+                        $hedefYil = (int) ($data['hedef_yil'] ?? $this->yil);
+                        $sonuc = YillikPlanTopluIndirme::tumFirmalarEgitimZip(
+                            $firmalar,
+                            $hedefYil,
+                            static::secilenTarih($data),
+                            ImzaSecenegi::secili($data),
+                            (bool) ($data['onceki_yildan_aktar'] ?? true),
+                        );
+                        $zip = $sonuc['zip_yolu'];
+
+                        return response()->streamDownload(function () use ($zip) {
+                            echo file_get_contents($zip);
+                            @unlink($zip);
+                        }, "tum-firmalar-yillik-egitim-planlari-{$hedefYil}.zip", ['Content-Type' => 'application/zip']);
+                    }),
+
+                Action::make('egitimWhatsapp')
+                    ->label('WhatsApp ile Gönder')
+                    ->icon('heroicon-o-chat-bubble-left-right')
+                    ->color('success')
+                    ->visible(fn () => $this->firma && \App\Support\IsverenWhatsApp::telefon($this->firma) !== null)
+                    ->action(function (): void {
+                        $analiz = $this->plan()->egitimAnalizi();
+                        $ozet = YillikEgitimPlanlayici::ozet($this->plan()->egitimler ?? [], $this->firma);
+                        $mesaj = "Sayın {$this->firma->unvan} Yetkilisi,\n\n"
+                            ."{$this->yil} Yılı İSG Yıllık Eğitim Planı özeti ({$this->plan()->belgeNo('egitim')}):\n"
+                            ."• RG 02.04.2026 Süre: ".YillikEgitimPlanlayici::saatMetni($ozet['ilk_toplam'])." (".YillikEgitimPlanlayici::saatMetni($ozet['ilk_online'])." Online + ".YillikEgitimPlanlayici::saatMetni($ozet['ilk_yuz_yuze'])." Yüz Yüze)\n"
+                            ."• Toplam Konu: {$analiz['satir_sayisi']} · Planlı: {$analiz['planlanan_toplam']} · Gerçekleşen: {$analiz['gerceklesen']}\n"
+                            ."• Gerçekleşme Oranı: ".($analiz['oran'] !== null ? '%'.$analiz['oran'] : '—')."\n"
+                            ."• Geçerlilik: 31.12.{$this->yil}\n\nMEHSE İSG";
+                        $url = \App\Support\IsverenWhatsApp::url($this->firma, $mesaj);
+                        $this->js('window.open('.json_encode($url).', "_blank")');
+                    }),
+            ])
+                ->label('Çıktı Al')
                 ->icon('heroicon-o-arrow-down-tray')
                 ->color('success')
-                ->tooltip('Yazdırmaya hazır Excel dosyası iner')
-                ->visible(fn () => $this->plan() !== null && $this->sekme === 'egitim')
-                ->modalHeading('Yıllık Eğitim Planı — Çıktı Al')
-                ->modalSubmitActionLabel('İndir')
-                ->schema([static::hazirlanmaTarihiAlani(), ImzaSecenegi::alan()])
-                ->action(fn (array $data) => YillikPlanExcelUretici::egitim($this->plan(), ImzaSecenegi::secili($data), static::secilenTarih($data))),
-
-            Action::make('tumFirmalarEgitimZip')
-                ->label('Tüm Firmalar (Klasörlü ZIP)')
-                ->icon('heroicon-o-folder-arrow-down')
-                ->color('info')
-                ->tooltip('Tüm aktif firmalarınızın seçilen yıl Yıllık Eğitim Planlarını her firma için ayrı klasörde ZIP olarak indirir')
-                ->visible(fn () => $this->sekme === 'egitim')
-                ->modalHeading('Tüm Firmalar — Klasörlü Yıllık Eğitim Planı Paketi (ZIP)')
-                ->modalDescription('Her aktif firmanız için ayrı klasör açılır ve o yılın Yıllık Eğitim Planı Excel dosyası içine konur. Yeni yıl planı yoksa bir önceki yılın (ör. 2026) 4. bölümü ve Online/Yüz Yüze dağılımı otomatik aktarılır.')
-                ->modalSubmitActionLabel('Klasörlü ZIP İndir')
-                ->schema([
-                    \Filament\Forms\Components\Select::make('hedef_yil')
-                        ->label('Plan Yılı')
-                        ->options(collect(range(now()->year, now()->year + 2))->mapWithKeys(fn (int $y) => [$y => (string) $y])->all())
-                        ->default(fn () => max($this->yil, now()->year + 1))
-                        ->required(),
-                    DatePicker::make('hazirlanma_tarihi')
-                        ->label('Hazırlanma Tarihi')
-                        ->default(fn () => static::varsayilanHazirlanmaTarihi(max($this->yil, now()->year + 1)))
-                        ->native(false)
-                        ->displayFormat('d.m.Y')
-                        ->required(),
-                    Toggle::make('onceki_yildan_aktar')
-                        ->label('Yeni yıl planı boşsa önceki yıldaki (ör. 2026) 4. bölümü ve karma modu aktar')
-                        ->default(true),
-                    ImzaSecenegi::alan()->inline(),
-                ])
-                ->action(function (array $data) {
-                    $firmalar = Firma::query()
-                        ->where('user_id', Filament::auth()->id())
-                        ->where('aktif', true)
-                        ->orderBy('unvan')
-                        ->get();
-
-                    if ($firmalar->isEmpty()) {
-                        Notification::make()->title('Aktif firma bulunamadı')->warning()->send();
-
-                        return null;
-                    }
-
-                    $hedefYil = (int) ($data['hedef_yil'] ?? $this->yil);
-                    $sonuc = YillikPlanTopluIndirme::tumFirmalarEgitimZip(
-                        $firmalar,
-                        $hedefYil,
-                        static::secilenTarih($data),
-                        ImzaSecenegi::secili($data),
-                        (bool) ($data['onceki_yildan_aktar'] ?? true),
-                    );
-                    $zip = $sonuc['zip_yolu'];
-
-                    return response()->streamDownload(function () use ($zip) {
-                        echo file_get_contents($zip);
-                        @unlink($zip);
-                    }, "tum-firmalar-yillik-egitim-planlari-{$hedefYil}.zip", ['Content-Type' => 'application/zip']);
-                }),
+                ->button()
+                ->visible(fn () => $this->plan() !== null && $this->sekme === 'egitim'),
 
             Action::make('topluIndir')
                 ->label('3 Planı Birlikte İndir')
@@ -2197,30 +2847,6 @@ abstract class YillikPlanlar extends Page
                 ->color('gray')
                 ->button()
                 ->visible(fn () => $this->plan() !== null),
-
-            Action::make('degerlendirmeExcel')
-                ->label('Çıktı Al (Excel)')
-                ->icon('heroicon-o-arrow-down-tray')
-                ->color('success')
-                ->tooltip('İSG Plan ve Değerlendirme Formu (tek sayfa) ya da İSG-YDR-01 (4 sayfa, yatay) Excel olarak iner')
-                ->visible(fn () => $this->plan() !== null && $this->sekme === 'degerlendirme')
-                ->modalHeading('Yıllık Değerlendirme Raporu — Çıktı Al')
-                ->modalSubmitActionLabel('İndir')
-                ->schema([
-                    Radio::make('bicim')
-                        ->label('Biçim')
-                        ->options([
-                            'form' => 'İSG Plan ve Değerlendirme Formu (tek sayfa, 19 çalışma satırı)',
-                            'ydr' => 'İSG-YDR-01 (4 sayfa yatay, 36 satır — bu sayfadaki satırlarla)',
-                        ])
-                        ->default('form')
-                        ->required(),
-                    static::hazirlanmaTarihiAlani()->label('Rapor Tarihi'),
-                    ImzaSecenegi::alan(),
-                ])
-                ->action(fn (array $data) => ($data['bicim'] ?? 'form') === 'ydr'
-                    ? YillikDegerlendirmeExcelUretici::excel($this->plan(), static::secilenTarih($data))
-                    : YillikDegerlendirmeFormUretici::excel($this->firma, $this->yil, static::secilenTarih($data), ImzaSecenegi::secili($data))),
 
             Action::make('degerlendirmeSistemdenDoldur')
                 ->label('Sistemden Yenile')
