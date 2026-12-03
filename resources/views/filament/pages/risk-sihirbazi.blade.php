@@ -257,11 +257,8 @@
             </div>
 
             @if ($yontemSecim)
-                <div style="margin-top:1rem;border:1px solid rgb(37 99 235 / .3);border-radius:.65rem;padding:.75rem 1rem;font-size:.84rem;background:rgb(37 99 235 / .06);display:flex;align-items:center;justify-content:space-between;gap:.75rem;flex-wrap:wrap">
-                    <span><strong>{{ $yontemler[$yontemSecim]['ad'] }}</strong> seçildi.</span>
-                    <x-filament::button size="sm" icon="heroicon-o-chevron-right" icon-position="after" wire:click="ileri">
-                        {{ $ileriEtiket[2] }}
-                    </x-filament::button>
+                <div style="margin-top:1rem;border:1px solid rgb(37 99 235 / .28);border-radius:.65rem;padding:.7rem 1rem;font-size:.83rem;background:rgb(37 99 235 / .05);color:#1e3a8a">
+                    <strong>{{ $yontemler[$yontemSecim]['ad'] }}</strong> seçildi — devam etmek için aşağıdaki <strong>"{{ $ileriEtiket[2] }}"</strong> butonuna tıklayın.
                 </div>
             @endif
         </x-filament::section>
@@ -1089,6 +1086,10 @@
         @php
             $ozet5 = $this->risklerimOzeti;
             $filtreliListe = $this->filtreliSecilenler();
+            $filtreliToplam = count($filtreliListe);
+            $toplamSayfa = max(1, (int) ceil($filtreliToplam / max(1, $riskSayfaBoyutu)));
+            $aktifSayfa = min(max(1, $riskSayfa), $toplamSayfa);
+            $sayfaListe = array_slice($filtreliListe, ($aktifSayfa - 1) * $riskSayfaBoyutu, $riskSayfaBoyutu, true);
         @endphp
         <x-filament::section icon="heroicon-o-table-cells" icon-color="primary">
             <x-slot name="heading">Risklerim ({{ count($secilenler) }})</x-slot>
@@ -1153,7 +1154,7 @@
             @endif
 
             <div style="display:flex;flex-direction:column;gap:.85rem">
-                @forelse ($filtreliListe as $i => $m)
+                @forelse ($sayfaListe as $i => $m)
                     @php
                         $p = $this->maddePuani($m);
                         $aktifHiyerarsi = \App\Models\RiskDegerlendirmesi::kontrolHiyerarsisiTahmin($m['oneri'] ?? null);
@@ -1184,11 +1185,11 @@
                                 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:.65rem;margin-top:.6rem">
                                     <div>
                                         <label class="rs-label">Mevcut Durum / Önlemler</label>
-                                        <textarea rows="2" wire:model.blur="secilenler.{{ $i }}.mevcut_onlem" placeholder="Mevcut önlemleri yazın…" class="rs-control"></textarea>
+                                        <textarea rows="3" wire:model.blur="secilenler.{{ $i }}.mevcut_onlem" placeholder="Mevcut önlemleri yazın…" class="rs-control"></textarea>
                                     </div>
                                     <div>
                                         <label class="rs-label">Alınacak Önlem / DÖF</label>
-                                        <textarea rows="2" wire:model.blur="secilenler.{{ $i }}.oneri" placeholder="Planlanan düzeltici/önleyici faaliyeti yazın…" class="rs-control"></textarea>
+                                        <textarea rows="3" wire:model.blur="secilenler.{{ $i }}.oneri" placeholder="Planlanan düzeltici/önleyici faaliyeti yazın…" class="rs-control"></textarea>
                                     </div>
                                 </div>
 
@@ -1267,6 +1268,18 @@
                     @endif
                 @endforelse
             </div>
+
+            @if ($toplamSayfa > 1)
+                <div class="rs-surface" style="margin-top:.9rem;padding:.65rem .9rem;display:flex;align-items:center;justify-content:space-between;gap:.65rem;flex-wrap:wrap">
+                    <span style="font-size:.78rem;color:rgb(100 116 139)">
+                        Gösterilen: <strong>{{ (($aktifSayfa - 1) * $riskSayfaBoyutu) + 1 }}–{{ min($filtreliToplam, $aktifSayfa * $riskSayfaBoyutu) }}</strong> / {{ $filtreliToplam }} madde (Sayfa {{ $aktifSayfa }} / {{ $toplamSayfa }})
+                    </span>
+                    <div style="display:flex;align-items:center;gap:.45rem">
+                        <x-filament::button size="xs" color="gray" wire:click="$set('riskSayfa', {{ max(1, $aktifSayfa - 1) }})" :disabled="$aktifSayfa <= 1">← Önceki</x-filament::button>
+                        <x-filament::button size="xs" color="gray" wire:click="$set('riskSayfa', {{ min($toplamSayfa, $aktifSayfa + 1) }})" :disabled="$aktifSayfa >= $toplamSayfa">Sonraki →</x-filament::button>
+                    </div>
+                </div>
+            @endif
         </x-filament::section>
     @endif
 

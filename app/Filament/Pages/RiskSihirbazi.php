@@ -332,10 +332,24 @@ class RiskSihirbazi extends Page
 
     public ?string $varsayilanTermin = null;
 
-    // Adım 5 — Risklerim hızlı filtre & arama (İSG Suite + FirstİSG)
+    // Adım 5 — Risklerim hızlı filtre, arama & sayfalama (85+ maddede anlık hız)
     public string $riskFiltre = 'hepsi';
 
     public string $riskArama = '';
+
+    public int $riskSayfa = 1;
+
+    public int $riskSayfaBoyutu = 20;
+
+    public function updatedRiskFiltre(): void
+    {
+        $this->riskSayfa = 1;
+    }
+
+    public function updatedRiskArama(): void
+    {
+        $this->riskSayfa = 1;
+    }
 
     // Adım 6 — Canlı Belge Önizleme paneli (İSG Studio + İSG Pratik)
     public bool $canliOnizlemeAcik = true;
