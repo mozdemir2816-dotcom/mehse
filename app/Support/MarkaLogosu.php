@@ -18,17 +18,38 @@ class MarkaLogosu
     /** Tam yatay MEHSE logosu (mehse.com sol üst — koyu/renkli, beyaz zeminli evraklar için). */
     public static function logoYolu(): ?string
     {
-        $yol = public_path('images/marka/mehse-logo.png');
-
-        return is_file($yol) ? $yol : null;
+        return self::dosyaBul('mehse-logo.png');
     }
 
     /** Kare MEHSE "M" sembolü (altbilgi, rozet, dar hücreler için). */
     public static function sembolYolu(): ?string
     {
-        $yol = public_path('images/marka/mehse-isaret.png');
+        return self::dosyaBul('mehse-isaret.png');
+    }
 
-        return is_file($yol) ? $yol : null;
+    /**
+     * Yerel (public/), canlı paylaşımlı hosting (public_html/ = dirname(base_path())) ve
+     * uygulama içi kaynak klasörü (resources/belge/marka/) yollarının hepsini sırayla dener.
+     */
+    private static function dosyaBul(string $dosya): ?string
+    {
+        $adaylar = [
+            resource_path('belge/marka/'.$dosya),
+            public_path('images/marka/'.$dosya),
+            dirname(base_path()).DIRECTORY_SEPARATOR.'images'.DIRECTORY_SEPARATOR.'marka'.DIRECTORY_SEPARATOR.$dosya,
+        ];
+
+        if (! empty($_SERVER['DOCUMENT_ROOT'])) {
+            $adaylar[] = rtrim((string) $_SERVER['DOCUMENT_ROOT'], '/\\').DIRECTORY_SEPARATOR.'images'.DIRECTORY_SEPARATOR.'marka'.DIRECTORY_SEPARATOR.$dosya;
+        }
+
+        foreach ($adaylar as $yol) {
+            if (is_file($yol)) {
+                return $yol;
+            }
+        }
+
+        return null;
     }
 
     public static function logoDataUri(): ?string
