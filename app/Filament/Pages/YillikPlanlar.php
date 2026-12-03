@@ -1825,7 +1825,7 @@ abstract class YillikPlanlar extends Page
             // Yıllık Çalışma Planı çıktı grubu: PDF + Word + İmzalı/İmzasız Excel + Tüm Firmalar ZIP + WhatsApp
             ActionGroup::make([
                 Action::make('calismaPdf')
-                    ->label('PDF İndir (A4 Yatay + SHA-256)')
+                    ->label('PDF İndir (A4 Yatay)')
                     ->icon('heroicon-o-document-arrow-down')
                     ->color('danger')
                     ->modalHeading('Yıllık Çalışma Planı — PDF Çıktısı')
@@ -1834,7 +1834,7 @@ abstract class YillikPlanlar extends Page
                     ->action(fn (array $data) => YillikCalismaBelgeUretici::pdf($this->plan(), ImzaSecenegi::secili($data), static::secilenTarih($data))),
 
                 Action::make('calismaExcel')
-                    ->label('Excel İndir (A4 Yatay + Aylık Özet)')
+                    ->label('Excel İndir (A4 Yatay)')
                     ->icon('heroicon-o-table-cells')
                     ->color('success')
                     ->modalHeading('Yıllık Çalışma Planı — Excel Çıktısı')
@@ -1843,7 +1843,7 @@ abstract class YillikPlanlar extends Page
                     ->action(fn (array $data) => YillikPlanExcelUretici::calisma($this->plan(), static::secilenTarih($data), ImzaSecenegi::secili($data))),
 
                 Action::make('calismaWord')
-                    ->label('Word İndir (Düzenlenebilir .docx)')
+                    ->label('Word İndir (.docx)')
                     ->icon('heroicon-o-document-text')
                     ->color('info')
                     ->modalHeading('Yıllık Çalışma Planı — Word (.docx)')
@@ -1852,7 +1852,7 @@ abstract class YillikPlanlar extends Page
                     ->action(fn (array $data) => YillikCalismaBelgeUretici::word($this->plan(), ImzaSecenegi::secili($data), static::secilenTarih($data))),
 
                 Action::make('tumFirmalarCalismaZip')
-                    ->label('Tüm Firmalar YÇP (Klasörlü ZIP)')
+                    ->label('Tüm Firmalar ZIP')
                     ->icon('heroicon-o-folder-arrow-down')
                     ->color('primary')
                     ->modalHeading('Tüm Aktif Firmalar — Yıllık Çalışma Planı Paketi (ZIP)')
@@ -1911,7 +1911,7 @@ abstract class YillikPlanlar extends Page
                     }),
 
                 Action::make('calismaWhatsapp')
-                    ->label('WhatsApp ile İşverene Gönder')
+                    ->label('WhatsApp ile Gönder')
                     ->icon('heroicon-o-chat-bubble-left-right')
                     ->color('success')
                     ->visible(fn () => $this->firma && \App\Support\IsverenWhatsApp::telefon($this->firma) !== null)
@@ -1928,7 +1928,7 @@ abstract class YillikPlanlar extends Page
                         $this->js('window.open('.json_encode($url).', "_blank")');
                     }),
             ])
-                ->label('Çıktı Al (PDF / Excel / Word)')
+                ->label('Çıktı Al')
                 ->icon('heroicon-o-arrow-down-tray')
                 ->color('success')
                 ->button()
@@ -2037,160 +2037,166 @@ abstract class YillikPlanlar extends Page
                     ImzaSecenegi::secili($data),
                 )),
 
-            Action::make('digerFirmalaraUyarla')
-                ->label('Diğer Firmalara Uyarla')
-                ->icon('heroicon-o-document-duplicate')
-                ->color('gray')
-                ->tooltip('Bu firmanın yıllık planlarını seçtiğiniz firmalara, her firmanın bilgilerine göre uyarlayarak kopyalar')
-                ->visible(fn () => $this->plan() !== null)
-                ->modalHeading(fn () => ($this->firma?->secimEtiketi() ?? '').' — '.$this->yil.' planlarını diğer firmalara uyarla')
-                ->modalDescription('Seçtiğiniz firmaların bu yıla ait seçili bölümleri, bu firmadaki planla değiştirilir. '
-                    .'Her firmada: sözleşme başlangıcından önceki aylar boş kalır, İSG Kurulu ayları çalışan sayısı ve tehlike sınıfına göre yerleşir, '
-                    .'gerçekleşenler o firmanın kendi kayıtlarından işlenir, değerlendirmede elle yazdığınız satırlar firma adı değiştirilerek kopyalanır. '
-                    .'İnşaat firmaları önceden seçili gelir.')
-                ->modalWidth(Width::TwoExtraLarge)
-                ->modalSubmitActionLabel('Uyarla')
-                ->schema([
-                    CheckboxList::make('bolumler')
-                        ->label('Kopyalanacak bölümler')
-                        ->options(YillikPlanUyarlayici::BOLUMLER)
-                        ->default(array_keys(YillikPlanUyarlayici::BOLUMLER))
-                        ->required(),
-                    CheckboxList::make('firmalar')
-                        ->label('Hedef firmalar')
-                        ->options(fn () => $this->uyarlanabilirFirmalar())
-                        ->default(fn () => $this->insaatFirmaIdleri())
-                        ->searchable()
-                        ->bulkToggleable()
-                        ->required(),
-                ])
-                ->action(function (array $data): void {
-                    $kaynak = $this->plan();
-                    if (! $kaynak) {
-                        return;
-                    }
-
-                    // Yalnız kullanıcının kendi firmaları (formdan gelen kimlikler yeniden süzülür).
-                    $hedefler = Firma::query()
-                        ->where('user_id', Filament::auth()->id())
-                        ->whereKeyNot($this->firmaId)
-                        ->whereKey(array_map('intval', (array) ($data['firmalar'] ?? [])))
-                        ->get();
-                    $bolumler = array_values(array_intersect((array) ($data['bolumler'] ?? []), array_keys(YillikPlanUyarlayici::BOLUMLER)));
-
-                    foreach ($hedefler as $hedef) {
-                        YillikPlanUyarlayici::uyarla($kaynak, $hedef, $bolumler);
-                    }
-
-                    Notification::make()
-                        ->title($hedefler->count().' firmaya uyarlandı')
-                        ->body($hedefler->map(fn (Firma $f) => $f->secimEtiketi())->implode(', '))
-                        ->success()
-                        ->send();
-                }),
-
-            Action::make('oncekiYildanKopyala')
-                ->label('Önceki Yıldan Kopyala')
-                ->icon('heroicon-o-arrow-uturn-left')
-                ->color('gray')
-                ->tooltip(fn () => ($this->yil - 1).' yılındaki özel satırları ve planlanan ayları '.$this->yil.' yılına aktarır')
-                ->visible(fn () => $this->plan() !== null && in_array($this->sekme, ['calisma', 'egitim'], true))
-                ->requiresConfirmation()
-                ->modalHeading(fn () => ($this->yil - 1).' Yılı Planından '.$this->yil.' Yılına Kopyala')
-                ->modalDescription(fn () => 'Bu firmanın '.($this->yil - 1).' yılına ait '.($this->sekme === 'egitim' ? 'Yıllık Eğitim Planı' : 'Yıllık Çalışma Planı')
-                    .' satırları ve planlanan ayları '.$this->yil.' yılına kopyalanır (geçen yılın "Gerçekleşti" işaretleri yeni yılda "Planlandı" olarak aktarılır).')
-                ->modalSubmitActionLabel('Kopyala')
-                ->action(function (): void {
-                    $hedef = $this->plan();
-                    if (! $hedef || ! $this->firma) {
-                        return;
-                    }
-
-                    $onceki = YillikPlanModel::where('firma_id', $this->firma->id)
-                        ->where('yil', $this->yil - 1)
-                        ->first();
-
-                    if (! $onceki) {
-                        Notification::make()
-                            ->title(($this->yil - 1).' yılına ait kayıtlı bir plan bulunamadı')
-                            ->warning()->send();
-
-                        return;
-                    }
-
-                    $alan = $this->sekme === 'egitim' ? 'egitimler' : 'faaliyetler';
-                    $satirlar = collect($onceki->{$alan} ?? [])->map(function (array $satir) {
-                        if (isset($satir['aylar']) && is_array($satir['aylar'])) {
-                            $satir['aylar'] = array_map(
-                                fn ($durum) => in_array($durum, ['planlandi', 'tamamlandi', 'planlandi_gerceklesti', 'P', 'G', 'PG'], true) ? 'planlandi' : 'bos',
-                                $satir['aylar']
-                            );
+            ActionGroup::make([
+                Action::make('digerFirmalaraUyarla')
+                    ->label('Diğer Firmalara Uyarla')
+                    ->icon('heroicon-o-document-duplicate')
+                    ->color('gray')
+                    ->tooltip('Bu firmanın yıllık planlarını seçtiğiniz firmalara, her firmanın bilgilerine göre uyarlayarak kopyalar')
+                    ->visible(fn () => $this->plan() !== null)
+                    ->modalHeading(fn () => ($this->firma?->secimEtiketi() ?? '').' — '.$this->yil.' planlarını diğer firmalara uyarla')
+                    ->modalDescription('Seçtiğiniz firmaların bu yıla ait seçili bölümleri, bu firmadaki planla değiştirilir. '
+                        .'Her firmada: sözleşme başlangıcından önceki aylar boş kalır, İSG Kurulu ayları çalışan sayısı ve tehlike sınıfına göre yerleşir, '
+                        .'gerçekleşenler o firmanın kendi kayıtlarından işlenir, değerlendirmede elle yazdığınız satırlar firma adı değiştirilerek kopyalanır. '
+                        .'İnşaat firmaları önceden seçili gelir.')
+                    ->modalWidth(Width::TwoExtraLarge)
+                    ->modalSubmitActionLabel('Uyarla')
+                    ->schema([
+                        CheckboxList::make('bolumler')
+                            ->label('Kopyalanacak bölümler')
+                            ->options(YillikPlanUyarlayici::BOLUMLER)
+                            ->default(array_keys(YillikPlanUyarlayici::BOLUMLER))
+                            ->required(),
+                        CheckboxList::make('firmalar')
+                            ->label('Hedef firmalar')
+                            ->options(fn () => $this->uyarlanabilirFirmalar())
+                            ->default(fn () => $this->insaatFirmaIdleri())
+                            ->searchable()
+                            ->bulkToggleable()
+                            ->required(),
+                    ])
+                    ->action(function (array $data): void {
+                        $kaynak = $this->plan();
+                        if (! $kaynak) {
+                            return;
                         }
 
-                        return $satir;
-                    })->values()->all();
+                        $hedefler = Firma::query()
+                            ->where('user_id', Filament::auth()->id())
+                            ->whereKeyNot($this->firmaId)
+                            ->whereKey(array_map('intval', (array) ($data['firmalar'] ?? [])))
+                            ->get();
+                        $bolumler = array_values(array_intersect((array) ($data['bolumler'] ?? []), array_keys(YillikPlanUyarlayici::BOLUMLER)));
 
-                    if (! $satirlar) {
-                        Notification::make()->title('Önceki yıl planında kopyalanacak satır yok')->warning()->send();
+                        foreach ($hedefler as $hedef) {
+                            YillikPlanUyarlayici::uyarla($kaynak, $hedef, $bolumler);
+                        }
 
-                        return;
-                    }
+                        Notification::make()
+                            ->title($hedefler->count().' firmaya uyarlandı')
+                            ->body($hedefler->map(fn (Firma $f) => $f->secimEtiketi())->implode(', '))
+                            ->success()
+                            ->send();
+                    }),
 
-                    $hedef->update([$alan => $satirlar]);
-                    unset($this->plan);
-                    $this->gerceklesmeleriIsle();
+                Action::make('oncekiYildanKopyala')
+                    ->label('Önceki Yıldan Kopyala')
+                    ->icon('heroicon-o-arrow-uturn-left')
+                    ->color('gray')
+                    ->tooltip(fn () => ($this->yil - 1).' yılındaki özel satırları ve planlanan ayları '.$this->yil.' yılına aktarır')
+                    ->visible(fn () => $this->plan() !== null && in_array($this->sekme, ['calisma', 'egitim'], true))
+                    ->requiresConfirmation()
+                    ->modalHeading(fn () => ($this->yil - 1).' Yılı Planından '.$this->yil.' Yılına Kopyala')
+                    ->modalDescription(fn () => 'Bu firmanın '.($this->yil - 1).' yılına ait '.($this->sekme === 'egitim' ? 'Yıllık Eğitim Planı' : 'Yıllık Çalışma Planı')
+                        .' satırları ve planlanan ayları '.$this->yil.' yılına kopyalanır (geçen yılın "Gerçekleşti" işaretleri yeni yılda "Planlandı" olarak aktarılır).')
+                    ->modalSubmitActionLabel('Kopyala')
+                    ->action(function (): void {
+                        $hedef = $this->plan();
+                        if (! $hedef || ! $this->firma) {
+                            return;
+                        }
 
-                    Notification::make()
-                        ->title(($this->yil - 1).' yılı planı '.$this->yil.' yılına kopyalandı')
-                        ->body(count($satirlar).' satır aktarıldı.')
-                        ->success()->send();
-                }),
+                        $onceki = YillikPlanModel::where('firma_id', $this->firma->id)
+                            ->where('yil', $this->yil - 1)
+                            ->first();
 
-            Action::make('sablonuUygula')
-                ->label('Standart Şablonu Uygula')
-                ->icon('heroicon-o-arrow-path')
+                        if (! $onceki) {
+                            Notification::make()
+                                ->title(($this->yil - 1).' yılına ait kayıtlı bir plan bulunamadı')
+                                ->warning()->send();
+
+                            return;
+                        }
+
+                        $alan = $this->sekme === 'egitim' ? 'egitimler' : 'faaliyetler';
+                        $satirlar = collect($onceki->{$alan} ?? [])->map(function (array $satir) {
+                            if (isset($satir['aylar']) && is_array($satir['aylar'])) {
+                                $satir['aylar'] = array_map(
+                                    fn ($durum) => in_array($durum, ['planlandi', 'tamamlandi', 'planlandi_gerceklesti', 'P', 'G', 'PG'], true) ? 'planlandi' : 'bos',
+                                    $satir['aylar']
+                                );
+                            }
+
+                            return $satir;
+                        })->values()->all();
+
+                        if (! $satirlar) {
+                            Notification::make()->title('Önceki yıl planında kopyalanacak satır yok')->warning()->send();
+
+                            return;
+                        }
+
+                        $hedef->update([$alan => $satirlar]);
+                        unset($this->plan, $this->calismaAnalizi);
+                        $this->gerceklesmeleriIsle();
+
+                        Notification::make()
+                            ->title(($this->yil - 1).' yılı planı '.$this->yil.' yılına kopyalandı')
+                            ->body(count($satirlar).' satır aktarıldı.')
+                            ->success()->send();
+                    }),
+
+                Action::make('sablonuUygula')
+                    ->label('Standart Şablonu Uygula')
+                    ->icon('heroicon-o-arrow-path')
+                    ->color('gray')
+                    ->visible(fn () => $this->plan() !== null && in_array($this->sekme, ['calisma', 'egitim'], true))
+                    ->requiresConfirmation()
+                    ->modalHeading('Standart şablon uygulansın mı?')
+                    ->modalDescription(fn () => 'Bu plandaki ('.($this->sekme === 'egitim' ? 'eğitim planı' : 'çalışma planı').') tüm satırlar standart şablonla değiştirilecek: '
+                        .($this->sekme === 'egitim'
+                            ? '5 bölümlü eğitim planı (4. bölüm "İşe ve İşyerine Özgü Riskler" yalnız inşaat firmalarında dolu gelir).'
+                            : '36 faaliyet; ana konu, periyot, sorumlu ve mevzuat/kayıt notlarıyla.')
+                        .' Sözleşme başlangıcından önceki aylar boş bırakılır.')
+                    ->modalSubmitActionLabel('Uygula')
+                    ->action(function (): void {
+                        $p = $this->plan();
+                        if (! $p || ! $this->firma) {
+                            return;
+                        }
+                        $icerik = YillikPlanSablonu::icerik($this->firma, $this->yil);
+                        $alan = $this->sekme === 'egitim' ? 'egitimler' : 'faaliyetler';
+                        $p->update([$alan => $icerik[$alan]]);
+                        unset($this->plan, $this->calismaAnalizi);
+
+                        Notification::make()->title('Standart şablon uygulandı')->success()->send();
+                    }),
+
+                Action::make('excelYukleCalisma')
+                    ->label('Excel’den Yükle')->tooltip('Çalışma Planı Excel’den Yükle')
+                    ->icon('heroicon-o-arrow-up-tray')
+                    ->color('gray')
+                    ->visible(fn () => $this->plan() !== null && $this->sekme === 'calisma')
+                    ->modalDescription('Kendi Yıllık Çalışma Planı Excel’inizi yükleyin. Satırlar isimle eşleştirilir: mevcut satır varsa ayları güncellenir, yoksa eklenir. Atanmış uzman öncesindeki aylar işaretlenmez.')
+                    ->modalSubmitActionLabel('Yükle')
+                    ->schema([static::dosyaAlani()])
+                    ->action(fn (array $data) => $this->exceliIsle($data['dosya'], 'faaliyetler')),
+
+                Action::make('excelYukleEgitim')
+                    ->label('Eğitim Planı Excel’den Yükle')
+                    ->icon('heroicon-o-arrow-up-tray')
+                    ->color('gray')
+                    ->visible(fn () => $this->plan() !== null && $this->sekme === 'egitim')
+                    ->modalDescription('Kendi Yıllık Eğitim Planı Excel’inizi yükleyin (12 ay × 4 hafta düzeni desteklenir, ay bazına indirilir). Satırlar isimle eşleştirilir.')
+                    ->modalSubmitActionLabel('Yükle')
+                    ->schema([static::dosyaAlani()])
+                    ->action(fn (array $data) => $this->exceliIsle($data['dosya'], 'egitimler')),
+            ])
+                ->label('Şablon / İşlemler')
+                ->icon('heroicon-o-ellipsis-horizontal-circle')
                 ->color('gray')
-                ->visible(fn () => $this->plan() !== null && in_array($this->sekme, ['calisma', 'egitim'], true))
-                ->requiresConfirmation()
-                ->modalHeading('Standart şablon uygulansın mı?')
-                ->modalDescription(fn () => 'Bu plandaki ('.($this->sekme === 'egitim' ? 'eğitim planı' : 'çalışma planı').') tüm satırlar standart şablonla değiştirilecek: '
-                    .($this->sekme === 'egitim'
-                        ? '5 bölümlü eğitim planı (4. bölüm "İşe ve İşyerine Özgü Riskler" yalnız inşaat firmalarında dolu gelir).'
-                        : '36 faaliyet; ana konu, periyot, sorumlu ve mevzuat/kayıt notlarıyla.')
-                    .' Sözleşme başlangıcından önceki aylar boş bırakılır.')
-                ->modalSubmitActionLabel('Uygula')
-                ->action(function (): void {
-                    $p = $this->plan();
-                    if (! $p || ! $this->firma) {
-                        return;
-                    }
-                    $icerik = YillikPlanSablonu::icerik($this->firma, $this->yil);
-                    $alan = $this->sekme === 'egitim' ? 'egitimler' : 'faaliyetler';
-                    $p->update([$alan => $icerik[$alan]]);
-                    unset($this->plan);
-
-                    Notification::make()->title('Standart şablon uygulandı')->success()->send();
-                }),
-
-            Action::make('excelYukleCalisma')
-                ->label('Excel’den Yükle')->tooltip('Çalışma Planı Excel’den Yükle')
-                ->icon('heroicon-o-arrow-up-tray')
-                ->color('gray')
-                ->visible(fn () => $this->plan() !== null && $this->sekme === 'calisma')
-                ->modalDescription('Kendi Yıllık Çalışma Planı Excel’inizi yükleyin. Satırlar isimle eşleştirilir: mevcut satır varsa ayları güncellenir, yoksa eklenir. Atanmış uzman öncesindeki aylar işaretlenmez.')
-                ->modalSubmitActionLabel('Yükle')
-                ->schema([static::dosyaAlani()])
-                ->action(fn (array $data) => $this->exceliIsle($data['dosya'], 'faaliyetler')),
-
-            Action::make('excelYukleEgitim')
-                ->label('Eğitim Planı Excel’den Yükle')
-                ->icon('heroicon-o-arrow-up-tray')
-                ->color('gray')
-                ->visible(fn () => $this->plan() !== null && $this->sekme === 'egitim')
-                ->modalDescription('Kendi Yıllık Eğitim Planı Excel’inizi yükleyin (12 ay × 4 hafta düzeni desteklenir, ay bazına indirilir). Satırlar isimle eşleştirilir.')
-                ->modalSubmitActionLabel('Yükle')
-                ->schema([static::dosyaAlani()])
-                ->action(fn (array $data) => $this->exceliIsle($data['dosya'], 'egitimler')),
+                ->button()
+                ->visible(fn () => $this->plan() !== null),
 
             Action::make('degerlendirmeExcel')
                 ->label('Çıktı Al (Excel)')
