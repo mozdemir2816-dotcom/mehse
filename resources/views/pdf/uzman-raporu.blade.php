@@ -45,6 +45,7 @@
     $isveren = \App\Support\FirmaImza::isveren($firma);
 @endphp
 
+@include('pdf.partials.mehse-antet-serit')
 <div class="baslik">
     <table>
         <tr>

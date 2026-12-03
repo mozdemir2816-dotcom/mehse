@@ -67,6 +67,7 @@
     $fotoVar = fn (array $m) => filled($m['foto_yolu'] ?? null) && is_file($fotoYolu($m));
 @endphp
 
+@include('pdf.partials.mehse-antet-serit')
 <div class="baslik">
     <h1>ÇOKLU DÜZELTİCİ ÖNLEYİCİ FAALİYET (DÖF) RAPORU</h1>
     <div class="firma">{{ $firma?->unvan }}</div>

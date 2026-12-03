@@ -26,7 +26,8 @@
 </head>
 <body>
 
-    <div class="baslik">
+    @include('pdf.partials.mehse-antet-serit')
+<div class="baslik">
         <h1>YAPI İŞLERİ SAĞLIK VE GÜVENLİK PLANI (SGP)</h1>
         <div class="alt">
             6331 Sayılı İSG Kanunu ve Yapı İşlerinde İş Sağlığı ve Güvenliği Yönetmeliği (m.5, m.7, m.8, Ek-1, Ek-2, Ek-3) Uyarınca Düzenlenmiştir

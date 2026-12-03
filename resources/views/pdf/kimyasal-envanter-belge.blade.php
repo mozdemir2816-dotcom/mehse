@@ -37,6 +37,7 @@
 </head>
 <body>
 
+@include('pdf.partials.mehse-antet-serit')
 <div class="ust">
     <h1>KİMYASAL MADDE ENVANTERİ {{ $bicim === 'tablo' ? '(TABLO)' : '(ÖZET TABLO + MADDE KARTLARI)' }}</h1>
     <div class="alt">Kimyasal Maddelerle Çalışmalarda Sağlık ve Güvenlik Önlemleri Hakkında Yönetmelik (RG 12.08.2013 - 28733) · KKDİK Yönetmeliği (m.27)</div>

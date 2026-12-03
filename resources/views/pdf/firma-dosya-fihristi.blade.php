@@ -28,6 +28,7 @@
 </head>
 <body>
 
+@include('pdf.partials.mehse-antet-serit')
 <div class="baslik">
     <h1>İSG DOSYASI FİHRİSTİ (İÇİNDEKİLER)</h1>
     <div class="firma">{{ $firma->unvan }}</div>

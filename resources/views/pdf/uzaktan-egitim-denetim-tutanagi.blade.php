@@ -21,6 +21,7 @@
 </style>
 </head>
 <body>
+@include('pdf.partials.mehse-antet-serit')
 @php
     $sinif = $firma->tehlike_sinifi;
     $sinifAd = method_exists($firma, 'tehlikeSinifiEtiketi') ? $firma->tehlikeSinifiEtiketi() : $sinif;

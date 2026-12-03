@@ -29,7 +29,8 @@
 
 @foreach ($katilimcilar as $k)
     <div class="sayfa">
-        <div class="baslik">
+        @include('pdf.partials.mehse-antet-serit')
+<div class="baslik">
             <h1>İŞ SAĞLIĞI VE GÜVENLİĞİ EĞİTİMİ DEĞERLENDİRME SINAVI ({{ \App\Support\TurkceMetin::buyuk($sinavTuru) }})</h1>
             <div class="alt">{{ $firma?->unvan ?: '..........................................................' }} — {{ $egitimBasligi }}</div>
         </div>

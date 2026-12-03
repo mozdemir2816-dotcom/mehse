@@ -28,6 +28,7 @@
 </head>
 <body>
 
+@include('pdf.partials.mehse-antet-serit')
 @php
     $siklik = $kayit->siklikOrani();
     $agirlik = $kayit->agirlikOrani();

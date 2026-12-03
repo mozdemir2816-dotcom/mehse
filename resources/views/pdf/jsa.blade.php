@@ -5,6 +5,7 @@
 @include('pdf.partials.jsa-stiller')
 </head>
 <body>
+@include('pdf.partials.mehse-antet-serit')
 @include('pdf.partials.jsa-govde', [
     'sablon' => $sablon,
     'firma' => $firma,

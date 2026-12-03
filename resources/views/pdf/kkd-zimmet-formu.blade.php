@@ -46,7 +46,8 @@
 @foreach (($form->calisanlar ?: [null]) as $c)
     <div class="sayfa">
 
-        <table class="ust">
+        @include('pdf.partials.mehse-antet-serit')
+<table class="ust">
             <tr>
                 <td class="baslik">KİŞİSEL KORUYUCU DONANIM TESLİM TUTANAĞI</td>
                 <td class="dk">

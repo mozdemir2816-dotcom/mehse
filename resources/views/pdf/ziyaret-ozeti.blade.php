@@ -27,6 +27,7 @@
     $isveren = \App\Support\FirmaImza::isveren($firma);
 @endphp
 
+@include('pdf.partials.mehse-antet-serit')
 <div class="baslik">
     <h1>İSG SAHA ZİYARET RAPORU</h1>
     <div>{{ $firma?->unvan }}</div>

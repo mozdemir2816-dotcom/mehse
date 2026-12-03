@@ -28,7 +28,8 @@
 <body>
 <div class="sayfa">
 
-    <div class="baslik">
+    @include('pdf.partials.mehse-antet-serit')
+<div class="baslik">
         <h1>İSG CEZA VE TEBLİĞ TUTANAĞI</h1>
         <div style="font-size:11px">{{ $firma?->unvan }} — Tutanak No: {{ $tutanak->tutanak_no }}</div>
     </div>

@@ -35,7 +35,8 @@
 <body>
 @foreach ($formlar as $i => $form)
     <div class="sayfa">
-        <div class="baslik">
+        @include('pdf.partials.mehse-antet-serit')
+<div class="baslik">
             <h1>RESİMLİ HAFTALIK EKİPMAN KONTROL FORMU</h1>
             <div>Makine Türü: {{ $form['ad'] }}</div>
         </div>

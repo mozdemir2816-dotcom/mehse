@@ -15,6 +15,7 @@
     </style>
 </head>
 <body>
+@include('pdf.partials.mehse-antet-serit')
 <div class="cerceve">
     <div class="ust">
         <h1>İŞ EKİPMANI QR EMNİYET PASAPORTU</h1>

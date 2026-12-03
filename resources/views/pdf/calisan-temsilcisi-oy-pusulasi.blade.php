@@ -33,7 +33,8 @@
             @for ($sutun = 0; $sutun < 2; $sutun++)
                 <td>
                     <div class="pusula">
-                        <div class="baslik">
+                        @include('pdf.partials.mehse-antet-serit')
+<div class="baslik">
                             <div class="sol">OY PUSULASI</div>
                             <div class="sag">EN FAZLA {{ $secim->zorunlu_temsilci_sayisi ?: '__' }} TERCİH</div>
                         </div>

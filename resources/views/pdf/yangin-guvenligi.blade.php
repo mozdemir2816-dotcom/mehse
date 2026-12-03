@@ -32,6 +32,7 @@
 </head>
 <body>
 
+@include('pdf.partials.mehse-antet-serit')
 <div class="baslik">
     <h1>YANGIN GÜVENLİĞİ GENEL DURUM DEĞERLENDİRME RAPORU</h1>
     <div class="firma">{{ $firma?->unvan }}</div>

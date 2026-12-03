@@ -17,7 +17,8 @@
 </head>
 <body>
 <div class="sayfa">
-    <div class="baslik">
+    @include('pdf.partials.mehse-antet-serit')
+<div class="baslik">
         <h1>İÇERİDEKİ ZİYARETÇİLER — ACİL DURUM SAYIM LİSTESİ</h1>
         <div>{{ $firma->unvan }}</div>
         <div style="font-size:9.5px;color:#555;margin-top:2px">Liste zamanı: {{ now()->format('d.m.Y H:i') }}</div>

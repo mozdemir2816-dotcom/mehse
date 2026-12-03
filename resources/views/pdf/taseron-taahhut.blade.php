@@ -17,7 +17,8 @@
 </head>
 <body>
 <div class="sayfa">
-    <div class="baslik">
+    @include('pdf.partials.mehse-antet-serit')
+<div class="baslik">
         <h1>İSG TAAHHÜTNAMESİ</h1>
         <div>{{ $t->turEtiketi() }}</div>
     </div>

@@ -30,7 +30,8 @@
 <body>
 <div class="sayfa">
 
-    <div class="baslik">
+    @include('pdf.partials.mehse-antet-serit')
+<div class="baslik">
         <h1>İDARİ PARA CEZASI (İPC) BİLGİLENDİRME VE TAKİP TUTANAĞI</h1>
         <div style="font-size:11px">{{ $firma?->unvan }}</div>
         <div style="font-size:8.5px;color:#555;margin-top:2px">6331 SK m.26/2 gereği resmî İPC kararı Çalışma ve İş Kurumu İl Müdürlüğünce verilir; bu tutanak işveren içi bilgilendirme ve takip amaçlıdır.</div>

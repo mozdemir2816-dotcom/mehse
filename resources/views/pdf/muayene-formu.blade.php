@@ -34,6 +34,7 @@
 </style>
 </head>
 <body>
+@include('pdf.partials.mehse-antet-serit')
 @php
     $en = ($dil ?? 'tr') === 'tr_en';
     $e = \App\Models\MuayeneFormu::ek2Birlestir($form->ek2);

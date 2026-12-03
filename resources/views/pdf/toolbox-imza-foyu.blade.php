@@ -20,7 +20,8 @@
     .not { margin-top: 6px; font-size: 8.5px; color: #475569; }
 </style></head>
 <body>
-    <h1>İŞ BAŞI (TOOLBOX) KONUŞMASI — KATILIM VE BİLGİLENDİRME İMZA FÖYÜ</h1>
+    @include('pdf.partials.mehse-antet-serit')
+<h1>İŞ BAŞI (TOOLBOX) KONUŞMASI — KATILIM VE BİLGİLENDİRME İMZA FÖYÜ</h1>
     <table class="kunye">
         <tr>
             <td class="e">İşyeri Unvanı</td><td>{{ $firma?->unvan ?? '................................................................' }}</td>

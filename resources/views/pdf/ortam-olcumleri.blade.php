@@ -27,6 +27,7 @@
 </head>
 <body>
 
+@include('pdf.partials.mehse-antet-serit')
 <h1>ORTAM ÖLÇÜMLERİ TAKİP LİSTESİ</h1>
 <div class="alt">İş hijyeni ölçüm, test ve analizleri yetkili laboratuvarlarca yapılır; sonuçlar risk değerlendirmesinde kullanılır.</div>
 

@@ -22,7 +22,8 @@
 </head>
 <body>
 <div class="sayfa">
-    <div class="ust">
+    @include('pdf.partials.mehse-antet-serit')
+<div class="ust">
         <div class="sol">
             <div class="firma">{{ $doc->ocak_adi ?: ($firma?->unvan ?: 'MADEN İŞLETMESİ') }}</div>
             <h1>OKSİJENLİ FERDİ KURTARICI (ÖFK) ENVANTERİ VE ZİMMET TUTANAĞI</h1>

@@ -29,7 +29,8 @@
 </head>
 <body>
 <div class="sayfa">
-    <div class="ust">
+    @include('pdf.partials.mehse-antet-serit')
+<div class="ust">
         <div class="sol">
             <div class="firma">{{ $firma?->unvan ?: 'İŞYERİ İSG EĞİTİM BİRİMİ' }}</div>
             <h1>{{ $veri['baslik'] }}</h1>

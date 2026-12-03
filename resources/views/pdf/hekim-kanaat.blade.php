@@ -58,6 +58,7 @@
         : null;
 @endphp
 
+@include('pdf.partials.mehse-antet-serit')
 <div class="baslik">
     <span class="rozet">EK-2 {{ $en ? 'HEKİM KANAAT BELGESİ / PHYSICIAN FITNESS CERTIFICATE' : 'İŞYERİ HEKİMİ KANAAT BELGESİ (İŞVEREN NÜSHASI)' }}</span>
     <h1>{{ $en ? 'İŞE UYGUNLUK / HEKİM KANAAT RAPORU — MEDICAL FITNESS OPINION' : 'ÇALIŞAN İŞE UYGUNLUK / HEKİM KANAAT BELGESİ' }}</h1>

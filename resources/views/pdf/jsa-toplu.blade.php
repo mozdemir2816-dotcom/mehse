@@ -10,6 +10,7 @@
 @include('pdf.partials.jsa-stiller')
 </head>
 <body>
+@include('pdf.partials.mehse-antet-serit')
 @foreach ($sablonlar as $sablon)
     @include('pdf.partials.jsa-govde', [
         'sablon' => $sablon,

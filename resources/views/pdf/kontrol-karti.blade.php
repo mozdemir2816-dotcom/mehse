@@ -69,7 +69,8 @@
     <table>
         <tr>
             <td>
-                <div class="baslik">KONTROL EDEN</div>
+                @include('pdf.partials.mehse-antet-serit')
+<div class="baslik">KONTROL EDEN</div>
                 <div class="gorseller">
                     @if ($imzali)
                         @if ($p = $gorsel($iguKase))<img src="{{ $p }}">@endif

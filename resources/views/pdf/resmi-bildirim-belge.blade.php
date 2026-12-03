@@ -18,6 +18,7 @@
 </style>
 </head>
 <body>
+@include('pdf.partials.mehse-antet-serit')
 <h1>{{ $baslik }}</h1>
 <div class="alt">{{ $altBaslik }}</div>
 

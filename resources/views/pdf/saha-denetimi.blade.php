@@ -54,6 +54,9 @@
 <body>
 
 <div class="ust">
+    @if ($mehseLogo = \App\Support\MarkaLogosu::logoDataUri())
+        <img src="{{ $mehseLogo }}" alt="MEHSE" style="position:absolute;left:16px;top:9px;height:20px;background:#fff;padding:2px 5px;border-radius:3px">
+    @endif
     <h1>{{ mb_strtoupper(str_replace('i', 'İ', config('isg.saha_denetimi.sablon_adi')), 'UTF-8') }}</h1>
     <div>{{ $denetim->belgeAdi() }}</div>
 </div>

@@ -51,8 +51,8 @@
     <table class="ust-serit">
         <tr>
             <td class="ust-logo">
-                @if ($gorselLogo = \App\Support\MarkaLogosu::firmaVeyaMehseDataUri($firma))
-                    <img src="{{ $gorselLogo }}" alt="MEHSE">
+                @if ($mehseLogo = \App\Support\MarkaLogosu::logoDataUri())
+                    <img src="{{ $mehseLogo }}" alt="MEHSE">
                 @endif
             </td>
             <td class="ust-baslik">

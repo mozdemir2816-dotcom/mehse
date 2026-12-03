@@ -23,7 +23,8 @@
 </head>
 <body>
     <div class="baslik-kutu">
-        <div class="baslik">İŞ KAZASI VE RAMAK KALA İSTATİSTİK &amp; KIRILIM RAPORU (6331 s.K. Madde 14)</div>
+        @include('pdf.partials.mehse-antet-serit')
+<div class="baslik">İŞ KAZASI VE RAMAK KALA İSTATİSTİK &amp; KIRILIM RAPORU (6331 s.K. Madde 14)</div>
         <div class="alt-baslik">
             <strong>Firma / Kapsam:</strong> {{ $firma ? $firma->unvan.' ('.$firma->tehlikeSinifiEtiketi().')' : 'Tüm Portföy Geneli' }}
             &nbsp;|&nbsp; <strong>Rapor Tarihi:</strong> {{ $tarih }}

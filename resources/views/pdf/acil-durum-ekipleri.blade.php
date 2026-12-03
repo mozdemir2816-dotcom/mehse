@@ -22,7 +22,8 @@
 </style>
 </head>
 <body>
-    <h1>ACİL DURUM EKİPLERİ / DESTEK ELEMANLARI GÖREVLENDİRME ÇİZELGESİ</h1>
+    @include('pdf.partials.mehse-antet-serit')
+<h1>ACİL DURUM EKİPLERİ / DESTEK ELEMANLARI GÖREVLENDİRME ÇİZELGESİ</h1>
     <div class="alt">İşyerlerinde Acil Durumlar Hakkında Yönetmelik Md.11 — İlkyardım Yönetmeliği</div>
 
     <table class="kunye">

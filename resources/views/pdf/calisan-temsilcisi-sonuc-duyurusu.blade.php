@@ -27,7 +27,8 @@
     $gecerlilik = $gorevTarihi->copy()->addYears(5);
 @endphp
 <div class="sayfa">
-    <div class="cerceve">
+    @include('pdf.partials.mehse-antet-serit')
+<div class="cerceve">
         <div class="kurum">{{ $firma?->unvan ?: 'İŞYERİ' }}</div>
         <h1>ÇALIŞAN TEMSİLCİSİ DUYURUSU</h1>
         <div class="alt">

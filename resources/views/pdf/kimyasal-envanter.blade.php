@@ -23,6 +23,7 @@
 </head>
 <body>
 
+@include('pdf.partials.mehse-antet-serit')
 <h1>TEHLİKELİ KİMYASAL MADDE ENVANTER LİSTESİ</h1>
 <div class="alt">Kimyasal Maddelerle Çalışmalarda Sağlık ve Güvenlik Önlemleri Hakkında Yönetmelik uyarınca</div>
 

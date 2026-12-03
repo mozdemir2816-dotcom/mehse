@@ -26,7 +26,8 @@
     $renk = $b->oncelikRengi();
 @endphp
 <div class="sayfa">
-    <div class="baslik">
+    @include('pdf.partials.mehse-antet-serit')
+<div class="baslik">
         <h1>SAHA TESPİT TUTANAĞI</h1>
         <div>{{ $firma?->unvan }}</div>
         <div style="font-size:9.5px;color:#555;margin-top:2px">Bulgu No: {{ $b->bulgu_no }} · {{ $b->created_at?->format('d.m.Y H:i') }}</div>

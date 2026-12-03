@@ -23,7 +23,8 @@
 </head>
 <body>
 <div class="sayfa">
-    <div class="kapak">
+    @include('pdf.partials.mehse-antet-serit')
+<div class="kapak">
         <div class="kurum">{{ $doc->ocak_adi ?: ($firma?->unvan ?: 'MADEN İŞLETMESİ') }}</div>
         <h1>MADEN İŞYERİ SAĞLIK VE GÜVENLİK DOKÜMANI (SGD)</h1>
         <div class="alt">

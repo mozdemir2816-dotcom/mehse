@@ -71,8 +71,8 @@
         <div class="ic">
 
         <div class="baslik">
-            @if ($firma?->logo && is_file(storage_path('app/public/'.$firma->logo)))
-                <img src="{{ storage_path('app/public/'.$firma->logo) }}">
+            @if ($gorselLogo = \App\Support\MarkaLogosu::firmaVeyaMehseDataUri($firma))
+                <img src="{{ $gorselLogo }}" alt="MEHSE">
             @endif
             <h1>{{ \App\Support\TurkceMetin::buyuk($sertifika->tipBasligi()) }}</h1>
         </div>

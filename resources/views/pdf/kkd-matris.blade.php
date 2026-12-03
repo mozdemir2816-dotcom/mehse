@@ -26,6 +26,7 @@
 </head>
 <body>
 
+@include('pdf.partials.mehse-antet-serit')
 <h1>KİŞİSEL KORUYUCU DONANIM (KKD) SEÇİM MATRİSİ</h1>
 <div class="alt">Hangi işte hangi KKD'nin kullanılacağı — KKD Yönetmeliği ve risk değerlendirmesi sonuçlarına göre</div>
 

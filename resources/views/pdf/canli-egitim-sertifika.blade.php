@@ -14,6 +14,7 @@
     </style>
 </head>
 <body>
+@include('pdf.partials.mehse-antet-serit')
 <div class="cerceve">
     <h1>KATILIM VE BAŞARI SERTİFİKASI</h1>
     <div class="alt">6331 Sayılı İş Sağlığı ve Güvenliği Kanunu · Çalışanların İSG Eğitimlerinin Usul ve Esasları Hakkında Yönetmelik (Ek-2)</div>

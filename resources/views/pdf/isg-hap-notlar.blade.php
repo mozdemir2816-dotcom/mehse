@@ -19,7 +19,8 @@
 </head>
 <body>
     <div class="baslik-kutu">
-        <div class="baslik">İSG SAHA UYGULAMALARI VE UZMANLIK SINAVI SAYISAL HAP NOTLAR REHBERİ</div>
+        @include('pdf.partials.mehse-antet-serit')
+<div class="baslik">İSG SAHA UYGULAMALARI VE UZMANLIK SINAVI SAYISAL HAP NOTLAR REHBERİ</div>
         <div class="alt-baslik">6331 Sayılı İSG Kanunu, 4857 Sayılı İş Kanunu, 5510 Sayılı Kanun ve İlgili Yönetmelikler Özeti &nbsp;|&nbsp; Basım Tarihi: {{ $tarih }}</div>
     </div>
 

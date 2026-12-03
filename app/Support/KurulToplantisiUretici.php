@@ -179,9 +179,7 @@ class KurulToplantisiUretici
             return $yol;
         }
 
-        $varsayilan = resource_path((string) config('isg.kurul_toplantisi.varsayilan_logo', ''));
-
-        return is_file($varsayilan) ? $varsayilan : null;
+        return MarkaLogosu::logoYolu();
     }
 
     /**

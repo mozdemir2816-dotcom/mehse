@@ -348,7 +348,7 @@ class EgitimKatilimUretici
             'marginTop' => 560, 'marginBottom' => 560, 'marginLeft' => 680, 'marginRight' => 680,
         ]);
 
-        if ($firma?->logo && is_file($lg = storage_path('app/public/'.$firma->logo))) {
+        if ($lg = MarkaLogosu::firmaVeyaMehseYolu($firma)) {
             $bolum->addImage($lg, ['height' => 32, 'alignment' => Jc::CENTER]);
         }
         $bolum->addText('EĞİTİM KATILIM FORMU', ['bold' => true, 'size' => 13], ['alignment' => Jc::CENTER]);

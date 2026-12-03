@@ -46,7 +46,7 @@ class TalimatUretici
     /** Sol üst köşe: talimatın ait olduğu firmanın logosu (kullanıcı kararı); yoksa null → unvan yazılır. */
     public static function firmaLogosu(?Firma $firma): ?string
     {
-        return $firma?->logo && is_file($yol = Storage::disk('public')->path($firma->logo)) ? $yol : null;
+        return MarkaLogosu::firmaVeyaMehseYolu($firma);
     }
 
     /** Talimatı tebliğ eden / teslim eden: firmanın İGU'su, atanmamışsa hesap sahibi. */

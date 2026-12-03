@@ -28,7 +28,8 @@
 @php $bosMi = $bos ?? false; @endphp
 <div class="sayfa">
 
-    <div class="ust">
+    @include('pdf.partials.mehse-antet-serit')
+<div class="ust">
         <div class="sol">
             <div class="firma">@if ($bosMi && ! $firma)<span class="cizgi" style="min-width:260px">&nbsp;</span>@else{{ $firma?->unvan }}@endif</div>
             <h1>ÇALIŞAN TEMSİLCİSİ KESİN ADAY LİSTESİ</h1>

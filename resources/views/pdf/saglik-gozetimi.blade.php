@@ -28,6 +28,7 @@
 </head>
 <body>
 
+@include('pdf.partials.mehse-antet-serit')
 <h1>SAĞLIK GÖZETİMİ TAKİP ÇİZELGESİ</h1>
 <div class="alt">6331 Sayılı İş Sağlığı ve Güvenliği Kanunu Madde 15 uyarınca çalışanların sağlık gözetimi</div>
 

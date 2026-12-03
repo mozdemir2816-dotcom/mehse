@@ -19,7 +19,8 @@
 </head>
 <body>
 <div class="sayfa">
-    <div class="baslik">
+    @include('pdf.partials.mehse-antet-serit')
+<div class="baslik">
         <h1>ZİYARETÇİ KAYIT VE İSG BİLGİLENDİRME FORMU</h1>
         <div style="font-size:10px;color:#555">{{ $firma?->unvan }} · {{ now()->format('d.m.Y') }}</div>
     </div>

@@ -14,7 +14,8 @@
     </style>
 </head>
 <body>
-    <h1>EK-1 RADYASYON ÇALIŞANI SAĞLIK RAPORU / MUAYENE FORMU</h1>
+    @include('pdf.partials.mehse-antet-serit')
+<h1>EK-1 RADYASYON ÇALIŞANI SAĞLIK RAPORU / MUAYENE FORMU</h1>
     <div class="alt">6331 Sayılı İSG Kanunu m.15 ve İlgili Radyasyon Güvenliği Mevzuatı Uyarınca Özel Sağlık Gözetimi</div>
 
     <table>

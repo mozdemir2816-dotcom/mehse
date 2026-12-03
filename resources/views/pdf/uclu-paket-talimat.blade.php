@@ -18,7 +18,8 @@
 </style>
 </head>
 <body>
-    <div class="baslik">
+    @include('pdf.partials.mehse-antet-serit')
+<div class="baslik">
         <h1>{{ mb_strtoupper($baslik, 'UTF-8') }}</h1>
         <div class="alt">
             {{ $firma?->unvan ? $firma->unvan.' · ' : '' }}6331 Sayılı İSG Kanunu m.16–19 Uyarınca Hazırlanmış Güvenli Çalışma Talimatı &amp; Tebellüğ Formu · Tarih: {{ now()->format('d.m.Y') }}

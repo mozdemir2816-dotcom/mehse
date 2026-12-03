@@ -24,7 +24,8 @@
 </head>
 <body>
 <div class="sayfa">
-    <div class="kapak">
+    @include('pdf.partials.mehse-antet-serit')
+<div class="kapak">
         <div class="kurum">{{ $plan->tesis_adi ?: ($firma?->unvan ?: 'İŞYERİ') }}</div>
         <h1>SİVİL SAVUNMA PLANI</h1>
         <div class="alt">

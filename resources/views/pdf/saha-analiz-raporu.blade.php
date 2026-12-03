@@ -104,7 +104,8 @@
     <table style="width:100%;border-collapse:collapse;margin-top:16px;page-break-inside:avoid;font-size:8.5px">
         <tr>
             <td style="width:50%;vertical-align:top">
-                <div class="baslik" style="font-weight:bold;margin-bottom:4px">İŞ GÜVENLİĞİ UZMANI</div>
+                @include('pdf.partials.mehse-antet-serit')
+<div class="baslik" style="font-weight:bold;margin-bottom:4px">İŞ GÜVENLİĞİ UZMANI</div>
                 @if (($imzali ?? true) && $rapor->gozetim_yapan_kase && is_file(storage_path('app/public/'.$rapor->gozetim_yapan_kase)))
                     <img src="{{ storage_path('app/public/'.$rapor->gozetim_yapan_kase) }}" style="max-height:55px;display:block;margin-bottom:4px">
                 @endif

@@ -20,6 +20,7 @@
 </style>
 </head>
 <body>
+@include('pdf.partials.mehse-antet-serit')
 <h1>İŞYERİ REVİR / POLİKLİNİK PROTOKOL DEFTERİ</h1>
 <div class="alt">6331 Sayılı Kanun ve İşyeri Hekimi ve Diğer Sağlık Personelinin Görev, Yetki, Sorumluluk ve Eğitimleri Hakkında Yönetmelik</div>
 

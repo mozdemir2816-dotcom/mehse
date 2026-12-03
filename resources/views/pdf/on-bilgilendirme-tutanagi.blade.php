@@ -19,7 +19,8 @@
 </head>
 <body>
 <div class="sayfa">
-    <div class="baslik">
+    @include('pdf.partials.mehse-antet-serit')
+<div class="baslik">
         <h1>TEBLİĞ - TEBELLÜĞ TUTANAĞI</h1>
         <div style="font-size:11px">İş Sağlığı ve Güvenliği Ön Bilgilendirmesi</div>
     </div>

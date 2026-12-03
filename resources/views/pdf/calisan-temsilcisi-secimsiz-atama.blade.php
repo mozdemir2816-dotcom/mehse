@@ -34,7 +34,8 @@
     $gecerlilikBitis = $atamaTarihi->copy()->addYears(5);
 @endphp
 <div class="sayfa">
-    <div class="ust">
+    @include('pdf.partials.mehse-antet-serit')
+<div class="ust">
         <div class="sol">
             <div class="firma">{{ $firma?->unvan ?: '................................................' }}</div>
             <h1>ÇALIŞAN TEMSİLCİSİ SEÇİMSİZ ATAMA TUTANAĞI</h1>

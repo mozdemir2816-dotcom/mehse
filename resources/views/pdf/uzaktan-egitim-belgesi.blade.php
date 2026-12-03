@@ -63,8 +63,9 @@
     $konuNo = 0;
 @endphp
 
-@if ($logo)
-    <div style="text-align:{{ $ayar->logo_konumu === 'sag' ? 'right' : 'left' }};margin-bottom:4px"><img src="{{ $logo }}" style="max-height:38px;max-width:140px"></div>
+@php $belgeLogo = $logo ?: \App\Support\MarkaLogosu::logoDataUri(); @endphp
+@if ($belgeLogo)
+    <div style="text-align:{{ ($ayar?->logo_konumu ?? 'sol') === 'sag' ? 'right' : 'left' }};margin-bottom:4px"><img src="{{ $belgeLogo }}" alt="MEHSE" style="max-height:32px;max-width:135px"></div>
 @endif
 <div class="ek">Ek-2</div>
 <div class="baslik">TEMEL EĞİTİM BELGESİ</div>

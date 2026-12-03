@@ -36,6 +36,7 @@
 </head>
 <body>
 
+@include('pdf.partials.mehse-antet-serit')
 @php
     $sayac = ['gecerli' => 0, 'yaklasan' => 0, 'dolmus' => 0, 'uygun_degil' => 0, 'bekliyor' => 0, 'muaf' => 0];
     foreach ($ekipmanlar as $e) { $sayac[$e->vizeDurumu()] = ($sayac[$e->vizeDurumu()] ?? 0) + 1; }

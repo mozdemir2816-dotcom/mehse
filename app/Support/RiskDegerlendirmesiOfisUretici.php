@@ -265,9 +265,9 @@ class RiskDegerlendirmesiOfisUretici
         }
 
         $satir = 1;
-        if ($firma?->logo && is_file($logo = storage_path('app/public/'.$firma->logo))) {
+        if ($logo = MarkaLogosu::firmaVeyaMehseYolu($firma)) {
             $sayfa->getRowDimension(1)->setRowHeight(60);
-            (new Drawing)->setPath($logo)->setHeight(70)->setCoordinates('B1')->setOffsetX(60)->setOffsetY(4)->setWorksheet($sayfa);
+            (new Drawing)->setPath($logo)->setHeight(52)->setCoordinates('B1')->setOffsetX(40)->setOffsetY(6)->setWorksheet($sayfa);
             $satir = 2;
         }
         foreach ([['İŞ SAĞLIĞI VE GÜVENLİĞİ', 12, 20], ['RİSK DEĞERLENDİRMESİ', 20, 30], [(string) ($rd->firma_unvan ?: $firma?->unvan), 13, 34]] as [$metin, $boyut, $yuk]) {

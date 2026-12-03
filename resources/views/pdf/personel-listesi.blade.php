@@ -26,6 +26,7 @@
 </head>
 <body>
 
+@include('pdf.partials.mehse-antet-serit')
 <table class="ust">
     <tr>
         <td><h1>{{ $firma->unvan }} — Personel Listesi</h1></td>

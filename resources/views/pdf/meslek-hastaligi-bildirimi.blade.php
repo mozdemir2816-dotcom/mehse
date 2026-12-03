@@ -25,7 +25,8 @@
 <body>
 <div class="sayfa">
 
-    <div class="baslik">
+    @include('pdf.partials.mehse-antet-serit')
+<div class="baslik">
         <h1>MESLEK HASTALIĞI BİLDİRİM KAYIT FORMU</h1>
         <div class="ek">6331 Sayılı İş Sağlığı ve Güvenliği Kanunu m.14 — SGK'ya Bildirim Yükümlülüğü</div>
         <div style="font-size:10px;margin-top:3px">{{ $firma?->unvan }}</div>

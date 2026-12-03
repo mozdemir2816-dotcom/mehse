@@ -22,7 +22,8 @@
 </head>
 <body>
 <div class="sayfa">
-    <div class="ust">
+    @include('pdf.partials.mehse-antet-serit')
+<div class="ust">
         <div class="sol">
             <div class="firma">{{ $firma->unvan }}</div>
             <h1>ACİL DURUM KURTARMA ARAÇLARI ENVANTERİ & İLKYARDIMCI KONTENJAN FORMU</h1>

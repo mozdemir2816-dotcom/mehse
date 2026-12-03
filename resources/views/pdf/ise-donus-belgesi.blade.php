@@ -31,6 +31,7 @@
 </head>
 <body>
 
+@include('pdf.partials.mehse-antet-serit')
 <div class="baslik">
     <h1>İŞE DÖNÜŞ BELGESİ</h1>
     <div class="firma">{{ $firma?->unvan }}</div>

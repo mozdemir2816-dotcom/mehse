@@ -43,7 +43,8 @@
 <body>
 <div class="sayfa">
 
-    <div class="baslik">
+    @include('pdf.partials.mehse-antet-serit')
+<div class="baslik">
         <h1>İŞ KAZASI İNCELEME VE KÖK NEDEN ANALİZ RAPORU</h1>
         <div class="alt">5 Neden Analizi • Balık Kılçığı (Ishikawa) • Düzeltici Önleyici Faaliyetler</div>
         <div class="firma">{{ $firma?->unvan }}</div>

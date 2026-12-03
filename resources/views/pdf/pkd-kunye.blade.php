@@ -24,7 +24,8 @@
     $tarih = fn ($d) => $d?->format('d.m.Y') ?? '—';
 @endphp
 <div class="sayfa">
-    <div class="baslik">
+    @include('pdf.partials.mehse-antet-serit')
+<div class="baslik">
         <h1>PATLAMADAN KORUNMA DOKÜMANI — KÜNYE VE ÖZET FORMU</h1>
         <div>{{ $firma?->unvan }}</div>
         <div style="font-size:9.5px;color:#555;margin-top:2px">Doküman No: {{ $p->dokuman_no }} · Revizyon: {{ $p->revizyon_no ?: '—' }} · Durum: {{ $p->durumEtiketi() }}</div>

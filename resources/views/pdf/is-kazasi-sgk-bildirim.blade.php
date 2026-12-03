@@ -30,7 +30,8 @@
     $sonTarihStr = $sonBildirimTarihi?->format('d.m.Y') ?? '—';
 @endphp
 <div class="sayfa">
-    <div class="kurum">
+    @include('pdf.partials.mehse-antet-serit')
+<div class="kurum">
         T.C.<br>
         SOSYAL GÜVENLİK KURUMU BAŞKANLIĞI<br>
         {{ mb_strtoupper(($firma?->il ?: '................').' SOSYAL GÜVENLİK İL MÜDÜRLÜĞÜNE', 'UTF-8') }}

@@ -37,7 +37,8 @@
         $tc = $u->calisan?->tc;
     @endphp
     <div class="sayfa">
-        <h1>ACİL DURUM DESTEK ELEMANI GÖREVLENDİRME VE TEBELLÜĞ BELGESİ</h1>
+        @include('pdf.partials.mehse-antet-serit')
+<h1>ACİL DURUM DESTEK ELEMANI GÖREVLENDİRME VE TEBELLÜĞ BELGESİ</h1>
         <div class="alt">6331 sayılı İş Sağlığı ve Güvenliği Kanunu Md.11-12 · İşyerlerinde Acil Durumlar Hakkında Yönetmelik Md.11{{ $ekip->tur === 'ilk_yardim' ? ' · İlkyardım Yönetmeliği' : '' }}</div>
 
         <table class="kunye">

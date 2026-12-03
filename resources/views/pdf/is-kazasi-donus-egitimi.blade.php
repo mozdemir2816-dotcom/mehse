@@ -37,7 +37,8 @@
     $doflar = collect($rapor->dof_maddeleri ?? [])->filter(fn ($d) => filled(trim((string) ($d['aciklama'] ?? ''))))->values();
 @endphp
 <div class="sayfa">
-    <div class="ust">
+    @include('pdf.partials.mehse-antet-serit')
+<div class="ust">
         <div class="sol">
             <div class="firma">{{ $firma?->unvan }}</div>
             <h1>İŞ KAZASI SONRASI İŞE DÖNÜŞ EĞİTİMİ TUTANAĞI</h1>

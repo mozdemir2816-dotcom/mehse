@@ -26,6 +26,7 @@
 </head>
 <body>
 
+@include('pdf.partials.mehse-antet-serit')
 <h1>KİMYASAL RİSK DEĞERLENDİRMESİ (KONTROL BANTLAMA)</h1>
 <div class="alt">COSHH Essentials yaklaşımı — tehlike grubu × kullanım miktarı × uçuculuk/tozlaşma → kontrol yaklaşımı</div>
 

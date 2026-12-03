@@ -35,6 +35,7 @@
 </head>
 <body>
 
+@include('pdf.partials.mehse-antet-serit')
 @php
     $kats = collect($kayit->balikKilcigiKategorileri())->keyBy('anahtar');
     $ust = ['insan', 'makine', 'metot'];

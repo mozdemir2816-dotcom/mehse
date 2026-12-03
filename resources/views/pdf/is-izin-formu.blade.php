@@ -28,7 +28,8 @@
 <body>
 <div class="sayfa">
 
-    <div class="baslik">
+    @include('pdf.partials.mehse-antet-serit')
+<div class="baslik">
         <h1>İŞ İZİN FORMU (PERMIT TO WORK)</h1>
         <div style="font-size:11px">{{ $firma?->unvan }} — İzin No: {{ $form->izin_no }}</div>
         <div style="margin-top:6px">

@@ -17,6 +17,7 @@
 </style>
 </head>
 <body>
+@include('pdf.partials.mehse-antet-serit')
 <h1>ASIL İŞVEREN – ALT İŞVEREN İSG KOORDİNASYON TOPLANTISI TUTANAĞI</h1>
 <div class="alt">6331 Sayılı İş Sağlığı ve Güvenliği Kanunu m.22/2 ve m.23 · Alt İşverenlik Yönetmeliği</div>
 

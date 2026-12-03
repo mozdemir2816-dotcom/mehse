@@ -193,7 +193,7 @@ class AcilDurumBelgeVerisi
             'sgk' => $dolu($firma?->sgk_sicil_no),
             'adres' => $dolu($firma?->adres),
             'telefon' => $dolu($u['isveren_tel']) ?? $dolu($firma?->telefon),
-            'logo' => $firma?->logo && is_file(storage_path('app/public/'.$firma->logo)) ? storage_path('app/public/'.$firma->logo) : null,
+            'logo' => MarkaLogosu::firmaVeyaMehseYolu($firma),
             'nace' => $dolu(trim(($firma?->nace_kodu ?? '').' '.($firma?->nace_aciklama ?? ''))),
             'faaliyet' => $dolu($firma?->nace_aciklama),
             'tehlike' => $firma ? mb_strtoupper(str_replace('i', 'İ', $firma->tehlikeSinifiEtiketi()), 'UTF-8') : null,

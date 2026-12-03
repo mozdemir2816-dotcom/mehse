@@ -21,7 +21,8 @@
 </head>
 <body>
 <div class="sayfa">
-    <div class="ust">
+    @include('pdf.partials.mehse-antet-serit')
+<div class="ust">
         <div class="firma">{{ $doc->ocak_adi ?: ($firma?->unvan ?: 'MADEN İŞLETMESİ') }}</div>
         <h1>MADEN İŞYERİ İSG YÖNERGELERİ KİTAPÇIĞI</h1>
         <div class="alt">Belge No: {{ $doc->belge_no }}-YNR · Rev.{{ $doc->revizyon_no }} · Ocak Türü: {{ $doc->ocakTuruEtiketi() }} · Tarih: {{ now()->format('d.m.Y') }}</div>

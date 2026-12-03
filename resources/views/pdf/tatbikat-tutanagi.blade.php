@@ -54,7 +54,8 @@
 @endphp
 <div class="sayfa">
 
-    <div class="baslik">
+    @include('pdf.partials.mehse-antet-serit')
+<div class="baslik">
         <h1>ACİL DURUM TATBİKAT TUTANAĞI</h1>
         <div class="firma">{{ $firma?->unvan }}</div>
         <div style="font-size:{{ $t->bilesikMi() ? '11px;font-weight:bold;color:#7f1d1d' : '10px' }};margin-top:2px">{{ \App\Models\TatbikatTutanagi::buyukHarf($t->senaryoEtiketi()) }}</div>
