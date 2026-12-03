@@ -212,6 +212,75 @@ class YillikPlanTopluIndirme
         ];
     }
 
+    /**
+     * Tüm aktif firmaların Yıllık Çalışma Planı (PDF ve/veya Excel) dosyalarını
+     * her firma için ayrı klasörde tek ZIP paketinde üretir.
+     *
+     * @param  Collection<int, Firma>  $firmalar
+     * @param  'pdf'|'excel'|'pdf_excel'  $format
+     * @return array{zip_yolu: string, adet: int, klasorler: array<int, string>}
+     */
+    public static function tumFirmalarCalismaZip(
+        Collection $firmalar,
+        int $yil,
+        ?Carbon $hazirlanma,
+        bool $imzali = true,
+        string $format = 'pdf_excel',
+    ): array {
+        ExcelBellek::artir();
+
+        $zipYolu = tempnam(sys_get_temp_dir(), 'ypcz');
+        $zip = new ZipArchive;
+        if ($zip->open($zipYolu, ZipArchive::OVERWRITE) !== true) {
+            throw new RuntimeException('Yıllık Çalışma Planı ZIP dosyası oluşturulamadı.');
+        }
+
+        $gecici = [];
+        $klasorler = [];
+        $kullanilanKlasorler = [];
+
+        try {
+            foreach ($firmalar as $firma) {
+                $plan = YillikPlan::firmaYilIcin($firma, $yil);
+                $klasor = static::guvenliKlasorAdi((string) $firma->unvan, (int) $firma->id, $kullanilanKlasorler);
+
+                if (in_array($format, ['excel', 'pdf_excel'], true)) {
+                    $kitap = YillikPlanExcelUretici::calismaDoldur($plan, $hazirlanma, $imzali);
+                    $yol = tempnam(sys_get_temp_dir(), 'ypcx');
+                    IOFactory::createWriter($kitap, 'Xlsx')->save($yol);
+                    $kitap->disconnectWorksheets();
+                    unset($kitap);
+                    $gecici[] = $yol;
+                    $zip->addFile($yol, $klasor.'/'.YillikPlanExcelUretici::dosyaAdi($plan, 'yillik-calisma-plani'));
+                }
+
+                if (in_array($format, ['pdf', 'pdf_excel'], true)) {
+                    $pdfIcerik = YillikCalismaBelgeUretici::pdfIcerik($plan, $imzali, $hazirlanma);
+                    $pdfAd = 'yillik-calisma-plani-'.Str::slug($firma->unvan ?: 'firma').'-'.$yil.'.pdf';
+                    $zip->addFromString($klasor.'/'.$pdfAd, $pdfIcerik);
+                }
+
+                $klasorler[] = $klasor;
+
+                if (function_exists('gc_collect_cycles')) {
+                    gc_collect_cycles();
+                }
+            }
+
+            $zip->close();
+        } finally {
+            foreach ($gecici as $yol) {
+                @unlink($yol);
+            }
+        }
+
+        return [
+            'zip_yolu' => $zipYolu,
+            'adet' => count($klasorler),
+            'klasorler' => $klasorler,
+        ];
+    }
+
     /** Windows & ZIP uyumlu temiz firma klasör adı (mükerrerse firma ID eklenir). */
     public static function guvenliKlasorAdi(string $unvan, int $firmaId, array &$kullanilan): string
     {

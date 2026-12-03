@@ -840,7 +840,7 @@ return array (
       'faaliyet' => 'Yeni başlayan ve eğitimi yenilenecek çalışanların temel İSG eğitimlerinin planlanması',
       'frekans' => 'Gerektiğinde',
       'sorumlu' => 'İGU / İşyeri Hekimi / Yetkili Eğitici',
-      'yasal_gereklilik' => 'İSG eğitimleri',
+      'yasal_gereklilik' => '6331 sayılı İSG Kanunu md.17; Çalışanların İş Sağlığı ve Güvenliği Eğitimlerinin Usul ve Esasları Hakkında Yönetmelik (RG 02.04.2026 güncel)',
       'varsayilan_aylar' => 
       array (
         0 => 0,
@@ -1176,7 +1176,7 @@ return array (
       'faaliyet' => 'İşe giriş sağlık muayeneleri',
       'frekans' => 'İşe girişte',
       'sorumlu' => 'İşveren / İşyeri Hekimi',
-      'yasal_gereklilik' => 'Sağlık gözetimi',
+      'yasal_gereklilik' => '6331 sayılı İSG Kanunu md.15; İşyeri Hekimi ve Diğer Sağlık Personelinin Görev, Yetki, Sorumluluk ve Eğitimleri Hakkında Yönetmelik',
       'varsayilan_aylar' => 
       array (
         0 => 0,
@@ -1223,7 +1223,7 @@ return array (
       'faaliyet' => 'İlk yardım dolapları ve sağlık ekipmanlarının kontrolü',
       'frekans' => 'Aylık / Periyodik',
       'sorumlu' => 'İşyeri Hekimi / Görevlendirilen Personel',
-      'yasal_gereklilik' => 'İlk yardım',
+      'yasal_gereklilik' => 'İlkyardım Yönetmeliği; İşyeri Bina ve Eklentilerinde Alınacak Sağlık ve Güvenlik Önlemlerine İlişkin Yönetmelik',
       'varsayilan_aylar' => 
       array (
         0 => 0,
@@ -1296,7 +1296,7 @@ return array (
       'faaliyet' => 'İSG Kurulu üyeliklerinin ve toplantı planının kontrolü; toplantıların mevzuat periyodunda yapılması (uygulanıyorsa)',
       'frekans' => 'Mevzuat periyodunda',
       'sorumlu' => 'İşveren / İGU / İşyeri Hekimi / Kurul',
-      'yasal_gereklilik' => 'İSG Kurulu',
+      'yasal_gereklilik' => '6331 sayılı İSG Kanunu md.22; İş Sağlığı ve Güvenliği Kurulları Hakkında Yönetmelik md.8',
       'varsayilan_aylar' => 
       array (
         0 => 8,

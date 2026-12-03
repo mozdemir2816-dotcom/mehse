@@ -234,4 +234,172 @@ class YillikPlan extends Model
         $satirlar[$index]['aylar'][$ay] = static::hucreDurumu($satirlar[$index]['aylar'][$ay] ?? 'bos', 'G');
         $this->update([$alan => $satirlar]);
     }
+
+    /** Belge numarası (ör. YCP-2026-0014). */
+    public function belgeNo(string $tur = 'calisma'): string
+    {
+        $onek = match ($tur) {
+            'egitim' => 'YEP',
+            'degerlendirme' => 'YDR',
+            default => 'YCP',
+        };
+
+        return sprintf('%s-%d-%04d', $onek, (int) $this->yil, (int) ($this->id ?: $this->firma_id ?: 1));
+    }
+
+    /** Yıllık Çalışma Planı için deterministik SHA-256 belge doğrulama özeti. */
+    public function calismaBelgeHash(): string
+    {
+        $satirlar = collect($this->faaliyetler ?? [])->map(fn (array $f) => implode(':', [
+            trim((string) ($f['ana_konu'] ?? '')),
+            trim((string) ($f['faaliyet'] ?? '')),
+            implode(',', (array) ($f['aylar'] ?? [])),
+        ]))->implode(';');
+
+        return hash('sha256', implode('|', [
+            'MEHSE-YCP-V1',
+            (string) $this->id,
+            (string) $this->firma_id,
+            (string) $this->yil,
+            $satirlar,
+        ]));
+    }
+
+    /**
+     * 50+ çalışanlı işyerlerinde İSG Kurulları Yönetmeliği md.8/1-ç uyarınca
+     * Kurul toplantı onay bilgisi (son tamamlanan kurul toplantısı).
+     */
+    public function kurulOnayOzeti(): ?string
+    {
+        $firma = $this->firma;
+        if (! $firma || (int) ($firma->calisan_sayisi ?? 0) < 50) {
+            return null;
+        }
+
+        $toplanti = KurulToplantisi::query()
+            ->where('firma_id', $firma->id)
+            ->whereIn('durum', ['tamamlandi', 'planlandi'])
+            ->whereBetween('tarih', [($this->yil - 1).'-11-01', $this->yil.'-12-31'])
+            ->latest('tarih')
+            ->first();
+
+        if (! $toplanti) {
+            return '50+ çalışanlı işyeri — İSG Kurulu karar/onayı bekleniyor (Kurul Yön. md.8/1-ç)';
+        }
+
+        $no = $toplanti->toplanti_no ?: ('#'.$toplanti->id);
+        $tarih = $toplanti->tarih?->format('d.m.Y') ?: '—';
+
+        return "İSG Kurulu Onayı: Toplantı {$no} ({$tarih})";
+    }
+
+    /**
+     * Yalnız Yıllık Çalışma Planı'na özel detaylı analitik (Eğitim Planı karışmaz):
+     * KPI, 12 aylık Planlanan/Gerçekleşen/Geciken çubuk grafik verisi,
+     * Ana Konu ilerleme çubukları ve Sorumlu dağılımı.
+     *
+     * @return array<string, mixed>
+     */
+    public function calismaAnalizi(): array
+    {
+        $sinir = $this->gecikmeAyIndeksi();
+        $ayAdlari = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
+        $aylik = [];
+        for ($a = 0; $a < 12; $a++) {
+            $aylik[$a] = ['ay' => $a, 'ad' => $ayAdlari[$a], 'planlanan' => 0, 'gerceklesen' => 0, 'geciken' => 0, 'oran' => null];
+        }
+
+        $planlananToplam = 0;
+        $vadesiGelen = 0;
+        $gerceklesen = 0;
+        $geciken = 0;
+        $katHarita = [];
+        $sorumluHarita = [
+            'İGU' => ['planlanan' => 0, 'gerceklesen' => 0, 'geciken' => 0],
+            'İşyeri Hekimi' => ['planlanan' => 0, 'gerceklesen' => 0, 'geciken' => 0],
+            'İşveren' => ['planlanan' => 0, 'gerceklesen' => 0, 'geciken' => 0],
+            'Teknik / Diğer' => ['planlanan' => 0, 'gerceklesen' => 0, 'geciken' => 0],
+        ];
+
+        foreach (($this->faaliyetler ?? []) as $f) {
+            $kat = trim((string) ($f['ana_konu'] ?? 'GENEL')) ?: 'GENEL';
+            $katHarita[$kat] ??= ['ad' => $kat, 'satir' => 0, 'planlanan' => 0, 'vadesi_gelen' => 0, 'gerceklesen' => 0, 'geciken' => 0, 'oran' => null];
+            $katHarita[$kat]['satir']++;
+
+            $sMetin = mb_strtolower(str_replace(['İ', 'I'], ['i', 'ı'], (string) ($f['sorumlu'] ?? '')), 'UTF-8');
+            $roller = [];
+            if (str_contains($sMetin, 'igu') || str_contains($sMetin, 'uzman')) {
+                $roller[] = 'İGU';
+            }
+            if (str_contains($sMetin, 'hekim')) {
+                $roller[] = 'İşyeri Hekimi';
+            }
+            if (str_contains($sMetin, 'işveren')) {
+                $roller[] = 'İşveren';
+            }
+            if ($roller === []) {
+                $roller[] = 'Teknik / Diğer';
+            }
+
+            foreach (($f['aylar'] ?? []) as $ay => $durum) {
+                if ($ay < 0 || $ay > 11 || $durum === 'bos') {
+                    continue;
+                }
+
+                $planlananToplam++;
+                $aylik[$ay]['planlanan']++;
+                $katHarita[$kat]['planlanan']++;
+                foreach ($roller as $r) {
+                    $sorumluHarita[$r]['planlanan']++;
+                }
+
+                if ($durum === 'tamamlandi') {
+                    $vadesiGelen++;
+                    $gerceklesen++;
+                    $aylik[$ay]['gerceklesen']++;
+                    $katHarita[$kat]['vadesi_gelen']++;
+                    $katHarita[$kat]['gerceklesen']++;
+                    foreach ($roller as $r) {
+                        $sorumluHarita[$r]['gerceklesen']++;
+                    }
+                } elseif ($durum === 'planlandi' && $ay < $sinir) {
+                    $vadesiGelen++;
+                    $geciken++;
+                    $aylik[$ay]['geciken']++;
+                    $katHarita[$kat]['vadesi_gelen']++;
+                    $katHarita[$kat]['geciken']++;
+                    foreach ($roller as $r) {
+                        $sorumluHarita[$r]['geciken']++;
+                    }
+                }
+            }
+        }
+
+        $maxAylik = 1;
+        foreach ($aylik as $a => $row) {
+            $aylik[$a]['oran'] = $row['planlanan'] > 0 ? (int) round(100 * $row['gerceklesen'] / $row['planlanan']) : null;
+            if ($row['planlanan'] > $maxAylik) {
+                $maxAylik = $row['planlanan'];
+            }
+        }
+
+        foreach ($katHarita as $k => $row) {
+            $baz = $row['vadesi_gelen'] > 0 ? $row['vadesi_gelen'] : $row['planlanan'];
+            $katHarita[$k]['oran'] = $baz > 0 ? (int) round(100 * $row['gerceklesen'] / $baz) : null;
+        }
+
+        return [
+            'satir_sayisi' => count($this->faaliyetler ?? []),
+            'planlanan_toplam' => $planlananToplam,
+            'vadesi_gelen' => $vadesiGelen,
+            'gerceklesen' => $gerceklesen,
+            'geciken' => $geciken,
+            'oran' => $vadesiGelen > 0 ? (int) round(100 * $gerceklesen / $vadesiGelen) : ($planlananToplam > 0 ? 0 : null),
+            'yillik_oran' => $planlananToplam > 0 ? (int) round(100 * $gerceklesen / $planlananToplam) : null,
+            'max_aylik' => $maxAylik,
+            'aylik' => array_values($aylik),
+            'kategoriler' => array_values($katHarita),
+            'sorumlular' => $sorumluHarita,
+        ];
+    }
 }

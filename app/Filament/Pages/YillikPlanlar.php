@@ -12,6 +12,8 @@ use App\Support\GeminiIseOzguEgitimUretici;
 use App\Support\IseOzguEgitimKutuphanesi;
 use App\Support\IseOzguSenkron;
 use App\Support\IsKalemiKutuphanesi;
+use App\Support\YillikCalismaBelgeUretici;
+use App\Support\YillikCalismaSektorSablonu;
 use App\Support\YillikDegerlendirmeExcelUretici;
 use App\Support\YillikDegerlendirmeFormUretici;
 use App\Support\YillikDegerlendirmeVerisi;
@@ -24,6 +26,7 @@ use App\Support\YillikPlanTopluIndirme;
 use App\Support\YillikPlanUretici;
 use App\Support\YillikPlanUyarlayici;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\DatePicker;
@@ -122,6 +125,35 @@ abstract class YillikPlanlar extends Page
     public bool $santiyeGenelOtomatikSecildi = false;
 
     public ?string $yeniDegerlendirmeCalisma = null;
+
+    // Faz 3: Yıllık Çalışma Planı filtre, grafik, satır içi düzenleme & mevzuat rehberi
+    public string $calismaFiltre = 'hepsi';
+
+    public string $calismaArama = '';
+
+    public string $calismaAnaKonu = '';
+
+    public string $calismaSorumlu = '';
+
+    public ?int $calismaSeciliAy = null;
+
+    public bool $analitikPanelAcik = true;
+
+    public bool $mevzuatRehberiAcik = false;
+
+    public ?int $duzenlenenSatirIndex = null;
+
+    public string $duzenleAnaKonu = '';
+
+    public string $duzenleFaaliyet = '';
+
+    public string $duzenleFrekans = '';
+
+    public string $duzenleSorumlu = '';
+
+    public string $duzenleMevzuat = '';
+
+    public string $duzenleKayitNotu = '';
 
     public function mount(): void
     {
@@ -448,13 +480,243 @@ abstract class YillikPlanlar extends Page
 
         $satirlar[$index]['aylar'][$ayIndex] = YillikPlanModel::hucreDurumu($satirlar[$index]['aylar'][$ayIndex] ?? 'bos', $hucre);
         $p->update([$alan => $satirlar]);
+        unset($this->plan, $this->calismaAnalizi);
     }
 
     /*
     |--------------------------------------------------------------------------
-    | Yıllık Çalışma Planı
+    | Yıllık Çalışma Planı — Analitik, Filtre, Satır Düzenleme & Toplu İşlemler
     |--------------------------------------------------------------------------
     */
+
+    /** @return array<string, mixed> */
+    #[Computed]
+    public function calismaAnalizi(): array
+    {
+        $p = $this->plan();
+
+        return $p ? $p->calismaAnalizi() : [
+            'satir_sayisi' => 0, 'planlanan_toplam' => 0, 'vadesi_gelen' => 0, 'gerceklesen' => 0,
+            'geciken' => 0, 'oran' => null, 'yillik_oran' => null, 'max_aylik' => 1,
+            'aylik' => [], 'kategoriler' => [], 'sorumlular' => [],
+        ];
+    }
+
+    public function calismaAySec(?int $ay): void
+    {
+        $this->calismaSeciliAy = ($this->calismaSeciliAy === $ay) ? null : $ay;
+    }
+
+    public function calismaFiltreTemizle(): void
+    {
+        $this->calismaFiltre = 'hepsi';
+        $this->calismaArama = '';
+        $this->calismaAnaKonu = '';
+        $this->calismaSorumlu = '';
+        $this->calismaSeciliAy = null;
+    }
+
+    /**
+     * Aktif filtrelere göre Yıllık Çalışma Planı faaliyetlerini orijinal indeksleriyle döndürür.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function filtreliCalismaFaaliyetleri(): array
+    {
+        $p = $this->plan();
+        if (! $p) {
+            return [];
+        }
+
+        $sinir = $p->gecikmeAyIndeksi();
+        $buAy = (int) now()->format('n') - 1;
+        $ara = mb_strtolower(str_replace(['İ', 'I'], ['i', 'ı'], trim($this->calismaArama)), 'UTF-8');
+        $sonuc = [];
+
+        foreach (($p->faaliyetler ?? []) as $i => $f) {
+            $aylar = $f['aylar'] ?? array_fill(0, 12, 'bos');
+
+            if ($this->calismaAnaKonu !== '' && trim((string) ($f['ana_konu'] ?? '')) !== $this->calismaAnaKonu) {
+                continue;
+            }
+
+            if ($this->calismaSorumlu !== '') {
+                $sMetin = mb_strtolower(str_replace(['İ', 'I'], ['i', 'ı'], (string) ($f['sorumlu'] ?? '')), 'UTF-8');
+                $uygunSorumlu = match ($this->calismaSorumlu) {
+                    'İGU' => str_contains($sMetin, 'igu') || str_contains($sMetin, 'uzman'),
+                    'İşyeri Hekimi' => str_contains($sMetin, 'hekim'),
+                    'İşveren' => str_contains($sMetin, 'işveren'),
+                    default => ! str_contains($sMetin, 'igu') && ! str_contains($sMetin, 'uzman') && ! str_contains($sMetin, 'hekim') && ! str_contains($sMetin, 'işveren'),
+                };
+                if (! $uygunSorumlu) {
+                    continue;
+                }
+            }
+
+            if ($this->calismaSeciliAy !== null && ($aylar[$this->calismaSeciliAy] ?? 'bos') === 'bos') {
+                continue;
+            }
+
+            if ($this->calismaFiltre !== 'hepsi') {
+                $gecikenVar = false;
+                $tamamVar = false;
+                foreach ($aylar as $ai => $d) {
+                    if ($d === 'planlandi' && $ai < $sinir) {
+                        $gecikenVar = true;
+                    }
+                    if ($d === 'tamamlandi') {
+                        $tamamVar = true;
+                    }
+                }
+                $uygun = match ($this->calismaFiltre) {
+                    'geciken' => $gecikenVar,
+                    'bu_ay' => ($aylar[$buAy] ?? 'bos') !== 'bos',
+                    'gerceklesen' => $tamamVar,
+                    default => true,
+                };
+                if (! $uygun) {
+                    continue;
+                }
+            }
+
+            if ($ara !== '') {
+                $metin = mb_strtolower(str_replace(['İ', 'I'], ['i', 'ı'], implode(' ', [
+                    $f['ana_konu'] ?? '', $f['faaliyet'] ?? '', $f['frekans'] ?? '', $f['sorumlu'] ?? '', $f['yasal_gereklilik'] ?? '', $f['kayit_notu'] ?? '',
+                ])), 'UTF-8');
+                if (! str_contains($metin, $ara)) {
+                    continue;
+                }
+            }
+
+            $sonuc[$i] = $f;
+        }
+
+        return $sonuc;
+    }
+
+    public function faaliyetDuzenleAc(int $index): void
+    {
+        $f = ($this->plan()?->faaliyetler ?? [])[$index] ?? null;
+        if (! $f) {
+            return;
+        }
+
+        $this->duzenlenenSatirIndex = $index;
+        $this->duzenleAnaKonu = (string) ($f['ana_konu'] ?? '');
+        $this->duzenleFaaliyet = (string) ($f['faaliyet'] ?? '');
+        $this->duzenleFrekans = (string) ($f['frekans'] ?? '');
+        $this->duzenleSorumlu = (string) ($f['sorumlu'] ?? '');
+        $this->duzenleMevzuat = (string) ($f['yasal_gereklilik'] ?? '');
+        $this->duzenleKayitNotu = (string) ($f['kayit_notu'] ?? '');
+    }
+
+    public function faaliyetDuzenleIptal(): void
+    {
+        $this->duzenlenenSatirIndex = null;
+    }
+
+    public function faaliyetDuzenleKaydet(): void
+    {
+        $p = $this->plan();
+        $i = $this->duzenlenenSatirIndex;
+        $faaliyetler = $p?->faaliyetler ?? [];
+
+        if (! $p || $i === null || ! isset($faaliyetler[$i]) || blank($this->duzenleFaaliyet)) {
+            return;
+        }
+
+        $faaliyetler[$i]['ana_konu'] = filled($this->duzenleAnaKonu) ? trim($this->duzenleAnaKonu) : 'DİĞER';
+        $faaliyetler[$i]['faaliyet'] = trim($this->duzenleFaaliyet);
+        $faaliyetler[$i]['frekans'] = trim($this->duzenleFrekans);
+        $faaliyetler[$i]['sorumlu'] = trim($this->duzenleSorumlu);
+        $faaliyetler[$i]['yasal_gereklilik'] = trim($this->duzenleMevzuat);
+        $faaliyetler[$i]['kayit_notu'] = filled($this->duzenleKayitNotu) ? trim($this->duzenleKayitNotu) : null;
+
+        $p->update(['faaliyetler' => $faaliyetler]);
+        $this->duzenlenenSatirIndex = null;
+        unset($this->plan, $this->calismaAnalizi);
+
+        Notification::make()->title('Faaliyet satırı güncellendi')->success()->send();
+    }
+
+    /** Satırı yukarı (-1) veya aşağı (+1) taşır. */
+    public function faaliyetTasi(int $index, int $yon): void
+    {
+        $p = $this->plan();
+        $faaliyetler = array_values($p?->faaliyetler ?? []);
+        $hedef = $index + $yon;
+
+        if (! $p || ! isset($faaliyetler[$index], $faaliyetler[$hedef])) {
+            return;
+        }
+
+        [$faaliyetler[$index], $faaliyetler[$hedef]] = [$faaliyetler[$hedef], $faaliyetler[$index]];
+        $p->update(['faaliyetler' => $faaliyetler]);
+        unset($this->plan, $this->calismaAnalizi);
+    }
+
+    /** Tek tıkla bir faaliyetin 12 ayını (Her Ay / 3 Ayda 1 / 6 Ayda 1 / Yıllık / Temizle) dağıtır; mevcut G'leri korur. */
+    public function faaliyetPeriyotUygula(int $index, string $periyot): void
+    {
+        $p = $this->plan();
+        $faaliyetler = $p?->faaliyetler ?? [];
+
+        if (! $p || ! isset($faaliyetler[$index])) {
+            return;
+        }
+
+        $kilit = $this->kilitAyIndeksi();
+        $hedefAylar = match ($periyot) {
+            'her_ay' => range(0, 11),
+            'uc_ay' => [2, 5, 8, 11],
+            'alti_ay' => [2, 8],
+            'yillik' => [5],
+            default => [],
+        };
+
+        $mevcut = $faaliyetler[$index]['aylar'] ?? array_fill(0, 12, 'bos');
+        $yeniAylar = array_fill(0, 12, 'bos');
+
+        for ($a = 0; $a < 12; $a++) {
+            if (($mevcut[$a] ?? 'bos') === 'tamamlandi') {
+                $yeniAylar[$a] = 'tamamlandi';
+            } elseif ($a >= $kilit && in_array($a, $hedefAylar, true)) {
+                $yeniAylar[$a] = 'planlandi';
+            }
+        }
+
+        $faaliyetler[$index]['aylar'] = $yeniAylar;
+        $p->update(['faaliyetler' => $faaliyetler]);
+        unset($this->plan, $this->calismaAnalizi);
+    }
+
+    /** Seçili ay sütunundaki tüm Planlandı (P) hücrelerini tek tıkla Gerçekleşti (G) yapar. */
+    public function ayiTopluGerceklestir(int $ay): void
+    {
+        $p = $this->plan();
+        if (! $p || $ay < 0 || $ay > 11 || $ay < $this->kilitAyIndeksi()) {
+            return;
+        }
+
+        $faaliyetler = $p->faaliyetler ?? [];
+        $degisen = 0;
+        foreach ($faaliyetler as $i => $f) {
+            if (($f['aylar'][$ay] ?? 'bos') === 'planlandi') {
+                $faaliyetler[$i]['aylar'][$ay] = 'tamamlandi';
+                $degisen++;
+            }
+        }
+
+        if ($degisen > 0) {
+            $p->update(['faaliyetler' => $faaliyetler]);
+            unset($this->plan, $this->calismaAnalizi);
+        }
+
+        Notification::make()
+            ->title($degisen ? self::AYLAR[$ay].' ayında '.$degisen.' faaliyet Gerçekleşti (G) işaretlendi' : self::AYLAR[$ay].' ayında bekleyen P bulunamadı')
+            ->color($degisen ? 'success' : 'info')
+            ->send();
+    }
 
     public function faaliyetEkle(): void
     {
@@ -1383,12 +1645,45 @@ abstract class YillikPlanlar extends Page
     protected function getHeaderActions(): array
     {
         return [
+            Action::make('sektorSablonuUygula')
+                ->label('Sektör & Mevzuat Planı Üret')
+                ->icon('heroicon-o-sparkles')
+                ->color('primary')
+                ->visible(fn () => $this->plan() !== null && $this->sekme === 'calisma')
+                ->modalHeading('Sektöre ve Tehlike Sınıfına Göre Akıllı Çalışma Planı Üret')
+                ->modalDescription('İşyerinin NACE/sektörüne ve tehlike sınıfına (Çok Tehlikeli / Tehlikeli / Az Tehlikeli / 50+ Kurul / Maden) uygun Q1–Q4 dengeli 12 aylık plan oluşturulur. Mevcut "Gerçekleşti (G)" işaretleri ve sözleşme başlangıç kilidi korunur.')
+                ->modalSubmitActionLabel('Planı Oluştur')
+                ->schema([
+                    \Filament\Forms\Components\Select::make('sektor')
+                        ->label('Sektör Şablonu')
+                        ->options(YillikCalismaSektorSablonu::SEKTORLER)
+                        ->default(fn () => YillikCalismaSektorSablonu::onerilenSektor($this->firma))
+                        ->required(),
+                ])
+                ->action(function (array $data): void {
+                    $plan = $this->plan();
+                    if (! $plan || ! $this->firma) {
+                        return;
+                    }
+                    $sektor = (string) ($data['sektor'] ?? 'genel_uretim');
+                    $yeni = YillikCalismaSektorSablonu::uret($this->firma, $this->yil, $sektor, $plan->faaliyetler ?? []);
+                    $plan->update(['faaliyetler' => $yeni]);
+                    YillikPlanGerceklesme::isle($plan);
+                    unset($this->plan, $this->calismaAnalizi);
+
+                    Notification::make()
+                        ->title((YillikCalismaSektorSablonu::SEKTORLER[$sektor] ?? 'Sektör').' şablonu uygulandı')
+                        ->body(count($yeni).' faaliyet, tehlike sınıfına göre Q1–Q4 dengeli planlandı ve 14 modülden G kayıtları işlendi.')
+                        ->success()
+                        ->send();
+                }),
+
             Action::make('otomatikPlanUret')
-                ->label('⚡ Otomatik Plan Üret')
+                ->label('Otomatik Plan Üret')
                 ->icon('heroicon-o-sparkles')
                 ->color('primary')
                 ->outlined()
-                ->visible(fn () => $this->plan() !== null && in_array($this->sekme, ['calisma', 'egitim'], true))
+                ->visible(fn () => $this->plan() !== null && $this->sekme === 'egitim')
                 ->requiresConfirmation()
                 ->modalHeading('Tehlike Sınıfına Göre 12 Aylık Plan Otomatik Doldurulsun mu?')
                 ->modalDescription('Boş kalan plan satırları işyerinin tehlike sınıfına (Çok Tehlikeli / Tehlikeli / Az Tehlikeli) göre 12 aya dengeli şekilde Planlandı (P) olarak dağıtılır.')
@@ -1481,17 +1776,18 @@ abstract class YillikPlanlar extends Page
                 ->action(fn () => $this->planiKaydet()),
 
             Action::make('gerceklesmeleriIsle')
-                ->label('Sistem Kayıtlarından G İşle')
+                ->label('14 Modülden G İşle')
                 ->icon('heroicon-o-check-badge')
-                ->color('gray')
-                ->tooltip('Tatbikat, saha denetimi, DÖF, kurul toplantısı, olay, KKD zimmeti ve temel eğitim kayıtlarının aylarını plan satırlarında Gerçekleşti yapar')
+                ->color('info')
+                ->outlined()
+                ->tooltip('RD, ADEP, Tatbikat, Periyodik Kontrol, Sağlık Muayenesi, Ortam Ölçümü, Kimyasal, Saha Denetimi, DÖF, Kurul, Olay, KKD, Atama ve Eğitim kayıtlarından gerçekleşen ayları otomatik G yapar')
                 ->visible(fn () => $this->plan() !== null && $this->sekme === 'calisma')
                 ->action(function () {
                     $sayi = YillikPlanGerceklesme::isle($this->plan());
-                    unset($this->plan);
+                    unset($this->plan, $this->calismaAnalizi);
 
                     Notification::make()
-                        ->title($sayi ? $sayi.' plan hücresi "Gerçekleşti" işaretlendi' : 'İşlenecek yeni kayıt bulunamadı')
+                        ->title($sayi ? $sayi.' plan hücresi 14 modülden "Gerçekleşti" işaretlendi' : 'İşlenecek yeni kayıt bulunamadı')
                         ->success()->send();
                 }),
 
@@ -1526,17 +1822,117 @@ abstract class YillikPlanlar extends Page
                 ->schema([ImzaSecenegi::alan()])
                 ->action(fn (array $data) => YillikPlanUretici::pdf($this->plan(), ImzaSecenegi::secili($data))),
 
-            // Kullanıcının gerçek Excel şablonlarıyla birebir çıktı (YillikPlanExcelUretici).
-            Action::make('calismaExcel')
-                ->label('Çıktı Al (Excel)')
+            // Yıllık Çalışma Planı çıktı grubu: PDF + Word + İmzalı/İmzasız Excel + Tüm Firmalar ZIP + WhatsApp
+            ActionGroup::make([
+                Action::make('calismaPdf')
+                    ->label('PDF İndir (A4 Yatay + SHA-256)')
+                    ->icon('heroicon-o-document-arrow-down')
+                    ->color('danger')
+                    ->modalHeading('Yıllık Çalışma Planı — PDF Çıktısı')
+                    ->modalSubmitActionLabel('PDF İndir')
+                    ->schema([static::hazirlanmaTarihiAlani(), ImzaSecenegi::alan()->inline()])
+                    ->action(fn (array $data) => YillikCalismaBelgeUretici::pdf($this->plan(), ImzaSecenegi::secili($data), static::secilenTarih($data))),
+
+                Action::make('calismaExcel')
+                    ->label('Excel İndir (A4 Yatay + Aylık Özet)')
+                    ->icon('heroicon-o-table-cells')
+                    ->color('success')
+                    ->modalHeading('Yıllık Çalışma Planı — Excel Çıktısı')
+                    ->modalSubmitActionLabel('Excel İndir')
+                    ->schema([static::hazirlanmaTarihiAlani(), ImzaSecenegi::alan()->inline()])
+                    ->action(fn (array $data) => YillikPlanExcelUretici::calisma($this->plan(), static::secilenTarih($data), ImzaSecenegi::secili($data))),
+
+                Action::make('calismaWord')
+                    ->label('Word İndir (Düzenlenebilir .docx)')
+                    ->icon('heroicon-o-document-text')
+                    ->color('info')
+                    ->modalHeading('Yıllık Çalışma Planı — Word (.docx)')
+                    ->modalSubmitActionLabel('Word İndir')
+                    ->schema([static::hazirlanmaTarihiAlani(), ImzaSecenegi::alan()->inline()])
+                    ->action(fn (array $data) => YillikCalismaBelgeUretici::word($this->plan(), ImzaSecenegi::secili($data), static::secilenTarih($data))),
+
+                Action::make('tumFirmalarCalismaZip')
+                    ->label('Tüm Firmalar YÇP (Klasörlü ZIP)')
+                    ->icon('heroicon-o-folder-arrow-down')
+                    ->color('primary')
+                    ->modalHeading('Tüm Aktif Firmalar — Yıllık Çalışma Planı Paketi (ZIP)')
+                    ->modalDescription('Her aktif firmanız için ayrı klasör açılır ve seçilen yılın Yıllık Çalışma Planı (PDF ve/veya Excel) içine konur.')
+                    ->modalSubmitActionLabel('Klasörlü ZIP İndir')
+                    ->schema([
+                        \Filament\Forms\Components\Select::make('hedef_yil')
+                            ->label('Plan Yılı')
+                            ->options(collect(range(now()->year - 1, now()->year + 2))->mapWithKeys(fn (int $y) => [$y => (string) $y])->all())
+                            ->default(fn () => $this->yil)
+                            ->required(),
+                        \Filament\Forms\Components\Select::make('format')
+                            ->label('Dosya Formatı')
+                            ->options([
+                                'pdf_excel' => 'PDF + Excel (Birlikte)',
+                                'pdf' => 'Yalnız PDF (A4 Yatay)',
+                                'excel' => 'Yalnız Excel (.xlsx)',
+                            ])
+                            ->default('pdf_excel')
+                            ->required(),
+                        DatePicker::make('hazirlanma_tarihi')
+                            ->label('Hazırlanma Tarihi')
+                            ->default(fn () => static::varsayilanHazirlanmaTarihi($this->yil))
+                            ->native(false)
+                            ->displayFormat('d.m.Y')
+                            ->required(),
+                        ImzaSecenegi::alan()->inline(),
+                    ])
+                    ->action(function (array $data) {
+                        $firmalar = Firma::query()
+                            ->where('user_id', Filament::auth()->id())
+                            ->where('aktif', true)
+                            ->orderBy('unvan')
+                            ->get();
+
+                        if ($firmalar->isEmpty()) {
+                            Notification::make()->title('Aktif firma bulunamadı')->warning()->send();
+
+                            return null;
+                        }
+
+                        $hedefYil = (int) ($data['hedef_yil'] ?? $this->yil);
+                        $sonuc = YillikPlanTopluIndirme::tumFirmalarCalismaZip(
+                            $firmalar,
+                            $hedefYil,
+                            static::secilenTarih($data),
+                            ImzaSecenegi::secili($data),
+                            (string) ($data['format'] ?? 'pdf_excel'),
+                        );
+                        $zip = $sonuc['zip_yolu'];
+
+                        return response()->streamDownload(function () use ($zip) {
+                            echo file_get_contents($zip);
+                            @unlink($zip);
+                        }, "tum-firmalar-yillik-calisma-planlari-{$hedefYil}.zip", ['Content-Type' => 'application/zip']);
+                    }),
+
+                Action::make('calismaWhatsapp')
+                    ->label('WhatsApp ile İşverene Gönder')
+                    ->icon('heroicon-o-chat-bubble-left-right')
+                    ->color('success')
+                    ->visible(fn () => $this->firma && \App\Support\IsverenWhatsApp::telefon($this->firma) !== null)
+                    ->action(function (): void {
+                        $analiz = $this->plan()->calismaAnalizi();
+                        $mesaj = "Sayın {$this->firma->unvan} Yetkilisi,\n\n"
+                            ."{$this->yil} Yılı İSG Yıllık Çalışma Planı güncel özeti ({$this->plan()->belgeNo('calisma')}):\n"
+                            ."• Toplam Faaliyet: {$analiz['satir_sayisi']} madde\n"
+                            ."• Yıllık Planlı: {$analiz['planlanan_toplam']} · Gerçekleşen: {$analiz['gerceklesen']}\n"
+                            ."• Geciken / Takip Bekleyen: {$analiz['geciken']}\n"
+                            ."• Gerçekleşme Oranı: ".($analiz['oran'] !== null ? '%'.$analiz['oran'] : '—')."\n"
+                            ."• Geçerlilik: 31.12.{$this->yil}\n\nMEHSE İSG";
+                        $url = \App\Support\IsverenWhatsApp::url($this->firma, $mesaj);
+                        $this->js('window.open('.json_encode($url).', "_blank")');
+                    }),
+            ])
+                ->label('Çıktı Al (PDF / Excel / Word)')
                 ->icon('heroicon-o-arrow-down-tray')
                 ->color('success')
-                ->tooltip('A4 yatay, yazdırmaya hazır Excel dosyası iner')
-                ->visible(fn () => $this->plan() !== null && $this->sekme === 'calisma')
-                ->modalHeading('Yıllık Çalışma Planı — Çıktı Al')
-                ->modalSubmitActionLabel('İndir')
-                ->schema([static::hazirlanmaTarihiAlani()])
-                ->action(fn (array $data) => YillikPlanExcelUretici::calisma($this->plan(), static::secilenTarih($data))),
+                ->button()
+                ->visible(fn () => $this->plan() !== null && $this->sekme === 'calisma'),
 
             Action::make('egitimExcel')
                 ->label('Çıktı Al (Excel)')

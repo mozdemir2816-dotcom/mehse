@@ -311,14 +311,14 @@ class YillikPlanExcelUretici
     |--------------------------------------------------------------------------
     */
 
-    public static function calisma(YillikPlan $plan, ?Carbon $hazirlanma = null): StreamedResponse
+    public static function calisma(YillikPlan $plan, ?Carbon $hazirlanma = null, bool $imzali = false): StreamedResponse
     {
-        return self::indir(self::calismaDoldur($plan, $hazirlanma), self::dosyaAdi($plan, 'yillik-calisma-plani'));
+        return self::indir(self::calismaDoldur($plan, $hazirlanma, $imzali), self::dosyaAdi($plan, 'yillik-calisma-plani'));
     }
 
-    public static function calismaDoldur(YillikPlan $plan, ?Carbon $hazirlanma = null): Spreadsheet
+    public static function calismaDoldur(YillikPlan $plan, ?Carbon $hazirlanma = null, bool $imzali = false): Spreadsheet
     {
-        $plan->loadMissing('firma');
+        $plan->loadMissing(['firma.igu', 'firma.isyeriHekimi', 'firma.user']);
         $firma = $plan->firma;
 
         $kitap = IOFactory::load(resource_path(self::CALISMA_SABLONU));
@@ -403,8 +403,8 @@ class YillikPlanExcelUretici
         // tablo bir satır aşağı uzar. PhpSpreadsheet başka sayfadaki formülleri
         // kaydırmadığından Aylık Özet aralıkları ekleme SONRASI son satırla kurulur
         // (aradaki imza satırında ana konu/P olmadığından sayıma girmez).
-        self::calismaImzaSatiri($s, $firma, $sonSatir + 1);
-        self::calismaSayfaDuzeni($s, $firma, $sonSatir);
+        self::calismaImzaSatiri($s, $firma, $sonSatir + 1, $imzali);
+        self::calismaSayfaDuzeni($s, $firma, $sonSatir, $imzali);
         self::calismaOzetiGuncelle($ozet, $plan->yil, $faaliyetler, $sonSatir + 1);
 
         return $kitap;
@@ -416,24 +416,43 @@ class YillikPlanExcelUretici
      * sayfanın dibinde "alt başlık" gibi duruyordu — kullanıcı isteğiyle
      * (01.10.2026) alt bilgiden kaldırıldı, imza alanı büyütüldü.
      */
-    private static function calismaImzaSatiri(Worksheet $s, Firma $firma, int $r): void
+    private static function calismaImzaSatiri(Worksheet $s, Firma $firma, int $r, bool $imzali = false): void
     {
+        $igu = $firma->igu;
+        $hekim = $firma->isyeriHekimi;
+        $hesapSahibi = $firma->user;
+
         $bloklar = [
-            // Görevli adı basılmaz — kaşe / imza (kullanıcı kararı 03.10.2026)
-            'B' => ['İŞVEREN / İŞVEREN VEKİLİ', null],
-            'G' => ['İŞ GÜVENLİĞİ UZMANI', null],
-            'U' => ['İŞYERİ HEKİMİ', null],
+            'B' => [
+                'İŞVEREN / İŞVEREN VEKİLİ',
+                $imzali ? ($firma->isveren_vekili ?: $firma->isveren_ad) : null,
+                $imzali ? ($firma->isveren_kase_gorseli ?: $firma->isveren_imza_gorseli) : null,
+            ],
+            'G' => [
+                'İŞ GÜVENLİĞİ UZMANI',
+                $imzali ? trim((string) (($igu?->ad_soyad ?: $hesapSahibi?->name).($igu?->sertifika_no ? ' (Belge: '.$igu->sertifika_no.')' : ''))) : null,
+                $imzali ? ($igu?->kase_gorseli ?: ($igu?->imza_gorseli ?: ($hesapSahibi?->kase_gorseli ?: $hesapSahibi?->imza_gorseli))) : null,
+            ],
+            'U' => [
+                'İŞYERİ HEKİMİ',
+                $imzali ? trim((string) (($hekim?->ad_soyad ?? '').($hekim?->sertifika_no ? ' (Belge: '.$hekim->sertifika_no.')' : ''))) : null,
+                $imzali ? ($hekim?->kase_gorseli ?: $hekim?->imza_gorseli) : null,
+            ],
         ];
 
-        foreach ($bloklar as $sutun => [$baslik, $ad]) {
+        foreach ($bloklar as $sutun => [$baslik, $ad, $kase]) {
             $s->setCellValue("{$sutun}{$r}", $baslik."\n".(filled($ad) ? self::buyuk($ad).' – ' : '').'Kaşe / İmza');
             $stil = $s->getStyle("{$sutun}{$r}");
             $stil->getFont()->setSize(8)->setBold(true);
             $stil->getAlignment()->setWrapText(true)->setVertical(Alignment::VERTICAL_TOP)->setHorizontal(Alignment::HORIZONTAL_CENTER);
+
+            if ($imzali && filled($kase)) {
+                self::logoEkle($s, $kase, "{$sutun}{$r}", 42, 48, 22);
+            }
         }
 
         // Kaşe + imza için boşluk.
-        $s->getRowDimension($r)->setRowHeight(70);
+        $s->getRowDimension($r)->setRowHeight(72);
     }
 
     /**
@@ -443,7 +462,7 @@ class YillikPlanExcelUretici
      * isteği 01.10.2026). Excel "sığdır" seçeneği elle sayfa sonunu yok
      * saydığından ölçek sabit verilir: genişlik sınırı ya da en uzun sayfa.
      */
-    private static function calismaSayfaDuzeni(Worksheet $s, Firma $firma, int $sonSatir): void
+    private static function calismaSayfaDuzeni(Worksheet $s, Firma $firma, int $sonSatir, bool $imzali = false): void
     {
         $ilk = self::CALISMA_ILK_SATIR;
         $orta = $ilk + intdiv($sonSatir - $ilk + 1, 2) + (($sonSatir - $ilk + 1) % 2) - 1;
@@ -461,7 +480,7 @@ class YillikPlanExcelUretici
                 $s->mergeCells("{$m[1]}{$araImza}:{$m[2]}{$araImza}");
             }
         }
-        self::calismaImzaSatiri($s, $firma, $araImza);
+        self::calismaImzaSatiri($s, $firma, $araImza, $imzali);
 
         $s->setBreak("A{$araImza}", Worksheet::BREAK_ROW);
 
