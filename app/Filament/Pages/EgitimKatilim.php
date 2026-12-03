@@ -7,6 +7,7 @@ use App\Filament\Concerns\KaydetSecenegi;
 use App\Filament\Concerns\SinirliErisim;
 use App\Filament\Support\CiktiBicimi;
 use App\Filament\Support\ImzaSecenegi;
+use App\Filament\Support\PdfIndirmeSecenegi;
 use App\Models\Calisan;
 use App\Models\EgitimKatilim as EgitimKatilimModel;
 use App\Models\Firma;
@@ -1835,8 +1836,9 @@ Formda yazdığınız gibi görünür; Çalışanlar sayfasından düzeltebilirs
                 ->color('gray')
                 ->visible(fn () => $this->firma !== null)
                 ->modalHeading('Katılımcı Sertifikaları')
-                ->modalDescription('Sertifikaya basılacak eğitim tarih(ler)ini girin. Her katılımcı için ayrı sertifika sayfası oluşturulur.')
+                ->modalDescription('Sertifikaya basılacak eğitim tarih(ler)ini ve indirme şeklini seçin. Toplu: tek PDF; Tek Tek: her katılımcı kendi adıyla ayrı PDF (ZIP).')
                 ->schema(fn () => [
+                    PdfIndirmeSecenegi::alan(),
                     ...array_map(
                         fn (int $g) => DatePicker::make("egitim_gun_{$g}")
                             ->label((int) $this->sureGun > 1 ? "{$g}. Gün Eğitim Tarihi" : 'Eğitim Tarihi')
@@ -1855,11 +1857,16 @@ Formda yazdığınız gibi görünür; Çalışanlar sayfasından düzeltebilirs
 
                     $this->ciktiAlindi();   // aynı formun diğer çıktıları aynı belgeyi kullanır
 
-                    $tarihler = array_values(array_filter(collect($data)->except('imzali')->all()));
+                    $tarihler = array_values(array_filter($data, fn ($v, $k) => str_starts_with((string) $k, 'egitim_gun_') && filled($v), ARRAY_FILTER_USE_BOTH));
+                    $tekTek = PdfIndirmeSecenegi::tekTekMi($data);
 
-                    Notification::make()->title('Eğitim katılım formu kaydedildi')->body($kayit->belge_no.' — her katılımcı için ayrı sertifika sayfası')->success()->send();
+                    Notification::make()
+                        ->title('Eğitim katılım formu kaydedildi')
+                        ->body($kayit->belge_no.' — '.($tekTek ? 'katılımcı adına göre ayrı PDF' : 'her katılımcı için ayrı sertifika sayfası'))
+                        ->success()
+                        ->send();
 
-                    return SertifikaUretici::pdf($this->sertifikaKur($kayit, $tarihler), ImzaSecenegi::secili($data));
+                    return SertifikaUretici::indir($this->sertifikaKur($kayit, $tarihler), ImzaSecenegi::secili($data), false, false, $tekTek);
                 }),
 
             Action::make('yildizGrupSertifika')
@@ -1870,8 +1877,8 @@ Formda yazdığınız gibi görünür; Çalışanlar sayfasından düzeltebilirs
                 // Şablon 4 sabit kategoriye (Genel/Sağlık/Teknik/İşe Özgü) dayanır → yalnız "genel" başlık.
                 ->visible(fn () => $this->firma !== null && $this->baslikAnahtari === 'genel')
                 ->modalHeading('Yıldız Grup Eğitim Sertifikası')
-                ->modalDescription('Eğitim konuları ve süreleri bu katılım formundan alınır. Sertifikaya basılacak eğitim tarih(ler)ini girin. Excel: her katılımcı için ayrı sayfa/dosya; PDF: tek dosyada her katılımcı için belge + eğitim konuları sayfası.')
-                ->schema(fn () => [CiktiBicimi::alan(), ImzaSecenegi::alan(), ...array_map(
+                ->modalDescription('Eğitim konuları ve süreleri bu katılım formundan alınır. Sertifikaya basılacak eğitim tarih(ler)ini girin. PDF seçildiğinde toplu tek dosya veya katılımcı adına göre ayrı PDF (ZIP) indirebilirsiniz.')
+                ->schema(fn () => [CiktiBicimi::alan(), PdfIndirmeSecenegi::pdfSeciliyseAlan(), ImzaSecenegi::alan(), ...array_map(
                     fn (int $g) => DatePicker::make("egitim_gun_{$g}")
                         ->label((int) $this->sureGun > 1 ? "{$g}. Gün Eğitim Tarihi" : 'Eğitim Tarihi')
                         ->default($this->gunTarihleri[$g - 1] ?? $this->belgeTarihi)
@@ -1888,7 +1895,12 @@ Formda yazdığınız gibi görünür; Çalışanlar sayfasından düzeltebilirs
                     $this->ciktiAlindi();   // aynı formun diğer çıktıları aynı belgeyi kullanır
 
                     $tarihler = array_values(array_filter($data, fn ($v, $k) => str_starts_with((string) $k, 'egitim_gun_') && filled($v), ARRAY_FILTER_USE_BOTH));
-                    $indirme = SertifikaYildizGrupUretici::cikti($this->sertifikaKur($kayit, $tarihler), ImzaSecenegi::secili($data), CiktiBicimi::secili($data));
+                    $indirme = SertifikaYildizGrupUretici::cikti(
+                        $this->sertifikaKur($kayit, $tarihler),
+                        ImzaSecenegi::secili($data),
+                        CiktiBicimi::secili($data),
+                        PdfIndirmeSecenegi::tekTekMi($data),
+                    );
 
                     if (! $indirme) {
                         Notification::make()->title('Yıldız Grup şablonu bu eğitim için uygun değil')->warning()->send();
@@ -1924,7 +1936,7 @@ Formda yazdığınız gibi görünür; Çalışanlar sayfasından düzeltebilirs
         return $kayit ? EgitimKatilimUretici::word($kayit) : null;
     }
 
-    public function gecmisSertifika(int $id)
+    public function gecmisSertifika(int $id, bool $imzali = true, bool $tekTek = false)
     {
         $kayit = $this->firma?->egitimKatilimlari()->find($id);
 
@@ -1934,10 +1946,20 @@ Formda yazdığınız gibi görünür; Çalışanlar sayfasından düzeltebilirs
 
         $kayit->setRelation('firma', $this->firma);
 
-        return SertifikaUretici::pdf($this->sertifikaKur($kayit));
+        return SertifikaUretici::indir($this->sertifikaKur($kayit), $imzali, false, false, $tekTek);
     }
 
-    public function gecmisYildizGrup(int $id, bool $imzali = true, string $bicim = 'xlsx')
+    /** Geçmiş kayıttan katılımcı sertifikası — toplu / tek tek (isimle ayrı PDF) ve imzalı / imzasız sorulur. */
+    public function gecmisSertifikaAction(): Action
+    {
+        return Action::make('gecmisSertifika')
+            ->modalHeading('Katılımcı Sertifikaları (PDF)')
+            ->modalSubmitActionLabel('İndir')
+            ->schema([PdfIndirmeSecenegi::alan(), ImzaSecenegi::alan()])
+            ->action(fn (array $data, array $arguments) => $this->gecmisSertifika((int) $arguments['id'], ImzaSecenegi::secili($data), PdfIndirmeSecenegi::tekTekMi($data)));
+    }
+
+    public function gecmisYildizGrup(int $id, bool $imzali = true, string $bicim = 'xlsx', bool $tekTek = false)
     {
         $kayit = $this->firma?->egitimKatilimlari()->find($id);
 
@@ -1947,17 +1969,17 @@ Formda yazdığınız gibi görünür; Çalışanlar sayfasından düzeltebilirs
 
         $kayit->setRelation('firma', $this->firma);
 
-        return SertifikaYildizGrupUretici::cikti($this->sertifikaKur($kayit), $imzali, $bicim);
+        return SertifikaYildizGrupUretici::cikti($this->sertifikaKur($kayit), $imzali, $bicim, $tekTek);
     }
 
-    /** Geçmiş kayıttan Yıldız Grup sertifikası — imzalı / imzasız sorulur. */
+    /** Geçmiş kayıttan Yıldız Grup sertifikası — biçim, PDF toplu/tek tek ve imzalı / imzasız sorulur. */
     public function gecmisYildizGrupAction(): Action
     {
         return Action::make('gecmisYildizGrup')
             ->modalHeading('Yıldız Grup Eğitim Sertifikası')
             ->modalSubmitActionLabel('İndir')
-            ->schema([CiktiBicimi::alan(), ImzaSecenegi::alan()])
-            ->action(fn (array $data, array $arguments) => $this->gecmisYildizGrup((int) $arguments['id'], ImzaSecenegi::secili($data), CiktiBicimi::secili($data)));
+            ->schema([CiktiBicimi::alan(), PdfIndirmeSecenegi::pdfSeciliyseAlan(), ImzaSecenegi::alan()])
+            ->action(fn (array $data, array $arguments) => $this->gecmisYildizGrup((int) $arguments['id'], ImzaSecenegi::secili($data), CiktiBicimi::secili($data), PdfIndirmeSecenegi::tekTekMi($data)));
     }
 
     public function gecmisSil(int $id): void

@@ -3,16 +3,22 @@
 namespace App\Filament\Pages;
 
 use App\Filament\Resources\Firmas\Pages\CreateFirma;
+use App\Filament\Support\CiktiBicimi;
+use App\Filament\Support\ImzaSecenegi;
+use App\Filament\Support\PdfIndirmeSecenegi;
 use App\Models\ArsivDosya;
 use App\Models\Calisan;
 use App\Models\EgitimTuru;
 use App\Models\Firma;
 use App\Models\FirmaChecklistVadesi;
+use App\Models\Sertifika;
 use App\Support\EgitimKayitExcelIceAktarici;
 use App\Support\FirmaRiskBildirimQrUretici;
 use App\Support\PortfoyExcelPanosuUretici;
 use App\Support\PortfoyKarne;
 use App\Support\RaporKayitlari;
+use App\Support\SertifikaUretici;
+use App\Support\SertifikaYildizGrupUretici;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
@@ -875,7 +881,20 @@ class Profilim extends Page
             ->label('İndir')
             ->icon('heroicon-o-arrow-down-tray')
             ->color('gray')
-            ->action(function (array $arguments) {
+            ->modalHeading('Sertifika İndir')
+            ->modalSubmitActionLabel('İndir')
+            ->schema(function (array $arguments): array {
+                if (($arguments['model'] ?? null) !== Sertifika::class) {
+                    return [];
+                }
+
+                if (($arguments['format'] ?? null) === 'ikincil') {
+                    return [CiktiBicimi::alan(), PdfIndirmeSecenegi::pdfSeciliyseAlan(), ImzaSecenegi::alan()];
+                }
+
+                return [PdfIndirmeSecenegi::alan(), ImzaSecenegi::alan()];
+            })
+            ->action(function (array $data, array $arguments) {
                 $kaynak = collect(config('isg.raporlar.kaynaklar', []))->firstWhere('model', $arguments['model'] ?? null);
 
                 if (! $kaynak) {
@@ -895,6 +914,26 @@ class Profilim extends Page
                 }
 
                 $ikincil = ($arguments['format'] ?? null) === 'ikincil';
+
+                if ($kayit instanceof Sertifika) {
+                    if ($ikincil) {
+                        return SertifikaYildizGrupUretici::cikti(
+                            $kayit,
+                            ImzaSecenegi::secili($data),
+                            CiktiBicimi::secili($data),
+                            PdfIndirmeSecenegi::tekTekMi($data),
+                        );
+                    }
+
+                    return SertifikaUretici::indir(
+                        $kayit,
+                        ImzaSecenegi::secili($data),
+                        false,
+                        false,
+                        PdfIndirmeSecenegi::tekTekMi($data),
+                    );
+                }
+
                 $ureticiSinif = $ikincil ? $kaynak['ikincil_uretici'] : $kaynak['uretici'];
                 $metod = $ikincil ? $kaynak['ikincil_metod'] : $kaynak['pdf_metod'];
 

@@ -9,6 +9,7 @@ use App\Support\EgitimIcerikOlusturucu;
 use App\Support\KatilimciExcelOkuyucu;
 use App\Filament\Support\CiktiBicimi;
 use App\Filament\Support\ImzaSecenegi;
+use App\Filament\Support\PdfIndirmeSecenegi;
 use App\Support\SertifikaUretici;
 use App\Support\SertifikaYildizGrupUretici;
 use BackedEnum;
@@ -463,6 +464,7 @@ class SertifikaOlustur extends Page
                 ->icon('heroicon-o-document-arrow-down')
                 ->visible(fn () => $this->firma !== null)
                 ->schema([
+                    PdfIndirmeSecenegi::alan(),
                     ImzaSecenegi::alan(),
                     \Filament\Forms\Components\Radio::make('sayfa_duzeni')
                         ->label('Sayfa Düzeni')
@@ -484,7 +486,13 @@ class SertifikaOlustur extends Page
 
                     Notification::make()->title('Sertifika kaydedildi')->body($s->belge_no)->success()->send();
 
-                    return SertifikaUretici::pdf($s, ImzaSecenegi::secili($data), $this->tcMaskele, ($data['sayfa_duzeni'] ?? 'tek') === 'arkali_onlu');
+                    return SertifikaUretici::indir(
+                        $s,
+                        ImzaSecenegi::secili($data),
+                        $this->tcMaskele,
+                        ($data['sayfa_duzeni'] ?? 'tek') === 'arkali_onlu',
+                        PdfIndirmeSecenegi::tekTekMi($data),
+                    );
                 }),
 
             Action::make('zipIndir')
@@ -586,11 +594,11 @@ class SertifikaOlustur extends Page
                 }),
 
             Action::make('topluPdf')
-                ->label('Toplu Sertifika İndir (PDF)')
+                ->label('Yıldız Grup Sertifika İndir (PDF)')
                 ->icon('heroicon-o-document-arrow-down')
                 ->color('success')
                 ->visible(fn () => $this->firma !== null && $this->tip === 'isg')
-                ->schema([ImzaSecenegi::alan()])
+                ->schema([PdfIndirmeSecenegi::alan(), ImzaSecenegi::alan()])
                 ->action(function (array $data) {
                     $s = $this->kaydet();
 
@@ -600,7 +608,7 @@ class SertifikaOlustur extends Page
 
                     $this->ciktiAlindi();
 
-                    return SertifikaYildizGrupUretici::pdf($s, ImzaSecenegi::secili($data));
+                    return SertifikaYildizGrupUretici::pdf($s, ImzaSecenegi::secili($data), PdfIndirmeSecenegi::tekTekMi($data));
                 }),
 
             Action::make('whatsapp')
@@ -619,7 +627,7 @@ class SertifikaOlustur extends Page
                 ->icon('heroicon-o-table-cells')
                 ->color('success')
                 ->visible(fn () => $this->firma !== null && $this->tip === 'isg')
-                ->schema([CiktiBicimi::alan(), ImzaSecenegi::alan()])
+                ->schema([CiktiBicimi::alan(), PdfIndirmeSecenegi::pdfSeciliyseAlan(), ImzaSecenegi::alan()])
                 ->action(function (array $data) {
                     $s = $this->kaydet();
 
@@ -629,7 +637,7 @@ class SertifikaOlustur extends Page
 
                     $this->ciktiAlindi();   // aynı formun diğer çıktıları aynı belgeyi kullanır
 
-                    $indirme = SertifikaYildizGrupUretici::cikti($s, ImzaSecenegi::secili($data), CiktiBicimi::secili($data));
+                    $indirme = SertifikaYildizGrupUretici::cikti($s, ImzaSecenegi::secili($data), CiktiBicimi::secili($data), PdfIndirmeSecenegi::tekTekMi($data));
 
                     if (! $indirme) {
                         Notification::make()->title('Bu sertifika tipi için Yıldız Grup şablonu uygun değil')->warning()->send();
@@ -644,28 +652,38 @@ class SertifikaOlustur extends Page
         ];
     }
 
-    public function gecmisPdf(int $id)
+    public function gecmisPdf(int $id, bool $imzali = true, bool $tekTek = false)
     {
         $s = $this->firma?->sertifikalar()->find($id);
 
-        return $s ? SertifikaUretici::pdf($s) : null;
+        return $s ? SertifikaUretici::indir($s, $imzali, false, false, $tekTek) : null;
     }
 
-    public function gecmisYildizGrup(int $id, bool $imzali = true, string $bicim = 'xlsx')
+    /** Geçmiş sertifikadan PDF indir — toplu / tek tek (isimle ayrı PDF) ve imzalı / imzasız sorulur. */
+    public function gecmisPdfAction(): Action
+    {
+        return Action::make('gecmisPdf')
+            ->modalHeading('Sertifika İndir (PDF)')
+            ->modalSubmitActionLabel('İndir')
+            ->schema([PdfIndirmeSecenegi::alan(), ImzaSecenegi::alan()])
+            ->action(fn (array $data, array $arguments) => $this->gecmisPdf((int) $arguments['id'], ImzaSecenegi::secili($data), PdfIndirmeSecenegi::tekTekMi($data)));
+    }
+
+    public function gecmisYildizGrup(int $id, bool $imzali = true, string $bicim = 'xlsx', bool $tekTek = false)
     {
         $s = $this->firma?->sertifikalar()->find($id);
 
-        return $s ? SertifikaYildizGrupUretici::cikti($s, $imzali, $bicim) : null;
+        return $s ? SertifikaYildizGrupUretici::cikti($s, $imzali, $bicim, $tekTek) : null;
     }
 
-    /** Geçmiş sertifikadan Yıldız Grup Excel'i — imzalı / imzasız sorulur. */
+    /** Geçmiş sertifikadan Yıldız Grup çıktısı — biçim, PDF toplu/tek tek ve imzalı / imzasız sorulur. */
     public function gecmisYildizGrupAction(): Action
     {
         return Action::make('gecmisYildizGrup')
             ->modalHeading('Yıldız Grup Eğitim Sertifikası')
             ->modalSubmitActionLabel('İndir')
-            ->schema([CiktiBicimi::alan(), ImzaSecenegi::alan()])
-            ->action(fn (array $data, array $arguments) => $this->gecmisYildizGrup((int) $arguments['id'], ImzaSecenegi::secili($data), CiktiBicimi::secili($data)));
+            ->schema([CiktiBicimi::alan(), PdfIndirmeSecenegi::pdfSeciliyseAlan(), ImzaSecenegi::alan()])
+            ->action(fn (array $data, array $arguments) => $this->gecmisYildizGrup((int) $arguments['id'], ImzaSecenegi::secili($data), CiktiBicimi::secili($data), PdfIndirmeSecenegi::tekTekMi($data)));
     }
 
     public function gecmisSil(int $id): void

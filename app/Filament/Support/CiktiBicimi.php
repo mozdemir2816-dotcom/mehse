@@ -14,6 +14,7 @@ final class CiktiBicimi
             ->options(['xlsx' => 'Excel (.xlsx)', 'pdf' => 'PDF'])
             ->default('xlsx')
             ->inline()
+            ->live()
             ->required();
     }
 

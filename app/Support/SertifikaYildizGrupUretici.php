@@ -47,9 +47,9 @@ class SertifikaYildizGrupUretici
     }
 
     /** Seçilen biçime göre (xlsx | pdf) Yıldız Grup çıktısı. */
-    public static function cikti(Sertifika $s, bool $imzali = true, string $bicim = 'xlsx'): ?StreamedResponse
+    public static function cikti(Sertifika $s, bool $imzali = true, string $bicim = 'xlsx', bool $tekTek = false): ?StreamedResponse
     {
-        return $bicim === 'pdf' ? self::pdf($s, $imzali) : self::indir($s, $imzali);
+        return $bicim === 'pdf' ? self::pdf($s, $imzali, $tekTek) : self::indir($s, $imzali);
     }
 
     /** $imzali: false → matbu (kaşe görseli basılmaz, elle imzalanır). */
@@ -60,16 +60,17 @@ class SertifikaYildizGrupUretici
         }
 
         $dosyalar = [];
+        $kullanilan = [];
 
         $s->loadMissing('firma');
         $calisanlar = $s->firma ? $s->firma->calisanlar()->get(['ad_soyad', 'tc', 'gorev']) : collect();
 
-        foreach ($s->katilimcilar as $k) {
+        foreach (array_values($s->katilimcilar) as $i => $k) {
             $k['gorev'] = self::gorevBul($k, $calisanlar);
             $spreadsheet = self::doldur($s, $k, $imzali);
             $gecici = tempnam(sys_get_temp_dir(), 'ygs').'.xlsx';
             IOFactory::createWriter($spreadsheet, 'Xlsx')->save($gecici);
-            $dosyalar[] = ['yol' => $gecici, 'ad' => Str::slug($k['ad_soyad'] ?? 'katilimci').'.xlsx'];
+            $dosyalar[] = ['yol' => $gecici, 'ad' => self::benzersizDosyaAdi((string) ($k['ad_soyad'] ?? ''), $i + 1, 'xlsx', $kullanilan)];
         }
 
         if (count($dosyalar) === 1) {
@@ -152,11 +153,13 @@ class SertifikaYildizGrupUretici
     /**
      * Aynı sertifikanın PDF çıktısı: Excel şablonunun hücre geometrisinden (sütun/satır ölçüleri, birleşik
      * hücreler, kenarlıklar, yazı tipleri, görseller, %75 yazdırma ölçeği, sayfa sonu ve ortalama) birebir
-     * çizilir; her katılımcı için belge + eğitim konuları sayfası tek PDF'te döner.
+     * çizilir; $tekTek false ise tüm katılımcılar tek PDF'te, true ise çoklu katılımcıda her katılımcı
+     * kendi adıyla ayrı 2 sayfalık PDF olarak tek ZIP arşivinde döner.
      *
      * @param  bool  $imzali  false → matbu (kaşe/imza görseli basılmaz)
+     * @param  bool  $tekTek  true → her katılımcı için isimle ayrı PDF dosyası (çokluda ZIP)
      */
-    public static function pdf(Sertifika $s, bool $imzali = true): ?StreamedResponse
+    public static function pdf(Sertifika $s, bool $imzali = true, bool $tekTek = false): ?StreamedResponse
     {
         if (! self::uygunMu($s) || ! ($s->katilimcilar ?? [])) {
             return null;
@@ -165,8 +168,9 @@ class SertifikaYildizGrupUretici
         $s->loadMissing('firma');
         $firma = $s->firma;
         $calisanlar = $firma ? $firma->calisanlar()->get(['ad_soyad', 'tc', 'gorev']) : collect();
+        $hamKatilimcilar = array_values($s->katilimcilar);
 
-        $katilimcilar = collect($s->katilimcilar)->map(fn (array $k) => [
+        $katilimcilar = collect($hamKatilimcilar)->map(fn (array $k) => [
             'ad' => TurkceMetin::buyuk($k['ad_soyad'] ?? '—'),
             'gorev' => TurkceMetin::buyuk(self::gorevBul($k, $calisanlar) ?? '—'),
         ])->all();
@@ -191,20 +195,36 @@ class SertifikaYildizGrupUretici
             'kenar' => ['sol' => $kenar->getLeft() * 72, 'ust' => $kenar->getTop() * 72],
         ])->setPaper([0, 0, $kagit[0], $kagit[1]])->output();
 
+        $zipDon = false;
+
         try {
             if (count($katilimcilar) === 1) {
                 $icerik = $goruntule('tam', $katilimcilar);
             } else {
                 // Çok katılımcı: sabit sayfalar BİR kez çizilir, katılımcıya özgü yalnız ad/görev satırları ayrı bir
                 // katmanda üretilip birleştirilir (57 katılımcıda süre ve bellek ~20 kat azalır).
-                $icerik = self::birlestir($goruntule('statik', [['ad' => '', 'gorev' => '']]), $goruntule('dinamik', $katilimcilar), count($katilimcilar), $kagit);
+                $statik = $goruntule('statik', [['ad' => '', 'gorev' => '']]);
+                $dinamik = $goruntule('dinamik', $katilimcilar);
+
+                if ($tekTek) {
+                    $icerik = self::tekTekZip($statik, $dinamik, $hamKatilimcilar, $kagit);
+                    $zipDon = true;
+                } else {
+                    $icerik = self::birlestir($statik, $dinamik, count($katilimcilar), $kagit);
+                }
             }
         } finally {
             ExcelSayfaCizici::temizle();
         }
 
+        if ($zipDon) {
+            $ad = 'sertifika-yildiz-grup-'.Str::slug($firma?->unvan ?: 'firma').'-pdf.zip';
+
+            return response()->streamDownload(fn () => print ($icerik), $ad, ['Content-Type' => 'application/zip']);
+        }
+
         $ad = count($katilimcilar) === 1
-            ? Str::slug($s->katilimcilar[0]['ad_soyad'] ?? 'katilimci').'.pdf'
+            ? (Str::slug($hamKatilimcilar[0]['ad_soyad'] ?? '') ?: 'katilimci').'.pdf'
             : 'sertifika-yildiz-grup-'.Str::slug($firma?->unvan ?: 'firma').'.pdf';
 
         return response()->streamDownload(fn () => print ($icerik), $ad, ['Content-Type' => 'application/pdf']);
@@ -241,6 +261,65 @@ class SertifikaYildizGrupUretici
         }
 
         return $pdf->Output('S');
+    }
+
+    /**
+     * Çoklu katılımcıda her kişi için [belge (+ad/görev), eğitim konuları] 2 sayfalık
+     * ayrı PDF üretir ve katılımcı adıyla tek ZIP arşivinde paketler.
+     *
+     * @param  array<int, array{ad_soyad?: string, tc?: ?string, gorev?: ?string}>  $katilimcilar
+     * @param  array{0: float, 1: float}  $kagit
+     */
+    private static function tekTekZip(string $statik, string $dinamik, array $katilimcilar, array $kagit): string
+    {
+        $hamYol = tempnam(sys_get_temp_dir(), 'ygp');
+        $zipYolu = $hamYol.'.zip';
+        @unlink($hamYol);
+
+        $zip = new ZipArchive;
+        $zip->open($zipYolu, ZipArchive::CREATE | ZipArchive::OVERWRITE);
+
+        $kullanilan = [];
+
+        foreach ($katilimcilar as $idx => $k) {
+            $pdf = new \setasign\Fpdi\Fpdi('P', 'pt', $kagit);
+            $pdf->SetAutoPageBreak(false);
+            $pdf->SetCompression(true);
+
+            $pdf->setSourceFile(\setasign\Fpdi\PdfParser\StreamReader::createByString($statik));
+            $belge = $pdf->importPage(1);
+            $konular = $pdf->importPage(2);
+
+            $pdf->setSourceFile(\setasign\Fpdi\PdfParser\StreamReader::createByString($dinamik));
+            $katman = $pdf->importPage($idx + 1);
+
+            $pdf->AddPage('P', $kagit);
+            $pdf->useTemplate($belge);
+            $pdf->useTemplate($katman);
+            $pdf->AddPage('P', $kagit);
+            $pdf->useTemplate($konular);
+
+            $dosyaAdi = self::benzersizDosyaAdi((string) ($k['ad_soyad'] ?? ''), $idx + 1, 'pdf', $kullanilan);
+            $zip->addFromString($dosyaAdi, $pdf->Output('S'));
+        }
+
+        $zip->close();
+
+        $icerik = (string) file_get_contents($zipYolu);
+        @unlink($zipYolu);
+
+        return $icerik;
+    }
+
+    /** @param  array<string, int>  $kullanilan */
+    private static function benzersizDosyaAdi(string $adSoyad, int $sira, string $uzanti, array &$kullanilan): string
+    {
+        $temel = Str::slug($adSoyad) ?: 'katilimci-'.$sira;
+        $kullanilan[$temel] = ($kullanilan[$temel] ?? 0) + 1;
+
+        return $kullanilan[$temel] === 1
+            ? $temel.'.'.$uzanti
+            : $temel.'-'.$kullanilan[$temel].'.'.$uzanti;
     }
 
     /** @param array{ad_soyad?: string, tc?: ?string, gorev?: ?string} $katilimci */

@@ -72,17 +72,21 @@ abstract class KayitSekmesiRelationManager extends RelationManager
                     ->icon('heroicon-o-pencil-square')
                     ->visible(fn (Model $r) => $this->modulUrl($r) !== null)
                     ->url(fn (Model $r) => $this->modulUrl($r)),
-                $kaynak
-                    ? Action::make('pdf')
-                        ->label('PDF')
-                        ->icon('heroicon-o-document-arrow-down')
-                        ->color('gray')
-                        ->action(function (Model $r) use ($kaynak) {
-                            $r->loadMissing('firma');
-
-                            return $kaynak['uretici']::{$kaynak['pdf_metod']}($r);
-                        })
-                    : null,
+                $kaynak ? $this->pdfAction($kaynak) : null,
             ]));
+    }
+
+    /** @param  array<string, mixed>  $kaynak */
+    protected function pdfAction(array $kaynak): Action
+    {
+        return Action::make('pdf')
+            ->label('PDF')
+            ->icon('heroicon-o-document-arrow-down')
+            ->color('gray')
+            ->action(function (Model $r) use ($kaynak) {
+                $r->loadMissing('firma');
+
+                return $kaynak['uretici']::{$kaynak['pdf_metod']}($r);
+            });
     }
 }

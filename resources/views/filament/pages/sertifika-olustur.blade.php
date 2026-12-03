@@ -69,7 +69,7 @@
                 </div>
                 <div>
                     <div style="font-weight:700;font-size:.85rem">Yıldız Grup OSGB Orijinal Formatı</div>
-                    <div class="mehse-soluk">2 sayfa A4: ön yüz belge + arka yüz eğitim konuları ve süreleri. Çıktı için üstteki "Yıldız Grup Eğitim Sertifikası" / "Toplu Sertifika İndir (PDF)" düğmeleri.</div>
+                    <div class="mehse-soluk">2 sayfa A4: ön yüz belge + arka yüz eğitim konuları ve süreleri. Çıktı için üstteki "Yıldız Grup Eğitim Sertifikası" / "Yıldız Grup Sertifika İndir (PDF)" düğmeleri.</div>
                 </div>
             </div>
         @endif
@@ -341,7 +341,7 @@
                             <td class="mehse-td">{{ $k->gecerlilik_tarihi?->format('d.m.Y') ?: '—' }}</td>
                             <td class="mehse-td">{{ count($k->katilimcilar ?? []) }}</td>
                             <td style="padding:.35rem .5rem;text-align:right;white-space:nowrap">
-                                <x-filament::button size="xs" color="gray" wire:click="gecmisPdf({{ $k->id }})">PDF</x-filament::button>
+                                <x-filament::button size="xs" color="gray" wire:click="mountAction('gecmisPdf', { id: {{ $k->id }} })">PDF</x-filament::button>
                                 @if ($k->tip === 'isg')
                                     <x-filament::button size="xs" color="success" wire:click="mountAction('gecmisYildizGrup', { id: {{ $k->id }} })">Yıldız Grup</x-filament::button>
                                 @endif
