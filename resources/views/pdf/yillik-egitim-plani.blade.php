@@ -57,15 +57,19 @@
 <table class="ust-serit">
     <tr>
         <td class="ust-logo">
-            @php $gorselLogo = ! empty($logoUri) ? $logoUri : \App\Support\MarkaLogosu::logoDataUri(); @endphp
-            @if ($gorselLogo)
-                <img src="{{ $gorselLogo }}" alt="MEHSE">
+            @if ($mehseLogo = \App\Support\MarkaLogosu::logoDataUri())
+                <img src="{{ $mehseLogo }}" alt="MEHSE">
             @endif
         </td>
-        <td class="ust-baslik">
+        <td class="ust-baslik" style="width:{{ ! empty($logoUri) ? '46%' : '57%' }}">
             <h1>İŞ SAĞLIĞI VE GÜVENLİĞİ YILLIK EĞİTİM PLANI — {{ $plan->yil }}</h1>
             <div class="alt">{{ $firma?->unvan }}</div>
         </td>
+        @if (! empty($logoUri))
+            <td class="ust-logo" style="width:11%">
+                <img src="{{ $logoUri }}" alt="Firma Logosu" style="max-height:34px;max-width:84px">
+            </td>
+        @endif
         <td class="ust-meta">
             <strong>Belge No:</strong> {{ $belgeNo }}<br>
             <strong>Hazırlanma Tarihi:</strong> {{ $hazirlanma->format('d.m.Y') }}<br>

@@ -217,5 +217,10 @@ class YillikCalismaPlaniSuperYukseltmeTest extends TestCase
         $this->assertNotNull($kurulSatir);
         $this->assertSame('Muaf (<50)', $sayfa->getCell("AE{$kurulSatir}")->getValue());
         $this->assertStringContainsString('6331 s.K. md.22', (string) $sayfa->getCell("AD{$kurulSatir}")->getValue());
+
+        // YÇP PDF tam 2 sayfaya dengeli sığar ve MEHSE logosunu taşır
+        $pdfBytes = YillikCalismaBelgeUretici::pdfIcerik($plan, true);
+        $this->assertSame(2, preg_match_all('/\/Type\s*\/Page\b/', $pdfBytes));
+        $this->assertTrue(collect($sayfa->getDrawingCollection())->contains(fn ($d) => $d->getName() === 'MEHSE Logosu'));
     }
 }

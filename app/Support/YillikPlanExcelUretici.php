@@ -138,7 +138,8 @@ class YillikPlanExcelUretici
         $s->setBreak('A'.$sonuclar['ise_ozgu'][1], Worksheet::BREAK_ROW);
         $s->getPageSetup()->setPrintArea("A1:BC{$sureSatir}");
 
-        self::cizimleriTemizle($s, ['BA1'], $sureSatir);
+        self::cizimleriTemizle($s, ['A1', 'BA1'], $sureSatir);
+        self::dosyaLogoEkle($s, MarkaLogosu::logoYolu(), 'A1', 56, 8, 12, 'MEHSE Logosu');
         self::logoEkle($s, $firma->logo, 'BA1', 88, 35, 4);
         self::egitimImzaAltbilgisi($s, $firma, $imzali);
 
@@ -400,7 +401,8 @@ class YillikPlanExcelUretici
             $s->setCellValue("A{$r}", $r - self::CALISMA_ILK_SATIR + 1);
         }
 
-        self::cizimleriTemizle($s, ['AD1'], $sonSatir + 1);
+        self::cizimleriTemizle($s, ['A1', 'AD1'], $sonSatir + 1);
+        self::dosyaLogoEkle($s, MarkaLogosu::logoYolu(), 'A1', 34, 6, 3, 'MEHSE Logosu');
         self::logoEkle($s, $firma->logo, 'AD1', 41, 64, 0);
 
         // İmza + sayfa düzeni en sonda: 1. sayfanın altına bir imza satırı EKLENİR,
@@ -602,12 +604,17 @@ class YillikPlanExcelUretici
     {
         $tamYol = $logoYolu ? ExcelGorsel::yol(storage_path('app/public/'.$logoYolu)) : null;
 
+        self::dosyaLogoEkle($s, $tamYol, $hucre, $yukseklik, $ofsetX, $ofsetY, 'Firma logosu');
+    }
+
+    private static function dosyaLogoEkle(Worksheet $s, ?string $tamYol, string $hucre, int $yukseklik, int $ofsetX, int $ofsetY, string $ad = 'Logo'): void
+    {
         if (! $tamYol || ! file_exists($tamYol)) {
             return;
         }
 
         $cizim = new Drawing;
-        $cizim->setName('Firma logosu');
+        $cizim->setName($ad);
         $cizim->setPath($tamYol);
         $cizim->setHeight($yukseklik);
         $cizim->setCoordinates($hucre);
