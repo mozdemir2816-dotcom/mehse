@@ -30,14 +30,8 @@ class YillikDegerlendirmeExcelUretici
 {
     private const SABLON = 'belge/yillik-degerlendirme.xlsx';
 
-    /** Hedef: yatay A4'te 4 sayfa (36 satırlık plan + genel sonuç). */
-    public const SAYFA = 4;
-
-    /**
-     * Bir sayfaya sığan satır yüksekliği toplamı (pt, ölçekten önce): yatay A4 yazdırılabilir
-     * yükseklik ~530 pt; sütunlar genişliğe sığdırılınca ~%94 ölçek → ~560 pt; pay bırakıldı.
-     */
-    private const SAYFA_YUKSEKLIGI = 530;
+    /** Hedef: yatay A4'te tam 2 dengeli sayfa (36 satırlık plan + genel sonuç + imza). */
+    public const SAYFA = 2;
 
     private const LACIVERT = '17365D';
 
@@ -83,7 +77,7 @@ class YillikDegerlendirmeExcelUretici
         $bos = fn ($v) => filled($v) ? $v : '…';
 
         $kitap = new Spreadsheet;
-        $kitap->getDefaultStyle()->getFont()->setName('Arial')->setSize(9);
+        $kitap->getDefaultStyle()->getFont()->setName('Arial')->setSize(8);
         $kitap->getDefaultStyle()->getAlignment()->setVertical(Alignment::VERTICAL_CENTER)->setWrapText(true);
         $s = $kitap->getActiveSheet()->setTitle('Yıllık Değerlendirme');
         foreach (self::GENISLIK as $c => $w) {
@@ -114,30 +108,23 @@ class YillikDegerlendirmeExcelUretici
         }
         static::kutu($s, 'A2:F'.($r - 1), self::KUNYE);
 
-        // Sayfalama elle yapılır: tablo devam eden sayfaya başlık satırı eklenir; genel sonuç
-        // + imza bloğu bölünmeden aynı sayfada kalır (Excel'in "üstte yinelenecek satırlar"ı
-        // tablo olmayan son sayfaya da başlık basıyordu).
-        $kullanilan = 26 + array_sum(array_map(fn ($i) => (float) $s->getRowDimension($i)->getRowHeight(), range(2, $r - 1)));
-        $tabloBasligi = function () use ($s, $sablon, &$r, &$kullanilan) {
+        // Tam 2 dengeli sayfa: 1. sayfa (künye + üst çalışma satırları), 2. sayfa (tablo başlığı + kalan çalışma satırları + genel sonuç + imza).
+        $kunyeYukseklik = 24 + array_sum(array_map(fn ($i) => (float) $s->getRowDimension($i)->getRowHeight(), range(2, $r - 1)));
+        $tabloBasligi = function () use ($s, $sablon, &$r) {
             $s->fromArray($sablon['kolonlar'], null, 'A'.$r);
             static::kutu($s, 'A'.$r.':F'.$r, self::LACIVERT);
             $s->getStyle('A'.$r.':F'.$r)->getFont()->setBold(true)->getColor()->setRGB('FFFFFF');
             $s->getStyle('A'.$r.':F'.$r)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
-            $s->getRowDimension($r)->setRowHeight(28);
-            $kullanilan += 28;
+            $s->getRowDimension($r)->setRowHeight(22);
             $r++;
-        };
-        $yeniSayfa = function () use ($s, &$r, &$kullanilan) {
-            $s->setBreak('A'.($r - 1), Worksheet::BREAK_ROW);
-            $kullanilan = 0;
         };
 
         // 6. Tablo başlığı
         $tabloBasligi();
 
-        // Çalışma satırları: kayıt varsa kayıttan, yoksa şablondaki taslak metinle
+        // Çalışma satırlarını ve tahmini yüksekliklerini önceden hazırla → tam ortadan 2 dengeli sayfaya böl
         $adet = max(count($sablon['satirlar']), $calisma->count());
-        $ilk = $r;
+        $hazirSatirlar = [];
         for ($i = 0; $i < $adet; $i++) {
             $d = $calisma[$i] ?? null;
             $t = $sablon['satirlar'][$i + 1] ?? ['… / … / …', '', '', '', ''];
@@ -150,11 +137,37 @@ class YillikDegerlendirmeExcelUretici
                 $d['sonuc'] ?? $t[4],
             ];
             $h = static::yukseklik([[$deger[1], 12], [$deger[2], 24], [$deger[3], 20], [$deger[4], 24], [$deger[5], 72]]);
-            if ($kullanilan + $h > self::SAYFA_YUKSEKLIGI) {
-                $yeniSayfa();
+            $hazirSatirlar[] = [$deger, $h];
+        }
+
+        $genelMetin = fn (string $baslik, string $taslak) => ($g = $genel->firstWhere('calisma', $baslik)) && filled($g['sonuc'] ?? null) ? $g['sonuc'] : $taslak;
+        $genelBlok = 8 + 18 + 8 + 16 + 52
+            + ($sablon['not'] ? 14 : 0)
+            + array_sum(array_map(fn ($b, $t) => max(16, static::yukseklik([[$genelMetin($b, $t), 116]])), array_keys($sablon['genel']), $sablon['genel']))
+            + array_sum(array_map(fn ($n) => max(14, static::yukseklik([[$n, 157]])), $sablon['sonNotlar']));
+
+        $toplamSatirYuk = array_sum(array_column($hazirSatirlar, 1));
+        $hedefSayfa1 = ($toplamSatirYuk + $genelBlok - $kunyeYukseklik) / 2.0;
+        $bolmeIndeksi = $adet > 14 ? (int) ceil($adet * 0.58) : $adet;
+        if ($adet > 14) {
+            $birikim = 0.0;
+            $enIyiFark = PHP_FLOAT_MAX;
+            for ($i = 1; $i < $adet; $i++) {
+                $birikim += $hazirSatirlar[$i - 1][1];
+                $fark = abs($birikim - $hedefSayfa1);
+                if ($fark < $enIyiFark) {
+                    $enIyiFark = $fark;
+                    $bolmeIndeksi = $i;
+                }
+            }
+        }
+
+        $ilk = $r;
+        foreach ($hazirSatirlar as $i => [$deger, $h]) {
+            if ($i === $bolmeIndeksi && $bolmeIndeksi < $adet) {
+                $s->setBreak('A'.($r - 1), Worksheet::BREAK_ROW);
                 $tabloBasligi();
             }
-            $kullanilan += $h;
             $s->fromArray($deger, null, 'A'.$r);
             $s->getCell('B'.$r)->setValueExplicit((string) $deger[1], \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_STRING);
             $s->getRowDimension($r)->setRowHeight($h);
@@ -171,31 +184,20 @@ class YillikDegerlendirmeExcelUretici
         if ($sablon['not']) {
             $s->setCellValue('A'.$r, $sablon['not']);
             $s->mergeCells('A'.$r.':F'.$r);
-            $s->getStyle('A'.$r)->getFont()->setItalic(true)->setSize(8)->getColor()->setRGB('475569');
-            $s->getRowDimension($r)->setRowHeight(16);
-            $kullanilan += 16;
+            $s->getStyle('A'.$r)->getFont()->setItalic(true)->setSize(7.5)->getColor()->setRGB('475569');
+            $s->getRowDimension($r)->setRowHeight(14);
             $r++;
         }
 
-        // Genel sonuç + notlar + imza tek blok: sığmazsa yeni sayfada başlar.
-        $genelMetin = fn (string $baslik, string $taslak) => ($g = $genel->firstWhere('calisma', $baslik)) && filled($g['sonuc'] ?? null) ? $g['sonuc'] : $taslak;
-        $blok = 12 + 20 + 12 + 18 + 62
-            + array_sum(array_map(fn ($b, $t) => max(20, static::yukseklik([[$genelMetin($b, $t), 116]])), array_keys($sablon['genel']), $sablon['genel']))
-            + array_sum(array_map(fn ($n) => max(16, static::yukseklik([[$n, 157]])), $sablon['sonNotlar']));
-        if ($kullanilan + $blok > self::SAYFA_YUKSEKLIGI) {
-            $r++;
-            $yeniSayfa();
-        } else {
-            $s->getRowDimension($r)->setRowHeight(12);
-            $r++;
-        }
+        $s->getRowDimension($r)->setRowHeight(8);
+        $r++;
 
         // Genel sonuç bölümü
         $s->setCellValue('A'.$r, $sablon['genelBaslik']);
         $s->mergeCells('A'.$r.':F'.$r);
         static::kutu($s, 'A'.$r.':F'.$r, self::LACIVERT);
         $s->getStyle('A'.$r)->getFont()->setBold(true)->getColor()->setRGB('FFFFFF');
-        $s->getRowDimension($r)->setRowHeight(20);
+        $s->getRowDimension($r)->setRowHeight(18);
         $r++;
         foreach ($sablon['genel'] as $baslik => $taslak) {
             $metin = $genelMetin($baslik, $taslak);
@@ -205,20 +207,20 @@ class YillikDegerlendirmeExcelUretici
             static::kutu($s, 'A'.$r.':C'.$r, self::ETIKET);
             static::kutu($s, 'D'.$r.':F'.$r, self::METIN);
             $s->getStyle('A'.$r)->getFont()->setBold(true);
-            $s->getRowDimension($r)->setRowHeight(max(20, static::yukseklik([[$metin, 116]])));
+            $s->getRowDimension($r)->setRowHeight(max(16, static::yukseklik([[$metin, 116]])));
             $r++;
         }
 
         foreach ($sablon['sonNotlar'] as $not) {
             $s->setCellValue('A'.$r, $not);
             $s->mergeCells('A'.$r.':F'.$r);
-            $s->getStyle('A'.$r)->getFont()->setSize(8)->getColor()->setRGB('334155');
-            $s->getRowDimension($r)->setRowHeight(max(16, static::yukseklik([[$not, 157]])));
+            $s->getStyle('A'.$r)->getFont()->setSize(7.5)->getColor()->setRGB('334155');
+            $s->getRowDimension($r)->setRowHeight(max(14, static::yukseklik([[$not, 157]])));
             $r++;
         }
 
         // İmza alanı (kaşe için yüksek): İşveren A:C · İGU D:E · İşyeri hekimi F
-        $s->getRowDimension($r)->setRowHeight(12);
+        $s->getRowDimension($r)->setRowHeight(8);
         $r++;
         $imza = $sablon['imza'];
         foreach ([['A', 'C', $imza[0]], ['D', 'E', $imza[1]], ['F', 'F', $imza[2]]] as [$b, $e, $etiket]) {
@@ -232,11 +234,11 @@ class YillikDegerlendirmeExcelUretici
             $s->getStyle($b.($r + 1))->getAlignment()->setVertical(Alignment::VERTICAL_TOP);
             $s->getStyle($b.$r.':'.$e.($r + 1))->getBorders()->getOutline()->setBorderStyle(Border::BORDER_THIN)->getColor()->setRGB('94A3B8');
         }
-        $s->getRowDimension($r)->setRowHeight(18);
-        $s->getRowDimension($r + 1)->setRowHeight(62);
+        $s->getRowDimension($r)->setRowHeight(16);
+        $s->getRowDimension($r + 1)->setRowHeight(52);
         $son = $r + 1;
 
-        static::yazdirmaAyari($s, $son, $sablon['dokuman']);
+        static::yazdirmaAyari($s, $son, $sablon['dokuman'], $bolmeIndeksi < $adet ? self::SAYFA : 1);
 
         return $kitap;
     }
@@ -315,7 +317,7 @@ class YillikDegerlendirmeExcelUretici
             $satir = max($satir, $sayi);
         }
 
-        return $satir * 11.5 + 7;
+        return $satir * 10.5 + 5;
     }
 
     /** "2026-05-03" → "03.05.2026"; dönem metni olduğu gibi. */
@@ -324,13 +326,13 @@ class YillikDegerlendirmeExcelUretici
         return preg_match('/^\d{4}-\d{2}-\d{2}$/', $t) ? Carbon::parse($t)->format('d.m.Y') : str_replace('–', "–\n", $t);
     }
 
-    private static function yazdirmaAyari(Worksheet $s, int $son, string $dokuman): void
+    private static function yazdirmaAyari(Worksheet $s, int $son, string $dokuman, int $hedefSayfa = self::SAYFA): void
     {
         $s->getPageSetup()->setPaperSize(PageSetup::PAPERSIZE_A4)->setOrientation(PageSetup::ORIENTATION_LANDSCAPE)
-            ->setFitToPage(true)->setFitToWidth(1)->setFitToHeight(0)
+            ->setFitToPage(true)->setFitToWidth(1)->setFitToHeight($hedefSayfa)
             ->setPrintArea('A1:F'.$son)
             ->setHorizontalCentered(true);
-        $s->getPageMargins()->setTop(0.35)->setBottom(0.55)->setLeft(0.3)->setRight(0.3)->setHeader(0.2)->setFooter(0.25);
+        $s->getPageMargins()->setTop(0.28)->setBottom(0.45)->setLeft(0.25)->setRight(0.25)->setHeader(0.15)->setFooter(0.2);
         $dokumanKisa = preg_replace('/\s+\|\s+/', ' · ', $dokuman);
         $s->getHeaderFooter()->setOddFooter('&L&7'.$dokumanKisa.'&C&7Paraf — İşveren: ________   İGU: ________   İşyeri Hekimi: ________&R&7Sayfa &P / &N');
         $s->setShowGridlines(false);

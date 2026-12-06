@@ -207,11 +207,12 @@ class YillikPlanlarTest extends TestCase
             'aylar' => ['Oca'],
         ])->render();
 
-        // PDF artık yalnız Değerlendirme Raporu sayfası — tek imza bloğu
-        $this->assertSame(1, substr_count($html, '<table class="imza">'));
-        $this->assertSame(1, substr_count($html, '<div class="rol">İş Güvenliği Uzmanı</div>'));
-        $this->assertSame(1, substr_count($html, '<div class="rol">İşyeri Hekimi</div>'));
-        $this->assertSame(1, substr_count($html, '<div class="rol">İşveren / İşveren Vekili</div>'));
+        // 36 satırlık Değerlendirme Raporu PDF'i tam 2 dengeli sayfa — her sayfada imza bloğu ve firma künyesi yer alır
+        $this->assertSame(2, substr_count($html, '<table class="imza">'));
+        $this->assertSame(2, substr_count($html, '<table class="kunye">'));
+        $this->assertSame(2, substr_count($html, '<div class="rol">İş Güvenliği Uzmanı</div>'));
+        $this->assertSame(2, substr_count($html, '<div class="rol">İşyeri Hekimi</div>'));
+        $this->assertSame(2, substr_count($html, '<div class="rol">İşveren / İşveren Vekili</div>'));
         // Görevli ad soyadı basılmaz (kaşe yeterli — kullanıcı kararı 03.10.2026)
         $this->assertSame(0, substr_count($html, 'İGU Test'));
         $this->assertSame(0, substr_count($html, 'Dr. Hekim Test'));

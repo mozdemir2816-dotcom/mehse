@@ -114,7 +114,8 @@ class YillikDegerlendirmeTest extends TestCase
         $hepsi = collect($s->toArray())->flatten()->implode(' ');
         $this->assertStringNotContainsString('Mehmet Uzman', $hepsi);
         $this->assertStringNotContainsString('Patron Bey', $hepsi);
-        $this->assertCount(3, $s->getBreaks());   // 4 sayfa
+        $this->assertCount(1, $s->getBreaks());   // tam 2 dengeli sayfa
+        $this->assertSame(2, $s->getPageSetup()->getFitToHeight());
         $this->assertSame(1, substr_count($hepsi, 'İŞ SAĞLIĞI VE GÜVENLİĞİ YILLIK DEĞERLENDİRME RAPORU'));   // künye tekrarı yok
         $this->assertSame(3, substr_count($hepsi, 'Tarih / Kaşe / İmza:'));   // yalnız sondaki imza alanı
         $this->assertStringContainsString('GENEL SONUÇ', $hepsi);

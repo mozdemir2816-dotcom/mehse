@@ -352,9 +352,14 @@
                                     <td style="{{ $td }};text-align:center;font-weight:700;color:#64748b">{{ $fi + 1 }}</td>
                                     <td style="{{ $td }}">
                                         <div style="display:flex;align-items:center;justify-content:space-between;gap:.35rem;flex-wrap:wrap;margin-bottom:.18rem">
-                                            @if (filled($f['ana_konu'] ?? null))
-                                                <span style="display:inline-block;font-size:.6rem;font-weight:800;letter-spacing:.03em;color:#1e40af;background:rgb(37 99 235 / .09);padding:.06rem .38rem;border-radius:9999px">{{ $f['ana_konu'] }}</span>
-                                            @endif
+                                            <div style="display:inline-flex;align-items:center;gap:.25rem;flex-wrap:wrap">
+                                                @if (filled($f['ana_konu'] ?? null))
+                                                    <span style="display:inline-block;font-size:.6rem;font-weight:800;letter-spacing:.03em;color:#1e40af;background:rgb(37 99 235 / .09);padding:.06rem .38rem;border-radius:9999px">{{ $f['ana_konu'] }}</span>
+                                                @endif
+                                                @if ($f['elle'] ?? false)
+                                                    <span style="display:inline-block;font-size:.58rem;font-weight:700;color:#b45309;background:rgb(217 119 6 / .12);padding:.04rem .34rem;border-radius:9999px">✎ Elle</span>
+                                                @endif
+                                            </div>
                                             <div style="display:inline-flex;gap:.16rem;flex-wrap:nowrap">
                                                 <button type="button" class="ycp-mini-btn" wire:click="faaliyetPeriyotUygula({{ $fi }}, 'her_ay')" title="Tüm ayları P yap">12A</button>
                                                 <button type="button" class="ycp-mini-btn" wire:click="faaliyetPeriyotUygula({{ $fi }}, 'uc_ay')" title="3 ayda 1 (Mar/Haz/Eyl/Ara)">3A</button>
@@ -362,7 +367,10 @@
                                                 <button type="button" class="ycp-mini-btn" wire:click="faaliyetPeriyotUygula({{ $fi }}, 'yillik')" title="Yılda 1 (Haz)">1Y</button>
                                             </div>
                                         </div>
-                                        <div style="font-weight:600;line-height:1.3">{{ $f['faaliyet'] }}</div>
+                                        <button type="button" wire:click="faaliyetDuzenleAc({{ $fi }})" title="Satırı düzenlemek için tıklayın"
+                                            style="display:block;width:100%;text-align:left;background:none;border:none;padding:0;font-weight:600;line-height:1.3;cursor:pointer;color:inherit">
+                                            {{ $f['faaliyet'] ?? '' }}
+                                        </button>
                                         <div style="font-size:.64rem;color:#64748b;margin-top:.18rem">
                                             <strong>Periyot:</strong> {{ $f['frekans'] ?? '—' }} · <strong>Sorumlu:</strong> {{ $f['sorumlu'] ?? '—' }}
                                         </div>
@@ -903,8 +911,14 @@
                                             @if (filled($e['hedef_kitle'] ?? null))
                                                 <span style="font-size:.63rem;font-weight:700;padding:.04rem .4rem;border-radius:9999px;background:rgb(15 118 110 / .11);color:#0f766e">👷 {{ $e['hedef_kitle'] }}</span>
                                             @endif
+                                            @if ($e['elle'] ?? false)
+                                                <span style="font-size:.6rem;font-weight:700;padding:.04rem .36rem;border-radius:9999px;background:rgb(217 119 6 / .12);color:#b45309">✎ Elle</span>
+                                            @endif
                                         </div>
-                                        <div style="font-weight:700;color:#0f172a;line-height:1.28">{{ $e['konu'] }}</div>
+                                        <button type="button" wire:click="egitimDuzenleAc({{ $ei }})" title="Satırı düzenlemek için tıklayın"
+                                            style="display:block;width:100%;text-align:left;background:none;border:none;padding:0;font-weight:700;color:#0f172a;line-height:1.28;cursor:pointer">
+                                            {{ $e['konu'] ?? '' }}
+                                        </button>
                                         @if (filled($satirHedef))
                                             <div style="font-size:.66rem;color:#64748b;margin-top:.1rem;line-height:1.25">{{ \Illuminate\Support\Str::limit($satirHedef, 125) }}</div>
                                         @endif
@@ -1225,12 +1239,12 @@
                             @php $no = 0; @endphp
                             @forelse ($filtreliYd as $di => $d)
                                 @php $no++; @endphp
-                                <tr class="ydr-row" wire:key="yd-{{ $di }}-{{ md5(json_encode($d)) }}" style="vertical-align:top">
+                                <tr class="ydr-row" wire:key="yd-{{ $ydRevizyon }}-{{ $di }}" style="vertical-align:top">
                                     <td style="padding:.4rem .4rem;text-align:center;color:#64748b;font-weight:700;border-bottom:1px solid rgb(148 163 184 / .18)">{{ $no }}</td>
                                     <td style="padding:.22rem;border-bottom:1px solid rgb(148 163 184 / .18)"><input type="text" value="{{ $d['tarih'] ?? '' }}" placeholder="… / … / …" x-on:change="$wire.degerlendirmeGuncelle({{ $di }}, 'tarih', $event.target.value)" style="{{ $ydGirdi }}"></td>
-                                    <td style="padding:.38rem .5rem;font-weight:700;color:#0f172a;border-bottom:1px solid rgb(148 163 184 / .18)">
-                                        {{ $d['calisma'] }}
-                                        <div style="margin-top:.18rem">
+                                    <td style="padding:.22rem;border-bottom:1px solid rgb(148 163 184 / .18)">
+                                        <textarea rows="2" x-on:change="$wire.degerlendirmeGuncelle({{ $di }}, 'calisma', $event.target.value)" style="{{ $ydGirdi }};font-weight:700">{{ $d['calisma'] ?? '' }}</textarea>
+                                        <div style="margin-top:.16rem;padding-left:.1rem">
                                             @if ($d['otomatik'] ?? false)
                                                 <span style="font-size:.64rem;padding:.06rem .42rem;border-radius:9999px;background:rgb(22 163 74 / .12);color:#15803d;font-weight:700">● Sistemden</span>
                                             @elseif ($d['elle'] ?? false)
@@ -1270,12 +1284,24 @@
                         <table style="width:100%;border-collapse:collapse;font-size:.75rem">
                             @foreach (($p->degerlendirmeler ?? []) as $di => $d)
                                 @continue(($d['tur'] ?? 'calisma') !== 'genel')
-                                <tr wire:key="ydg-{{ $di }}-{{ md5(json_encode($d)) }}" style="border-bottom:1px solid rgb(148 163 184 / .18);vertical-align:top">
-                                    <td style="padding:.4rem .5rem;font-weight:700;width:15rem;color:#0f172a">
-                                        {{ $d['calisma'] }}
-                                        @if ($d['otomatik'] ?? false)<div style="font-size:.65rem;color:#15803d;font-weight:600">● sistemden</div>@endif
+                                <tr wire:key="ydg-{{ $ydRevizyon }}-{{ $di }}" style="border-bottom:1px solid rgb(148 163 184 / .18);vertical-align:top">
+                                    <td style="padding:.22rem;width:16rem;color:#0f172a">
+                                        <input type="text" value="{{ $d['calisma'] ?? '' }}" x-on:change="$wire.degerlendirmeGuncelle({{ $di }}, 'calisma', $event.target.value)" style="{{ $ydGirdi }};font-weight:700">
+                                        <div style="margin-top:.14rem;padding-left:.1rem">
+                                            @if ($d['otomatik'] ?? false)
+                                                <span style="font-size:.64rem;color:#15803d;font-weight:600">● sistemden</span>
+                                            @elseif ($d['elle'] ?? false)
+                                                <span style="font-size:.64rem;color:#b45309;font-weight:600">✎ elle</span>
+                                            @endif
+                                        </div>
                                     </td>
                                     <td style="padding:.22rem"><textarea rows="2" x-on:change="$wire.degerlendirmeGuncelle({{ $di }}, 'sonuc', $event.target.value)" style="{{ $ydGirdi }}">{{ $d['sonuc'] ?? '' }}</textarea></td>
+                                    <td style="padding:.35rem .2rem;width:3rem;text-align:center;white-space:nowrap">
+                                        @if ($d['elle'] ?? false)
+                                            <button type="button" wire:click="degerlendirmeOtomatigeDondur({{ $di }})" title="Sistem kaydına dön" style="color:rgb(15 118 110);cursor:pointer;background:none;border:none;font-size:.85rem">↺</button>
+                                        @endif
+                                        <button type="button" wire:click="degerlendirmeSil({{ $di }})" wire:confirm="Satır silinsin mi?" class="mehse-sil-dugme">✕</button>
+                                    </td>
                                 </tr>
                             @endforeach
                         </table>

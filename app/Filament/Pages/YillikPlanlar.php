@@ -152,6 +152,9 @@ abstract class YillikPlanlar extends Page
 
     public string $ydArama = '';
 
+    /** YDR tablo girişlerini yalnızca toplu yenileme/sıfırlama/silmede tazelemek için sürüm sayacı (yazarken odak kaybını önler). */
+    public int $ydRevizyon = 0;
+
     /** Firmanın elle seçilmiş "Gerçek İş Grubu" (NACE'si yapılan işle tutmayan firmalar için; null = NACE otomatik). */
     public ?string $firmaEgitimGrubu = null;
 
@@ -342,7 +345,7 @@ abstract class YillikPlanlar extends Page
 
         $satirlar = IsKalemiKutuphanesi::planSatirlari($gecerli, $this->kilitAyIndeksi(), $p->egitimler ?? []);
         $yeniPlan = YillikPlanSablonu::iseOzguYerlestir($p->egitimler ?? [], $satirlar);
-        $yeniPlan = YillikEgitimPlanlayici::satirlaraUygula($yeniPlan, $this->firma, $this->egitimPlanModu);
+        $yeniPlan = YillikEgitimPlanlayici::satirlaraUygula($yeniPlan, $this->firma, $this->egitimPlanModu, true);
 
         $p->update(['egitimler' => $yeniPlan]);
         unset($this->plan);
@@ -443,6 +446,7 @@ abstract class YillikPlanlar extends Page
     {
         \App\Support\KomutaFirma::sec($this->firmaId);
         $this->tumIsKalemleriniGoster = false;
+        $this->ydRevizyon++;
         unset($this->firma, $this->plan, $this->firmaEgitimOzelMi, $this->ayniIsGrubuFirmaSayisi, $this->anaIsKalemiGrubu, $this->isKalemiGruplari);
         $this->degerlendirmeyiOtomatikGuncelle();
         $this->gerceklesmeleriIsle();
@@ -451,6 +455,7 @@ abstract class YillikPlanlar extends Page
 
     public function updatedYil(): void
     {
+        $this->ydRevizyon++;
         unset($this->plan);
         $this->degerlendirmeyiOtomatikGuncelle();
         $this->gerceklesmeleriIsle();
@@ -495,6 +500,7 @@ abstract class YillikPlanlar extends Page
         $yeni = self::DURUM_SIRASI[($siraIndex + 1) % count(self::DURUM_SIRASI)];
 
         $satirlar[$index]['aylar'][$ayIndex] = $yeni;
+        $satirlar[$index]['elle_aylar'][$ayIndex] = true;
         $p->update([$alan => $satirlar]);
         unset($this->plan, $this->calismaAnalizi, $this->egitimAnalizi);
     }
@@ -520,6 +526,7 @@ abstract class YillikPlanlar extends Page
         }
 
         $satirlar[$index]['aylar'][$ayIndex] = YillikPlanModel::hucreDurumu($satirlar[$index]['aylar'][$ayIndex] ?? 'bos', $hucre);
+        $satirlar[$index]['elle_aylar'][$ayIndex] = true;
         $p->update([$alan => $satirlar]);
         unset($this->plan, $this->calismaAnalizi, $this->egitimAnalizi);
     }
@@ -672,6 +679,7 @@ abstract class YillikPlanlar extends Page
         $faaliyetler[$i]['sorumlu'] = trim($this->duzenleSorumlu);
         $faaliyetler[$i]['yasal_gereklilik'] = trim($this->duzenleMevzuat);
         $faaliyetler[$i]['kayit_notu'] = filled($this->duzenleKayitNotu) ? trim($this->duzenleKayitNotu) : null;
+        $faaliyetler[$i]['elle'] = true;
 
         $p->update(['faaliyetler' => $faaliyetler]);
         $this->duzenlenenSatirIndex = null;
@@ -718,15 +726,20 @@ abstract class YillikPlanlar extends Page
         $mevcut = $faaliyetler[$index]['aylar'] ?? array_fill(0, 12, 'bos');
         $yeniAylar = array_fill(0, 12, 'bos');
 
+        $elleAylar = is_array($faaliyetler[$index]['elle_aylar'] ?? null) ? $faaliyetler[$index]['elle_aylar'] : [];
         for ($a = 0; $a < 12; $a++) {
             if (($mevcut[$a] ?? 'bos') === 'tamamlandi') {
                 $yeniAylar[$a] = 'tamamlandi';
             } elseif ($a >= $kilit && in_array($a, $hedefAylar, true)) {
                 $yeniAylar[$a] = 'planlandi';
+                $elleAylar[$a] = true;
+            } elseif ($a >= $kilit && ($mevcut[$a] ?? 'bos') !== 'bos') {
+                $elleAylar[$a] = true;
             }
         }
 
         $faaliyetler[$index]['aylar'] = $yeniAylar;
+        $faaliyetler[$index]['elle_aylar'] = $elleAylar;
         $p->update(['faaliyetler' => $faaliyetler]);
         unset($this->plan, $this->calismaAnalizi);
     }
@@ -744,6 +757,7 @@ abstract class YillikPlanlar extends Page
         foreach ($faaliyetler as $i => $f) {
             if (($f['aylar'][$ay] ?? 'bos') === 'planlandi') {
                 $faaliyetler[$i]['aylar'][$ay] = 'tamamlandi';
+                $faaliyetler[$i]['elle_aylar'][$ay] = true;
                 $degisen++;
             }
         }
@@ -845,9 +859,9 @@ abstract class YillikPlanlar extends Page
             'aylar' => array_fill(0, 12, 'bos'),
         ];
 
-        // 4 temel bölümden birine konu eklendiğinde tüm bölüm saatleri toplam eğitim süresine göre otomatik güncellenir.
+        // 4 temel bölümden birine konu eklendiğinde diğer satırların saatleri dengelenir; elle düzenlenen satırlar korunur.
         if ($kategori !== 'diger') {
-            $egitimler = YillikEgitimPlanlayici::satirlaraUygula($egitimler, $this->firma, $this->egitimPlanModu);
+            $egitimler = YillikEgitimPlanlayici::satirlaraUygula($egitimler, $this->firma, $this->egitimPlanModu, true);
         }
 
         $p->update(['egitimler' => $egitimler]);
@@ -974,6 +988,8 @@ abstract class YillikPlanlar extends Page
         }
 
         $egitimler[$index]['yontem'] = $yontem;
+        $egitimler[$index]['elle'] = true;
+        $egitimler[$index]['elle_yontem'] = true;
         $egitimler[$index]['sure_saat'] = round($toplam, 2);
         if ($yontem === 'uzaktan') {
             $egitimler[$index]['online_saat'] = round($toplam, 2);
@@ -1008,6 +1024,7 @@ abstract class YillikPlanlar extends Page
         }
 
         $egitimler[$index]['egitim_yeri'] = trim($yer);
+        $egitimler[$index]['elle'] = true;
         $p->update(['egitimler' => $egitimler]);
         unset($this->plan, $this->egitimAnalizi);
     }
@@ -1161,7 +1178,8 @@ abstract class YillikPlanlar extends Page
         $this->duzenleEgitimYeri = filled($e['egitim_yeri'] ?? null)
             ? (string) $e['egitim_yeri']
             : YillikEgitimPlanlayici::varsayilanEgitimYeri($yontem, $kat);
-        $this->duzenleEgitimSure = $e['sure_saat'] !== null && $e['sure_saat'] !== '' ? (string) $e['sure_saat'] : '';
+        $sureSaat = $e['sure_saat'] ?? null;
+        $this->duzenleEgitimSure = $sureSaat !== null && $sureSaat !== '' ? (string) $sureSaat : '';
         $this->duzenleEgitimEgitici = (string) ($e['egitici'] ?? '');
         $this->duzenleEgitimHedefKitle = (string) ($e['hedef_kitle'] ?? '');
         $this->duzenleEgitimHedef = (string) ($e['hedef'] ?? '');
@@ -1192,9 +1210,11 @@ abstract class YillikPlanlar extends Page
             $yontem = 'yuz_yuze';
         }
 
-        $sure = is_numeric($this->duzenleEgitimSure) && (float) $this->duzenleEgitimSure > 0
-            ? round((float) $this->duzenleEgitimSure, 2)
-            : (float) ($egitimler[$idx]['sure_saat'] ?? 0);
+        $sure = trim($this->duzenleEgitimSure) === ''
+            ? 0.0
+            : (is_numeric($this->duzenleEgitimSure) && (float) $this->duzenleEgitimSure >= 0
+                ? round((float) $this->duzenleEgitimSure, 2)
+                : (float) ($egitimler[$idx]['sure_saat'] ?? 0));
         $onSaat = $yontem === 'uzaktan' ? $sure : ($yontem === 'karma' ? round($sure / 2, 2) : 0.0);
         $yySaat = max(0.0, round($sure - $onSaat, 2));
 
@@ -1208,6 +1228,9 @@ abstract class YillikPlanlar extends Page
         $egitimler[$idx]['egitici'] = trim($this->duzenleEgitimEgitici);
         $egitimler[$idx]['hedef_kitle'] = trim($this->duzenleEgitimHedefKitle);
         $egitimler[$idx]['hedef'] = trim($this->duzenleEgitimHedef);
+        $egitimler[$idx]['elle'] = true;
+        $egitimler[$idx]['elle_yontem'] = true;
+        $egitimler[$idx]['elle_sure'] = true;
 
         $p->update(['egitimler' => $egitimler]);
         $this->duzenlenenEgitimIndex = null;
@@ -1252,15 +1275,20 @@ abstract class YillikPlanlar extends Page
 
         $mevcut = $egitimler[$index]['aylar'] ?? array_fill(0, 12, 'bos');
         $yeniAylar = array_fill(0, 12, 'bos');
+        $elleAylar = is_array($egitimler[$index]['elle_aylar'] ?? null) ? $egitimler[$index]['elle_aylar'] : [];
         for ($a = 0; $a < 12; $a++) {
             if (($mevcut[$a] ?? 'bos') === 'tamamlandi') {
                 $yeniAylar[$a] = 'tamamlandi';
             } elseif ($a >= $kilit && in_array($a, $hedefAylar, true)) {
                 $yeniAylar[$a] = 'planlandi';
+                $elleAylar[$a] = true;
+            } elseif ($a >= $kilit && ($mevcut[$a] ?? 'bos') !== 'bos') {
+                $elleAylar[$a] = true;
             }
         }
 
         $egitimler[$index]['aylar'] = $yeniAylar;
+        $egitimler[$index]['elle_aylar'] = $elleAylar;
         $p->update(['egitimler' => $egitimler]);
         unset($this->plan, $this->egitimAnalizi);
     }
@@ -1277,6 +1305,7 @@ abstract class YillikPlanlar extends Page
         foreach ($egitimler as $i => $e) {
             if (($e['aylar'][$ay] ?? 'bos') === 'planlandi') {
                 $egitimler[$i]['aylar'][$ay] = 'tamamlandi';
+                $egitimler[$i]['elle_aylar'][$ay] = true;
                 $degisen++;
             }
         }
@@ -1356,6 +1385,8 @@ abstract class YillikPlanlar extends Page
         }
 
         $egitimler[$index]['yontem'] = $yontem = $yeniYontem;
+        $egitimler[$index]['elle'] = true;
+        $egitimler[$index]['elle_yontem'] = true;
         $egitimler[$index]['sure_saat'] = round($toplam, 2);
         if ($yontem === 'uzaktan') {
             $egitimler[$index]['online_saat'] = round($toplam, 2);
@@ -1387,7 +1418,7 @@ abstract class YillikPlanlar extends Page
         $egitimler = array_values($egitimler);
 
         if ($silinenKat !== 'diger') {
-            $egitimler = YillikEgitimPlanlayici::satirlaraUygula($egitimler, $this->firma, $this->egitimPlanModu);
+            $egitimler = YillikEgitimPlanlayici::satirlaraUygula($egitimler, $this->firma, $this->egitimPlanModu, true);
         }
 
         $p->update(['egitimler' => $egitimler]);
@@ -1463,6 +1494,7 @@ abstract class YillikPlanlar extends Page
 
         $sonuc = YillikDegerlendirmeVerisi::planiDoldur($this->firma, $this->yil, $p->degerlendirmeler ?? [], false);
         $p->update(['degerlendirmeler' => $sonuc['satirlar']]);
+        $this->ydRevizyon++;
         unset($this->plan);
 
         Notification::make()
@@ -1478,14 +1510,16 @@ abstract class YillikPlanlar extends Page
         $p = $this->plan();
         $degerlendirmeler = $p?->degerlendirmeler ?? [];
 
-        if (! $p || ! isset($degerlendirmeler[$index]) || ! in_array($alan, ['tarih', 'yapan_kisi', 'tekrar_sayisi', 'yontem', 'sonuc'], true)) {
+        if (! $p || ! isset($degerlendirmeler[$index]) || ! in_array($alan, ['calisma', 'tarih', 'yapan_kisi', 'tekrar_sayisi', 'yontem', 'sonuc'], true)) {
             return;
         }
 
         $degerlendirmeler[$index][$alan] = $deger;
-        // Elle değiştirilen satır artık otomatik yenilemede ezilmez.
+        // Elle değiştirilen satır artık otomatik yenilemede ezilmez ve "Elle" olarak işaretlenir.
         $degerlendirmeler[$index]['elle'] = true;
+        $degerlendirmeler[$index]['otomatik'] = false;
         $p->update(['degerlendirmeler' => $degerlendirmeler]);
+        unset($this->plan);
     }
 
     /** Elle düzenlenen satırı tekrar sistem kayıtlarından doldurur. */
@@ -1502,6 +1536,8 @@ abstract class YillikPlanlar extends Page
         $sablon = collect(YillikDegerlendirmeVerisi::sablonSatirlari())->firstWhere('anahtar', $anahtar);
         $satirlar[$index] = $sablon ?? [...$satirlar[$index], 'elle' => false];
         $p->update(['degerlendirmeler' => YillikDegerlendirmeVerisi::planiDoldur($this->firma, $this->yil, $satirlar)['satirlar']]);
+        $this->ydRevizyon++;
+        unset($this->plan);
     }
 
     public function degerlendirmeEkle(): void
@@ -1520,6 +1556,8 @@ abstract class YillikPlanlar extends Page
             'yapan_kisi' => null, 'yontem' => null, 'sonuc' => null, 'tarih' => null, 'otomatik' => false, 'elle' => true,
         ]]);
         $p->update(['degerlendirmeler' => $degerlendirmeler]);
+        $this->ydRevizyon++;
+        unset($this->plan);
 
         $this->reset('yeniDegerlendirmeCalisma');
     }
@@ -1535,6 +1573,8 @@ abstract class YillikPlanlar extends Page
 
         unset($degerlendirmeler[$index]);
         $p->update(['degerlendirmeler' => array_values($degerlendirmeler)]);
+        $this->ydRevizyon++;
+        unset($this->plan);
     }
 
     /*
@@ -1561,6 +1601,9 @@ abstract class YillikPlanlar extends Page
             ]),
             default => $p->update(['faaliyetler' => $icerik['faaliyetler']]),
         };
+
+        $this->ydRevizyon++;
+        unset($this->plan, $this->calismaAnalizi, $this->egitimAnalizi);
 
         Notification::make()->title('Plan varsayılan içeriğe sıfırlandı (otomatik dolduruldu)')->success()->send();
     }
@@ -2869,6 +2912,8 @@ abstract class YillikPlanlar extends Page
 
                     $sonuc = YillikDegerlendirmeVerisi::planiDoldur($this->firma, $this->yil, $p->degerlendirmeler ?? [], (bool) ($data['ustune_yaz'] ?? false));
                     $p->update(['degerlendirmeler' => $sonuc['satirlar']]);
+                    $this->ydRevizyon++;
+                    unset($this->plan);
 
                     $bildirim = Notification::make()->title($sonuc['doldurulan'] > 0
                         ? $sonuc['doldurulan'].' satır sistem kayıtlarından dolduruldu'

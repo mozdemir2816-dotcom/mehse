@@ -255,7 +255,7 @@ class EgitimKonulari
      * güvenlidir; yalnız "tamamlandı" olmayan hücreler işaretlenir. Değişiklik
      * varsa planı kaydeder; işaretlenen hücre sayısı döner.
      */
-    public static function kayitlariPlanaIsle(YillikPlan $plan): int
+    public static function kayitlariPlanaIsle(YillikPlan $plan, bool $elleKoru = true): int
     {
         $satirlar = $plan->egitimler ?? [];
         $toplam = 0;
@@ -268,7 +268,7 @@ class EgitimKonulari
             ->get();
 
         foreach ($kayitlar as $kayit) {
-            [$satirlar, $sayi] = self::isaretle($satirlar, $kayit);
+            [$satirlar, $sayi] = self::isaretle($satirlar, $kayit, $elleKoru);
             $toplam += $sayi;
         }
 
@@ -299,6 +299,9 @@ class EgitimKonulari
                     if ($yontem === 'yuz_yuze') {
                         continue;
                     }
+                    if ($elleKoru && ! empty($s['elle_aylar'][$ay])) {
+                        continue;
+                    }
 
                     if (($s['aylar'][$ay] ?? 'bos') !== 'tamamlandi') {
                         $satirlar[$i]['aylar'][$ay] = 'tamamlandi';
@@ -319,7 +322,7 @@ class EgitimKonulari
      * @param  array<int, array<string, mixed>>  $satirlar
      * @return array{0: array<int, array<string, mixed>>, 1: int}
      */
-    private static function isaretle(array $satirlar, EgitimKatilim $kayit): array
+    private static function isaretle(array $satirlar, EgitimKatilim $kayit, bool $elleKoru = true): array
     {
         $icerik = $kayit->konu_secimleri ?? [];
         $kodlar = [];
@@ -343,6 +346,10 @@ class EgitimKonulari
         $sayi = 0;
 
         foreach ($satirlar as $i => $s) {
+            if ($elleKoru && ! empty($s['elle_aylar'][$ay])) {
+                continue;
+            }
+
             $eslesti = isset($s['kod'])
                 ? isset($kodlar[$s['kod']])
                 : (($s['kategori'] ?? null) === 'ise_ozgu' && isset($ozgu[self::normalize($s['konu'] ?? '')]));

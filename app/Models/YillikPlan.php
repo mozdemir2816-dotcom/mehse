@@ -63,8 +63,8 @@ class YillikPlan extends Model
             EgitimKonulari::kayitlariPlanaIsle($plan);
         }
 
-        // 50 çalışan altı işyerinde İSG Kurulu zorunlu değil (30.10.2026): planlı ama gerçekleşmemiş kurul ayları boşaltılır,
-        // gerçekleşmiş (tamamlandı) aylara dokunulmaz.
+        // 50 çalışan altı işyerinde İSG Kurulu zorunlu değil (30.10.2026): otomatik planlı ama gerçekleşmemiş kurul ayları boşaltılır;
+        // kullanıcının elle işaretlediği veya gerçekleşmiş (tamamlandı) aylara dokunulmaz.
         if ($plan->exists && ($firma->calisan_sayisi ?? 0) < 50) {
             $faaliyetler = $plan->faaliyetler ?? [];
             $degisti = false;
@@ -74,8 +74,15 @@ class YillikPlan extends Model
                     continue;
                 }
 
-                $faaliyetler[$i]['aylar'] = array_map(fn ($d) => $d === 'planlandi' ? 'bos' : $d, $f['aylar']);
-                $degisti = true;
+                $elleAylar = is_array($f['elle_aylar'] ?? null) ? $f['elle_aylar'] : [];
+                $yeniAylar = $f['aylar'];
+                foreach ($yeniAylar as $ai => $d) {
+                    if ($d === 'planlandi' && empty($elleAylar[$ai])) {
+                        $yeniAylar[$ai] = 'bos';
+                        $degisti = true;
+                    }
+                }
+                $faaliyetler[$i]['aylar'] = $yeniAylar;
             }
 
             if ($degisti) {
@@ -251,6 +258,7 @@ class YillikPlan extends Model
         }
 
         $satirlar[$index]['aylar'][$ay] = static::hucreDurumu($satirlar[$index]['aylar'][$ay] ?? 'bos', 'G');
+        $satirlar[$index]['elle_aylar'][$ay] = true;
         $this->update([$alan => $satirlar]);
     }
 

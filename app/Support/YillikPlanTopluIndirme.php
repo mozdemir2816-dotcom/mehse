@@ -136,9 +136,9 @@ class YillikPlanTopluIndirme
             $plan->update(['egitimler' => $satirlar]);
             $plan->refresh();
         } else {
-            // Mevcut 2027 planı varsa da yöntem/saat tutarlılığını garanti et
+            // Mevcut 2027 planı varsa da yöntem/saat tutarlılığını garanti et (elle düzenlemeleri koru)
             $mod = YillikEgitimPlanlayici::moduTespitEt($plan->egitimler ?? [], $firma);
-            $guncel = YillikEgitimPlanlayici::satirlaraUygula($plan->egitimler ?? [], $firma, $mod);
+            $guncel = YillikEgitimPlanlayici::satirlaraUygula($plan->egitimler ?? [], $firma, $mod, true);
             if ($guncel !== ($plan->egitimler ?? [])) {
                 $plan->update(['egitimler' => $guncel]);
                 $plan->refresh();

@@ -209,7 +209,7 @@ class YillikEgitimPlanlayici
      * @param  array<int, array<string, mixed>>  $egitimler
      * @return array<int, array<string, mixed>>
      */
-    public static function satirlaraUygula(array $egitimler, ?Firma $firma, string $mod = self::VARSAYILAN_MOD): array
+    public static function satirlaraUygula(array $egitimler, ?Firma $firma, string $mod = self::VARSAYILAN_MOD, bool $elleKoru = false): array
     {
         $dagilim = self::bolumDagilimi($firma, $mod);
         $sinif = $dagilim['tehlike'];
@@ -220,7 +220,9 @@ class YillikEgitimPlanlayici
             $kat = $s['kategori'] ?? 'genel';
             $kod = $s['kod'] ?? EgitimKonulari::kodBul($s['konu'] ?? null);
 
-            if ($mod === 'yuz_yuze' || self::zorunluYuzYuzeMi($s, $firma)) {
+            if ($elleKoru && ! empty($s['elle_yontem']) && array_key_exists((string) ($s['yontem'] ?? ''), self::YONTEMLER)) {
+                $yontem = self::zorunluYuzYuzeMi($s, $firma) ? 'yuz_yuze' : (string) $s['yontem'];
+            } elseif ($mod === 'yuz_yuze' || self::zorunluYuzYuzeMi($s, $firma)) {
                 $yontem = 'yuz_yuze';
             } elseif ($mod === 'karma_tavan') {
                 $yontem = 'uzaktan';
@@ -246,9 +248,16 @@ class YillikEgitimPlanlayici
             $indeksler = [];
             $onlineIdx = [];
             $yyIdx = [];
+            $elleOnlineToplam = 0.0;
+            $elleYyToplam = 0.0;
 
             foreach ($satirlar as $i => $s) {
                 if (($s['kategori'] ?? null) !== $kat) {
+                    continue;
+                }
+                if ($elleKoru && ! empty($s['elle_sure'])) {
+                    $elleOnlineToplam += (float) ($s['online_saat'] ?? 0);
+                    $elleYyToplam += (float) ($s['yuz_yuze_saat'] ?? 0);
                     continue;
                 }
                 $indeksler[] = $i;
@@ -267,8 +276,11 @@ class YillikEgitimPlanlayici
                 continue;
             }
 
-            $onlinePay = self::saatDagit($b['ilk_online'], $onlineIdx);
-            $yyPay = self::saatDagit($b['ilk_yuz_yuze'], $yyIdx);
+            $kalanOnline = max(0.0, round($b['ilk_online'] - $elleOnlineToplam, 2));
+            $kalanYy = max(0.0, round($b['ilk_yuz_yuze'] - $elleYyToplam, 2));
+
+            $onlinePay = self::saatDagit($kalanOnline, $onlineIdx);
+            $yyPay = self::saatDagit($kalanYy, $yyIdx);
 
             foreach ($indeksler as $i) {
                 $on = $onlinePay[$i] ?? 0.0;
@@ -282,6 +294,9 @@ class YillikEgitimPlanlayici
         // 5. Diğer Eğitimler: konu adındaki "(4 saat)" gibi süreyi oku, tamamı yüz yüze
         foreach ($satirlar as $i => $s) {
             if (($s['kategori'] ?? null) !== 'diger') {
+                continue;
+            }
+            if ($elleKoru && ! empty($s['elle_sure'])) {
                 continue;
             }
 

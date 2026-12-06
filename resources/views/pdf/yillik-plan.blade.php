@@ -3,157 +3,185 @@
 <head>
 <meta charset="utf-8">
 <style>
-    @page { margin: 24px 22px 30px 22px; }
+    @page { margin: 12px 15px 12px 15px; }
     * { font-family: DejaVu Sans, sans-serif; }
-    body { margin: 0; color: #0f172a; font-size: 9px; }
-    .sayfa { padding: 4px 2px; }
-    .ust-serit { width: 100%; border-collapse: collapse; margin-bottom: 8px; border: 1px solid #cbd5e1; }
-    .ust-serit td { padding: 5px 8px; vertical-align: middle; }
+    body { margin: 0; color: #0f172a; font-size: 7.4px; line-height: 1.18; }
+    .sayfa-kir { page-break-before: always; }
+    .ust-serit { width: 100%; border-collapse: collapse; margin-bottom: 4px; border: 1px solid #cbd5e1; }
+    .ust-serit td { padding: 3.5px 6px; vertical-align: middle; }
     .ust-logo { width: 15%; text-align: center; border-right: 1px solid #cbd5e1; }
-    .ust-logo img { max-height: 36px; max-width: 112px; }
-    .ust-baslik { width: 57%; text-align: center; border-right: 1px solid #cbd5e1; }
-    .ust-baslik h1 { font-size: 13px; margin: 0 0 2px; color: #1e3a8a; }
-    .ust-baslik .alt { font-size: 9.5px; font-weight: bold; color: #334155; }
-    .ust-meta { width: 28%; font-size: 7.4px; line-height: 1.45; }
-    .kunye { width: 100%; border-collapse: collapse; margin-bottom: 7px; font-size: 8px; }
-    .kunye td { border: 1px solid #cbd5e1; padding: 3px 6px; }
-    .kunye td.e { background: #f1f5f9; font-weight: bold; color: #334155; width: 13%; }
-    .skor { width: 100%; border-collapse: collapse; margin-bottom: 8px; font-size: 7.8px; }
-    .skor th { background: #1e3a8a; color: #fff; padding: 3px 6px; border: 1px solid #1e3a8a; text-align: center; }
-    .skor td { border: 1px solid #cbd5e1; padding: 4px 6px; text-align: center; font-weight: bold; }
-    table.rapor { width: 100%; border-collapse: collapse; font-size: 8px; }
-    table.rapor th, table.rapor td { border: 1px solid #94a3b8; padding: 3.5px 5px; text-align: left; vertical-align: top; }
-    table.rapor th { background: #1e3a8a; color: #fff; font-weight: bold; }
+    .ust-logo img { max-height: 27px; max-width: 110px; }
+    .ust-baslik { text-align: center; border-right: 1px solid #cbd5e1; }
+    .ust-baslik h1 { font-size: 11.5px; margin: 0 0 1px; color: #1e3a8a; letter-spacing: .2px; }
+    .ust-baslik .alt { font-size: 8px; font-weight: bold; color: #334155; }
+    .ust-firma-logo { width: 10%; text-align: center; border-right: 1px solid #cbd5e1; }
+    .ust-firma-logo img { max-height: 27px; max-width: 80px; }
+    .ust-meta { width: 26%; font-size: 6.7px; line-height: 1.35; }
+    .kunye { width: 100%; border-collapse: collapse; margin-bottom: 4px; font-size: 6.8px; }
+    .kunye td { border: 1px solid #cbd5e1; padding: 2px 4.5px; }
+    .kunye td.e { background: #f1f5f9; font-weight: bold; color: #334155; width: 10.5%; }
+    .skor { width: 100%; border-collapse: collapse; margin-bottom: 4px; font-size: 6.7px; }
+    .skor th { background: #1e3a8a; color: #fff; padding: 2px 5px; border: 1px solid #1e3a8a; text-align: center; }
+    .skor td { border: 1px solid #cbd5e1; padding: 2.5px 5px; text-align: center; font-weight: bold; }
+    table.rapor { width: 100%; border-collapse: collapse; font-size: 6.35px; line-height: 1.16; table-layout: fixed; }
+    table.rapor th, table.rapor td { border: 1px solid #94a3b8; padding: 2px 3.5px; text-align: left; vertical-align: top; word-wrap: break-word; }
+    table.rapor th { background: #1e3a8a; color: #fff; font-weight: bold; font-size: 6.4px; padding: 2.5px 3.5px; }
+    table.rapor tr { page-break-inside: avoid; }
     table.rapor tr:nth-child(even) td { background: #f8fafc; }
-    table.imza { width: 100%; border-collapse: collapse; margin-top: 18px; page-break-inside: avoid; }
-    table.imza td { width: 33.33%; text-align: center; font-size: 8.5px; vertical-align: top; padding: 0 10px; }
-    table.imza .kutu { height: 46px; border-bottom: 1px solid #111; text-align: center; }
-    table.imza .kutu img { max-height: 44px; max-width: 100%; }
-    table.imza .ad { font-weight: bold; margin-top: 5px; }
-    table.imza .rol { color: #334155; font-size: 8px; font-weight: bold; margin-top: 4px; }
-    .hash-alt { margin-top: 6px; font-size: 6.8px; color: #64748b; text-align: right; font-family: DejaVu Sans Mono, monospace; }
+    table.genel { width: 100%; border-collapse: collapse; margin-top: 4px; font-size: 6.3px; line-height: 1.15; table-layout: fixed; }
+    table.genel th { background: #1e3a8a; color: #fff; font-weight: bold; font-size: 6.5px; padding: 2.3px 4px; text-align: left; border: 1px solid #1e3a8a; }
+    table.genel td { border: 1px solid #94a3b8; padding: 1.8px 3.5px; text-align: left; vertical-align: top; word-wrap: break-word; }
+    table.genel td.baslik { width: 17.5%; background: #f1f5f9; font-weight: bold; color: #1e293b; }
+    table.imza { width: 100%; border-collapse: collapse; margin-top: 6px; page-break-inside: avoid; }
+    table.imza td { width: 33.33%; text-align: center; font-size: 7.4px; vertical-align: top; padding: 0 8px; }
+    table.imza .kutu { height: 34px; border-bottom: 1px solid #111; text-align: center; }
+    table.imza .kutu img { max-height: 32px; max-width: 100%; }
+    table.imza .ad { font-weight: bold; margin-top: 3px; }
+    table.imza .rol { color: #334155; font-size: 7.2px; font-weight: bold; margin-top: 2.5px; }
+    .hash-alt { margin-top: 3px; font-size: 6.2px; color: #64748b; text-align: right; font-family: DejaVu Sans Mono, monospace; }
 </style>
 </head>
 <body>
 
 @php
     $k = \App\Support\YillikDegerlendirmeVerisi::kunye($firma, $plan->yil);
-    $tum = collect($plan->degerlendirmeler ?? []);
     $belgeNo = $belgeNo ?? $plan->belgeNo('degerlendirme');
     $belgeHash = $belgeHash ?? $plan->degerlendirmeBelgeHash();
     $kurulOnay = $kurulOnay ?? $plan->kurulOnayOzeti();
     $ycpAnaliz = $ycpAnaliz ?? $plan->calismaAnalizi();
     $yepAnaliz = $yepAnaliz ?? $plan->egitimAnalizi();
     $ydrAnaliz = $ydrAnaliz ?? $plan->degerlendirmeAnalizi();
+    $mehseLogo = \App\Support\MarkaLogosu::logoDataUri();
+    $mehseSembol = \App\Support\MarkaLogosu::sembolDataUri();
+    $sayfaGruplari = \App\Support\YillikPlanUretici::sayfalaraBol($plan->degerlendirmeler ?? []);
+    $sayfaAdet = count($sayfaGruplari);
+    $toplamSatir = collect($plan->degerlendirmeler ?? [])->where('tur', '!=', 'genel')->count();
+    $uzunRapor = $toplamSatir > 36 || collect($plan->degerlendirmeler ?? [])->sum(fn ($d) => mb_strlen((string) ($d['sonuc'] ?? ''), 'UTF-8')) > 5200;
 @endphp
 
-<div class="sayfa">
-    <table class="ust-serit">
-        <tr>
-            <td class="ust-logo">
-                @if ($mehseLogo = \App\Support\MarkaLogosu::logoDataUri())
-                    <img src="{{ $mehseLogo }}" alt="MEHSE">
-                @endif
-            </td>
-            <td class="ust-baslik">
-                <h1>İŞ SAĞLIĞI VE GÜVENLİĞİ YILLIK DEĞERLENDİRME RAPORU — {{ $plan->yil }}</h1>
-                <div class="alt">{{ $firma?->unvan }}</div>
-            </td>
-            <td class="ust-meta">
-                <strong>Belge No:</strong> {{ $belgeNo }}<br>
-                <strong>Dönem:</strong> {{ $k['donem'] }}<br>
-                <strong>Rapor Tarihi:</strong> {{ now()->format('d.m.Y') }}<br>
-                <strong>Durum:</strong> {{ ($imzali ?? true) ? 'Kaşeli / İmzalı Nüsha' : 'Islak İmza Nüshası' }}
-            </td>
-        </tr>
-    </table>
+@if ($uzunRapor)
+<style>
+    table.rapor { font-size: 5.95px; line-height: 1.12; }
+    table.rapor th, table.rapor td { padding: 1.5px 3px; }
+    table.genel { font-size: 5.95px; line-height: 1.12; }
+    table.genel td { padding: 1.4px 3px; }
+    table.imza .kutu { height: 28px; }
+    table.imza .kutu img { max-height: 26px; }
+</style>
+@endif
 
-    <table class="kunye">
-        <tr>
-            <td class="e">Belge No</td><td style="width:18%">{{ $belgeNo }}</td>
-            <td class="e">SGK Sicil No</td><td style="width:20%">{{ $firma?->sgk_sicil_no ?: '…' }}</td>
-            <td class="e">Dönem</td><td>{{ $k['donem'] }}</td>
-        </tr>
-        <tr>
-            <td class="e">NACE / Faaliyet</td><td colspan="3">{{ $k['nace'] ?: '…' }}</td>
-            <td class="e">Tehlike Sınıfı</td><td>{{ $firma?->tehlikeSinifiEtiketi() }}</td>
-        </tr>
-        <tr>
-            <td class="e">İşyeri Adresi</td><td colspan="3">{{ $firma?->adres ?: '…' }}</td>
-            <td class="e">Çalışan Sayısı</td><td>Erkek {{ $k['erkek'] }} / Kadın {{ $k['kadin'] }} / Toplam {{ $k['toplam'] }} | Genç {{ $k['genc'] }} / Çocuk {{ $k['cocuk'] }}</td>
-        </tr>
-        <tr>
-            <td class="e">İSG Kurulu Onayı</td><td colspan="3">{{ $kurulOnay ?: '50 çalışan altı (Zorunlu değil)' }}</td>
-            <td class="e">Rapor Tarihi</td><td>{{ now()->format('d.m.Y') }} ({{ ($imzali ?? true) ? 'Kaşeli / İmzalı' : 'Islak İmza' }})</td>
-        </tr>
-    </table>
-
-    <table class="skor">
-        <tr>
-            <th>Yıllık Çalışma Planı (Plan ↔ Gerçekleşen)</th>
-            <th>Yıllık Eğitim Planı (Plan ↔ Gerçekleşen)</th>
-            <th>Sistemden Otomatik Dolan Satır</th>
-            <th>Belge Bütünlük Özeti (SHA-256)</th>
-        </tr>
-        <tr>
-            <td style="color:#1e3a8a">
-                {{ $ycpAnaliz['oran'] !== null ? '%'.$ycpAnaliz['oran'] : '—' }}
-                ({{ $ycpAnaliz['gerceklesen'] }} G / {{ $ycpAnaliz['planlanan_toplam'] }} P{{ $ycpAnaliz['geciken'] > 0 ? ' · '.$ycpAnaliz['geciken'].' Geciken' : '' }})
-            </td>
-            <td style="color:#0f766e">
-                {{ $yepAnaliz['oran'] !== null ? '%'.$yepAnaliz['oran'] : '—' }}
-                ({{ $yepAnaliz['gerceklesen'] }} G / {{ $yepAnaliz['planlanan_toplam'] }} P{{ $yepAnaliz['geciken'] > 0 ? ' · '.$yepAnaliz['geciken'].' Geciken' : '' }})
-            </td>
-            <td style="color:#166534">{{ $ydrAnaliz['otomatik'] }} / {{ $ydrAnaliz['toplam'] }} satır (Doluluk: %{{ $ydrAnaliz['doluluk_orani'] }})</td>
-            <td style="font-family:DejaVu Sans Mono, monospace;font-size:6.8px;color:#334155">{{ strtoupper(substr($belgeHash, 0, 24)) }}…</td>
-        </tr>
-    </table>
-
-    <table class="rapor">
-        <thead>
+@foreach ($sayfaGruplari as $sayfaIdx => $sayfa)
+    @php $sayfaNo = $sayfaIdx + 1; @endphp
+    <div class="{{ $sayfaIdx > 0 ? 'sayfa-kir' : '' }}">
+        <table class="ust-serit">
             <tr>
-                <th style="width:3.5%">No</th>
-                <th style="width:11%">Tarih / Dönem</th>
-                <th style="width:16.5%">Yapılan çalışma</th>
-                <th style="width:13%">Yapan kişi / Ünvan</th>
-                <th style="width:15%">Kullanılan yöntem / Kanıt</th>
-                <th>Sonuç ve yorum</th>
+                <td class="ust-logo">
+                    @if ($mehseLogo)
+                        <img src="{{ $mehseLogo }}" alt="MEHSE">
+                    @endif
+                </td>
+                <td class="ust-baslik" style="width:{{ ! empty($logoUri) ? '49%' : '59%' }}">
+                    <h1>İŞ SAĞLIĞI VE GÜVENLİĞİ YILLIK DEĞERLENDİRME RAPORU — {{ $plan->yil }}</h1>
+                    <div class="alt">{{ $firma?->unvan }}</div>
+                </td>
+                @if (! empty($logoUri))
+                    <td class="ust-firma-logo">
+                        <img src="{{ $logoUri }}" alt="Firma Logosu">
+                    </td>
+                @endif
+                <td class="ust-meta">
+                    <strong>Belge No:</strong> {{ $belgeNo }} &nbsp;·&nbsp; <strong>Sayfa:</strong> {{ $sayfaNo }} / {{ $sayfaAdet }}<br>
+                    <strong>Dönem:</strong> {{ $k['donem'] }} &nbsp;·&nbsp; <strong>Tarih:</strong> {{ now()->format('d.m.Y') }}<br>
+                    <strong>Durum:</strong> {{ ($imzali ?? true) ? 'Kaşeli / İmzalı Nüsha' : 'Islak İmza Nüshası' }}
+                </td>
             </tr>
-        </thead>
-        <tbody>
-            @forelse ($tum->where('tur', '!=', 'genel')->values() as $i => $d)
-                <tr>
-                    <td style="text-align:center">{{ $i + 1 }}</td>
-                    <td>{{ filled($d['tarih'] ?? null) ? (preg_match('/^\d{4}-\d{2}-\d{2}$/', $d['tarih']) ? \Illuminate\Support\Carbon::parse($d['tarih'])->format('d.m.Y') : $d['tarih']) : '… / … / …' }}</td>
-                    <td style="font-weight:bold">{{ $d['calisma'] }}</td>
-                    <td>{{ $d['yapan_kisi'] ?? '' }}</td>
-                    <td>{{ $d['yontem'] ?? '' }}</td>
-                    <td>{{ $d['sonuc'] ?? '' }}</td>
-                </tr>
-            @empty
-                <tr><td colspan="6" style="color:#888">Çalışma eklenmedi.</td></tr>
-            @endforelse
-        </tbody>
-    </table>
-
-    @if ($tum->where('tur', 'genel')->isNotEmpty())
-        <table class="rapor" style="margin-top:9px">
-            <tr><th colspan="2">GENEL SONUÇ, İYİLEŞTİRME KARARLARI VE GELECEK YIL ÖNERİLERİ</th></tr>
-            @foreach ($tum->where('tur', 'genel') as $g)
-                <tr><td style="width:22%;font-weight:bold">{{ $g['calisma'] }}</td><td>{{ $g['sonuc'] ?? '' }}</td></tr>
-            @endforeach
         </table>
-    @endif
 
-    @include('pdf.partials.yillik-plan-imza')
+        <table class="kunye">
+            <tr>
+                <td class="e">SGK Sicil No</td><td style="width:18%">{{ $firma?->sgk_sicil_no ?: '—' }}</td>
+                <td class="e">NACE / Faaliyet</td><td style="width:32%">{{ $k['nace'] ?: '—' }}</td>
+                <td class="e">Tehlike Sınıfı</td><td>{{ $firma?->tehlikeSinifiEtiketi() ?: '—' }}</td>
+            </tr>
+            <tr>
+                <td class="e">İşyeri Adresi</td><td>{{ $firma?->adres ?: '—' }}</td>
+                <td class="e">Çalışan Sayısı</td><td>E:{{ $k['erkek'] }} / K:{{ $k['kadin'] }} / T:{{ $k['toplam'] }} · Genç:{{ $k['genc'] }} · Çocuk:{{ $k['cocuk'] }}</td>
+                <td class="e">İSG Kurulu</td><td>{{ $kurulOnay ?: '50 çalışan altı (Zorunlu değil)' }}</td>
+            </tr>
+        </table>
 
-    <div class="hash-alt">
-        @if ($sembol = \App\Support\MarkaLogosu::sembolDataUri())
-            <img src="{{ $sembol }}" alt="MEHSE" style="height:11px;vertical-align:middle;margin-right:3px">
+        @if ($sayfaIdx === 0)
+            <table class="skor">
+                <tr>
+                    <th>Yıllık Çalışma Planı (Plan ↔ Gerçekleşen)</th>
+                    <th>Yıllık Eğitim Planı (Plan ↔ Gerçekleşen)</th>
+                    <th>Sistemden Otomatik Dolan Satır</th>
+                    <th>Belge Bütünlük Özeti (SHA-256)</th>
+                </tr>
+                <tr>
+                    <td style="color:#1e3a8a">
+                        {{ $ycpAnaliz['oran'] !== null ? '%'.$ycpAnaliz['oran'] : '—' }}
+                        ({{ $ycpAnaliz['gerceklesen'] }} G / {{ $ycpAnaliz['planlanan_toplam'] }} P{{ $ycpAnaliz['geciken'] > 0 ? ' · '.$ycpAnaliz['geciken'].' Geciken' : '' }})
+                    </td>
+                    <td style="color:#0f766e">
+                        {{ $yepAnaliz['oran'] !== null ? '%'.$yepAnaliz['oran'] : '—' }}
+                        ({{ $yepAnaliz['gerceklesen'] }} G / {{ $yepAnaliz['planlanan_toplam'] }} P{{ $yepAnaliz['geciken'] > 0 ? ' · '.$yepAnaliz['geciken'].' Geciken' : '' }})
+                    </td>
+                    <td style="color:#166534">{{ $ydrAnaliz['otomatik'] }} / {{ $ydrAnaliz['toplam'] }} satır (Doluluk: %{{ $ydrAnaliz['doluluk_orani'] }})</td>
+                    <td style="font-family:DejaVu Sans Mono, monospace;font-size:6.3px;color:#334155">{{ strtoupper(substr($belgeHash, 0, 24)) }}…</td>
+                </tr>
+            </table>
         @endif
-        {{ $belgeNo }} · SHA-256: {{ strtoupper($belgeHash) }}
+
+        <table class="rapor">
+            <thead>
+                <tr>
+                    <th style="width:2.8%;text-align:center">No</th>
+                    <th style="width:9.5%">Tarih / Dönem</th>
+                    <th style="width:16%">Yapılan çalışma</th>
+                    <th style="width:12.5%">Yapan kişi / Ünvan</th>
+                    <th style="width:14.2%">Kullanılan yöntem / Kanıt</th>
+                    <th style="width:45%">Sonuç ve yorum</th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse ($sayfa['calismalar'] as $i => $d)
+                    <tr>
+                        <td style="text-align:center;font-weight:bold;color:#475569">{{ $sayfa['baslangic'] + $i + 1 }}</td>
+                        <td>{{ filled($d['tarih'] ?? null) ? (preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $d['tarih']) ? \Illuminate\Support\Carbon::parse($d['tarih'])->format('d.m.Y') : $d['tarih']) : '… / … / …' }}</td>
+                        <td style="font-weight:bold">{{ $d['calisma'] ?? '' }}</td>
+                        <td>{{ $d['yapan_kisi'] ?? '' }}</td>
+                        <td>{{ $d['yontem'] ?? '' }}</td>
+                        <td>{{ $d['sonuc'] ?? '' }}</td>
+                    </tr>
+                @empty
+                    <tr><td colspan="6" style="color:#888">Çalışma eklenmedi.</td></tr>
+                @endforelse
+            </tbody>
+        </table>
+
+        @if (! empty($sayfa['geneller']))
+            <table class="genel">
+                <tr><th colspan="2">GENEL SONUÇ, İYİLEŞTİRME KARARLARI VE GELECEK YIL ÖNERİLERİ</th></tr>
+                @foreach ($sayfa['geneller'] as $g)
+                    <tr>
+                        <td class="baslik">{{ $g['calisma'] ?? '' }}</td>
+                        <td>{{ $g['sonuc'] ?? '' }}</td>
+                    </tr>
+                @endforeach
+            </table>
+        @endif
+
+        @include('pdf.partials.yillik-plan-imza')
+
+        <div class="hash-alt">
+            @if ($mehseSembol)
+                <img src="{{ $mehseSembol }}" alt="MEHSE" style="height:10px;vertical-align:middle;margin-right:3px">
+            @endif
+            {{ $belgeNo }} · Sayfa {{ $sayfaNo }}/{{ $sayfaAdet }} · SHA-256: {{ strtoupper($belgeHash) }}
+        </div>
     </div>
-</div>
+@endforeach
 
 </body>
 </html>

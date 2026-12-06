@@ -133,7 +133,7 @@ class YillikPlanGerceklesme
     }
 
     /** Planı sistem kayıtlarına göre günceller; yeni G'ye dönen hücre sayısını verir. */
-    public static function isle(YillikPlan $plan): int
+    public static function isle(YillikPlan $plan, bool $elleKoru = true): int
     {
         $faaliyetler = $plan->faaliyetler ?? [];
         $kurallar = static::kurallar();
@@ -158,8 +158,12 @@ class YillikPlanGerceklesme
 
                 $cache[$kuralAdi] ??= $aylariBul($plan);
                 $aylar = $f['aylar'] ?? array_fill(0, 12, 'bos');
+                $elleAylar = is_array($f['elle_aylar'] ?? null) ? $f['elle_aylar'] : [];
 
                 foreach ($cache[$kuralAdi] as $ay) {
+                    if ($elleKoru && ! empty($elleAylar[$ay])) {
+                        continue;
+                    }
                     if (($aylar[$ay] ?? 'bos') !== 'tamamlandi') {
                         $aylar[$ay] = 'tamamlandi';
                         $degisen++;
