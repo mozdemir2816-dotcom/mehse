@@ -574,13 +574,16 @@
     </tr>
     @php
         $temsilciSecim = $firma?->calisanTemsilcisiSecimi;
-        $temsilciAd = collect($temsilciSecim?->kazananlar ?? [])->pluck('ad_soyad')->filter()->implode(', ');
-        if ($temsilciAd === '') {
-            $temsilciAd = (string) ($temsilciSecim?->secilen_ad_soyad ?? '');
+        $temsilciAd = collect($temsilciSecim?->secilenAdaylar() ?? [])->pluck('ad_soyad')->filter()->implode(', ');
+        if ($temsilciAd === '' && $firma) {
+            $temsilciAtama = $firma->atamaYazilari()->where('rol_anahtari', 'calisan_temsilcisi')->latest('tarih')->first();
+            $temsilciAd = collect($temsilciAtama?->uyeler ?? [])->pluck('ad_soyad')->filter()->implode(', ');
         }
-        $koordinatorAd = collect($d['ekipler'] ?? [])->flatten(1)->firstWhere('lider', true)['ad']
-            ?? collect($d['ekipler'] ?? [])->flatten(1)->first()['ad']
-            ?? null;
+        $koordinatorAd = filled($u['koordinator_ad'] ?? null)
+            ? $u['koordinator_ad']
+            : (collect($d['ekipler'] ?? [])->flatten(1)->firstWhere('lider', true)['ad']
+                ?? collect($d['ekipler'] ?? [])->flatten(1)->first()['ad']
+                ?? null);
     @endphp
     <tr>
         <td class="orta" style="height:56pt">

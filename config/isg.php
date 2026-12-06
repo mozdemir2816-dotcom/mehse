@@ -5321,8 +5321,8 @@ return [
             ],
             'isg_kurulu' => [
                 'ad' => 'İSG Kurulu', 'tip' => 'ekip', 'ikon' => 'heroicon-o-user-group',
-                'aciklama' => '6331 sayılı Kanun ve İSG Kurulları Hakkında Yönetmelik kapsamında, sanayiden sayılan '.
-                    've 50 ve üzeri çalışanı olan, 6 aydan fazla sürecek işyerleri için zorunludur. Üyeler: Başkan '.
+                'aciklama' => '6331 sayılı Kanun md.22 ve İSG Kurulları Hakkında Yönetmelik kapsamında, '.
+                    '50 ve üzeri çalışanı bulunan ve 6 aydan fazla süren sürekli işlerin yapıldığı işyerleri için zorunludur. Üyeler: Başkan '.
                     '(işveren/vekili), İGU, İşyeri Hekimi, İnsan Kaynakları Sorumlusu, Sivil Savunma Uzmanı (varsa), '.
                     'Usta/Formen (varsa), Çalışan Temsilcisi.',
             ],

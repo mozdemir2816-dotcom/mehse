@@ -130,6 +130,31 @@ class KurulToplantisiUretici
             $satir++;
         }
 
+        if (! empty($toplanti->serhler)) {
+            $satir++;
+            $satir = self::bolumBasligi($s, $satir, 'MUHALEFET ŞERHLERİ');
+            $satir = self::tabloBasligi($s, $satir, ['#', 'Şerh Koyan Üye', 'Görevi', 'Karar', 'Şerh Gerekçesi']);
+            foreach ($toplanti->serhler as $si => $serh) {
+                $s->fromArray([
+                    $si + 1,
+                    $serh['uye_ad'] ?? '—',
+                    $serh['uye_gorev'] ?? 'Kurul Üyesi',
+                    $serh['karar_no'] ?? 'Genel',
+                    $serh['metin'] ?? '',
+                ], null, "A{$satir}");
+                $satir++;
+            }
+        }
+
+        if (filled($toplanti->notlar)) {
+            $satir++;
+            $satir = self::bolumBasligi($s, $satir, 'NOTLAR');
+            $s->setCellValue("A{$satir}", (string) $toplanti->notlar);
+            $s->mergeCells("A{$satir}:E{$satir}");
+            $s->getStyle("A{$satir}")->getAlignment()->setWrapText(true);
+            $satir++;
+        }
+
         // Sütun genişlikleri: Karar Metni geniş, Sorumlu dar.
         $s->getColumnDimension('A')->setWidth(5);
         $s->getColumnDimension('B')->setWidth(30);
@@ -337,10 +362,17 @@ class KurulToplantisiUretici
             }
         }
 
-        // Sonda: katılımcı imzaları
+        // Sonda: katılımcı imzaları + nisap beyanı + ilan kutusu + SHA-256
+        $toplamUye = count($katilanlar) + count($katilmayanlar);
+        $nisapTamam = $toplanti->nisapSaglandiMi();
         $bolum->addText('Katılımcı İmzaları', $h2, $h2p + ['keepNext' => true]);
-        $bolum->addText('Yukarıdaki kararlar toplantıya katılan kurul üyelerince alınmış ve imza altına alınmıştır.',
-            ['size' => 8, 'color' => '475569'], ['spaceAfter' => 60, 'keepNext' => true]);
+        $bolum->addText(
+            $nisapTamam
+                ? 'İSG Kurulları Hakkında Yönetmelik m.9 uyarınca toplantı yeter sayısı (salt çoğunluk: '.count($katilanlar).' / '.$toplamUye.' üye katılımı) sağlanmış, yukarıdaki kararlar katılan üyelerin oy birliği / oy çokluğu ile alınarak imza altına alınmıştır.'
+                : 'UYARI (İSG Kurulları Yön. m.9): Toplantı yeter sayısı (salt çoğunluk) sağlanmamıştır (Katılım: '.count($katilanlar).' / '.$toplamUye.'). Bu tutanak bilgilendirme / taslak niteliğindedir.',
+            ['size' => 8, 'color' => $nisapTamam ? '475569' : 'B91C1C'],
+            ['spaceAfter' => 60, 'keepNext' => true]
+        );
         // Föy bölünmez: son satır hariç her paragraf "sonrakiyle birlikte tut" —
         // sığmazsa başlığıyla bütün olarak sonraki sayfaya geçer.
         $birlikte = ['keepNext' => true, 'keepLines' => true];
@@ -357,6 +389,17 @@ class KurulToplantisiUretici
             $t->addCell(3500, ['valign' => 'center'])->addText($k['kurul_gorevi'], [], $p);
             $t->addCell(3300)->addText('', [], $p);
         }
+
+        $bolum->addText(
+            'Kararların İşyerinde İlanı (İSG Kurulları Yön. m.9/4): İşbu toplantı tutanağı ve alınan kararlar işyeri ilan panosunda / duyuru kanalında ilan edilmiştir. | İlan Tarihi: … / … / 20… | İlan Eden (Ad / İmza): ……………………',
+            ['size' => 7.5, 'color' => '334155'],
+            ['spaceBefore' => 100, 'spaceAfter' => 40]
+        );
+        $bolum->addText(
+            'MEHSE İSG · '.($toplanti->belge_no ?: 'KRL').' · SHA-256: '.strtoupper(substr($toplanti->belgeHash(), 0, 24)).'…',
+            ['size' => 7, 'color' => '64748B'],
+            ['alignment' => Jc::RIGHT]
+        );
 
         $gecici = tempnam(sys_get_temp_dir(), 'mehse-kurul').'.docx';
         WordIO::createWriter($word, 'Word2007')->save($gecici);

@@ -55,28 +55,50 @@
             @endif
         </table>
 
+        @php
+            $mehseSembol = \App\Support\MarkaLogosu::sembolDataUri();
+            $basMetin = match ($kayit->rol_anahtari) {
+                'calisan_temsilcisi' => 'Adı geçen personel 6331 sayılı Kanun m.20/2 uyarınca Baş Temsilci olarak görevlendirilmiştir.',
+                'isg_kurulu' => 'Adı geçen personel İSG Kurulu Başkanı olarak görevlendirilmiştir.',
+                default => 'Adı geçen personel ekibin baş üyesi olarak görevlendirilmiştir.',
+            };
+        @endphp
         <div class="govde">
             {{ $firma?->unvan }} işyerinde görevli <strong>{{ $u['ad_soyad'] ?? '' }}</strong>,
             {{ $kayit->tarih?->format('d.m.Y') ?? '..... / ..... / ..........' }} tarihinden itibaren
             <strong>{{ $rol['ad'] ?? $kayit->rolEtiketi() }}</strong>@if (! empty($u['ekip_gorevi'])) içinde <strong>{{ $u['ekip_gorevi'] }}</strong>@endif olarak görevlendirilmiştir.
             @if ($u['bas_uye'] ?? false)
-                Adı geçen personel ekibin baş üyesi olarak görevlendirilmiştir.
+                {{ $basMetin }}
             @endif
+        </div>
+
+        @if (! empty($rol['aciklama']))
+            <div style="font-size:9.5px;line-height:1.5;color:#334155;background:#f8fafc;border:1px solid #cbd5e1;padding:7px 9px;margin-bottom:14px">
+                <strong>Yasal Dayanak ve Görev Kapsamı:</strong> {{ $rol['aciklama'] }}
+            </div>
+        @endif
+
+        <div style="font-size:9.5px;color:#334155;margin-bottom:6px">
+            Yukarıda belirtilen görevi ve 6331 sayılı Kanun ile ilgili yönetmelikler kapsamındaki yetki ve sorumlulukları okudum, tebellüğ ettim. &nbsp;&nbsp; <strong>Tebellüğ Tarihi:</strong> … / … / 20…
         </div>
 
         <table class="imza">
             <tr>
-                <td>İşveren / İşveren Vekili<br>(İmza – Kaşe)</td>
+                <td><strong>Tebliğ Eden</strong><br>İşveren / İşveren Vekili<br>(İmza – Kaşe)</td>
                 <td>
-                    @if (($imzali ?? true) && ! empty($u['kase_gorseli']) && is_file(storage_path('app/public/'.$u['kase_gorseli'])))
+                    @if (($imzali ?? true) && ! empty($u['kase_gorseli']))
                         <img src="{{ storage_path('app/public/'.$u['kase_gorseli']) }}">
                     @endif
-                    {{ $u['ad_soyad'] ?? '' }}<br>(Görevlendirilen Personel – İmza)
+                    <strong>Tebellüğ Eden</strong><br>{{ $u['ad_soyad'] ?? '' }}<br>(Görevlendirilen Personel – İmza)
                 </td>
             </tr>
         </table>
 
         <p class="yasal">6331 Sayılı İş Sağlığı ve Güvenliği Kanunu ve ilgili yönetmelikler uyarınca düzenlenmiştir.</p>
+        <div style="margin-top:4px;text-align:right;font-size:7.2px;color:#64748b;font-family:DejaVu Sans Mono, monospace">
+            @if ($mehseSembol)<img src="{{ $mehseSembol }}" alt="MEHSE" style="height:10px;vertical-align:middle;margin-right:3px">@endif
+            {{ $kayit->dokuman_no ?: 'ATM' }} · SHA-256: {{ strtoupper($kayit->belgeHash()) }}
+        </div>
 
     </div>
 @empty

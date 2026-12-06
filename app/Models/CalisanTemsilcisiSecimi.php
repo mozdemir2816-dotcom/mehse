@@ -49,24 +49,31 @@ class CalisanTemsilcisiSecimi extends Model
         return $this->belongsTo(Firma::class);
     }
 
-    /** @return array<int, array{ad_soyad: string, unvan: ?string, secildi: bool, bas_temsilci: bool}> */
+    /** @return array<int, array{ad_soyad: string, unvan: ?string, oy: ?int, secildi: bool, bas_temsilci: bool}> */
     public function adaylarListesi(): array
     {
         $ham = $this->adaylar ?? [];
         $herhangiSecili = collect($ham)->contains(fn ($a) => ! empty($a['secildi']));
+        $seciliSayi = $herhangiSecili
+            ? collect($ham)->filter(fn ($a) => ! empty($a['secildi']))->count()
+            : ($this->secilen_aday_index !== null ? 1 : 0);
+        // 6331 m.20/2: Baş temsilci yalnızca birden fazla temsilci varsa (>1) seçilir.
+        $basTemsilciGecerli = $seciliSayi >= 2 || (int) ($this->zorunlu_temsilci_sayisi ?? 0) >= 2;
 
         return collect($ham)
             ->values()
-            ->map(function ($a, int $i) use ($herhangiSecili) {
+            ->map(function ($a, int $i) use ($herhangiSecili, $basTemsilciGecerli) {
                 $secildi = $herhangiSecili
                     ? ! empty($a['secildi'])
                     : ($this->secilen_aday_index !== null && $this->secilen_aday_index === $i);
-                $bas = ! empty($a['bas_temsilci'])
-                    || (! $herhangiSecili && $secildi);
+                $bas = $basTemsilciGecerli && (! empty($a['bas_temsilci']) || (! $herhangiSecili && $secildi));
+                $hamOy = $a['oy'] ?? ($a['oy_sayisi'] ?? null);
+                $oy = ($hamOy !== null && $hamOy !== '') ? max(0, (int) $hamOy) : null;
 
                 return [
                     'ad_soyad' => $a['ad_soyad'] ?? '',
                     'unvan' => $a['unvan'] ?? null,
+                    'oy' => $oy,
                     'secildi' => $secildi,
                     'bas_temsilci' => $secildi && $bas,
                 ];
@@ -74,7 +81,7 @@ class CalisanTemsilcisiSecimi extends Model
             ->all();
     }
 
-    /** 6331 m.20/1–2: seçilen tüm çalışan temsilcileri (Baş Temsilci en üstte). @return array<int, array{ad_soyad: string, unvan: ?string, secildi: bool, bas_temsilci: bool}> */
+    /** 6331 m.20/1–2: seçilen tüm çalışan temsilcileri (Baş Temsilci en üstte). @return array<int, array{ad_soyad: string, unvan: ?string, oy: ?int, secildi: bool, bas_temsilci: bool}> */
     public function secilenAdaylar(): array
     {
         return collect($this->adaylarListesi())
@@ -84,7 +91,7 @@ class CalisanTemsilcisiSecimi extends Model
             ->all();
     }
 
-    /** @return array{ad_soyad: string, unvan: ?string, secildi: bool, bas_temsilci: bool}|null */
+    /** @return array{ad_soyad: string, unvan: ?string, oy: ?int, secildi: bool, bas_temsilci: bool}|null */
     public function basTemsilci(): ?array
     {
         $secilenler = $this->secilenAdaylar();
@@ -92,7 +99,7 @@ class CalisanTemsilcisiSecimi extends Model
         return collect($secilenler)->firstWhere('bas_temsilci', true) ?? ($secilenler[0] ?? null);
     }
 
-    /** @return array{ad_soyad: string, unvan: ?string, secildi: bool, bas_temsilci: bool}|null */
+    /** @return array{ad_soyad: string, unvan: ?string, oy: ?int, secildi: bool, bas_temsilci: bool}|null */
     public function secilenAday(): ?array
     {
         if ($bas = $this->basTemsilci()) {
@@ -107,13 +114,13 @@ class CalisanTemsilcisiSecimi extends Model
     }
 
     /**
-     * 6331 sayılı Kanun md.20/2 fıkrasındaki çalışan sayısı kademelerine göre
-     * zorunlu çalışan temsilcisi sayısı — yalnızca ÖNERİ/varsayılan değerdir,
-     * kullanıcı formda değiştirebilir.
+     * 6331 sayılı Kanun md.20/1 fıkrasındaki çalışan sayısı kademelerine göre
+     * zorunlu çalışan temsilcisi sayısı (1 çalışanlı işyerleri muaftır -> 0).
      */
     public static function zorunluTemsilciSayisi(int $calisanSayisi): int
     {
         return match (true) {
+            $calisanSayisi < 2 => 0,
             $calisanSayisi <= 50 => 1,
             $calisanSayisi <= 100 => 2,
             $calisanSayisi <= 500 => 3,
@@ -121,6 +128,43 @@ class CalisanTemsilcisiSecimi extends Model
             $calisanSayisi <= 2000 => 5,
             default => 6,
         };
+    }
+
+    /**
+     * Çalışan Temsilcisi Tebliği md.8/5: görev süresi 5 yıldır.
+     *
+     * @return array{baslangic: ?\Illuminate\Support\Carbon, bitis: ?\Illuminate\Support\Carbon, kalan_gun: ?int, doldu: bool, yaklasiyor: bool}
+     */
+    public function gecerlilikOzeti(): array
+    {
+        $bas = $this->gorevlendirme_tarihi ?? $this->secim_tarihi;
+        if (! $bas || $this->secilenAdaylar() === []) {
+            return ['baslangic' => $bas, 'bitis' => null, 'kalan_gun' => null, 'doldu' => false, 'yaklasiyor' => false];
+        }
+
+        $bitis = $bas->copy()->addYears(5);
+        $kalan = (int) now()->startOfDay()->diffInDays($bitis->copy()->startOfDay(), false);
+
+        return [
+            'baslangic' => $bas,
+            'bitis' => $bitis,
+            'kalan_gun' => $kalan,
+            'doldu' => $kalan < 0,
+            'yaklasiyor' => $kalan >= 0 && $kalan <= 90,
+        ];
+    }
+
+    public function belgeHash(): string
+    {
+        return hash('sha256', implode('|', [
+            'MEHSE-CTS-V1',
+            (string) $this->id,
+            (string) $this->firma_id,
+            (string) ($this->dokuman_no ?? ''),
+            (string) ($this->secim_tarihi?->toDateString() ?? ''),
+            (string) ($this->gorevlendirme_tarihi?->toDateString() ?? ''),
+            json_encode($this->adaylarListesi(), JSON_UNESCAPED_UNICODE),
+        ]));
     }
 
     public static function firmaIcin(Firma $firma): self

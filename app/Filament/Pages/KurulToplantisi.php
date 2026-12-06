@@ -8,18 +8,24 @@ use App\Models\Calisan;
 use App\Models\Firma;
 use App\Models\KurulToplantisi as KurulToplantisiModel;
 use App\Models\KurulUyesi;
-use App\Support\BagliKayitGuncelleyici;
-use App\Support\GeminiKararDanismani;
-use App\Support\KararDofAktarici;
+use App\Models\SahaBulgusu;
+use App\Models\YillikPlan;
 use App\Support\AtamaYazisiUretici;
 use App\Support\AtamaYazisiWordUretici;
+use App\Support\BagliKayitGuncelleyici;
+use App\Support\EgitimTakibi;
+use App\Support\GeminiKararDanismani;
+use App\Support\IsverenWhatsApp;
+use App\Support\KararDofAktarici;
 use App\Support\KurulAtamaEgitim;
 use App\Support\KurulCagriUretici;
 use App\Support\KurulKatilimciAktarici;
 use App\Support\KurulToplantisiUretici;
 use App\Support\KurulUyeleri;
+use App\Support\YillikPlanGerceklesme;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\DatePicker;
@@ -154,13 +160,21 @@ class KurulToplantisi extends Page
 
     public ?string $yeniSerhMetni = null;
 
+    /** Toplantı listesi filtresi (durum + arama). */
+    public string $toplantiDurumFiltre = '';
+
+    public string $toplantiArama = '';
+
     public function mount(): void
     {
-        $this->firmaId = request()->integer('firma')
-            ?: \App\Support\KomutaFirma::baslangic($this->firmalar())
-            ?: $this->firmaId
-            ?: (int) array_key_first($this->firmalar())
+        $firmalar = $this->firmalar();
+        $this->firmaId = \App\Support\KomutaFirma::baslangic($firmalar)
+            ?: (int) array_key_first($firmalar)
             ?: null;
+
+        if ($this->firmaId) {
+            \App\Support\KomutaFirma::sec($this->firmaId);
+        }
 
         // Sayfa yenilenince URL'deki toplantı açık kalsın; firmaya ait değilse kapat
         if ($this->toplantiId) {
@@ -353,10 +367,40 @@ class KurulToplantisi extends Page
         return $this->redirect(\App\Filament\Pages\EgitimKatilim::getUrl(['firma' => $this->firma->id]));
     }
 
+    /** @return array<string, mixed> */
+    #[Computed]
+    public function sonrakiOzeti(): array
+    {
+        return KurulUyeleri::sonrakiToplantiOzeti($this->firma);
+    }
+
+    /** Durum ve arama filtresi uygulanmış toplantı listesi. @return Collection<int, KurulToplantisiModel> */
+    #[Computed]
+    public function filtrelenmisToplantilar(): Collection
+    {
+        $q = mb_strtolower(trim($this->toplantiArama), 'UTF-8');
+
+        return $this->toplantilar->filter(function (KurulToplantisiModel $t) use ($q): bool {
+            if ($this->toplantiDurumFiltre !== '' && $t->durum !== $this->toplantiDurumFiltre) {
+                return false;
+            }
+            if ($q === '') {
+                return true;
+            }
+            $metin = mb_strtolower(
+                ($t->toplanti_no ?? '').' '.($t->belge_no ?? '').' '.($t->baskan ?? '').' '.($t->yer ?? '').' '.implode(' ', $t->gundem ?? []),
+                'UTF-8'
+            );
+
+            return str_contains($metin, $q);
+        })->values();
+    }
+
     private function onbellekTemizle(): void
     {
         unset($this->firma, $this->calisanlar, $this->uyeler, $this->eksikZorunlular, $this->oneriler,
-            $this->adayCalisanlar, $this->toplantilar, $this->metrikler, $this->toplanti);
+            $this->adayCalisanlar, $this->toplantilar, $this->filtrelenmisToplantilar, $this->metrikler,
+            $this->toplanti, $this->atamaEgitim, $this->sonrakiOzeti);
     }
 
     public function updatedFirmaId(): void
@@ -364,6 +408,9 @@ class KurulToplantisi extends Page
         \App\Support\KomutaFirma::sec($this->firmaId);
         $this->onbellekTemizle();
         $this->toplantiId = null;
+        $this->toplantiDurumFiltre = '';
+        $this->toplantiArama = '';
+        $this->reset('duzenlenenKatilimciIndex', 'duzenlenenGundemIndex', 'duzenlenenKararIndex', 'kararGundemIndex');
     }
 
     public function updatedUyeArama(): void
@@ -414,7 +461,21 @@ class KurulToplantisi extends Page
 
     private function uyeKaydet(string $rol, string $adSoyad, ?string $gorev, ?int $calisanId = null): void
     {
-        $this->firma?->kurulUyeleri()->create([
+        if (! $this->firma) {
+            return;
+        }
+
+        $anahtar = EgitimTakibi::adAnahtari($adSoyad);
+        $zatenVar = $this->firma->kurulUyeleri()->where('aktif', true)->where('rol', $rol)->get()
+            ->contains(fn (KurulUyesi $u) => EgitimTakibi::adAnahtari($u->ad_soyad) === $anahtar);
+
+        if ($zatenVar) {
+            Notification::make()->title("{$adSoyad} bu rolle zaten kurulda kayıtlı")->info()->send();
+
+            return;
+        }
+
+        $this->firma->kurulUyeleri()->create([
             'rol' => $rol,
             'ad_soyad' => $adSoyad,
             'gorev' => $gorev,
@@ -508,6 +569,7 @@ class KurulToplantisi extends Page
     public function toplantiSec(int $id): void
     {
         $this->toplantiId = $id;
+        $this->reset('duzenlenenKatilimciIndex', 'duzenlenenGundemIndex', 'duzenlenenKararIndex', 'kararGundemIndex');
         unset($this->toplanti);
 
         $t = $this->toplanti();
@@ -550,14 +612,16 @@ class KurulToplantisi extends Page
 
         $durum = $this->izinliDurum((string) $this->durum);
         $oncekiDurum = $t->durum;
+        $nisapUyarisi = false;
 
-        // İSG Kurulları Yön. m.9: katılımcı listesi girilmiş ve salt çoğunluk sağlanmamışsa tamamlandı kilitlenir.
+        // İSG Kurulları Yön. m.9: katılımcı listesi girilmiş ve salt çoğunluk / başkan katılımı sağlanmamışsa tamamlandı kilitlenir.
         if ($durum === 'tamamlandi' && count($t->katilimcilar ?? []) > 0 && ! $t->nisapSaglandiMi()) {
             $durum = 'taslak';
             $this->durum = 'taslak';
+            $nisapUyarisi = true;
             Notification::make()
                 ->title('Toplantı yeter sayısı (salt çoğunluk) sağlanmadı')
-                ->body('İSG Kurulları Yönetmeliği m.9 gereği üye tam sayısının salt çoğunluğu ('.$t->katilanSayisi().' / '.count($t->katilimcilar ?? []).') sağlanmadan toplantı "Tamamlandı" yapılamaz. Taslak olarak kaydedildi.')
+                ->body('İSG Kurulları Yönetmeliği m.9 gereği Başkan katılımı ve üye tam sayısının salt çoğunluğu sağlanmadan toplantı "Tamamlandı" yapılamaz. Taslak olarak kaydedildi.')
                 ->warning()
                 ->send();
         }
@@ -566,7 +630,7 @@ class KurulToplantisi extends Page
             'toplanti_no' => $this->toplantiNo,
             'belge_no' => $this->belgeNo,
             'revizyon_no' => $this->revizyonNo,
-            'tarih' => $this->tarih,
+            'tarih' => $this->tarih ?: ($t->tarih?->toDateString() ?? now()->toDateString()),
             'saat' => $this->saat,
             'bitis_saati' => $this->bitisSaati,
             'yer' => $this->yer,
@@ -582,8 +646,20 @@ class KurulToplantisi extends Page
         }
 
         $t->save();
+        $this->belgeNo = $t->belge_no;
 
-        unset($this->toplantilar, $this->metrikler, $this->toplanti);
+        // Tamamlanan kurul toplantısı Yıllık Çalışma Planı'na canlı gerçekleşti (G) olarak işlenir.
+        if ($durum === 'tamamlandi' && $this->firma && $t->tarih) {
+            if ($yp = YillikPlan::where('firma_id', $this->firma->id)->where('yil', $t->tarih->year)->first()) {
+                YillikPlanGerceklesme::isle($yp);
+            }
+        }
+
+        unset($this->toplantilar, $this->filtrelenmisToplantilar, $this->metrikler, $this->toplanti, $this->sonrakiOzeti);
+
+        if ($nisapUyarisi) {
+            return;
+        }
 
         if ($durum !== $this->durum) {
             $this->durum = $durum;
@@ -722,7 +798,7 @@ class KurulToplantisi extends Page
     {
         $t = $this->toplanti();
 
-        if (! $t || ! $this->firma) {
+        if (! $t || ! $this->firma || $this->kilitEngeli($t)) {
             return;
         }
 
@@ -732,7 +808,7 @@ class KurulToplantisi extends Page
         $elle = $eski->reject(fn ($k, $ad) => $yeni->contains(fn ($y) => mb_strtolower($y['ad_soyad']) === $ad))->values();
 
         $t->update(['katilimcilar' => $yeni->concat($elle)->values()->all()]);
-        unset($this->toplanti);
+        unset($this->toplanti, $this->toplantilar, $this->filtrelenmisToplantilar);
     }
 
     /** "Önceki toplantıdan katılanları aktar": kaynak toplantı kullanıcının herhangi bir firmasından seçilebilir (ortak toplantı). */
@@ -754,6 +830,9 @@ class KurulToplantisi extends Page
             ])
             ->action(function (array $data): void {
                 $t = $this->toplanti();
+                if ($t && $this->kilitEngeli($t)) {
+                    return;
+                }
                 $kaynak = KurulToplantisiModel::query()
                     ->whereIn('firma_id', Firma::query()->where('user_id', Filament::auth()->id())->pluck('id'))
                     ->find($data['kaynak'] ?? null);
@@ -765,7 +844,7 @@ class KurulToplantisi extends Page
                 }
 
                 $adet = KurulKatilimciAktarici::aktar($t, $kaynak, (string) ($data['mod'] ?? 'degistir'));
-                unset($this->toplanti);
+                unset($this->toplanti, $this->toplantilar, $this->filtrelenmisToplantilar);
 
                 Notification::make()->success()
                     ->title($adet.' kişi aktarıldı')
@@ -783,13 +862,21 @@ class KurulToplantisi extends Page
         }
 
         $katilimcilar = $t->katilimcilar ?? [];
+        $anahtar = EgitimTakibi::adAnahtari($this->yeniKatilimciAd);
+        if (collect($katilimcilar)->contains(fn ($k) => EgitimTakibi::adAnahtari($k['ad_soyad'] ?? '') === $anahtar)) {
+            Notification::make()->title($this->yeniKatilimciAd.' zaten katılımcı listesinde')->info()->send();
+
+            return;
+        }
+
         $katilimcilar[] = [
-            'ad_soyad' => $this->yeniKatilimciAd,
+            'ad_soyad' => trim($this->yeniKatilimciAd),
             'gorev' => $this->yeniKatilimciGorev,
             'rol' => null,
             'katildi' => true,
         ];
         $t->update(['katilimcilar' => $katilimcilar]);
+        unset($this->toplanti, $this->toplantilar, $this->filtrelenmisToplantilar);
 
         $this->reset('yeniKatilimciAd', 'yeniKatilimciGorev');
     }
@@ -805,8 +892,14 @@ class KurulToplantisi extends Page
         }
 
         $katilimcilar = $t->katilimcilar ?? [];
+        $anahtar = EgitimTakibi::adAnahtari($c->ad_soyad);
+        if (collect($katilimcilar)->contains(fn ($k) => EgitimTakibi::adAnahtari($k['ad_soyad'] ?? '') === $anahtar)) {
+            return;
+        }
+
         $katilimcilar[] = ['ad_soyad' => $c->ad_soyad, 'gorev' => $c->gorev, 'rol' => null, 'katildi' => true];
         $t->update(['katilimcilar' => $katilimcilar]);
+        unset($this->toplanti, $this->toplantilar, $this->filtrelenmisToplantilar);
     }
 
     public function katilimToggle(int $index): void
@@ -814,12 +907,13 @@ class KurulToplantisi extends Page
         $t = $this->toplanti();
         $katilimcilar = $t?->katilimcilar ?? [];
 
-        if (! $t || ! isset($katilimcilar[$index])) {
+        if (! $t || $this->kilitEngeli($t) || ! isset($katilimcilar[$index])) {
             return;
         }
 
         $katilimcilar[$index]['katildi'] = ! ($katilimcilar[$index]['katildi'] ?? false);
         $t->update(['katilimcilar' => $katilimcilar]);
+        unset($this->toplanti, $this->toplantilar, $this->filtrelenmisToplantilar);
     }
 
     public function katilimciSil(int $index): void
@@ -833,6 +927,8 @@ class KurulToplantisi extends Page
         $katilimcilar = $t->katilimcilar ?? [];
         unset($katilimcilar[$index]);
         $t->update(['katilimcilar' => array_values($katilimcilar)]);
+        $this->reset('duzenlenenKatilimciIndex', 'katilimciForm');
+        unset($this->toplanti, $this->toplantilar, $this->filtrelenmisToplantilar);
     }
 
     public function katilimciDuzenle(int $index): void
@@ -860,7 +956,7 @@ class KurulToplantisi extends Page
         $i = $this->duzenlenenKatilimciIndex;
         $ad = trim((string) ($this->katilimciForm['ad_soyad'] ?? ''));
 
-        if (! $t || $i === null || ! isset($katilimcilar[$i]) || $ad === '') {
+        if (! $t || $this->kilitEngeli($t) || $i === null || ! isset($katilimcilar[$i]) || $ad === '') {
             return;
         }
 
@@ -874,7 +970,7 @@ class KurulToplantisi extends Page
         $t->update(['katilimcilar' => $katilimcilar]);
 
         $this->katilimciDuzenlemeIptal();
-        unset($this->toplanti);
+        unset($this->toplanti, $this->toplantilar, $this->filtrelenmisToplantilar);
         Notification::make()->title('Katılımcı güncellendi')->success()->send();
     }
 
@@ -895,6 +991,7 @@ class KurulToplantisi extends Page
         $gundem = $t->gundem ?? [];
         $gundem[] = $this->yeniGundemMaddesi;
         $t->update(['gundem' => $gundem]);
+        unset($this->toplanti, $this->toplantilar, $this->filtrelenmisToplantilar);
 
         $this->reset('yeniGundemMaddesi');
     }
@@ -903,7 +1000,7 @@ class KurulToplantisi extends Page
     {
         $t = $this->toplanti();
 
-        if (! $t) {
+        if (! $t || $this->kilitEngeli($t)) {
             return;
         }
 
@@ -912,6 +1009,7 @@ class KurulToplantisi extends Page
         if (! in_array($madde, $gundem, true)) {
             $gundem[] = $madde;
             $t->update(['gundem' => $gundem]);
+            unset($this->toplanti, $this->toplantilar, $this->filtrelenmisToplantilar);
         }
     }
 
@@ -940,7 +1038,7 @@ class KurulToplantisi extends Page
         $i = $this->duzenlenenGundemIndex;
         $yeni = trim((string) $this->gundemDuzenMetni);
 
-        if (! $t || $i === null || ! isset($gundem[$i]) || $yeni === '') {
+        if (! $t || $this->kilitEngeli($t) || $i === null || ! isset($gundem[$i]) || $yeni === '') {
             return;
         }
 
@@ -953,6 +1051,7 @@ class KurulToplantisi extends Page
         $t->update(['gundem' => $gundem, 'kararlar' => $kararlar]);
 
         $this->gundemDuzenlemeIptal();
+        unset($this->toplanti, $this->toplantilar, $this->filtrelenmisToplantilar);
         Notification::make()->title('Gündem maddesi güncellendi')->success()->send();
     }
 
@@ -1092,6 +1191,19 @@ class KurulToplantisi extends Page
         $kararlar[$index]['durum'] = $durum;
         $kararlar[$index]['kapanis_tarihi'] = $durum === 'tamamlandi' ? now()->toDateString() : null;
         $t->update(['kararlar' => $kararlar]);
+
+        // Bağlı DÖF (SahaBulgusu) varsa durumu çift yönlü senkronla
+        if (filled($kararlar[$index]['bulgu_id'] ?? null)) {
+            $bulgu = SahaBulgusu::find($kararlar[$index]['bulgu_id']);
+            if ($bulgu) {
+                $bulgu->update([
+                    'durum' => $durum === 'tamamlandi' ? 'kapandi' : 'acik',
+                    'kapanis_tarihi' => $durum === 'tamamlandi' ? now()->toDateString() : null,
+                ]);
+            }
+        }
+
+        unset($this->toplanti, $this->toplantilar, $this->filtrelenmisToplantilar, $this->metrikler);
     }
 
     /** Devreden kararın bu toplantıdaki durumunu kaydeder (kaynak toplantının kararı güncellenir). */
@@ -1125,6 +1237,74 @@ class KurulToplantisi extends Page
             ->send();
     }
 
+    /** Toplantıdaki tüm açık ve henüz aktarılmamış kararları tek tıkla DÖF havuzuna gönderir. */
+    public function tumKararlariDofAktar(): void
+    {
+        $t = $this->toplanti();
+        if (! $t) {
+            return;
+        }
+
+        $eklenen = 0;
+        $mevcut = 0;
+        foreach (($t->kararlar ?? []) as $i => $k) {
+            if (($k['durum'] ?? 'beklemede') === 'tamamlandi' || blank($k['karar_metni'] ?? null)) {
+                continue;
+            }
+            if (filled($k['bulgu_id'] ?? null)) {
+                $mevcut++;
+                continue;
+            }
+            if (KararDofAktarici::aktar($t->fresh(), $i)) {
+                $eklenen++;
+            }
+        }
+
+        unset($this->toplanti, $this->toplantilar, $this->filtrelenmisToplantilar);
+        Notification::make()
+            ->title($eklenen > 0 ? "{$eklenen} karar DÖF havuzuna aktarıldı" : 'Aktarılacak yeni açık karar yok')
+            ->body($mevcut > 0 ? "{$mevcut} karar zaten DÖF havuzundaydı." : null)
+            ->color($eklenen > 0 ? 'success' : 'info')
+            ->send();
+    }
+
+    /** Firmanın tehlike sınıfı periyoduna göre (1/2/3 ay) tek tıkla sonraki kurul toplantısını planlar. */
+    public function sonrakiToplantiyiHizliPlanla(): void
+    {
+        if (! $this->firma) {
+            return;
+        }
+
+        $ozet = $this->sonrakiOzeti;
+        $hedefTarih = $ozet['sonraki_toplanti'] && $ozet['sonraki_toplanti']->gte(today())
+            ? $ozet['sonraki_toplanti']->toDateString()
+            : today()->addDays(7)->toDateString();
+
+        $durum = $this->izinliDurum('planlandi');
+        $baskan = KurulUyeleri::aktifUyeler($this->firma)->firstWhere('rol', 'baskan')?->ad_soyad
+            ?: ($this->firma->isveren_vekili ?: $this->firma->isveren_ad);
+        $yeni = KurulToplantisiModel::create([
+            'firma_id' => $this->firma->id,
+            'toplanti_no' => KurulToplantisiModel::sonrakiNo($this->firma, $hedefTarih),
+            'tarih' => $hedefTarih,
+            'saat' => '10:00',
+            'tur' => 'olagan',
+            'durum' => $durum,
+            'baskan' => $baskan,
+            'sonraki_toplanti' => KurulUyeleri::sonrakiToplanti($this->firma, $hedefTarih),
+            'katilimcilar' => KurulUyeleri::katilimciSnapshot($this->firma),
+            'gundem' => array_slice(config('isg.kurul_toplantisi.hazir_gundemler', []), 0, 4),
+        ]);
+
+        $this->onbellekTemizle();
+        $this->toplantiSec($yeni->id);
+
+        Notification::make()->success()
+            ->title("Sonraki kurul toplantısı planlandı ({$yeni->toplanti_no})")
+            ->body(\Illuminate\Support\Carbon::parse($hedefTarih)->format('d.m.Y').' · '.$ozet['periyot_etiketi'])
+            ->send();
+    }
+
     public function kararSil(int $index): void
     {
         $t = $this->toplanti();
@@ -1136,11 +1316,13 @@ class KurulToplantisi extends Page
         $kararlar = $t->kararlar ?? [];
         unset($kararlar[$index]);
         $t->update(['kararlar' => array_values($kararlar)]);
+        $this->reset('duzenlenenKararIndex');
+        unset($this->toplanti, $this->toplantilar, $this->filtrelenmisToplantilar, $this->metrikler);
     }
 
     /*
     |--------------------------------------------------------------------------
-    | Başlık aksiyonları: Üye Yönet · Toplantı Planla · PDF · Excel
+    | Başlık aksiyonları: Üye Yönet · Toplantı Planla · Canlı İmza · Çıktı & Paylaş
     |--------------------------------------------------------------------------
     */
 
@@ -1163,37 +1345,61 @@ class KurulToplantisi extends Page
 
             $this->toplantiPlanlaAction(),
 
-            $this->cagriFormuAction(),
-
             \App\Filament\Support\CanliImzaAksiyonu::make('kurul', fn () => $this->firma),
 
-            Action::make('pdf')
-                ->label('PDF İndir')
+            ActionGroup::make([
+                Action::make('pdf')
+                    ->label('Tutanak PDF İndir')
+                    ->icon('heroicon-o-document-arrow-down')
+                    ->color('danger')
+                    ->visible(fn () => $this->toplanti() !== null)
+                    ->action(fn () => KurulToplantisiUretici::pdf($this->toplanti())),
+
+                Action::make('word')
+                    ->label('Tutanak Word İndir')
+                    ->icon('heroicon-o-document-text')
+                    ->color('info')
+                    ->visible(fn () => $this->toplanti() !== null)
+                    ->action(fn () => KurulToplantisiUretici::word($this->toplanti())),
+
+                Action::make('excel')
+                    ->label('Tutanak Excel İndir')
+                    ->icon('heroicon-o-table-cells')
+                    ->color('gray')
+                    ->visible(fn () => $this->toplanti() !== null)
+                    ->action(fn () => KurulToplantisiUretici::excel($this->toplanti())),
+
+                $this->cagriFormuAction(),
+
+                Action::make('kurulEgitimTesti')
+                    ->label('📝 Kurul Sınavı (10 Soru PDF)')
+                    ->icon('heroicon-o-academic-cap')
+                    ->color('gray')
+                    ->visible(fn () => $this->firma !== null)
+                    ->action(fn () => \App\Support\EkipEgitimTestiUretici::pdf('isg_kurulu', $this->firma)),
+
+                Action::make('whatsapp')
+                    ->label('WhatsApp ile Paylaş')
+                    ->icon('heroicon-o-chat-bubble-left-right')
+                    ->color('success')
+                    ->visible(fn () => $this->firma !== null)
+                    ->url(function (): string {
+                        $t = $this->toplanti();
+                        $f = $this->firma;
+                        $mesaj = ($f?->unvan ?? '').' — İSG Kurulu Toplantısı '
+                            .($t?->toplanti_no ? "({$t->toplanti_no})\n" : "\n")
+                            .($t?->tarih ? 'Tarih: '.$t->tarih->format('d.m.Y').($t->saat ? ' '.$t->saat : '')."\n" : '')
+                            .($t?->yer ? 'Yer: '.$t->yer."\n" : '')
+                            .($t ? 'Gündem: '.count($t->gundem ?? []).' madde · Karar: '.count($t->kararlar ?? []).' adet' : 'Kurul toplantı daveti ve gündem bildirimi (Yön. m.9 — 48 saat önce).');
+
+                        return IsverenWhatsApp::url($f, $mesaj, true);
+                    }, shouldOpenInNewTab: true),
+            ])
+                ->label('Çıktı, Çağrı & Paylaş')
                 ->icon('heroicon-o-document-arrow-down')
-                ->visible(fn () => $this->toplanti() !== null)
-                ->action(fn () => KurulToplantisiUretici::pdf($this->toplanti())),
-
-            // Kararları Word'de düzeltip çıktı almak için (PDF ile aynı düzen).
-            Action::make('word')
-                ->label('Word İndir')
-                ->icon('heroicon-o-document-text')
-                ->color('info')
-                ->visible(fn () => $this->toplanti() !== null)
-                ->action(fn () => KurulToplantisiUretici::word($this->toplanti())),
-
-            Action::make('excel')
-                ->label('Excel İndir')
-                ->icon('heroicon-o-table-cells')
-                ->color('gray')
-                ->visible(fn () => $this->toplanti() !== null)
-                ->action(fn () => KurulToplantisiUretici::excel($this->toplanti())),
-
-            Action::make('kurulEgitimTesti')
-                ->label('📝 Kurul Sınavı (10 Soru PDF)')
-                ->icon('heroicon-o-academic-cap')
-                ->color('gray')
-                ->visible(fn () => $this->firma !== null)
-                ->action(fn () => \App\Support\EkipEgitimTestiUretici::pdf('isg_kurulu', $this->firma)),
+                ->color('primary')
+                ->button()
+                ->visible(fn () => $this->firma !== null),
         ];
     }
 

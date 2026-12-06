@@ -69,7 +69,7 @@ class YillikPlanGerceklesme
             'dof' => [['dof acilmasi'], fn (YillikPlan $p) => $aylar(DofRaporu::query()->where('firma_id', $p->firma_id)
                 ->whereYear('rapor_tarihi', $p->yil)->pluck('rapor_tarihi'))],
             // 4. İSG Kurulu Toplantısı
-            'kurul' => [['isg kurulu uyelik'], fn (YillikPlan $p) => $aylar(KurulToplantisi::query()->where('firma_id', $p->firma_id)
+            'kurul' => [['isg kurulu uyelik', 'isg kurulu toplant'], fn (YillikPlan $p) => $aylar(KurulToplantisi::query()->where('firma_id', $p->firma_id)
                 ->where('durum', 'tamamlandi')->whereYear('tarih', $p->yil)->pluck('tarih'))],
             // 5. Olay / Ramak Kala / İş Kazası
             'olay' => [['kaza / ramak kala'], fn (YillikPlan $p) => $aylar(OlayKaydi::query()->where('firma_id', $p->firma_id)

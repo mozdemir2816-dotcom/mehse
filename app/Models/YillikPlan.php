@@ -305,7 +305,7 @@ class YillikPlan extends Model
 
         $toplanti = KurulToplantisi::query()
             ->where('firma_id', $firma->id)
-            ->whereIn('durum', ['tamamlandi', 'planlandi'])
+            ->where('durum', 'tamamlandi')
             ->whereBetween('tarih', [($this->yil - 1).'-11-01', $this->yil.'-12-31'])
             ->latest('tarih')
             ->first();

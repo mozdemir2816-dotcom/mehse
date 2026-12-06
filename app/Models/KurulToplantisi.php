@@ -41,7 +41,12 @@ class KurulToplantisi extends Model
     protected static function booted(): void
     {
         // Her karara tekil kimlik: devreden kararlar toplantılar arasında bununla anılır.
+        // Belge No boşsa otomatik KRL-YYYY-XXXX üretilir.
         static::saving(function (KurulToplantisi $t): void {
+            if (blank($t->belge_no)) {
+                $yil = ($t->tarih ?: now())->format('Y');
+                $t->belge_no = \App\Support\BelgeNumarasi::sonraki(static::class, 'belge_no', "KRL-{$yil}-", 4);
+            }
             if (is_array($t->kararlar) && $t->kararlar !== []) {
                 $t->kararlar = static::kararlaraKimlikVer($t->kararlar);
             }
@@ -83,15 +88,43 @@ class KurulToplantisi extends Model
         return collect($this->katilimcilar ?? [])->where('katildi', true)->count();
     }
 
-    /** İSG Kurulları Yön. m.9: toplantı yeter sayısı (üye tam sayısının salt çoğunluğu). */
+    /**
+     * İSG Kurulları Yön. m.9/1-c: üye tam sayısının salt çoğunluğu ile toplanır
+     * ve işveren/vekili (başkan) başkanlığında yapılır.
+     * Kurul dışı misafirler (rol=null) kurul üyeleri varsa nisaba dahil edilmez.
+     */
     public function nisapSaglandiMi(): bool
     {
-        $toplam = count($this->katilimcilar ?? []);
-        if ($toplam === 0) {
+        $liste = collect($this->katilimcilar ?? []);
+        if ($liste->isEmpty()) {
             return false;
         }
 
-        return $this->katilanSayisi() > (int) floor($toplam / 2);
+        $uyeler = $liste->filter(fn ($k) => filled($k['rol'] ?? null));
+        $esas = $uyeler->isNotEmpty() ? $uyeler : $liste;
+
+        $baskanVar = $esas->contains(fn ($k) => ($k['rol'] ?? null) === 'baskan');
+        if ($baskanVar && ! $esas->contains(fn ($k) => ($k['rol'] ?? null) === 'baskan' && ! empty($k['katildi']))) {
+            return false;
+        }
+
+        $katilan = $esas->where('katildi', true)->count();
+
+        return $katilan > (int) floor($esas->count() / 2);
+    }
+
+    public function belgeHash(): string
+    {
+        return hash('sha256', implode('|', [
+            'MEHSE-KRL-V1',
+            (string) $this->id,
+            (string) $this->firma_id,
+            (string) ($this->belge_no ?? ''),
+            (string) ($this->toplanti_no ?? ''),
+            (string) ($this->tarih?->toDateString() ?? ''),
+            (string) ($this->durum ?? ''),
+            json_encode($this->kararlar ?? [], JSON_UNESCAPED_UNICODE),
+        ]));
     }
 
     /**

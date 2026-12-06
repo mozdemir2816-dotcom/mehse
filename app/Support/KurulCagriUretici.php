@@ -27,7 +27,12 @@ class KurulCagriUretici
     public const EN_AZ_GUN = 2;
 
     /** Karar takip durumları (sayfadaki seçim kutusuyla aynı). */
-    private const KARAR_DURUMLARI = ['beklemede' => 'Beklemede', 'devam_ediyor' => 'Devam ediyor', 'tamamlandi' => 'Tamamlandı'];
+    private const KARAR_DURUMLARI = [
+        'beklemede' => 'Beklemede',
+        'devam_ediyor' => 'Devam ediyor',
+        'tamamlandi' => 'Tamamlandı',
+        'ertelendi' => 'Ertelendi',
+    ];
 
     /**
      * Olağan toplantıda çağrı tarihi Md.9'daki 48 saati karşılıyor mu?
@@ -67,6 +72,8 @@ class KurulCagriUretici
             .($olaganustu ? 'olağanüstü' : 'olağan').' toplantısı, yukarıda belirtilen gün, saat ve yerde '
             .'aşağıdaki gündemi görüşmek üzere yapılacaktır. Toplantıya katılımınızı rica ederim.';
 
+        $sureYeterli = self::sureYeterli($toplanti, $cagri);
+
         return [
             'toplanti' => $toplanti,
             'firma' => $firma,
@@ -79,9 +86,9 @@ class KurulCagriUretici
             'davetliler' => $davetliler,
             'baskan' => $kisi('baskan') ?: $toplanti->baskan ?: ($oneriler['baskan']['ad_soyad'] ?? ''),
             'sekreter' => $kisi('sekreter') ?: ($oneriler['sekreter']['ad_soyad'] ?? ''),
-            'sure_yeterli' => self::sureYeterli($toplanti, $cagri),
+            'sure_yeterli' => $sureYeterli,
             'onceki_kararlar' => ($secim['onceki_kararlar'] ?? true) ? self::oncekiKararlar($toplanti) : [],
-            'notlar' => self::bilgiNotlari($olaganustu),
+            'notlar' => self::bilgiNotlari($olaganustu, $sureYeterli),
         ];
     }
 
@@ -117,7 +124,7 @@ class KurulCagriUretici
     }
 
     /** @return array<int, string> Md.9'dan üyelere hatırlatmalar */
-    public static function bilgiNotlari(bool $olaganustu): array
+    public static function bilgiNotlari(bool $olaganustu, bool $sureYeterli = true): array
     {
         return array_values(array_filter([
             'Gündem, sorunların ve varsa iş sağlığı ve güvenliğine ilişkin projelerin önem sırasına göre belirlenmiştir. '
@@ -128,7 +135,9 @@ class KurulCagriUretici
             'Toplantıda başkan veya sekreter tarafından önceki kararlar ve uygulamaları hakkında bilgi verilecektir.',
             $olaganustu
                 ? 'Bu toplantı Yönetmeliğin 9. maddesi kapsamında olağanüstü toplantıdır; toplantı zamanı konunun aciliyeti ve önemine göre belirlenmiştir.'
-                : 'Bu çağrı, Yönetmeliğin 9. maddesi gereğince toplantıdan en az kırk sekiz saat önce bildirilmektedir.',
+                : ($sureYeterli
+                    ? 'Bu çağrı, Yönetmeliğin 9. maddesi gereğince toplantıdan en az kırk sekiz saat önce bildirilmektedir.'
+                    : 'UYARI (Yönetmelik Md.9): Çağrı tarihi toplantıdan 48 saatten az önce düzenlenmiştir; olağan toplantılar en az kırk sekiz saat önce bildirilmelidir.'),
             'Kurul toplantılarında geçen süre çalışma süresinden sayılır. Mazeretiniz nedeniyle katılamayacaksanız kurul sekreterine önceden bildiriniz.',
         ]));
     }
@@ -137,6 +146,9 @@ class KurulCagriUretici
     {
         $v = self::veri($toplanti, $secim);
         $pdf = Pdf::loadView('pdf.kurul-cagri', $v + ['bilgi' => self::belgeBilgisi($v), 'kunye' => self::kunye($v)])->setPaper('a4');
+        $pdf->render();
+        $canvas = $pdf->getCanvas();
+        $canvas->page_text(500, 818, 'Sayfa {PAGE_NUM} / {PAGE_COUNT}', null, 8, [0.39, 0.45, 0.55]);
 
         return response()->streamDownload(fn () => print ($pdf->output()), self::dosyaAdi($toplanti, 'pdf'));
     }

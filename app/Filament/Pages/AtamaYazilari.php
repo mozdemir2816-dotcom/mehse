@@ -4,16 +4,21 @@ namespace App\Filament\Pages;
 
 use App\Filament\Concerns\SinirliErisim;
 use App\Filament\Support\ImzaSecenegi;
+use App\Models\AcilDurumPlani;
 use App\Models\AtamaYazisi as AtamaYazisiModel;
 use App\Models\Calisan;
 use App\Models\Firma;
 use App\Models\IsgProfesyoneli;
+use App\Models\YillikPlan;
 use App\Support\AcilEkipAtamaSenkron;
 use App\Support\AtamaYazisiUretici;
 use App\Support\AtamaYazisiWordUretici;
+use App\Support\IsverenWhatsApp;
 use App\Support\RiskEkibiOtomatik;
+use App\Support\YillikPlanGerceklesme;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -92,12 +97,18 @@ class AtamaYazilari extends Page
     /** @var array<int, int> */
     public array $secilenProfesyonelIdler = [];
 
+    /** Ekip / Kurul seçiminde 200+ çalışanlı firmalar için canlı arama filtresi. */
+    public string $calisanArama = '';
+
+    /** Geçmiş kayıtlar tablosu için rol filtresi. */
+    public string $gecmisRolFiltre = '';
+
     public function mount(): void
     {
         $this->tarih = now()->toDateString();
         $this->gorevBaslangic = now()->toDateString();
 
-        if ($firmaId = request()->integer('firma') ?: \App\Support\KomutaFirma::baslangic($this->firmalar)) {
+        if ($firmaId = \App\Support\KomutaFirma::baslangic($this->firmalar)) {
             $this->firmaId = $firmaId;
             $this->updatedFirmaId();
         }
@@ -131,7 +142,51 @@ class AtamaYazilari extends Page
     #[Computed]
     public function calisanlar(): Collection
     {
-        return $this->firma?->calisanlar()->orderBy('ad_soyad')->get() ?? collect();
+        return $this->firma?->calisanlar()->where('aktif', true)->orderBy('ad_soyad')->get() ?? collect();
+    }
+
+    /** @return Collection<int, Calisan> */
+    #[Computed]
+    public function filtrelenmisCalisanlar(): Collection
+    {
+        $q = mb_strtolower(trim($this->calisanArama), 'UTF-8');
+        if ($q === '') {
+            return $this->calisanlar;
+        }
+
+        return $this->calisanlar->filter(function (Calisan $c) use ($q): bool {
+            $metin = mb_strtolower(($c->ad_soyad ?? '').' '.($c->gorev ?? '').' '.($c->tc ?? ''), 'UTF-8');
+
+            return str_contains($metin, $q);
+        })->values();
+    }
+
+    /** 4 kartlı koyu-mod uyumlu SaaS KPI özeti. @return array<int, array{etiket: string, deger: string, alt: string, ton: string}> */
+    #[Computed]
+    public function ustKpi(): array
+    {
+        if (! $this->firma) {
+            return [];
+        }
+
+        $kayitlar = $this->gecmisKayitlar;
+        $zorunluRoller = ['calisan_temsilcisi', 'isveren_vekili', 'risk_degerlendirme_ekibi', 'acil_durum_koordinatoru'];
+        if ((int) ($this->firma->calisan_sayisi ?? 0) >= 50) {
+            $zorunluRoller[] = 'isg_kurulu';
+        }
+        $mevcutRoller = $kayitlar->pluck('rol_anahtari')->unique()->all();
+        $kapsanan = count(array_intersect($zorunluRoller, $mevcutRoller));
+        $son30 = $kayitlar->filter(fn (AtamaYazisiModel $k) => $k->tarih && $k->tarih->gte(now()->subDays(30)))->count();
+        $suresiDolan = $kayitlar->filter(fn (AtamaYazisiModel $k) => $k->gorev_bitis && $k->gorev_bitis->lt(today()))->count();
+        $benzersizKisi = $kayitlar->flatMap(fn (AtamaYazisiModel $k) => collect($k->uyeler ?? [])->pluck('ad_soyad'))
+            ->filter()->map(fn ($a) => mb_strtolower(trim((string) $a), 'UTF-8'))->unique()->count();
+
+        return [
+            ['etiket' => 'Toplam Atama Yazısı', 'deger' => (string) $kayitlar->count(), 'alt' => $benzersizKisi.' farklı personele görevlendirme', 'ton' => 'mavi'],
+            ['etiket' => 'Temel Rol Kapsamı', 'deger' => "{$kapsanan} / ".count($zorunluRoller), 'alt' => $kapsanan === count($zorunluRoller) ? 'Zorunlu tüm atamalar mevcut' : (count($zorunluRoller) - $kapsanan).' temel rol henüz atanmadı', 'ton' => $kapsanan === count($zorunluRoller) ? 'yesil' : ($kapsanan > 0 ? 'sari' : 'kirmizi')],
+            ['etiket' => 'Son 30 Gün / Süresi Biten', 'deger' => "{$son30} yeni · {$suresiDolan} dolmuş", 'alt' => $suresiDolan > 0 ? 'Süresi biten görevlendirmeleri yenileyin' : 'Süresi dolmuş görevlendirme yok', 'ton' => $suresiDolan > 0 ? 'kirmizi' : 'yesil'],
+            ['etiket' => 'Aktif Personel Havuzu', 'deger' => (string) $this->calisanlar->count(), 'alt' => 'Yalnız aktif çalışanlar listelenir', 'ton' => 'notr'],
+        ];
     }
 
     #[Computed]
@@ -216,10 +271,18 @@ class AtamaYazilari extends Page
     public function updatedFirmaId(): void
     {
         \App\Support\KomutaFirma::sec($this->firmaId);
-        unset($this->firma, $this->calisanlar, $this->gecmisKayitlar, $this->firmaProfesyonelleri, $this->otomatikEkip);
+        unset($this->firma, $this->calisanlar, $this->filtrelenmisCalisanlar, $this->gecmisKayitlar, $this->firmaProfesyonelleri, $this->otomatikEkip, $this->ustKpi);
         $this->isverenVekiliAdi = $this->firma?->isveren_vekili ?: $this->firma?->isveren_ad;
         $this->secilenCalisanIdler = [];
         $this->basUyeId = null;
+        $this->tekAdSoyad = null;
+        $this->tekTc = null;
+        $this->tekGorev = null;
+        $this->basTemsilci = false;
+        $this->tekHizliSecId = null;
+        $this->gorevBitis = null;
+        $this->calisanArama = '';
+        $this->gecmisRolFiltre = '';
         $this->kurulGorevleri = [];
         $this->secilenProfesyonelIdler = $this->rolAnahtari === 'isg_kurulu' ? $this->varsayilanProfesyonelIdler() : [];
 
@@ -422,8 +485,8 @@ class AtamaYazilari extends Page
         $alanlar = [
             'tarih' => $this->tarih,
             'isveren_vekili_adi' => $this->isverenVekiliAdi,
-            'gorev_baslangic' => $this->ekipMi() ? null : $this->gorevBaslangic,
-            'gorev_bitis' => $this->ekipMi() ? null : $this->gorevBitis,
+            'gorev_baslangic' => $this->ekipMi() ? null : ($this->gorevBaslangic ?: null),
+            'gorev_bitis' => $this->ekipMi() ? null : ($this->gorevBitis ?: null),
             'uyeler' => $uyeler,
         ];
 
@@ -451,7 +514,23 @@ class AtamaYazilari extends Page
                 ->success()->send();
         }
 
-        unset($this->gecmisKayitlar);
+        // Acil Durum Koordinatörü ataması ADEP uygulama bilgisine canlı senkronlanır.
+        if ($this->rolAnahtari === 'acil_durum_koordinatoru' && filled($uyeler[0]['ad_soyad'] ?? null)) {
+            $adep = AcilDurumPlani::where('firma_id', $this->firma->id)->first();
+            if ($adep) {
+                $u = $adep->uygulama ?? [];
+                $u['koordinator_ad'] = $uyeler[0]['ad_soyad'];
+                $adep->update(['uygulama' => $u]);
+            }
+        }
+
+        // Yıllık Çalışma Planı canlı gerçekleşme (G) senkronu
+        $yil = (int) substr((string) $this->tarih, 0, 4) ?: now()->year;
+        if ($yp = YillikPlan::where('firma_id', $this->firma->id)->where('yil', $yil)->first()) {
+            YillikPlanGerceklesme::isle($yp);
+        }
+
+        unset($this->gecmisKayitlar, $this->ustKpi);
 
         return $kayit;
     }
@@ -470,111 +549,131 @@ class AtamaYazilari extends Page
                     }
                 }),
 
-            Action::make('bosForm')
-                ->label('Boş Form (Elle Doldurulacak)')
-                ->icon('heroicon-o-pencil-square')
-                ->color('gray')
-                ->visible(fn () => $this->firma !== null)
-                ->modalDescription('Kişi kaydetmeden, ad soyad / T.C. / görev yerleri boş (noktalı) çıktı — firmada kalemle doldurulur. Kayıt oluşturulmaz.')
-                ->modalSubmitActionLabel('PDF İndir')
-                ->schema([
-                    TextInput::make('adet')
-                        ->label('Kaç kişilik (sayfa)')
-                        ->numeric()->minValue(1)->maxValue(30)
-                        ->default(fn () => $this->ekipMi() ? 4 : 1)
-                        ->hidden(fn () => $this->topluMu())
-                        ->required(fn () => ! $this->topluMu()),
-                    Toggle::make('tarihsiz')->label('Tarihi de boş bırak'),
-                    ImzaSecenegi::alan(),
-                ])
-                ->action(fn (array $data) => AtamaYazisiUretici::pdf($this->bosFormKaydi($data), ImzaSecenegi::secili($data))),
+            ActionGroup::make([
+                Action::make('pdf')
+                    ->label('PDF İndir')
+                    ->icon('heroicon-o-document-arrow-down')
+                    ->color('danger')
+                    ->visible(fn () => $this->firma !== null)
+                    ->schema([ImzaSecenegi::alan()])
+                    ->action(function (array $data) {
+                        $kayit = $this->kaydet();
 
-            Action::make('ekipEgitimTesti')
-                ->label('📝 Ekip Eğitim Sınavı (PDF)')
-                ->icon('heroicon-o-academic-cap')
-                ->color('info')
-                ->visible(fn () => $this->firma !== null)
-                ->modalHeading('Yasal İSG Ekip Eğitim Sınavı (10 Soru + Cevap Anahtarı)')
-                ->modalDescription('Çalışan Temsilcisi, İSG Kurulu, Risk Değerlendirme Ekibi veya Acil Durum Destek Ekipleri için 10 soruluk sınav ve cevap anahtarı PDF\'i üretir.')
-                ->modalSubmitActionLabel('Sınav PDF İndir')
-                ->schema([
-                    \Filament\Forms\Components\Select::make('tur')
-                        ->label('Ekip / Sınav Türü')
-                        ->required()
-                        ->native(false)
-                        ->default('rd_ekibi')
-                        ->options(\App\Support\EkipEgitimTestiUretici::TURLER),
-                ])
-                ->action(fn (array $data) => \App\Support\EkipEgitimTestiUretici::pdf((string) $data['tur'], $this->firma)),
+                        if (! $kayit) {
+                            return null;
+                        }
 
-            Action::make('pdf')
-                ->label('PDF İndir')
+                        Notification::make()->title('Atama yazısı kaydedildi')->body($kayit->dokuman_no)->success()->send();
+
+                        return AtamaYazisiUretici::pdf($kayit, ImzaSecenegi::secili($data));
+                    }),
+
+                Action::make('word')
+                    ->label('Word İndir')
+                    ->icon('heroicon-o-document-text')
+                    ->color('info')
+                    ->visible(fn () => $this->firma !== null && AtamaYazisiWordUretici::sablonVarMi($this->rolAnahtari))
+                    ->action(function () {
+                        $kayit = $this->kaydet();
+
+                        if (! $kayit) {
+                            return null;
+                        }
+
+                        $docx = AtamaYazisiWordUretici::docx($kayit);
+
+                        if (! $docx) {
+                            Notification::make()->title('Bu görev tipi için Word şablonu mevcut değil')->warning()->send();
+
+                            return null;
+                        }
+
+                        Notification::make()->title('Atama yazısı kaydedildi')->body($kayit->dokuman_no)->success()->send();
+
+                        return $docx;
+                    }),
+
+                Action::make('wordTekTek')
+                    ->label('Word İndir (Tek Tek ZIP)')
+                    ->icon('heroicon-o-document-duplicate')
+                    ->color('info')
+                    ->visible(fn () => $this->firma !== null && $this->ekipMi() && AtamaYazisiWordUretici::sablonVarMi($this->rolAnahtari))
+                    ->action(function () {
+                        $kayit = $this->kaydet();
+
+                        if (! $kayit) {
+                            return null;
+                        }
+
+                        $zip = AtamaYazisiWordUretici::zipTekTek($kayit);
+
+                        if (! $zip) {
+                            Notification::make()->title('Bu görev tipi için tek tek Word üretilemedi')->warning()->send();
+
+                            return null;
+                        }
+
+                        Notification::make()->title('Atama yazısı kaydedildi')->body($kayit->dokuman_no)->success()->send();
+
+                        return $zip;
+                    }),
+
+                Action::make('bosForm')
+                    ->label('Boş Form (Elle Doldurulacak)')
+                    ->icon('heroicon-o-pencil-square')
+                    ->color('gray')
+                    ->visible(fn () => $this->firma !== null)
+                    ->modalDescription('Kişi kaydetmeden, ad soyad / T.C. / görev yerleri boş (noktalı) çıktı — firmada kalemle doldurulur. Kayıt oluşturulmaz.')
+                    ->modalSubmitActionLabel('PDF İndir')
+                    ->schema([
+                        TextInput::make('adet')
+                            ->label('Kaç kişilik (sayfa)')
+                            ->numeric()->minValue(1)->maxValue(30)
+                            ->default(fn () => $this->ekipMi() ? 4 : 1)
+                            ->hidden(fn () => $this->topluMu())
+                            ->required(fn () => ! $this->topluMu()),
+                        Toggle::make('tarihsiz')->label('Tarihi de boş bırak'),
+                        ImzaSecenegi::alan(),
+                    ])
+                    ->action(fn (array $data) => AtamaYazisiUretici::pdf($this->bosFormKaydi($data), ImzaSecenegi::secili($data))),
+
+                Action::make('ekipEgitimTesti')
+                    ->label('📝 Ekip Eğitim Sınavı (PDF)')
+                    ->icon('heroicon-o-academic-cap')
+                    ->color('info')
+                    ->visible(fn () => $this->firma !== null)
+                    ->modalHeading('Yasal İSG Ekip Eğitim Sınavı (10 Soru + Cevap Anahtarı)')
+                    ->modalDescription('Çalışan Temsilcisi, İSG Kurulu, Risk Değerlendirme Ekibi veya Acil Durum Destek Ekipleri için 10 soruluk sınav ve cevap anahtarı PDF\'i üretir.')
+                    ->modalSubmitActionLabel('Sınav PDF İndir')
+                    ->schema([
+                        \Filament\Forms\Components\Select::make('tur')
+                            ->label('Ekip / Sınav Türü')
+                            ->required()
+                            ->native(false)
+                            ->default('rd_ekibi')
+                            ->options(\App\Support\EkipEgitimTestiUretici::TURLER),
+                    ])
+                    ->action(fn (array $data) => \App\Support\EkipEgitimTestiUretici::pdf((string) $data['tur'], $this->firma)),
+
+                Action::make('whatsapp')
+                    ->label('WhatsApp ile Paylaş')
+                    ->icon('heroicon-o-chat-bubble-left-right')
+                    ->color('success')
+                    ->visible(fn () => $this->firma !== null)
+                    ->url(function (): string {
+                        $f = $this->firma;
+                        $mesaj = ($f?->unvan ?? '').' — '.($this->rol['ad'] ?? $this->rolAnahtari)." Görevlendirme Yazısı\n"
+                            .'Tarih: '.($this->tarih ? \Illuminate\Support\Carbon::parse($this->tarih)->format('d.m.Y') : today()->format('d.m.Y'))."\n"
+                            .'6331 sayılı İSG Kanunu kapsamında hazırlanan görevlendirme yazısı tebliğ-tebellüğ için hazırdır.';
+
+                        return IsverenWhatsApp::url($f, $mesaj, true);
+                    }, shouldOpenInNewTab: true),
+            ])
+                ->label('Çıktı, Sınav & Paylaş')
                 ->icon('heroicon-o-document-arrow-down')
                 ->color('danger')
-                ->visible(fn () => $this->firma !== null)
-                ->schema([ImzaSecenegi::alan()])
-                ->action(function (array $data) {
-                    $kayit = $this->kaydet();
-
-                    if (! $kayit) {
-                        return null;
-                    }
-
-                    Notification::make()->title('Atama yazısı kaydedildi')->body($kayit->dokuman_no)->success()->send();
-
-                    return AtamaYazisiUretici::pdf($kayit, ImzaSecenegi::secili($data));
-                }),
-
-            Action::make('word')
-                ->label('Word İndir')
-                ->icon('heroicon-o-document-text')
-                ->color('info')
-                ->visible(fn () => $this->firma !== null && AtamaYazisiWordUretici::sablonVarMi($this->rolAnahtari))
-                ->schema([ImzaSecenegi::alan()])
-                ->action(function () {
-                    $kayit = $this->kaydet();
-
-                    if (! $kayit) {
-                        return null;
-                    }
-
-                    $docx = AtamaYazisiWordUretici::docx($kayit);
-
-                    if (! $docx) {
-                        Notification::make()->title('Bu görev tipi için Word şablonu mevcut değil')->warning()->send();
-
-                        return null;
-                    }
-
-                    Notification::make()->title('Atama yazısı kaydedildi')->body($kayit->dokuman_no)->success()->send();
-
-                    return $docx;
-                }),
-
-            Action::make('wordTekTek')
-                ->label('Word İndir (Tek Tek)')
-                ->icon('heroicon-o-document-duplicate')
-                ->color('info')
-                ->visible(fn () => $this->firma !== null && $this->ekipMi() && AtamaYazisiWordUretici::sablonVarMi($this->rolAnahtari))
-                ->action(function () {
-                    $kayit = $this->kaydet();
-
-                    if (! $kayit) {
-                        return null;
-                    }
-
-                    $zip = AtamaYazisiWordUretici::zipTekTek($kayit);
-
-                    if (! $zip) {
-                        Notification::make()->title('Bu görev tipi için tek tek Word üretilemedi')->warning()->send();
-
-                        return null;
-                    }
-
-                    Notification::make()->title('Atama yazısı kaydedildi')->body($kayit->dokuman_no)->success()->send();
-
-                    return $zip;
-                }),
+                ->button()
+                ->visible(fn () => $this->firma !== null),
 
             Action::make('egitimFormu')
                 ->label('Eğitim Katılım Formu Oluştur')

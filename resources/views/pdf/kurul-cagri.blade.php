@@ -154,6 +154,11 @@
         <tr><td colspan="5" class="soluk">Kurul üyesi eklenmedi.</td></tr>
     @endforelse
 </table>
+@php $mehseSembol = \App\Support\MarkaLogosu::sembolDataUri(); @endphp
+<div style="margin-top:6px;text-align:right;font-size:7.2px;color:#64748b;font-family:DejaVu Sans Mono, monospace">
+    @if ($mehseSembol)<img src="{{ $mehseSembol }}" alt="MEHSE" style="height:10px;vertical-align:middle;margin-right:3px">@endif
+    {{ $toplanti->belge_no ?: 'KRL' }} · SHA-256: {{ strtoupper($toplanti->belgeHash()) }}
+</div>
 </div>
 
 </body>

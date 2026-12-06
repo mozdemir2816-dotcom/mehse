@@ -47,9 +47,15 @@ class KurulUyeleri
                     : (filled($firma->isveren_ad) ? ['ad_soyad' => $firma->isveren_ad, 'gorev' => 'İşveren'] : null),
                 'igu' => $firma->igu ? ['ad_soyad' => $firma->igu->ad_soyad, 'gorev' => $firma->igu->tipEtiketi()] : null,
                 'hekim' => $firma->isyeriHekimi ? ['ad_soyad' => $firma->isyeriHekimi->ad_soyad, 'gorev' => 'İşyeri Hekimi'] : null,
-                'temsilci' => ($aday = $firma->calisanTemsilcisiSecimi?->secilenAday())
-                    ? ['ad_soyad' => $aday['ad_soyad'], 'gorev' => $aday['unvan'] ?: 'Çalışan Temsilcisi']
-                    : null,
+                'temsilci' => (function () use ($firma) {
+                    if ($aday = $firma->calisanTemsilcisiSecimi?->secilenAday()) {
+                        return ['ad_soyad' => $aday['ad_soyad'], 'gorev' => $aday['unvan'] ?: 'Çalışan Temsilcisi'];
+                    }
+                    $atama = $firma->atamaYazilari()->where('rol_anahtari', 'calisan_temsilcisi')->latest('tarih')->first();
+                    $ilk = collect($atama?->uyeler ?? [])->first(fn ($u) => filled($u['ad_soyad'] ?? null));
+
+                    return $ilk ? ['ad_soyad' => $ilk['ad_soyad'], 'gorev' => ($ilk['gorev'] ?? null) ?: 'Çalışan Temsilcisi'] : null;
+                })(),
                 default => null,
             };
         }
@@ -193,5 +199,46 @@ class KurulUyeleri
             })
             ->values()
             ->all();
+    }
+
+    /**
+     * Firmanın son tamamlanan kurul toplantısına göre bir sonraki zorunlu toplantı geri sayımı
+     * (İSG Kurulları Hk. Yön. Md.9: Çok Tehlikeli 1 ay, Tehlikeli 2 ay, Az Tehlikeli 3 ay).
+     *
+     * @return array{zorunlu: bool, periyot_ay: int, periyot_etiketi: string, son_toplanti: ?Carbon, sonraki_toplanti: ?Carbon, kalan_gun: ?int, gecikti: bool, yaklasiyor: bool}
+     */
+    public static function sonrakiToplantiOzeti(?Firma $firma): array
+    {
+        $zorunlu = $firma !== null && (int) ($firma->calisan_sayisi ?? 0) >= 50;
+        $ay = (int) config('isg.kurul_toplantisi.periyot_ay.'.($firma?->tehlike_sinifi ?? 'az_tehlikeli'), 3);
+        $etiket = $firma ? self::periyotEtiketi($firma) : ($ay === 1 ? 'Ayda bir' : "{$ay} ayda bir");
+
+        if (! $firma) {
+            return ['zorunlu' => false, 'periyot_ay' => $ay, 'periyot_etiketi' => $etiket, 'son_toplanti' => null, 'sonraki_toplanti' => null, 'kalan_gun' => null, 'gecikti' => false, 'yaklasiyor' => false];
+        }
+
+        $son = $firma->kurulToplantilari()
+            ->where('durum', 'tamamlandi')
+            ->whereNotNull('tarih')
+            ->orderByDesc('tarih')
+            ->first();
+
+        $sonTarih = $son?->tarih;
+        $sonraki = $son?->sonraki_toplanti
+            ?: ($sonTarih ? $sonTarih->copy()->addMonths($ay) : null);
+
+        $bugun = Carbon::today();
+        $kalan = $sonraki ? (int) $bugun->diffInDays($sonraki->copy()->startOfDay(), false) : null;
+
+        return [
+            'zorunlu' => $zorunlu,
+            'periyot_ay' => $ay,
+            'periyot_etiketi' => $etiket,
+            'son_toplanti' => $sonTarih,
+            'sonraki_toplanti' => $sonraki,
+            'kalan_gun' => $kalan,
+            'gecikti' => $kalan !== null && $kalan < 0,
+            'yaklasiyor' => $kalan !== null && $kalan >= 0 && $kalan <= 15,
+        ];
     }
 }

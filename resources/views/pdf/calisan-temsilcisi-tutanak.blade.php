@@ -74,7 +74,7 @@
             <tr><td>Unvanı / Görevi</td><td>{{ $tire($aday['unvan'] ?? null) }}</td></tr>
         @endif
         <tr><td>Seçim / Görevlendirme Tarihi</td><td>{{ $tire($gorevTarihi?->format('d.m.Y')) }}</td></tr>
-        <tr><td>Görev Geçerlilik Süresi (5 Yıl — Tebliğ m.8/3)</td><td>{{ $gecerlilikBitis ? $gecerlilikBitis->format('d.m.Y').' tarihine kadar' : ($bosMi ? '' : '5 Yıl') }}</td></tr>
+        <tr><td>Görev Geçerlilik Süresi (5 Yıl — Tebliğ m.8/5)</td><td>{{ $gecerlilikBitis ? $gecerlilikBitis->format('d.m.Y').' tarihine kadar' : ($bosMi ? '' : '5 Yıl') }}</td></tr>
         <tr><td>İşyeri Çalışan / Zorunlu Temsilci Sayısı</td><td>{{ $tire($secim->isyeri_calisan_sayisi) }} çalışan / {{ $tire($secim->zorunlu_temsilci_sayisi) }} temsilci (6331 m.20/1)</td></tr>
     </table>
 
@@ -138,7 +138,12 @@
         </tr>
     </table>
 
-    <p class="yasal">Dayanak: 6331 sayılı Kanun m.20 ve Çalışan Temsilcisinin Nitelikleri ve Seçilme Usul ve Esaslarına İlişkin Tebliğ (m.8 — 5 yıl geçerlidir).</p>
+    <p class="yasal">Dayanak: 6331 sayılı Kanun m.20 ve Çalışan Temsilcisinin Nitelikleri ve Seçilme Usul ve Esaslarına İlişkin Tebliğ (m.8/5 — 5 yıl geçerlidir).</p>
+    @php $mehseSembol = \App\Support\MarkaLogosu::sembolDataUri(); @endphp
+    <div style="margin-top:4px;text-align:right;font-size:7.2px;color:#64748b;font-family:DejaVu Sans Mono, monospace">
+        @if ($mehseSembol)<img src="{{ $mehseSembol }}" alt="MEHSE" style="height:10px;vertical-align:middle;margin-right:3px">@endif
+        {{ $secim->dokuman_no ?: 'ÇT' }} · SHA-256: {{ strtoupper($secim->belgeHash()) }}
+    </div>
 
 </div>
 </body>

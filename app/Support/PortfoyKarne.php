@@ -231,17 +231,21 @@ class PortfoyKarne
                 $firma->tatbikatTutanaklari()->whereIn('durum', \App\Models\TatbikatTutanagi::YAPILMIS),
                 'tatbikat_tarihi', ArsivKurali::ay('tatbikat', $firma) ?? 12,
             ),
-            // Kurul: çok tehlikeli 1, tehlikeli 2, az tehlikeli 3 ayda bir (İSG Kurulları Yönetmeliği).
-            'isg_kurulu' => static::gecerliKayitVarMi($firma->kurulToplantilari(), 'tarih', ArsivKurali::ay('kurul_tutanagi', $firma)),
+            // Kurul: çok tehlikeli 1, tehlikeli 2, az tehlikeli 3 ayda bir (İSG Kurulları Yönetmeliği) — yalnız tamamlanan toplantılar.
+            'isg_kurulu' => static::gecerliKayitVarMi($firma->kurulToplantilari()->where('durum', 'tamamlandi'), 'tarih', ArsivKurali::ay('kurul_tutanagi', $firma)),
             'calisma_izin_formu' => $firma->isIzinFormlari()->exists(),
             'saha_denetim_formu' => $firma->sahaDenetimleri()->exists(),
             'is_kazasi_bildirimi' => $firma->isKazasiRaporlari()->exists(),
             'olay_ramak_kala_kaydi' => $firma->olayKayitlari()->exists(),
             'saglik_raporu' => $firma->muayeneFormlari()->exists(),
-            // Doğrudan atama (Atama Yazıları) veya seçim süreci sonucu (Çalışan
-            // Temsilcisi Seçimi) — hangisi kullanılmışsa geçerli sayılır.
-            'calisan_temsilcisi' => $firma->atamaYazilari()->where('rol_anahtari', 'calisan_temsilcisi')->exists()
-                || $firma->calisanTemsilcisiSecimi?->secilen_aday_index !== null,
+            // Doğrudan atama (Atama Yazıları) veya seçim süreci sonucu (Çalışan Temsilcisi Seçimi) — 5 yıllık geçerlilik (Tebliğ md.8/5).
+            'calisan_temsilcisi' => $firma->atamaYazilari()
+                ->where('rol_anahtari', 'calisan_temsilcisi')
+                ->where(fn ($q) => $q->whereNull('tarih')->orWhereDate('tarih', '>=', now()->subYears(5)))
+                ->exists()
+                || ($firma->calisanTemsilcisiSecimi !== null
+                    && ($firma->calisanTemsilcisiSecimi->secilenAdaylar() !== [] || $firma->calisanTemsilcisiSecimi->secilen_aday_index !== null)
+                    && ! $firma->calisanTemsilcisiSecimi->gecerlilikOzeti()['doldu']),
             'igu_atamasi' => $firma->igu_id !== null,
             'hekim_atamasi' => $firma->isyeri_hekimi_id !== null,
             'tespit_oneri' => filled($firma->tespitOneriDefteri?->maddeler),

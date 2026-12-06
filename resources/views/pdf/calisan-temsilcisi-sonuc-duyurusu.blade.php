@@ -93,6 +93,11 @@
         <div class="dipnot">
             Dayanak: 6331 s.K. m.20/2 ve Çalışan Temsilcisi Tebliği m.4/5 — İşyeri ilan panosunda çalışanların kolayca görebileceği yerde asılı bulundurulur.
         </div>
+        @php $mehseSembol = \App\Support\MarkaLogosu::sembolDataUri(); @endphp
+        <div style="margin-top:4px;text-align:right;font-size:7.2px;color:#64748b;font-family:DejaVu Sans Mono, monospace">
+            @if ($mehseSembol)<img src="{{ $mehseSembol }}" alt="MEHSE" style="height:10px;vertical-align:middle;margin-right:3px">@endif
+            {{ $secim->dokuman_no ?: 'ÇT' }} · SHA-256: {{ strtoupper($secim->belgeHash()) }}
+        </div>
     </div>
 </div>
 </body>

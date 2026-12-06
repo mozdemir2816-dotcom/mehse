@@ -186,7 +186,8 @@
 <h2>Katılımcı İmzaları</h2>
 @php
     $toplamUye = count($katilanlar) + count($katilmayanlar);
-    $nisapTamam = $toplamUye > 0 && count($katilanlar) > (int) floor($toplamUye / 2);
+    $nisapTamam = $toplanti->nisapSaglandiMi();
+    $mehseSembol = \App\Support\MarkaLogosu::sembolDataUri();
 @endphp
 <div style="font-size:8.5px;color:{{ $nisapTamam ? '#475569' : '#b91c1c' }};margin-bottom:4px">
     @if ($nisapTamam)
@@ -216,6 +217,10 @@
 <div style="margin-top:6px;padding:4px 7px;border:1px dashed #94a3b8;font-size:8px;color:#334155">
     <strong>Kararların İşyerinde İlanı (İSG Kurulları Yön. m.9/4):</strong> İşbu toplantı tutanağı ve alınan kararlar çalışanların görebileceği işyeri ilan panosunda / duyuru kanalında ilan edilmiştir.
     &nbsp;&nbsp;|&nbsp;&nbsp; <strong>İlan Tarihi:</strong> … / … / 20… &nbsp;&nbsp;|&nbsp;&nbsp; <strong>İlan Eden (Ad / İmza):</strong> …………………………
+</div>
+<div style="margin-top:6px;text-align:right;font-size:7.2px;color:#64748b;font-family:DejaVu Sans Mono, monospace">
+    @if ($mehseSembol)<img src="{{ $mehseSembol }}" alt="MEHSE" style="height:10px;vertical-align:middle;margin-right:3px">@endif
+    {{ $toplanti->belge_no ?: 'KRL' }} · SHA-256: {{ strtoupper($toplanti->belgeHash()) }}
 </div>
 </div>
 

@@ -38,13 +38,20 @@ class AtamaYazisiWordUretici
         'isg_kurulu' => 'isg_kurulu.docx',
     ];
 
-    // Tehlike sınıfına göre destek elemanı (söndürme/kurtarma/koruma/ilkyardım
-    // ekibi) asgari görevlendirme oranı — İşyerlerinde Acil Durumlar Hakkında
-    // Yönetmelik md.11: her 30/40/50 çalışan için en az 1 kişi.
+    // Tehlike sınıfına göre destek elemanı (söndürme/kurtarma/koruma) asgari
+    // görevlendirme oranı — İşyerlerinde Acil Durumlar Hk. Yönetmelik md.11:
+    // Çok Tehlikeli = 30, Tehlikeli = 40, Az Tehlikeli = 50 çalışana 1 kişi.
     private const DESTEK_ESIGI = [
-        'az_tehlikeli' => 30,
+        'cok_tehlikeli' => 30,
         'tehlikeli' => 40,
-        'cok_tehlikeli' => 50,
+        'az_tehlikeli' => 50,
+    ];
+
+    // İlkyardım Yönetmeliği md.19: Çok Tehlikeli = 10, Tehlikeli = 15, Az Tehlikeli = 20.
+    private const ILKYARDIM_ESIGI = [
+        'cok_tehlikeli' => 10,
+        'tehlikeli' => 15,
+        'az_tehlikeli' => 20,
     ];
 
     public static function sablonVarMi(string $rolAnahtari): bool
@@ -141,9 +148,38 @@ class AtamaYazisiWordUretici
         if (($kayit->rol()['tip'] ?? null) === 'toplu') {
             static::topluDoldur($xpath, $doc, $uyeler);
         } elseif ($kayit->ekipMi()) {
-            static::ekipDoldur($xpath, $doc, $firma, $uyeler);
+            static::ekipDoldur($xpath, $doc, $firma, $uyeler, $kayit->rol_anahtari);
         } else {
             static::tekliDoldur($xpath, $uyeler[0] ?? []);
+        }
+
+        // Belge No ve SHA-256 bütünlük özeti alt bilgi paragrafı
+        $govde = $xpath->query('//w:body')->item(0);
+        if ($govde) {
+            $ns = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+            $sectPr = $xpath->query('w:sectPr', $govde)->item(0);
+            $p = $doc->createElementNS($ns, 'w:p');
+            $pPr = $doc->createElementNS($ns, 'w:pPr');
+            $jc = $doc->createElementNS($ns, 'w:jc');
+            $jc->setAttributeNS($ns, 'w:val', 'right');
+            $pPr->appendChild($jc);
+            $p->appendChild($pPr);
+            $r = $doc->createElementNS($ns, 'w:r');
+            $rPr = $doc->createElementNS($ns, 'w:rPr');
+            $sz = $doc->createElementNS($ns, 'w:sz');
+            $sz->setAttributeNS($ns, 'w:val', '14');
+            $col = $doc->createElementNS($ns, 'w:color');
+            $col->setAttributeNS($ns, 'w:val', '64748B');
+            $rPr->appendChild($sz);
+            $rPr->appendChild($col);
+            $r->appendChild($rPr);
+            $t = $doc->createElementNS($ns, 'w:t');
+            $t->appendChild($doc->createTextNode(
+                'MEHSE İSG · '.($kayit->dokuman_no ?: 'ATM').' · SHA-256: '.strtoupper(substr($kayit->belgeHash(), 0, 24)).'…'
+            ));
+            $r->appendChild($t);
+            $p->appendChild($r);
+            $sectPr ? $govde->insertBefore($p, $sectPr) : $govde->appendChild($p);
         }
 
         $zip->addFromString('word/document.xml', $doc->saveXML());
@@ -207,12 +243,14 @@ class AtamaYazisiWordUretici
     }
 
     /** @param array<int, array{ad_soyad?: string, tc?: ?string, gorev?: ?string, bas_uye?: bool}> $uyeler */
-    private static function ekipDoldur(DOMXPath $xpath, DOMDocument $doc, Firma $firma, array $uyeler): void
+    private static function ekipDoldur(DOMXPath $xpath, DOMDocument $doc, Firma $firma, array $uyeler, string $rolAnahtari = ''): void
     {
-        $calisanSayisi = $firma->calisanlar()->count();
+        $calisanSayisi = $firma->calisanlar()->where('aktif', true)->count() ?: (int) ($firma->calisan_sayisi ?? 0);
         $tehlikeSinifi = $firma->tehlike_sinifi ?? 'az_tehlikeli';
-        $esik = self::DESTEK_ESIGI[$tehlikeSinifi] ?? 30;
-        $asgari = max(1, (int) ceil($calisanSayisi / $esik));
+        $esik = $rolAnahtari === 'ilkyardim_ekibi'
+            ? (self::ILKYARDIM_ESIGI[$tehlikeSinifi] ?? 20)
+            : (self::DESTEK_ESIGI[$tehlikeSinifi] ?? 50);
+        $asgari = $calisanSayisi > 0 ? max(1, (int) ceil($calisanSayisi / $esik)) : 1;
         $etiket = $firma->tehlikeSinifiEtiketi() ?: '';
 
         static::globalDegistir($xpath, 'Tehlike Sınıfı: Az Tehlikeli', 'Tehlike Sınıfı: '.$etiket);
@@ -221,7 +259,7 @@ class AtamaYazisiWordUretici
         static::globalDegistir($xpath, 'tehlike sınıfı "Az Tehlikeli" olup', 'tehlike sınıfı "'.$etiket.'" olup');
         static::globalDegistir($xpath, 'asgari 1 kişinin görevlendirilmesi', 'asgari '.$asgari.' kişinin görevlendirilmesi');
 
-        static::uyeSatirlariniDoldur($xpath, $doc, $uyeler);
+        static::uyeSatirlariniDoldur($xpath, $doc, $uyeler, $rolAnahtari);
     }
 
     /**
@@ -233,7 +271,7 @@ class AtamaYazisiWordUretici
      *
      * @param  array<int, array{ad_soyad?: string, tc?: ?string, gorev?: ?string, bas_uye?: bool}>  $uyeler
      */
-    private static function uyeSatirlariniDoldur(DOMXPath $xpath, DOMDocument $doc, array $uyeler): void
+    private static function uyeSatirlariniDoldur(DOMXPath $xpath, DOMDocument $doc, array $uyeler, string $rolAnahtari = ''): void
     {
         $ornekSatir = null;
         $tablo = null;
@@ -275,7 +313,8 @@ class AtamaYazisiWordUretici
             static::hucreyeYaz($xpath, $hucreler[1] ?? null, static::turkceBuyuk($u['ad_soyad'] ?? '—'));
             static::hucreyeYaz($xpath, $hucreler[2] ?? null, $u['tc'] ?: '—');
             static::hucreyeYaz($xpath, $hucreler[3] ?? null, static::turkceBuyuk($u['gorev'] ?: '—'));
-            static::hucreyeYaz($xpath, $hucreler[4] ?? null, ($u['bas_uye'] ?? false) ? 'Ekip Başı' : 'Üye');
+            $basEtiket = $rolAnahtari === 'isg_kurulu' ? 'Başkan' : 'Ekip Başı';
+            static::hucreyeYaz($xpath, $hucreler[4] ?? null, ($u['bas_uye'] ?? false) ? $basEtiket : 'Üye');
 
             $tablo->appendChild($yeniSatir);
         }

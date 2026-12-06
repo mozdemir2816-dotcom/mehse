@@ -71,6 +71,19 @@
     </x-filament::section>
 
     @if ($this->firma)
+        @php
+            $tonRenk = ['yesil' => '#16a34a', 'sari' => '#d97706', 'kirmizi' => '#dc2626', 'mavi' => '#2563eb', 'notr' => '#64748b'];
+        @endphp
+        <div class="acil-kpi-grid">
+            @foreach ($this->ustKpi as $kart)
+                <div class="acil-kpi" style="border-top-color:{{ $tonRenk[$kart['ton']] ?? '#2563eb' }}">
+                    <div class="acil-kpi-lbl">{{ $kart['etiket'] }}</div>
+                    <div class="acil-kpi-val" style="font-size:1.25rem">{{ $kart['deger'] }}</div>
+                    <div class="acil-kpi-sub">{{ $kart['alt'] }}</div>
+                </div>
+            @endforeach
+        </div>
+
         {{-- 2. ÜYE BİLGİLERİ --}}
         <x-filament::section icon="heroicon-o-user-group" icon-color="primary">
             <x-slot name="heading">2. {{ $rol['ad'] ?? '' }} — Üye Bilgileri</x-slot>
@@ -87,6 +100,7 @@
                         ];
                     @endphp
                     <div style="font-weight:600;font-size:.82rem;margin-bottom:.4rem">Sistemden Otomatik Gelen Üyeler</div>
+                    <div class="overflow-x-auto">
                     <table style="width:100%;border-collapse:collapse;font-size:.8rem;margin-bottom:1rem">
                         @foreach ($kaynaklar as $gorev => $ipucu)
                             @php $kisiler = $this->otomatikEkip[$gorev] ?? []; @endphp
@@ -96,12 +110,13 @@
                                     @forelse ($kisiler as $k)
                                         <div>✓ {{ $k['ad_soyad'] }} @if ($k['gorev']) <span class="mehse-soluk-metin">— {{ $k['gorev'] }}</span> @endif</div>
                                     @empty
-                                        <span style="color:#b45309">Kayıt yok — {{ $ipucu }}</span>
+                                        <span style="color:#d97706">Kayıt yok — {{ $ipucu }}</span>
                                     @endforelse
                                 </td>
                             </tr>
                         @endforeach
                     </table>
+                    </div>
                     <div style="font-weight:600;font-size:.82rem;margin-bottom:.4rem">Destek Elemanı</div>
                 @endif
                 <div class="mehse-izgara">
@@ -189,11 +204,16 @@
                 @endif
 
                 @if ($this->calisanlar->isEmpty())
-                    <p style="font-size:.82rem;color:rgb(107 114 128)">Bu firmaya kayıtlı çalışan bulunamadı — önce Çalışanlar sekmesinden ekleyin.</p>
+                    <p style="font-size:.82rem;color:rgb(107 114 128)">Bu firmaya kayıtlı aktif çalışan bulunamadı — önce Çalışanlar sekmesinden ekleyin.</p>
                 @else
+                    <div style="display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin-bottom:.6rem">
+                        <input type="search" wire:model.live.debounce.250ms="calisanArama" placeholder="Personel ara (ad, T.C., görev)..."
+                            class="mehse-girdi" style="max-width:20rem;padding:.38rem .65rem">
+                        <span class="acil-pill" style="background:rgb(37 99 235 / .12);color:#2563eb">Seçili: {{ count($secilenCalisanIdler) }} / {{ $this->calisanlar->count() }}</span>
+                    </div>
                     {{-- Kurul görevi listesi olan kutular geniş: ad+görev üstte, görev seçimi + baş üye yıldızı alt satırda (sayfaya sığsın). --}}
-                    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax({{ $rolAnahtari === 'isg_kurulu' ? '300px' : '240px' }},1fr));gap:.35rem">
-                        @foreach ($this->calisanlar as $c)
+                    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax({{ $rolAnahtari === 'isg_kurulu' ? '300px' : '240px' }},1fr));gap:.35rem;max-height:24rem;overflow-y:auto;padding-right:.2rem">
+                        @foreach ($this->filtrelenmisCalisanlar as $c)
                             @php $secili = in_array($c->id, $secilenCalisanIdler, true); @endphp
                             <div style="display:flex;flex-wrap:wrap;align-items:center;gap:.3rem;min-width:0;padding:.45rem .3rem;border-radius:.4rem;
                                 border:1px solid {{ $secili ? $mor : 'rgb(107 114 128 / .3)' }};
@@ -225,31 +245,49 @@
         {{-- 3. GEÇMİŞ KAYITLAR --}}
         @if ($this->gecmisKayitlar->isNotEmpty())
             <x-filament::section icon="heroicon-o-clock" icon-color="gray">
-                <x-slot name="heading">Geçmiş Atama Yazıları</x-slot>
+                <x-slot name="heading">Geçmiş Atama Yazıları ({{ $this->gecmisKayitlar->count() }})</x-slot>
+                <x-slot name="afterHeader">
+                    <select wire:model.live="gecmisRolFiltre" class="mehse-girdi" style="width:auto;padding:.28rem .55rem;font-size:.76rem">
+                        <option value="">Tüm Roller</option>
+                        @foreach ($this->roller as $rk => $rv)
+                            <option value="{{ $rk }}">{{ $rv['ad'] }}</option>
+                        @endforeach
+                    </select>
+                </x-slot>
+                <div class="overflow-x-auto">
                 <table class="mehse-tablo">
                     <tr>
                         <th class="mehse-th">Doküman No</th>
                         <th class="mehse-th">Görev Tipi</th>
                         <th class="mehse-th">Tarih</th>
-                        <th class="mehse-th">Üye</th>
+                        <th class="mehse-th">Görevlendirilenler</th>
                         <th style="border-bottom:1px solid rgb(107 114 128 / .3)"></th>
                     </tr>
-                    @foreach ($this->gecmisKayitlar as $k)
+                    @foreach ($this->gecmisKayitlar->when($gecmisRolFiltre !== '', fn ($c) => $c->where('rol_anahtari', $gecmisRolFiltre)) as $k)
+                        @php
+                            $adlar = collect($k->uyeler ?? [])->pluck('ad_soyad')->filter()->values();
+                        @endphp
                         <tr>
-                            <td class="mehse-td">{{ $k->dokuman_no }}</td>
+                            <td class="mehse-td" style="white-space:nowrap;font-weight:600">{{ $k->dokuman_no }}</td>
                             <td class="mehse-td">{{ $k->rolEtiketi() }}</td>
-                            <td class="mehse-td">{{ $k->tarih?->format('d.m.Y') }}</td>
-                            <td class="mehse-td">{{ count($k->uyeler ?? []) }}</td>
+                            <td class="mehse-td" style="white-space:nowrap">{{ $k->tarih?->format('d.m.Y') }}</td>
+                            <td class="mehse-td">
+                                <strong>{{ $adlar->count() }} kişi</strong>
+                                @if ($adlar->isNotEmpty())
+                                    <span class="mehse-soluk-metin"> — {{ $adlar->take(3)->implode(', ') }}{{ $adlar->count() > 3 ? ' +'.($adlar->count() - 3) : '' }}</span>
+                                @endif
+                            </td>
                             <td style="padding:.35rem .5rem;text-align:right;white-space:nowrap">
                                 <x-filament::button size="xs" color="danger" wire:click="gecmisPdf({{ $k->id }})">PDF</x-filament::button>
                                 @if (\App\Support\AtamaYazisiWordUretici::sablonVarMi($k->rol_anahtari))
                                     <x-filament::button size="xs" color="info" wire:click="gecmisWord({{ $k->id }})">Word</x-filament::button>
                                 @endif
-                                <x-filament::button size="xs" color="gray" wire:click="gecmisSil({{ $k->id }})">Sil</x-filament::button>
+                                <x-filament::button size="xs" color="gray" wire:click="gecmisSil({{ $k->id }})" wire:confirm="{{ $k->dokuman_no }} numaralı atama yazısı silinsin mi?">Sil</x-filament::button>
                             </td>
                         </tr>
                     @endforeach
                 </table>
+                </div>
             </x-filament::section>
         @endif
     @else
@@ -262,7 +300,7 @@
             <x-filament::icon icon="heroicon-o-information-circle" style="width:1.15rem;height:1.15rem"/>
             Bilgi
         </div>
-        <ul style="margin:0;padding-left:1.1rem;font-size:.78rem;color:rgb(75 85 99);display:flex;flex-direction:column;gap:.4rem">
+        <ul style="margin:0;padding-left:1.1rem;font-size:.78rem;opacity:.85;display:flex;flex-direction:column;gap:.4rem">
             @foreach ($this->gorunenRoller as $r)
                 <li><strong>{{ $r['ad'] }}:</strong> {{ $r['aciklama'] }}</li>
             @endforeach

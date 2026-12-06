@@ -3,7 +3,7 @@
     $firma = $this->firma;
     $m = $this->metrikler;
     $roller = \App\Support\KurulUyeleri::roller();
-    $girdi = 'width:100%;padding:.45rem .6rem;border-radius:.45rem;border:1px solid var(--border);background:var(--panel-bg, #fff);font-size:.82rem';
+    $girdi = 'width:100%;padding:.45rem .6rem;border-radius:.45rem;border:1px solid rgb(107 114 128 / .35);background:transparent;font-size:.82rem';
     $etiket = 'display:block;font-weight:600;font-size:.75rem;color:var(--text-secondary);margin-bottom:.2rem';
     $durumRenk = ['taslak' => 'gray', 'planlandi' => 'info', 'tamamlandi' => 'success'];
 @endphp
@@ -43,7 +43,7 @@
         </div>
 
         @if ($firma && ($firma->calisan_sayisi ?? 0) < 50)
-            <div style="margin-top:.85rem;display:flex;align-items:center;gap:.55rem;padding:.6rem .85rem;border-radius:10px;border:1px solid rgb(37 99 235 / .22);background:rgb(239 246 255);color:#1e40af;font-size:.8rem;line-height:1.45">
+            <div style="margin-top:.85rem;display:flex;align-items:center;gap:.55rem;padding:.6rem .85rem;border-radius:10px;border:1px solid rgb(37 99 235 / .28);background:rgb(37 99 235 / .08);font-size:.8rem;line-height:1.45">
                 <x-filament::icon icon="heroicon-o-information-circle" class="h-4 w-4 shrink-0" style="color:#2563eb" />
                 <span><strong>50'den az çalışan:</strong> İSG Kurulu yasal zorunluluk değildir (6331 s.K. m.22) — isteğe bağlı kurul yönetebilirsiniz.</span>
             </div>
@@ -51,26 +51,42 @@
     </x-filament::section>
 
     @if ($firma)
-        {{-- METRİKLER --}}
+        {{-- 4 KARTLI SAAS KPI ŞERİDİ --}}
         @php
+            $so = $this->sonrakiOzeti;
             $zorunluDegilBos = ($firma->calisan_sayisi ?? 0) < 50 && ($m['aktif_uye'] ?? 0) === 0;
-            $zorunluKart = $zorunluDegilBos
-                ? ['Zorunlu üyeler', 'İsteğe bağlı', "50'den az çalışan (üye eklenebilir)", 'var(--metric-blue)']
-                : ['Zorunlu üyeler', $m['eksik'] ? $m['eksik'].' eksik' : 'Tam', $m['eksik'] ? 'Yalnız taslak kaydedilebilir' : 'Resmî kayıt yapılabilir', $m['eksik'] ? 'var(--metric-orange)' : 'var(--metric-green)'];
+            $sonrakiRenk = $so['gecikti'] ? '#dc2626' : ($so['yaklasiyor'] ? '#d97706' : '#16a34a');
+            $sonrakiMetin = $so['sonraki_toplanti'] ? $so['sonraki_toplanti']->format('d.m.Y') : 'Planlanmadı';
+            $sonrakiAlt = match (true) {
+                $so['gecikti'] => abs((int) $so['kalan_gun']).' gün gecikti · '.$so['periyot_etiketi'],
+                $so['kalan_gun'] !== null => $so['kalan_gun'].' gün kaldı · '.$so['periyot_etiketi'],
+                default => $so['periyot_etiketi'],
+            };
         @endphp
-        <div class="grid gap-3 grid-cols-2 lg:grid-cols-4">
-            @foreach ([
-                ['Aktif üyeler', $m['aktif_uye'], 'Yeni toplantıya katılımcı olarak aktarılır', 'var(--metric-blue)'],
-                ['Planlı toplantılar', $m['planli'], 'Bugün ve sonrası', 'var(--metric-green)'],
-                ['Toplam toplantı', $m['toplam'], 'Tarihsel kayıtlar dahil', 'var(--metric-blue)'],
-                $zorunluKart,
-            ] as [$baslik, $deger, $alt, $renk])
-                <div style="background:var(--panel-bg,#fff);border-radius:12px;padding:.9rem 1rem;border-left:4px solid {{ $renk }};box-shadow:0 0 0 1px rgb(15 23 42 / .05)">
-                    <div style="font-size:.68rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--text-label)">{{ $baslik }}</div>
-                    <div style="font-size:1.5rem;font-weight:700;color:{{ $renk }};line-height:1.3">{{ $deger }}</div>
-                    <div style="font-size:.75rem;color:var(--text-secondary)">{{ $alt }}</div>
+        <div class="acil-kpi-grid">
+            <div class="acil-kpi" style="border-top-color:{{ $sonrakiRenk }}">
+                <div class="acil-kpi-lbl">Sonraki Zorunlu Toplantı</div>
+                <div class="acil-kpi-val" style="font-size:1.2rem">{{ $sonrakiMetin }}</div>
+                <div class="acil-kpi-sub">{{ $sonrakiAlt }}</div>
+                <div class="mt-2">
+                    <x-filament::button size="xs" color="primary" icon="heroicon-o-calendar-days" wire:click="sonrakiToplantiyiHizliPlanla">+ Sonraki Dönemi Planla</x-filament::button>
                 </div>
-            @endforeach
+            </div>
+            <div class="acil-kpi" style="border-top-color:#2563eb">
+                <div class="acil-kpi-lbl">Aktif Kurul Üyeleri</div>
+                <div class="acil-kpi-val">{{ $m['aktif_uye'] }}</div>
+                <div class="acil-kpi-sub">Yeni toplantıya otomatik katılımcı olarak aktarılır</div>
+            </div>
+            <div class="acil-kpi" style="border-top-color:#0ea5e9">
+                <div class="acil-kpi-lbl">Toplantılar (Planlı / Toplam)</div>
+                <div class="acil-kpi-val">{{ $m['planli'] }} / {{ $m['toplam'] }}</div>
+                <div class="acil-kpi-sub">Tarihsel tutanaklar ve yaklaşan oturumlar</div>
+            </div>
+            <div class="acil-kpi" style="border-top-color:{{ $zorunluDegilBos ? '#2563eb' : ($m['eksik'] ? '#d97706' : '#16a34a') }}">
+                <div class="acil-kpi-lbl">Zorunlu Üye Durumu</div>
+                <div class="acil-kpi-val" style="font-size:1.2rem">{{ $zorunluDegilBos ? 'İsteğe bağlı' : ($m['eksik'] ? $m['eksik'].' eksik' : 'Tam') }}</div>
+                <div class="acil-kpi-sub">{{ $zorunluDegilBos ? "50'den az çalışan (üye eklenebilir)" : ($m['eksik'] ? 'Yalnız taslak kaydedilebilir' : 'Resmî tutanak kesinleştirilebilir') }}</div>
+            </div>
         </div>
 
         {{-- ATAMA YAZISI VE EĞİTİM: üye atanınca / değişince atama yazısı otomatik hazırlanır, kurul eğitimi hatırlatılır --}}
@@ -179,9 +195,21 @@
 
         {{-- TOPLANTILAR --}}
         <x-filament::section icon="heroicon-o-calendar-days">
-            <x-slot name="heading">Toplantılar ({{ $this->toplantilar->count() }})</x-slot>
+            <x-slot name="heading">Toplantılar ({{ $this->filtrelenmisToplantilar->count() }} / {{ $this->toplantilar->count() }})</x-slot>
+            <x-slot name="afterHeader">
+                <div class="flex flex-wrap items-center gap-2">
+                    <select wire:model.live="toplantiDurumFiltre" style="{{ $girdi }};width:auto;padding:.28rem .5rem;font-size:.75rem">
+                        <option value="">Tüm Durumlar</option>
+                        <option value="taslak">Taslak</option>
+                        <option value="planlandi">Planlandı</option>
+                        <option value="tamamlandi">Tamamlandı</option>
+                    </select>
+                    <input type="search" wire:model.live.debounce.250ms="toplantiArama" placeholder="No / gündem ara..."
+                        style="{{ $girdi }};width:11rem;padding:.28rem .55rem;font-size:.75rem">
+                </div>
+            </x-slot>
 
-            @if ($this->toplantilar->isNotEmpty())
+            @if ($this->filtrelenmisToplantilar->isNotEmpty())
                 <div class="overflow-x-auto">
                     <table class="w-full text-sm">
                         <thead>
@@ -197,7 +225,7 @@
                             </tr>
                         </thead>
                         <tbody>
-                            @foreach ($this->toplantilar as $tp)
+                            @foreach ($this->filtrelenmisToplantilar as $tp)
                                 @php $secili = $toplantiId === $tp->id; @endphp
                                 <tr style="border-top:1px solid var(--border-light);{{ $secili ? 'background:var(--info-bg)' : '' }}">
                                     <td class="px-3 py-2 whitespace-nowrap font-semibold">{{ $tp->tarih?->format('d.m.Y') ?: '—' }}
@@ -496,6 +524,13 @@
         {{-- KARARLAR --}}
         <x-filament::section icon="heroicon-o-check-circle">
             <x-slot name="heading">Kararlar ve takip ({{ count($t->kararlar ?? []) }})</x-slot>
+            @if ($t->kararlar)
+                <x-slot name="afterHeader">
+                    <x-filament::button size="xs" color="info" icon="heroicon-o-arrow-right-circle" wire:click="tumKararlariDofAktar">
+                        Tüm Açık Kararları DÖF'e Aktar
+                    </x-filament::button>
+                </x-slot>
+            @endif
 
             @if ($t->kararlar)
                 <div class="overflow-x-auto">

@@ -169,7 +169,7 @@ class EkipAtamaEgitim
             $liste->push(['ad_soyad' => $u->ad_soyad, 'unvan' => $u->gorev]);
         }
 
-        foreach ($firma->atamaYazilari()->where('rol_anahtari', self::TEMSILCI_ROL)->where('tarih', '>=', now()->subYears(2))->get() as $y) {
+        foreach ($firma->atamaYazilari()->where('rol_anahtari', self::TEMSILCI_ROL)->whereDate('tarih', '>', now()->subYears(5))->get() as $y) {
             foreach ((array) $y->uyeler as $u) {
                 $liste->push(['ad_soyad' => (string) ($u['ad_soyad'] ?? ''), 'unvan' => $u['gorev'] ?? null]);
             }
@@ -183,12 +183,12 @@ class EkipAtamaEgitim
             ->values();
     }
 
-    /** Temsilcinin (son 2 yıl) atama yazısı var mı? */
+    /** Temsilcinin (son 5 yıl — Tebliğ md.8/5) atama yazısı var mı? */
     public static function temsilciAtamaVar(Firma $firma, string $adSoyad): bool
     {
         $anahtar = EgitimTakibi::adAnahtari($adSoyad);
 
-        return $firma->atamaYazilari()->where('rol_anahtari', self::TEMSILCI_ROL)->where('tarih', '>=', now()->subYears(2))->get()
+        return $firma->atamaYazilari()->where('rol_anahtari', self::TEMSILCI_ROL)->whereDate('tarih', '>', now()->subYears(5))->get()
             ->contains(fn (AtamaYazisi $y) => collect((array) $y->uyeler)->contains(fn ($u) => EgitimTakibi::adAnahtari($u['ad_soyad'] ?? null) === $anahtar));
     }
 
@@ -210,15 +210,16 @@ class EkipAtamaEgitim
             return null;
         }
 
+        $coklu = count($secilenler) >= 2;
         $calisanlar = $firma->calisanlar()->get(['ad_soyad', 'tc']);
-        $uyeler = collect($secilenler)->map(function (array $a, int $i) use ($calisanlar) {
+        $uyeler = collect($secilenler)->map(function (array $a, int $i) use ($calisanlar, $coklu) {
             $tc = $calisanlar->first(fn ($c) => EgitimTakibi::adAnahtari($c->ad_soyad) === EgitimTakibi::adAnahtari($a['ad_soyad']))?->tc;
 
             return [
                 'ad_soyad' => $a['ad_soyad'],
                 'tc' => $tc,
                 'gorev' => $a['unvan'] ?? null,
-                'bas_uye' => ! empty($a['bas_temsilci']) || $i === 0,
+                'bas_uye' => $coklu && (! empty($a['bas_temsilci']) || $i === 0),
             ];
         })->all();
 

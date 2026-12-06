@@ -67,4 +67,17 @@ class AtamaYazisi extends Model
     {
         return ($this->rol()['tip'] ?? 'tekli') === 'ekip';
     }
+
+    public function belgeHash(): string
+    {
+        return hash('sha256', implode('|', [
+            'MEHSE-ATM-V1',
+            (string) $this->id,
+            (string) $this->firma_id,
+            (string) ($this->dokuman_no ?? ''),
+            (string) ($this->rol_anahtari ?? ''),
+            (string) ($this->tarih?->toDateString() ?? ''),
+            json_encode($this->uyeler ?? [], JSON_UNESCAPED_UNICODE),
+        ]));
+    }
 }

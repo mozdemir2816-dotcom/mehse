@@ -25,7 +25,10 @@
     $adaylar = $secim->adaylarListesi();
     $pusulaSayisi = 16;
     $bosAdaySayisi = 6;
+    $mehseSembol = \App\Support\MarkaLogosu::sembolDataUri();
 @endphp
+
+@include('pdf.partials.mehse-antet-serit')
 
 <table class="izgara">
     @for ($satir = 0; $satir < $pusulaSayisi / 2; $satir++)
@@ -33,8 +36,7 @@
             @for ($sutun = 0; $sutun < 2; $sutun++)
                 <td>
                     <div class="pusula">
-                        @include('pdf.partials.mehse-antet-serit')
-<div class="baslik">
+                        <div class="baslik">
                             <div class="sol">OY PUSULASI</div>
                             <div class="sag">EN FAZLA {{ $secim->zorunlu_temsilci_sayisi ?: '__' }} TERCİH</div>
                         </div>
@@ -62,6 +64,10 @@
         </tr>
     @endfor
 </table>
+<div style="margin-top:4px;text-align:right;font-size:7px;color:#64748b;font-family:DejaVu Sans Mono, monospace">
+    @if ($mehseSembol)<img src="{{ $mehseSembol }}" alt="MEHSE" style="height:9px;vertical-align:middle;margin-right:3px">@endif
+    {{ $secim->dokuman_no ?: 'ÇT' }} · SHA-256: {{ strtoupper(substr($secim->belgeHash(), 0, 24)) }}…
+</div>
 
 </body>
 </html>

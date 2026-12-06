@@ -32,6 +32,19 @@
     </x-filament::section>
 
     @if ($this->firma)
+        @php
+            $tonRenk = ['yesil' => '#16a34a', 'sari' => '#d97706', 'kirmizi' => '#dc2626', 'mavi' => '#2563eb', 'notr' => '#64748b'];
+        @endphp
+        <div class="acil-kpi-grid">
+            @foreach ($this->ustKpi as $kart)
+                <div class="acil-kpi" style="border-top-color:{{ $tonRenk[$kart['ton']] ?? '#2563eb' }}">
+                    <div class="acil-kpi-lbl">{{ $kart['etiket'] }}</div>
+                    <div class="acil-kpi-val" style="font-size:1.25rem">{{ $kart['deger'] }}</div>
+                    <div class="acil-kpi-sub">{{ $kart['alt'] }}</div>
+                </div>
+            @endforeach
+        </div>
+
         <x-filament::section icon="heroicon-o-megaphone" icon-color="primary">
             <x-slot name="heading">2. Seçim Bilgileri</x-slot>
             <x-slot name="description">Duyuru, aday listesi ve oy pusulasında kullanılır.</x-slot>
@@ -44,9 +57,9 @@
                 </div>
                 <div>
                     <label class="mehse-etiket">Zorunlu Temsilci Sayısı</label>
-                    <input type="number" min="1" wire:model="zorunluTemsilciSayisi"
+                    <input type="number" min="0" wire:model="zorunluTemsilciSayisi"
                         class="mehse-girdi">
-                    <p style="font-size:.75rem;color:rgb(107 114 128);margin-top:.2rem">6331 md.20 kademesine göre önerilir, gerekirse değiştirin.</p>
+                    <p style="font-size:.75rem;color:rgb(107 114 128);margin-top:.2rem">6331 md.20 kademesine göre önerilir (1 çalışanda muaf), gerekirse değiştirin.</p>
                 </div>
                 <div>
                     <label class="mehse-etiket">Aday Başvuru Son Tarihi</label>
@@ -89,21 +102,35 @@
             <x-slot name="heading">3. Adaylar (Seçilen: {{ $seciliSayisi }} / {{ $kota }} zorunlu)</x-slot>
             <x-slot name="description">Kesin Aday Listesi ve Oy Pusulası bu listeden üretilir. 6331 m.20/2 gereği birden fazla temsilci seçildiğinde aralarından ★ Baş Temsilci belirleyin.</x-slot>
 
+            @if ($this->calisanlar->isNotEmpty())
+                <div style="display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin-bottom:.75rem">
+                    <select wire:model="seciliAdayCalisanId" class="mehse-girdi" style="max-width:22rem;padding:.4rem .6rem">
+                        <option value="">— Aktif personelden hızlı aday seç —</option>
+                        @foreach ($this->calisanlar as $c)
+                            <option value="{{ $c->id }}">{{ $c->ad_soyad }}{{ $c->gorev ? ' — '.$c->gorev : '' }}</option>
+                        @endforeach
+                    </select>
+                    <x-filament::button size="sm" color="info" icon="heroicon-o-user-plus" wire:click="calisanAdayEkle">Personelden Ekle</x-filament::button>
+                </div>
+            @endif
+
             <div style="display:flex;flex-direction:column;gap:.5rem">
                 @forelse ($adaylar as $i => $aday)
                     @php
                         $secili = ! empty($aday['secildi']) || ($secilenAdayIndex === $i && ! collect($adaylar)->contains(fn ($x) => ! empty($x['secildi'])));
-                        $bas = $secili && (! empty($aday['bas_temsilci']) || $secilenAdayIndex === $i);
+                        $bas = $secili && ($kota >= 2 || $seciliSayisi >= 2) && (! empty($aday['bas_temsilci']) || $secilenAdayIndex === $i);
                     @endphp
-                    <div style="display:flex;align-items:center;gap:.5rem;padding:.5rem;border-radius:.5rem;
+                    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;padding:.5rem;border-radius:.5rem;
                         border:1px solid {{ $secili ? $mavi : 'rgb(107 114 128 / .3)' }};
                         background:{{ $secili ? 'rgb(37 99 235 / .08)' : 'transparent' }}">
                         <input type="text" wire:model="adaylar.{{ $i }}.ad_soyad" placeholder="Ad Soyad"
-                            style="flex:2;padding:.4rem .6rem;border-radius:.4rem;border:1px solid rgb(107 114 128 / .35);background:transparent">
+                            style="flex:2 1 11rem;padding:.4rem .6rem;border-radius:.4rem;border:1px solid rgb(107 114 128 / .35);background:transparent">
                         <input type="text" wire:model="adaylar.{{ $i }}.unvan" placeholder="Unvan / Görev"
-                            style="flex:1;padding:.4rem .6rem;border-radius:.4rem;border:1px solid rgb(107 114 128 / .35);background:transparent">
+                            style="flex:1 1 8rem;padding:.4rem .6rem;border-radius:.4rem;border:1px solid rgb(107 114 128 / .35);background:transparent">
+                        <input type="number" min="0" wire:model="adaylar.{{ $i }}.oy" placeholder="Oy" title="Alınan geçerli oy sayısı"
+                            style="width:4.8rem;padding:.4rem .5rem;border-radius:.4rem;border:1px solid rgb(107 114 128 / .35);background:transparent">
                         <button type="button" wire:click="kazananSec({{ $i }})" title="Seçim kazananı olarak işaretle / kaldır"
-                            style="background:none;border:none;cursor:pointer;font-size:1.1rem;color:{{ $secili ? '#15803d' : 'rgb(107 114 128 / .4)' }}">
+                            style="background:none;border:none;cursor:pointer;font-size:1.1rem;color:{{ $secili ? '#16a34a' : 'rgb(107 114 128 / .45)' }}">
                             {{ $secili ? '✓' : '○' }}
                         </button>
                         @if ($kota >= 2 || $seciliSayisi >= 2)
@@ -113,7 +140,7 @@
                             </button>
                         @endif
                         <button type="button" wire:click="adaySil({{ $i }})" title="Sil"
-                            style="background:none;border:none;cursor:pointer;color:#b91c1c">✕</button>
+                            style="background:none;border:none;cursor:pointer;color:#dc2626">✕</button>
                     </div>
                 @empty
                     <p style="font-size:.82rem;color:rgb(107 114 128)">Henüz aday eklenmedi.</p>
@@ -129,17 +156,20 @@
             <x-filament::section icon="heroicon-o-document-check" icon-color="primary">
                 <x-slot name="heading">Atama yazısı ve eğitim</x-slot>
                 <x-slot name="description">Kazanan kaydedilince atama yazısı otomatik hazırlanır; çalışan temsilcisi eğitimi kaydı olmayanlara eğitim verilmelidir.</x-slot>
+                <div class="overflow-x-auto">
                 <table class="mehse-tablo">
                     @foreach ($this->atamaEgitim as $t)
                         <tr style="border-top:1px solid rgb(107 114 128 / .15)">
                             <td style="padding:.45rem .4rem;font-weight:700">{{ $t['ad_soyad'] }}@if ($t['unvan']) <span style="font-weight:400;color:rgb(107 114 128)">— {{ $t['unvan'] }}</span>@endif</td>
-                            <td style="padding:.45rem .4rem;color:{{ $t['atama'] ? 'rgb(21 128 61)' : 'rgb(180 83 9)' }}">{{ $t['atama'] ? '✓ Atama yazısı var' : '⚠ Atama yazısı yok' }}</td>
-                            <td style="padding:.45rem .4rem;color:{{ $t['egitim_yok'] ? 'rgb(180 83 9)' : 'rgb(21 128 61)' }}">{{ $t['egitim_yok'] ? '⚠ Eğitimi yok' : '✓ Eğitim kaydı var' }}</td>
+                            <td style="padding:.45rem .4rem;color:{{ $t['atama'] ? '#16a34a' : '#d97706' }}">{{ $t['atama'] ? '✓ Atama yazısı var' : '⚠ Atama yazısı yok' }}</td>
+                            <td style="padding:.45rem .4rem;color:{{ $t['egitim_yok'] ? '#d97706' : '#16a34a' }}">{{ $t['egitim_yok'] ? '⚠ Eğitimi yok' : '✓ Eğitim kaydı var' }}</td>
                         </tr>
                     @endforeach
                 </table>
+                </div>
                 <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.6rem">
                     <x-filament::button size="sm" color="gray" icon="heroicon-o-document-arrow-down" wire:click="temsilciAtamaPdf">Atama yazısı (PDF)</x-filament::button>
+                    <x-filament::button size="sm" color="info" icon="heroicon-o-user-group" wire:click="kurulaAktar">İSG Kuruluna Ekle</x-filament::button>
                     @php $pl = \App\Support\EkipAtamaEgitim::temsilciPlanliEgitim($this->firma); @endphp
                     @if ($pl)
                         <span style="font-size:.78rem;color:rgb(37 99 235);align-self:center">📋 Eğitim Katılım'da planlandı: <strong>{{ $pl->belge_no }}</strong> ({{ $pl->katilimciSayisi() }} kişi)</span>
@@ -158,10 +188,10 @@
             <x-filament::icon icon="heroicon-o-information-circle" style="width:1.15rem;height:1.15rem"/>
             Bilgi
         </div>
-        <p style="margin:0;font-size:.78rem;color:rgb(75 85 99);line-height:1.6">
+        <p style="margin:0;font-size:.78rem;opacity:.85;line-height:1.6">
             Aday başvuru süresi 6331 sayılı Kanun ve Çalışan Temsilcisinin Nitelikleri ve Seçilme Usul ve Esaslarına
-            İlişkin Tebliğ uyarınca yedi günden az olamaz. Zorunlu temsilci sayısı çalışan sayısına göre kademeli
-            olarak belirlenir (2–50: 1, 51–100: 2, 101–500: 3, 501–1000: 4, 1001–2000: 5, 2001+: 6) — sistem bu
+            İlişkin Tebliğ uyarınca yedi günden az olamaz; görev süresi <strong>5 yıldır (Tebliğ m.8/5)</strong>. Zorunlu temsilci sayısı çalışan sayısına göre kademeli
+            olarak belirlenir (1 çalışan: muaf, 2–50: 1, 51–100: 2, 101–500: 3, 501–1000: 4, 1001–2000: 5, 2001+: 6) — sistem bu
             kademeye göre öneri sunar, siz gerekirse değiştirebilirsiniz.
         </p>
     </div>
