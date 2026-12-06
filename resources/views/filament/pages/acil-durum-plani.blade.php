@@ -23,6 +23,67 @@
 
     @include('filament.pages.partials.eksik-firmalar', ['kriterAnahtari' => 'acil_durum_plani'])
 
+    @if ($this->firma && ($kpi = $this->ustKpi))
+        @php
+            $tPer = $kpi['tatbikat'];
+            $hazRenk = $kpi['hazirlik_yuzde'] >= 80 ? '#15803d' : ($kpi['hazirlik_yuzde'] >= 50 ? '#b45309' : '#dc2626');
+            $gecRenk = $kpi['kalan_gun'] === null ? '#64748b' : ($kpi['kalan_gun'] < 0 ? '#dc2626' : ($kpi['kalan_gun'] <= 60 ? '#b45309' : '#15803d'));
+            $tatRenk = $tPer['gecikti'] ? '#dc2626' : ($tPer['uyumlu'] ? '#15803d' : '#b45309');
+        @endphp
+        <div class="acil-kpi-grid">
+            <div class="acil-kpi" style="border-top-color:{{ $hazRenk }}">
+                <div class="acil-kpi-lbl">ADEP Hazırlık Oranı</div>
+                <div style="display:flex;align-items:baseline;justify-content:space-between">
+                    <span class="acil-kpi-val" style="color:{{ $hazRenk }}">%{{ $kpi['hazirlik_yuzde'] }}</span>
+                    <span style="font-size:.7rem;font-weight:700;color:{{ $hazRenk }}">{{ $kpi['hazirlik_durum'] }}</span>
+                </div>
+                <div style="height:5px;border-radius:9999px;background:rgb(148 163 184 / .25);margin-top:.3rem;overflow:hidden">
+                    <div style="height:100%;width:{{ min(100, $kpi['hazirlik_yuzde']) }}%;background:{{ $hazRenk }};border-radius:9999px"></div>
+                </div>
+            </div>
+
+            <div class="acil-kpi" style="border-top-color:{{ $gecRenk }}">
+                <div class="acil-kpi-lbl">Geçerlilik &amp; Belge Künyesi</div>
+                <div class="acil-kpi-val" style="font-size:1.25rem;color:{{ $gecRenk }}">{{ $kpi['gecerlilik_tarihi'] }}</div>
+                <div class="acil-kpi-sub">
+                    <strong>{{ $kpi['dokuman_no'] }}</strong> ·
+                    @if ($kpi['kalan_gun'] !== null)
+                        {{ $kpi['kalan_gun'] < 0 ? abs($kpi['kalan_gun']).' gün geçti' : $kpi['kalan_gun'].' gün kaldı' }}
+                    @else
+                        Tarih bekleniyor
+                    @endif
+                    · <span style="font-family:monospace">SHA:{{ $kpi['hash_kisa'] }}</span>
+                </div>
+            </div>
+
+            <div class="acil-kpi" style="border-top-color:{{ $kpi['ekip_tam'] >= $kpi['ekip_toplam'] ? '#15803d' : '#b45309' }}">
+                <div class="acil-kpi-lbl">Acil Durum Ekipleri</div>
+                <div style="display:flex;align-items:baseline;justify-content:space-between">
+                    <span class="acil-kpi-val">{{ $kpi['ekip_tam'] }} / {{ $kpi['ekip_toplam'] }}</span>
+                    <a href="{{ \App\Filament\Pages\AcilDurumEkipleri::getUrl(['firma' => $this->firmaId]) }}" style="font-size:.7rem;font-weight:700;color:#2563eb">Ekipleri Yönet →</a>
+                </div>
+                <div class="acil-kpi-sub">Toplam {{ $kpi['ekip_uye'] }} görevli destek elemanı</div>
+            </div>
+
+            <div class="acil-kpi" style="border-top-color:{{ $tatRenk }}">
+                <div class="acil-kpi-lbl">Tatbikat Durumu ({{ $tPer['maden'] ? 'Maden · 6 Ay' : 'Yıllık · 12 Ay' }})</div>
+                <div style="display:flex;align-items:baseline;justify-content:space-between">
+                    <span class="acil-kpi-val" style="font-size:1.2rem;color:{{ $tatRenk }}">
+                        {{ $tPer['sonraki_tatbikat'] ? $tPer['sonraki_tatbikat']->format('d.m.Y') : 'Kayıt Yok' }}
+                    </span>
+                    <a href="{{ \App\Filament\Pages\TatbikatTutanagi::getUrl(['firma' => $this->firmaId]) }}" style="font-size:.7rem;font-weight:700;color:#2563eb">Tatbikat →</a>
+                </div>
+                <div class="acil-kpi-sub">
+                    @if ($tPer['son_tatbikat'])
+                        Son: {{ $tPer['son_tatbikat']->format('d.m.Y') }} · {{ $tPer['gecikti'] ? abs($tPer['kalan_gun']).' gün gecikti' : $tPer['kalan_gun'].' gün kaldı' }}
+                    @else
+                        {{ $tPer['periyot_etiketi'] }}
+                    @endif
+                </div>
+            </div>
+        </div>
+    @endif
+
     {{-- KAYITLI PLANLAR — varsayılan kapalı akordeon --}}
     @php
         $pf = $this->portfoy;

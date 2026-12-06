@@ -266,6 +266,7 @@ class AcilDurumKrokisi extends Model
         'cikis' => ['Acil çıkış (Md.12/1-f-3)', ['E001', 'E002'], true],
         'kacis' => ['Kaçış yolu / yönü (Md.12/1-f-3) — rota veya en az 3 yön oku', [], true],
         'toplanma' => ['Toplanma yeri (Md.12/1-f-3)', ['E007'], true],
+        'enerji' => ['Elektrik / gaz kesme noktası — varsa (Md.12/1-f-7)', ['W012', 'E004', 'M001', 'VANA', 'ELEKTRIK'], false],
         'uyari' => ['Yangın alarm butonu — varsa (Md.12/1-f-3)', ['F005'], false],
         'buradasiniz' => ['"Buradasınız" işareti (asılacak her kopyada)', ['YOU'], false],
     ];
@@ -299,5 +300,25 @@ class AcilDurumKrokisi extends Model
             ])
             ->values()
             ->all();
+    }
+
+    public function belgeNo(): string
+    {
+        $yil = (int) ($this->hazirlanma_tarihi?->format('Y') ?? now()->format('Y'));
+
+        return sprintf('KRK-%d-%04d', $yil, (int) ($this->id ?: $this->firma_id ?: 1));
+    }
+
+    public function belgeHash(): string
+    {
+        return hash('sha256', implode('|', [
+            'MEHSE-KRK-V1',
+            (string) $this->id,
+            (string) $this->firma_id,
+            (string) ($this->hazirlanma_tarihi?->toDateString() ?? ''),
+            json_encode($this->semboller ?? []),
+            json_encode($this->duvarlar ?? []),
+            (string) ($this->gorsel_yolu ?? ''),
+        ]));
     }
 }

@@ -52,11 +52,17 @@
     @if (! $firma)
         <x-filament::section><div style="text-align:center;padding:1rem;color:rgb(107 114 128)">Aktif işyeri yok.</div></x-filament::section>
     @else
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:.5rem">
-            @foreach ([['Ekip', $o['ekip'], null], ['Üye', $o['uye'], null], ['Lider', $o['lider'], $o['lider'] < $o['ekip'] ? 'rgb(180 83 9)' : 'rgb(21 128 61)'], ['Tam Ekip', $o['tam'].' / '.$o['ekip'], $o['tam'] === $o['ekip'] && $o['ekip'] ? 'rgb(21 128 61)' : 'rgb(180 83 9)'], ['Kritik Ekip', $o['kritik'], $o['kritik'] ? 'rgb(220 38 38)' : null], ['Belge Süresi Dolan', $o['belge_dolan'], $o['belge_dolan'] ? 'rgb(220 38 38)' : null], ['30 Gün İçinde', $o['yaklasan'], $o['yaklasan'] ? 'rgb(180 83 9)' : null]] as [$ad, $deger, $renk])
-                <div style="{{ $kart }}">
-                    <div class="mehse-soluk">{{ $ad }}</div>
-                    <div style="font-size:1.35rem;font-weight:800;{{ $renk ? 'color:'.$renk : '' }}">{{ $deger }}</div>
+        <div class="acil-kpi-grid" style="grid-template-columns:repeat(auto-fit,minmax(145px,1fr))">
+            @foreach ([
+                ['Ekip / Üye', $o['ekip'].' / '.$o['uye'], '#1e3a8a', 'Aktif acil durum ekibi ve görevli'],
+                ['Ekip Lideri', $o['lider'].' / '.$o['ekip'], $o['lider'] < $o['ekip'] ? '#b45309' : '#15803d', 'Her ekibe 1 lider'],
+                ['Tam Ekip', $o['tam'].' / '.$o['ekip'], $o['tam'] === $o['ekip'] && $o['ekip'] ? '#15803d' : '#b45309', $o['kritik'] ? $o['kritik'].' kritik eksik' : 'Kritik eksik yok'],
+                ['Belge Takibi', $o['belge_dolan'].' dolan', $o['belge_dolan'] ? '#dc2626' : ($o['yaklasan'] ? '#b45309' : '#15803d'), $o['yaklasan'].' belge 30 gün içinde doluyor'],
+            ] as [$ad, $deger, $renk, $alt])
+                <div class="acil-kpi" style="border-top-color:{{ $renk }}">
+                    <div class="acil-kpi-lbl">{{ $ad }}</div>
+                    <div class="acil-kpi-val" style="font-size:1.3rem;color:{{ $renk }}">{{ $deger }}</div>
+                    <div class="acil-kpi-sub">{{ $alt }}</div>
                 </div>
             @endforeach
         </div>

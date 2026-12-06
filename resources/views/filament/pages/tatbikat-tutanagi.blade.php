@@ -13,6 +13,56 @@
 
     @include('filament.pages.partials.eksik-firmalar', ['kriterAnahtari' => 'acil_durum_tatbikat'])
 
+    @if ($this->firma)
+        @php
+            $tPer = $this->periyotOzeti;
+            $tOzet = $this->ozet;
+            $tRenk = $tPer['gecikti'] ? '#dc2626' : ($tPer['uyumlu'] ? '#15803d' : '#b45309');
+            $aktifKontrolEvet = collect($degerlendirmeler)->where('cevap', 'evet')->count();
+            $aktifKontrolKismen = collect($degerlendirmeler)->where('cevap', 'kismen')->count();
+            $aktifKontrolToplam = collect($degerlendirmeler)->whereNotNull('cevap')->count();
+            $aktifKontrolOran = $aktifKontrolToplam > 0 ? (int) round(100 * ($aktifKontrolEvet + 0.5 * $aktifKontrolKismen) / $aktifKontrolToplam) : null;
+        @endphp
+        <div class="acil-kpi-grid">
+            <div class="acil-kpi" style="border-top-color:{{ $tRenk }}">
+                <div class="acil-kpi-lbl">Sonraki Zorunlu Tatbikat ({{ $tPer['maden'] ? 'Maden · 6 Ay' : '12 Ay' }})</div>
+                <div style="display:flex;align-items:baseline;justify-content:space-between;gap:.4rem">
+                    <span class="acil-kpi-val" style="font-size:1.22rem;color:{{ $tRenk }}">
+                        {{ $tPer['sonraki_tatbikat'] ? $tPer['sonraki_tatbikat']->format('d.m.Y') : 'Planlanmadı' }}
+                    </span>
+                    <button type="button" wire:click="sonrakiDonemiPlanla" style="font-size:.69rem;font-weight:700;color:#1d4ed8;background:rgb(37 99 235 / .1);border:none;border-radius:9999px;padding:.15rem .5rem;cursor:pointer">
+                        + Sonraki Dönemi Planla
+                    </button>
+                </div>
+                <div class="acil-kpi-sub">
+                    @if ($tPer['son_tatbikat'])
+                        Son: {{ $tPer['son_tatbikat']->format('d.m.Y') }} · {{ $tPer['gecikti'] ? abs($tPer['kalan_gun']).' gün gecikti' : $tPer['kalan_gun'].' gün kaldı' }}
+                    @else
+                        {{ $tPer['periyot_etiketi'] }}
+                    @endif
+                </div>
+            </div>
+
+            <div class="acil-kpi" style="border-top-color:#15803d">
+                <div class="acil-kpi-lbl">Kayıtlı Tatbikatlar</div>
+                <div class="acil-kpi-val">{{ $tOzet['toplam'] }} <span style="font-size:.82rem;font-weight:600;color:#64748b">kayıt</span></div>
+                <div class="acil-kpi-sub">{{ $tOzet['yapildi'] }} yapıldı · {{ $tOzet['planlandi'] }} planlandı · {{ $tOzet['gecikmis'] }} gecikmiş</div>
+            </div>
+
+            <div class="acil-kpi" style="border-top-color:{{ $tOzet['takip'] > 0 ? '#d97706' : '#15803d' }}">
+                <div class="acil-kpi-lbl">Takip &amp; DÖF Bekleyen</div>
+                <div class="acil-kpi-val" style="color:{{ $tOzet['takip'] > 0 ? '#b45309' : '#15803d' }}">{{ $tOzet['takip'] }}</div>
+                <div class="acil-kpi-sub">Eksiklik / DÖF önerisi olan tatbikat tutanağı</div>
+            </div>
+
+            <div class="acil-kpi" style="border-top-color:#2563eb">
+                <div class="acil-kpi-lbl">Aktif Form Başarı Skoru</div>
+                <div class="acil-kpi-val" style="color:#1e3a8a">{{ $aktifKontrolOran !== null ? '%'.$aktifKontrolOran : '—' }}</div>
+                <div class="acil-kpi-sub">{{ $aktifKontrolToplam }} / {{ count($degerlendirmeler) }} kontrol maddesi yanıtlandı</div>
+            </div>
+        </div>
+    @endif
+
     {{-- 1. FİRMA & SENARYO --}}
     <x-filament::section icon="heroicon-o-fire" icon-color="danger">
         <x-slot name="heading">1. Firma & Tatbikat Senaryosu</x-slot>
@@ -195,14 +245,21 @@
             <x-slot name="heading">4. Görev Alan Ekipler ({{ count($ekipler) }})</x-slot>
 
             @if ($this->calisanlar->isNotEmpty())
-                <div style="margin-bottom:.75rem">
-                    <div style="font-weight:600;font-size:.8rem;margin-bottom:.3rem">Firma Çalışanlarından Hızlı Ekle</div>
-                    <div style="display:flex;gap:.4rem;flex-wrap:wrap">
-                        @foreach ($this->calisanlar as $c)
-                            @foreach ($this->ekipSecenekleri as $ekip)
-                                <x-filament::button size="xs" color="gray" wire:click="ekipHizliEkle({{ $c->id }}, '{{ $ekip }}')">+ {{ $c->ad_soyad }} ({{ $ekip }})</x-filament::button>
+                <div style="margin-bottom:.75rem;padding:.6rem .75rem;border-radius:.6rem;background:rgb(248 250 252);border:1px solid rgb(148 163 184 / .28)">
+                    <div style="font-weight:700;font-size:.76rem;color:#334155;margin-bottom:.4rem">Firma Çalışanlarından Hızlı Ekle ({{ $this->calisanlar->count() }} çalışan)</div>
+                    <div style="display:grid;grid-template-columns:1.4fr 1.2fr auto;gap:.45rem;align-items:center">
+                        <select wire:model="seciliEkipCalisanId" class="mehse-girdi-kompakt">
+                            <option value="">— Çalışan seçin —</option>
+                            @foreach ($this->calisanlar as $c)
+                                <option value="{{ $c->id }}">{{ $c->ad_soyad }}{{ $c->gorev ? ' — '.$c->gorev : '' }}</option>
                             @endforeach
-                        @endforeach
+                        </select>
+                        <select wire:model="seciliEkipTipi" class="mehse-girdi-kompakt">
+                            @foreach ($this->ekipSecenekleri as $ekip)
+                                <option value="{{ $ekip }}">{{ $ekip }}</option>
+                            @endforeach
+                        </select>
+                        <x-filament::button size="sm" color="primary" wire:click="seciliCalisaniEkibeEkle">+ Ekibe Ekle</x-filament::button>
                     </div>
                 </div>
             @endif
@@ -288,6 +345,13 @@
         {{-- 8. YAPILACAK DÜZENLEMELER (DÖF) --}}
         <x-filament::section icon="heroicon-o-wrench" icon-color="danger">
             <x-slot name="heading">8. Yapılacak Düzenlemeler (DÖF) ({{ count($dofOnerileri) }})</x-slot>
+            <x-slot name="afterHeader">
+                @if (count($dofOnerileri) > 0 || count($eksiklikler) > 0)
+                    <x-filament::button size="xs" color="warning" icon="heroicon-o-arrow-up-right" wire:click="tumDoflariHavuzunaAktar">
+                        Tümünü DÖF Havuzuna Aktar
+                    </x-filament::button>
+                @endif
+            </x-slot>
             <div style="display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:.5rem;margin-bottom:.5rem">
                 <input type="text" wire:model="yeniDofFaaliyet" placeholder="Faaliyet (örn: Depo alanına ek siren montajı)"
                     class="mehse-girdi-kompakt">
@@ -298,9 +362,16 @@
                 <x-filament::button size="sm" wire:click="dofOnerisiEkle">+ Ekle</x-filament::button>
             </div>
             @foreach ($dofOnerileri as $i => $d)
-                <div style="display:flex;justify-content:space-between;font-size:.82rem;padding:.2rem .4rem">
-                    <span>{{ $d['faaliyet'] }} — {{ $d['sorumlu'] ?: '—' }} — {{ $d['tarih'] ?: '—' }}</span>
-                    <button type="button" wire:click="dofOnerisiSil({{ $i }})" class="mehse-sil-dugme">✕</button>
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:.5rem;font-size:.82rem;padding:.3rem .45rem;border-bottom:1px solid rgb(148 163 184 / .18)">
+                    <span>{{ $d['faaliyet'] }} — <strong>{{ $d['sorumlu'] ?: '—' }}</strong> — {{ $d['tarih'] ?: '—' }}</span>
+                    <div style="display:flex;align-items:center;gap:.4rem;flex-shrink:0">
+                        @if (filled($d['bulgu_id'] ?? null))
+                            <span style="font-size:.69rem;font-weight:700;padding:.12rem .48rem;border-radius:9999px;background:#dcfce7;color:#166534">✓ DÖF #{{ $d['bulgu_id'] }}</span>
+                        @else
+                            <x-filament::button size="xs" color="warning" outlined wire:click="dofHavuzunaAktar({{ $i }})">DÖF Havuzuna Aktar</x-filament::button>
+                        @endif
+                        <button type="button" wire:click="dofOnerisiSil({{ $i }})" class="mehse-sil-dugme">✕</button>
+                    </div>
                 </div>
             @endforeach
         </x-filament::section>
@@ -310,11 +381,15 @@
             <x-slot name="heading">9. Firma Çalışanları / Katılımcılar ({{ count($katilimcilar) }})</x-slot>
 
             @if ($this->calisanlar->isNotEmpty())
-                <div style="margin-bottom:.75rem;display:flex;gap:.4rem;flex-wrap:wrap;align-items:center">
-                    <x-filament::button size="xs" color="danger" wire:click="tumCalisanlariKatilimciEkle">+ Tüm Çalışanları Ekle ({{ $this->calisanlar->count() }})</x-filament::button>
-                    @foreach ($this->calisanlar as $c)
-                        <x-filament::button size="xs" color="gray" wire:click="katilimciHizliEkle({{ $c->id }})">+ {{ $c->ad_soyad }}</x-filament::button>
-                    @endforeach
+                <div style="margin-bottom:.75rem;display:grid;grid-template-columns:1.8fr auto auto;gap:.45rem;align-items:center">
+                    <select wire:model="seciliKatilimciCalisanId" class="mehse-girdi-kompakt">
+                        <option value="">— Firma çalışanlarından seçip ekleyin —</option>
+                        @foreach ($this->calisanlar as $c)
+                            <option value="{{ $c->id }}">{{ $c->ad_soyad }}{{ $c->gorev ? ' — '.$c->gorev : '' }}</option>
+                        @endforeach
+                    </select>
+                    <x-filament::button size="sm" color="gray" wire:click="seciliCalisaniKatilimciEkle">+ Seçileni Ekle</x-filament::button>
+                    <x-filament::button size="sm" color="danger" wire:click="tumCalisanlariKatilimciEkle">+ Tüm Çalışanları Ekle ({{ $this->calisanlar->count() }})</x-filament::button>
                 </div>
             @endif
 
@@ -330,9 +405,19 @@
 
             @if ($katilimcilar)
                 <table class="mehse-tablo">
+                    <thead>
+                        <tr>
+                            <th style="padding:.3rem .5rem;text-align:left;font-size:.73rem;color:#64748b">Ad Soyad</th>
+                            <th style="padding:.3rem .5rem;text-align:left;font-size:.73rem;color:#64748b">T.C. Kimlik No</th>
+                            <th style="padding:.3rem .5rem;text-align:left;font-size:.73rem;color:#64748b">Görevi</th>
+                            <th></th>
+                        </tr>
+                    </thead>
                     @foreach ($katilimcilar as $i => $k)
                         <tr>
-                            <td style="padding:.25rem .5rem">{{ $k['ad_soyad'] }}</td>
+                            <td style="padding:.25rem .5rem;font-weight:600">{{ $k['ad_soyad'] }}</td>
+                            <td style="padding:.25rem .5rem;color:#475569">{{ $k['tc'] ?? '—' }}</td>
+                            <td style="padding:.25rem .5rem;color:#475569">{{ $k['gorev'] ?? '—' }}</td>
                             <td style="padding:.25rem .5rem;text-align:right">
                                 <button type="button" wire:click="katilimciSil({{ $i }})" class="mehse-sil-dugme">✕</button>
                             </td>
@@ -342,15 +427,32 @@
             @endif
         </x-filament::section>
 
-        {{-- 10. FOTOĞRAFLAR --}}
+        {{-- 10. FOTOĞRAFLAR (Kayıtlı + Yeni, açıklama & silme destekli) --}}
         <x-filament::section icon="heroicon-o-camera" icon-color="danger">
-            <x-slot name="heading">10. Fotoğraflar ({{ count($yeniFotograflar) }})</x-slot>
+            <x-slot name="heading">10. Fotoğraflar ({{ count($mevcutFotograflar) + count($yeniFotograflar) }})</x-slot>
+
+            @if ($mevcutFotograflar)
+                <div style="font-size:.75rem;font-weight:700;color:#334155;margin-bottom:.4rem">Kayıtlı Tatbikat Fotoğrafları ({{ count($mevcutFotograflar) }})</div>
+                <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:.6rem;margin-bottom:.8rem">
+                    @foreach ($mevcutFotograflar as $mi => $mf)
+                        <div wire:key="mevcut-foto-{{ $mi }}" style="position:relative;border:1px solid rgb(148 163 184 / .35);border-radius:.55rem;padding:.35rem;background:rgb(248 250 252)">
+                            <img alt="Kayıtlı tatbikat fotoğrafı" src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($mf['yol']) }}" style="width:100%;height:92px;object-fit:cover;border-radius:.35rem">
+                            <button type="button" wire:click="mevcutFotografSil({{ $mi }})" title="Fotoğrafı kaldır"
+                                style="position:absolute;top:2px;right:2px;background:#dc2626;color:#fff;border:none;border-radius:50%;width:20px;height:20px;font-size:.75rem;cursor:pointer;line-height:1">✕</button>
+                            <input type="text" value="{{ $mf['aciklama'] ?? '' }}" placeholder="Fotoğraf açıklaması (ör. Toplanma alanı)"
+                                x-on:change="$wire.mevcutFotografAciklama({{ $mi }}, $event.target.value)"
+                                class="mehse-girdi-kompakt" style="width:100%;margin-top:.3rem;font-size:.72rem;padding:.2rem .35rem">
+                        </div>
+                    @endforeach
+                </div>
+            @endif
 
             @if ($yeniFotograflar)
+                <div style="font-size:.75rem;font-weight:700;color:#0f766e;margin-bottom:.4rem">Yeni Eklenecek Fotoğraflar ({{ count($yeniFotograflar) }})</div>
                 <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:.75rem">
                     @foreach ($yeniFotograflar as $i => $dosya)
                         <div style="position:relative">
-                            <img alt="Yüklenen fotoğraf" src="{{ $dosya->temporaryUrl() }}" style="width:70px;height:70px;object-fit:cover;border-radius:.4rem;border:1px solid rgb(107 114 128 / .3)">
+                            <img alt="Yüklenen fotoğraf" src="{{ $dosya->temporaryUrl() }}" style="width:74px;height:74px;object-fit:cover;border-radius:.4rem;border:1px solid rgb(107 114 128 / .3)">
                             <span style="position:absolute;bottom:2px;left:2px;background:rgb(0 0 0 / .65);color:#fff;border-radius:.25rem;padding:0 .3rem;font-size:.75rem;line-height:1.3">{{ $i + 1 }}</span>
                             <button type="button" wire:click="fotoSil({{ $i }})"
                                 style="position:absolute;top:-6px;right:-6px;background:#ef4444;color:#fff;border:none;border-radius:50%;width:18px;height:18px;font-size:.75rem;cursor:pointer;line-height:1">✕</button>
@@ -361,7 +463,7 @@
 
             <input type="file" wire:model="yeniFotograflar" multiple accept="image/*" style="font-size:.82rem">
             <p style="font-size:.75rem;color:rgb(107 114 128);margin-top:.3rem">
-                Tatbikatın toplanma yeri, ekiplerin müdahalesi vb. fotoğrafları — PDF'in sonuna kanıt sayfası olarak eklenir.
+                Tatbikatın toplanma yeri, ekiplerin müdahalesi vb. fotoğrafları — açıklamalarıyla birlikte PDF ve Word'ün sonuna kanıt sayfası olarak eklenir.
             </p>
         </x-filament::section>
 
@@ -436,6 +538,7 @@
                                 @if ($t->yapildiMi())
                                     <x-filament::button size="xs" color="gray" wire:click="kayitPdf({{ $t->id }})">PDF</x-filament::button>
                                     <x-filament::button size="xs" color="gray" wire:click="kayitWord({{ $t->id }})">Word</x-filament::button>
+                                    <x-filament::button size="xs" color="info" outlined wire:click="gecmisImzaFoyu({{ $t->id }})">İmza Föyü</x-filament::button>
                                 @endif
                                 <x-filament::button size="xs" color="danger" wire:click="gecmisSil({{ $t->id }})" wire:confirm="Tatbikat kaydı silinsin mi?">Sil</x-filament::button>
                             </td>

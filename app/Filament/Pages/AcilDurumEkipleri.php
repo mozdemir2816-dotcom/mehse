@@ -149,6 +149,7 @@ class AcilDurumEkipleri extends Page
     public function updated(string $alan): void
     {
         if ($alan === 'firmaId') {
+            \App\Support\KomutaFirma::sec($this->firmaId);
             $this->ekipFiltre = '';
             unset($this->firma);
         }

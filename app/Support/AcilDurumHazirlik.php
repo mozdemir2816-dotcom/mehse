@@ -222,6 +222,13 @@ class AcilDurumHazirlik
         $isveren = $firma?->isveren_ad ?: $firma?->isveren_vekili;
         $kunyeEksik = array_keys(array_filter(['adres' => blank($firma?->adres), 'işveren / vekili adı' => blank($isveren)]));
 
+        $periyotAy = TatbikatPeriyodu::periyotAy($firma);
+        $periyotBaslik = TatbikatPeriyodu::madenMi($firma)
+            ? 'Tatbikat (6 ayda bir — Maden)'
+            : 'Tatbikat (yılda en az bir)';
+        $sonrakiTatbikat = $sonTatbikat ? $sonTatbikat->copy()->addMonths($periyotAy) : null;
+        $tatbikatGecerli = $sonTatbikat !== null && $sonTatbikat->gte($bugun->copy()->subMonths($periyotAy));
+
         $k = [
             ['Künye: unvan, adres ve işveren adı', $kunyeEksik === [],
                 $kunyeEksik ? 'Firma kaydında eksik: '.implode(', ', $kunyeEksik) : 'Tamam'],
@@ -239,8 +246,8 @@ class AcilDurumHazirlik
             ['Acil iletişim listesi', $iletisim->count() >= 2, $iletisim->count().' irtibat (112 dışında işyerine uygun yerel irtibat ekleyin)'],
             ['Tahliye krokisi', $krokiVar, $krokiAciklama],
             ['Krokiler görünür yerlere asıldı', (bool) $u['kroki_asildi'], $u['kroki_asildi'] ? 'Saha doğrulandı' : 'Doğrulanmadı'],
-            ['Tatbikat (yılda en az bir)', $sonTatbikat !== null && $sonTatbikat->gte($bugun->copy()->subYear()),
-                $sonTatbikat ? 'Son tatbikat '.$sonTatbikat->format('d.m.Y').' ('.$tatbikatKaynak.')' : 'Tatbikat kaydı yok'],
+            [$periyotBaslik, $tatbikatGecerli,
+                $sonTatbikat ? 'Son tatbikat '.$sonTatbikat->format('d.m.Y').' · Sonraki '.$sonrakiTatbikat->format('d.m.Y').' ('.$tatbikatKaynak.')' : 'Tatbikat kaydı yok'],
             ['Çalışan bilgilendirmesi', (bool) $u['calisan_bilgilendirildi'], $u['calisan_bilgilendirildi'] ? 'Tamamlandı (yeni ve geçici çalışanlar dahil)' : 'Tamamlanmadı'],
             ['Yayın / işveren onayı', $u['onay_durumu'] === 'imzalandi', static::ONAY[$u['onay_durumu']]],
         ];

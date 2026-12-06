@@ -16,8 +16,13 @@
     $kkd = $d['kkd']; // firmaya göre süzülmüş (AcilDurumBelgeVerisi)
     $cerceve = match ($plan->kapak_cercevesi) {
         'altin' => 'double #b8860b', 'mavi_zarif' => 'double #1e3a8a', 'minimalist' => 'solid #111',
-        'yesil_doga' => 'double #15803d', 'golgeli' => 'double #333', default => 'double #8c1e1e',
+        'yesil_doga' => 'double #15803d', 'golgeli' => 'double #333', 'kirmizi_resmi' => 'double #8c1e1e',
+        default => 'double #1e293b',
     };
+    $belgeHash = $plan->belgeHash();
+    $madenIsyeri = \App\Support\TatbikatPeriyodu::madenMi($firma);
+    $mehseLogo = \App\Support\MarkaLogosu::logoDataUri();
+    $mehseSembol = \App\Support\MarkaLogosu::sembolDataUri();
 @endphp
 <!doctype html>
 <html lang="tr">
@@ -101,11 +106,39 @@
         </td>
     </tr>
 </table>
-<table class="tablo" style="margin-top:18pt;width:60%;margin-left:20%">
-    <tr><th style="width:55%">YAPILDIĞI TARİH</th><td class="orta">{{ $d['yayin'] }}</td></tr>
+<table class="tablo" style="margin-top:18pt;width:68%;margin-left:16%">
+    <tr><th style="width:52%">DOKÜMAN NO / REVİZYON</th><td class="orta">{{ $d['dokuman_no'] }} · Rev. {{ $d['revizyon_no'] }}</td></tr>
+    <tr><th>YAPILDIĞI TARİH</th><td class="orta">{{ $d['yayin'] }}</td></tr>
     <tr><th>GEÇERLİLİK TARİHİ</th><td class="orta">{{ $d['gecerlilik'] }}</td></tr>
+    <tr><th>TATBİKAT PERİYODU</th><td class="orta">{{ $madenIsyeri ? '6 Ayda Bir (Maden — Md.13/2)' : 'Yılda En Az Bir (Md.13/1)' }}</td></tr>
 </table>
+<div style="text-align:center;margin-top:14pt;font-size:7pt;color:#475569;font-family:DejaVu Sans Mono, monospace">
+    @if ($mehseSembol)<img src="{{ $mehseSembol }}" alt="MEHSE" style="height:10pt;vertical-align:middle;margin-right:3pt">@endif
+    SHA-256 BÜTÜNLÜK ÖZETİ: {{ strtoupper(substr($belgeHash, 0, 28)) }}…
 </div>
+</div>
+
+{{-- İÇİNDEKİLER (TOC) --}}
+<div class="yeni-sayfa"></div>
+<h2>İÇİNDEKİLER</h2>
+<table class="tablo">
+    <tr><th style="width:18%">Bölüm / Ek</th><th>İçerik Başlığı</th><th style="width:26%">Mevzuat Dayanağı</th></tr>
+    <tr><td class="orta"><b>1</b></td><td>Giriş (Amaç, Acil Durum Politikası ve Kapsam)</td><td>6331 s.K. md.11–12</td></tr>
+    <tr><td class="orta"><b>2</b></td><td>Tanımlar ve Yasal Sorumluluklar</td><td>ADHY md.4–6</td></tr>
+    <tr><td class="orta"><b>3</b></td><td>Acil Durum Organizasyonu ve Destek Ekiplerinin Görevleri</td><td>ADHY md.11 (01.10.2021)</td></tr>
+    <tr><td class="orta"><b>4</b></td><td>Eğitimler, Tatbikatlar ({{ $madenIsyeri ? '6 Ayda 1 — Maden' : 'Yılda En Az 1' }}) ve KKD Kullanımı</td><td>ADHY md.13 · İSG Eğit. Yön.</td></tr>
+    <tr><td class="orta"><b>5</b></td><td>İşyeri Korunması, Koruma Sistemleri, Önleyici Tedbirler ve Enerji Kesme</td><td>ADHY md.7–10</td></tr>
+    <tr><td class="orta"><b>6</b></td><td>Acil Durum Senaryoları, Müdahale ve Tahliye Prosedürleri ({{ count($d['konular'] ?? $plan->konular ?? []) }} Senaryo)</td><td>ADHY md.9–12</td></tr>
+    <tr><td class="orta"><b>7</b></td><td>Acil Durum Risk Değerlendirme Özeti</td><td>6331 s.K. md.10 · ADHY md.8</td></tr>
+    <tr><td class="orta"><b>EK-1</b></td><td>Acil Durum Akış Şemaları ve Müdahale Kartları</td><td>ADHY md.12</td></tr>
+    <tr><td class="orta"><b>EK-2</b></td><td>Acil İletişim Listesi (112 Tek Acil Çağrı &amp; Yerel Kurumlar)</td><td>ADHY md.12/1-f-5</td></tr>
+    <tr><td class="orta"><b>EK-3</b></td><td>Acil Durum Kişisel Koruyucu Donanım (KKD) Matrisi</td><td>KKD Yön. · ADHY md.10</td></tr>
+    <tr><td class="orta"><b>EK-4</b></td><td>Destek Elemanı Atama Yazısı ve Tebellüğ Listesi</td><td>ADHY md.11/4–9 · İlkyardım md.19</td></tr>
+    <tr><td class="orta"><b>EK-5</b></td><td>İşyeri ve Firma Kimlik Bilgileri</td><td>ADHY md.12/1-a,b</td></tr>
+    <tr><td class="orta"><b>EK-6</b></td><td>Çevresel Riskler ve Komşu Tesisler Değerlendirmesi</td><td>ADHY md.8, md.10/7</td></tr>
+    <tr><td class="orta"><b>EK-7</b></td><td>Tahliye ve Acil Çıkış Krokisi</td><td>ADHY md.12/1-f, md.12/3</td></tr>
+    <tr><td class="orta"><b>ONAY</b></td><td>Değişme ve Düzeltmeler Tablosu &amp; 5'li Onay / İmza Bloğu</td><td>ADHY md.12/2, md.14</td></tr>
+</table>
 
 {{-- 1-7. BÖLÜMLER --}}
 <div class="yeni-sayfa"></div>
@@ -233,7 +266,7 @@
 <h4>4.3.5. Fonksiyonel Gözden Geçirme Eğitimleri</h4>
 <p>Müdahale ekiplerinin kendi aralarında yapacakları fiili eğitimdir. Masabaşı eğitimleri yapıldıktan sonra yapılır.</p>
 <h4>4.3.6. Genel Tahliye Eğitimi</h4>
-<p>İşyerinde en geç yılda bir fiilî acil durum tatbikatı yapılır. Tahliye ve sayım süresi, vardiyalar, müşteriler ve refakat ihtiyacı değerlendirilir. Yıllık tatbikat tarihi / sorumlusu: <b>{{ $n($d['sonraki_tatbikat']) }} / {{ $n($u['tatbikat_sorumlusu']) }}</b>.@if ($d['son_tatbikat']) Son tatbikat: <b>{{ $d['son_tatbikat'] }}</b>{{ filled($u['tutanak_ref']) ? ' (kayıt: '.$u['tutanak_ref'].')' : '' }}.@endif Ortak binada yönetimle koordinasyon sağlanır.</p>
+<p>İşyerinde {{ $madenIsyeri ? 'maden işyeri kapsamında en geç 6 ayda bir (Md.13/2)' : 'en geç yılda bir (Md.13/1)' }} fiilî acil durum tatbikatı yapılır. Tahliye ve sayım süresi, vardiyalar, müşteriler ve refakat ihtiyacı değerlendirilir. Planlanan tatbikat tarihi / sorumlusu: <b>{{ $n($d['sonraki_tatbikat']) }} / {{ $n($u['tatbikat_sorumlusu']) }}</b>.@if ($d['son_tatbikat']) Son tatbikat: <b>{{ $d['son_tatbikat'] }}</b>{{ filled($u['tutanak_ref']) ? ' (kayıt: '.$u['tutanak_ref'].')' : '' }}.@endif Ortak binada yönetimle koordinasyon sağlanır.</p>
 <h4>4.3.7. Simülasyonlu Uygulama Eğitimi</h4>
 <p>Tatbikat senaryosu, tarihi, katılanlar, gözlenen eksiklikler, düzeltici faaliyetler, sorumlular ve tamamlanma tarihleri kayıt altına alınır. Tatbikat formu: Tarih / senaryo; katılımcı sayısı; tahliye-sayım süresi; eksiklik; DÖF / sorumlu / termin; kapanış kontrolü / imza. Sonuçlara göre plan güncellenir.</p>
 <h3>4.4. KORUYUCU EKİPMAN KULLANIMI</h3>
@@ -411,7 +444,7 @@
 {{-- EK-4 DESTEK ELEMANI ATAMA --}}
 <div class="yeni-sayfa"></div>
 <h2>EK-4 DESTEK ELEMANI ATAMA YAZISI</h2>
-<p>Aşağıdaki çalışanlar işveren tarafından belirtilen acil durum görevlerine atanır. İşyerinde {{ $d['calisan'] ?: $nokta }} çalışan ve {{ $d['tehlike'] ? mb_strtolower($d['tehlike'], 'UTF-8') : $nokta }} sınıf esas alınmıştır. Söndürme, kurtarma ve koruma ekipleri için ayrı ayrı en az birer eğitimli çalışan; ilkyardım için en az bir geçerli belgeli ilkyardımcı görevlendirilir. Haberleşme ve teknik müdahale ekipleri ayrıca düzenlenir.@if ($d['calisan'] > 0 && $d['calisan'] < 10 && ($firma?->tehlike_sinifi === 'az_tehlikeli')) 10’dan az çalışanı olan ve az tehlikeli sınıfta yer alan bu işyerinde söndürme, kurtarma ve koruma görevleri için en az bir eğitimli kişi yeterlidir (Md.11/4).@endif Vardiya / devamsızlıkta görev devamlılığı sağlanır.</p>
+<p>Aşağıdaki çalışanlar işveren tarafından belirtilen acil durum görevlerine atanır. İşyerinde {{ $d['calisan'] ?: $nokta }} çalışan ve {{ $d['tehlike'] ? mb_strtolower($d['tehlike'], 'UTF-8') : $nokta }} sınıf esas alınmıştır. Söndürme, kurtarma ve koruma ekipleri için ayrı ayrı en az birer eğitimli çalışan; ilkyardım için en az bir geçerli belgeli ilkyardımcı görevlendirilir. Haberleşme ve teknik müdahale ekipleri ayrıca düzenlenir.@if ($d['calisan'] > 0 && $d['calisan'] < 10) {{ ($firma->tehlike_sinifi ?? null) === 'az_tehlikeli' ? '10’dan az çalışanı olan ve az tehlikeli sınıfta yer alan bu işyerinde' : '10’dan az çalışanı olan bu işyerinde' }} İşyerlerinde Acil Durumlar Hakkında Yönetmelik (01.10.2021/31615 RG) Md.11/4 gereği söndürme, kurtarma ve koruma görevlerinin tamamı için en az bir destek elemanının görevlendirilmesi yeterlidir.@endif Vardiya / devamsızlıkta görev devamlılığı sağlanır.</p>
 <table class="tablo">
     <tr><th style="width:46%">Ad / Soyad (Rol)</th><th style="width:30%">Görevi (Acil Durum Ekibi)</th><th>İMZA</th></tr>
     @foreach ($ekipAd as $anahtar => $ekip)
@@ -444,7 +477,7 @@
 <table class="tablo">
     <tr><th style="width:18%">İŞYERİNİN</th><td colspan="2"><b>{{ $unvan }}</b></td></tr>
     <tr><th></th><td>İşveren / vekili: {{ $n(implode(' / ', array_filter([$d['isveren'], $d['isveren_vekili']]))) }}</td><td style="width:30%">ÇALIŞAN SAYISI: {{ $d['calisan'] ?: $nokta }}</td></tr>
-    <tr><th>İGU / İH</th><td>İGU: {{ $hz['ad'] }}{{ $hz['unvan'] ? ' — '.$hz['unvan'] : '' }}{{ $firma?->igu?->sertifika_no ? ' (Belge No: '.$firma->igu->sertifika_no.')' : '' }}</td><td>İşyeri hekimi: {{ $hekim?->sertifika_no ? 'Belge No: '.$hekim->sertifika_no : '........................' }}</td></tr>
+    <tr><th>İGU / İH</th><td>İGU: {{ $hz['ad'] }}{{ $hz['unvan'] ? ' — '.$hz['unvan'] : '' }}{{ $firma?->igu?->sertifika_no ? ' (Belge No: '.$firma->igu->sertifika_no.')' : '' }}</td><td>İşyeri Hekimi: {{ $hekim?->sertifika_no ? 'Belge No: '.$hekim->sertifika_no : '........................' }}</td></tr>
     <tr><th>FAALİYETİN TÜRÜ</th><td colspan="2">
         Faaliyet: {{ $n($d['faaliyet']) }}<br>
         NACE: {{ $n($firma?->nace_kodu) }} &nbsp;·&nbsp; Tehlike sınıfı: {{ $n($d['tehlike']) }}<br>
@@ -525,21 +558,43 @@
                     : null;
             };
         @endphp
-        <td class="orta" style="width:33%;height:80pt">
-            @if ($imzali && ($yol = $gorselYol($hz['kase'] ?? null)))<img src="{{ $yol }}" style="max-height:38pt"><br>@endif
-            @if ($imzali && ($yol = $gorselYol($hz['imza'] ?? null)))<img src="{{ $yol }}" style="max-height:30pt"><br>@endif
-            <b>Hazırlayan</b><br>{{ $hz['ad'] }}@if ($hz['unvan'])<br>{{ $hz['unvan'] }}@endif
+        <td class="orta" style="width:33%;height:76pt">
+            @if ($imzali && ($yol = $gorselYol($hz['kase'] ?? null)))<img src="{{ $yol }}" style="max-height:36pt"><br>@endif
+            @if ($imzali && ($yol = $gorselYol($hz['imza'] ?? null)))<img src="{{ $yol }}" style="max-height:28pt"><br>@endif
+            <b>Hazırlayan — İş Güvenliği Uzmanı</b><br>{{ $hz['ad'] }}@if ($hz['unvan'])<br>{{ $hz['unvan'] }}@endif
         </td>
         <td class="orta" style="width:33%">
-            @if ($imzali && ($yol = $gorselYol($hekim?->kase_gorseli)))<img src="{{ $yol }}" style="max-height:38pt"><br>@endif
-            @if ($imzali && ($yol = $gorselYol($hekim?->imza_gorseli)))<img src="{{ $yol }}" style="max-height:30pt"><br>@endif
+            @if ($imzali && ($yol = $gorselYol($hekim?->kase_gorseli)))<img src="{{ $yol }}" style="max-height:36pt"><br>@endif
+            @if ($imzali && ($yol = $gorselYol($hekim?->imza_gorseli)))<img src="{{ $yol }}" style="max-height:28pt"><br>@endif
             <b>İşyeri Hekimi</b><br>(İmza – Kaşe)@if ($hekim?->sertifika_no)<br>Belge No: {{ $hekim->sertifika_no }}@endif
         </td>
         <td class="orta">
-            <b>Onaylayan — İşveren / İşveren Vekili</b><br>{{ $d['isveren'] ?? $d['isveren_vekili'] }}<br>(İmza – Kaşe – Onay Tarihi)
+            <b>Onaylayan — İşveren / İşveren Vekili</b><br>{{ $d['isveren'] ?? $d['isveren_vekili'] ?? '........................' }}<br>(İmza – Kaşe – Onay Tarihi)
+        </td>
+    </tr>
+    @php
+        $temsilciSecim = $firma?->calisanTemsilcisiSecimi;
+        $temsilciAd = collect($temsilciSecim?->kazananlar ?? [])->pluck('ad_soyad')->filter()->implode(', ');
+        if ($temsilciAd === '') {
+            $temsilciAd = (string) ($temsilciSecim?->secilen_ad_soyad ?? '');
+        }
+        $koordinatorAd = collect($d['ekipler'] ?? [])->flatten(1)->firstWhere('lider', true)['ad']
+            ?? collect($d['ekipler'] ?? [])->flatten(1)->first()['ad']
+            ?? null;
+    @endphp
+    <tr>
+        <td class="orta" style="height:56pt">
+            <b>Çalışan Temsilcisi</b><br>{{ $temsilciAd ?: '........................' }}<br>(İmza)
+        </td>
+        <td class="orta" colspan="2">
+            <b>Destek Elemanı / Acil Durum Koordinatörü</b><br>{{ $koordinatorAd ?: '........................' }}<br>(İmza)
         </td>
     </tr>
 </table>
+<div style="margin-top:8pt;text-align:right;font-size:7pt;color:#475569;font-family:DejaVu Sans Mono, monospace">
+    @if ($mehseSembol)<img src="{{ $mehseSembol }}" alt="MEHSE" style="height:10pt;vertical-align:middle;margin-right:3pt">@endif
+    {{ $d['dokuman_no'] }} · Rev. {{ $d['revizyon_no'] }} · SHA-256: {{ strtoupper($belgeHash) }}
+</div>
 
 </body>
 </html>

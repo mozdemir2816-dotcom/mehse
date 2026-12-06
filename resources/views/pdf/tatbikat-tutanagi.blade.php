@@ -43,7 +43,12 @@
     $tuttu = $t->hedefTuttuMu();
     $tahliye = $t->gerceklesenTahliyeDk();
     $ekipler = $t->raporEkipleri();
-    $fotolar = $t->raporFotograflari();
+    $fotoDetaylari = $t->raporFotoDetaylari();
+    $kontrolOzet = $t->kontrolOzeti();
+    $belgeNo = $t->belgeNo();
+    $belgeHash = $t->belgeHash();
+    $sonrakiTatbikat = $t->sonrakiTatbikatTarihi();
+    $mehseSembol = \App\Support\MarkaLogosu::sembolDataUri();
     $sec = config('isg.tatbikat.degerlendirme_secenekleri');
     $imzalar = array_values(array_filter([
         ['rol' => 'İşveren / İşveren Vekili', 'ad' => $t->isverenAdi(), 'not' => 'İmza – Kaşe'],
@@ -59,7 +64,11 @@
         <h1>ACİL DURUM TATBİKAT TUTANAĞI</h1>
         <div class="firma">{{ $firma?->unvan }}</div>
         <div style="font-size:{{ $t->bilesikMi() ? '11px;font-weight:bold;color:#7f1d1d' : '10px' }};margin-top:2px">{{ \App\Models\TatbikatTutanagi::buyukHarf($t->senaryoEtiketi()) }}</div>
-        <div class="dayanak">İşyerlerinde Acil Durumlar Hakkında Yönetmelik Md. 13 (Tatbikat) uyarınca düzenlenmiştir.</div>
+        <div class="dayanak">
+            Belge No: <strong>{{ $belgeNo }}</strong> &nbsp;·&nbsp;
+            İşyerlerinde Acil Durumlar Hakkında Yönetmelik Md. 13 ({{ \App\Support\TatbikatPeriyodu::periyotEtiketi($firma) }})
+            @if ($sonrakiTatbikat) &nbsp;·&nbsp; Sonraki Zorunlu Tatbikat: <strong>{{ $sonrakiTatbikat->format('d.m.Y') }}</strong>@endif
+        </div>
     </div>
 
     <h2>1. İŞYERİ KÜNYESİ</h2>
@@ -135,7 +144,7 @@
         @endif
     </table>
 
-    <h2>6. DEĞERLENDİRME KONTROL LİSTESİ</h2>
+    <h2>6. DEĞERLENDİRME KONTROL LİSTESİ @if ($kontrolOzet['oran'] !== null)<span style="font-weight:normal;font-size:8.5px"> — Başarı: %{{ $kontrolOzet['oran'] }} ({{ $kontrolOzet['evet'] }} Evet · {{ $kontrolOzet['kismen'] }} Kısmen · {{ $kontrolOzet['hayir'] }} Hayır)</span>@endif</h2>
     <table class="liste">
         <tr><th style="width:5%">#</th><th>Kontrol Sorusu</th><th style="width:14%">Sonuç</th></tr>
         @forelse (($t->degerlendirmeler ?? []) as $i => $d)
@@ -166,7 +175,8 @@
         @forelse (($t->dof_onerileri ?? []) as $i => $d)
             <tr>
                 <td>{{ $i + 1 }}</td><td>{{ $d['faaliyet'] ?? '' }}</td><td>{{ $d['sorumlu'] ?: '—' }}</td>
-                <td>{{ filled($d['tarih'] ?? null) ? \Illuminate\Support\Carbon::parse($d['tarih'])->format('d.m.Y') : '—' }}</td><td></td>
+                <td>{{ filled($d['tarih'] ?? null) ? \Illuminate\Support\Carbon::parse($d['tarih'])->format('d.m.Y') : '—' }}</td>
+                <td style="text-align:center;font-size:8px">{{ filled($d['bulgu_id'] ?? null) ? 'DÖF #'.$d['bulgu_id'] : '' }}</td>
             </tr>
         @empty
             <tr><td colspan="5" class="bos">Düzeltici / önleyici faaliyet önerisi eklenmedi.</td></tr>
@@ -200,22 +210,26 @@
         </tr>
     </table>
 
+    <div style="margin-top:8px;font-size:7px;color:#64748b;text-align:right;font-family:DejaVu Sans Mono, monospace">
+        @if ($mehseSembol)<img src="{{ $mehseSembol }}" alt="MEHSE" style="height:10px;vertical-align:middle;margin-right:3px">@endif
+        {{ $belgeNo }} · SHA-256: {{ strtoupper($belgeHash) }}
+    </div>
 </div>
 
-@if ($fotolar !== [])
+@if ($fotoDetaylari !== [])
     <div class="sayfa foto-sayfa">
         <div class="baslik">
             <h1>TATBİKAT FOTOĞRAFLARI</h1>
             <div class="firma">{{ $firma?->unvan }}</div>
-            <div style="font-size:10px;margin-top:2px">{{ $t->senaryoEtiketi() }} — {{ $t->tatbikat_tarihi?->format('d.m.Y') }}</div>
+            <div style="font-size:10px;margin-top:2px">{{ $t->senaryoEtiketi() }} — {{ $t->tatbikat_tarihi?->format('d.m.Y') }} · {{ $belgeNo }}</div>
         </div>
         <table class="foto">
-            @foreach (array_chunk($fotolar, 2) as $s => $cift)
+            @foreach (array_chunk($fotoDetaylari, 2) as $s => $cift)
                 <tr>
-                    @foreach ($cift as $j => $yol)
+                    @foreach ($cift as $j => $f)
                         <td>
-                            <img src="{{ $yol }}">
-                            <div class="alt">Fotoğraf {{ $s * 2 + $j + 1 }}</div>
+                            <img src="{{ $f['tam_yol'] }}">
+                            <div class="alt">Fotoğraf {{ $s * 2 + $j + 1 }}{{ $f['aciklama'] !== '' ? ' — '.$f['aciklama'] : '' }}</div>
                         </td>
                     @endforeach
                     @if (count($cift) === 1)<td></td>@endif

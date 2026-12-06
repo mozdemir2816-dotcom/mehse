@@ -2,17 +2,24 @@
 
 namespace App\Filament\Pages;
 
+use App\Models\AcilDurumPlani as AcilDurumPlaniModel;
 use App\Models\Firma;
 use App\Models\TatbikatTutanagi as TatbikatTutanagiModel;
+use App\Models\YillikPlan as YillikPlanModel;
 use App\Filament\Support\ImzaSecenegi;
+use App\Support\TatbikatDofAktarici;
+use App\Support\TatbikatPeriyodu;
 use App\Support\TatbikatTutanagiUretici;
+use App\Support\YillikPlanGerceklesme;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Url;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
@@ -153,6 +160,19 @@ class TatbikatTutanagi extends Page
     // Fotoğraflar
     /** @var array<int, TemporaryUploadedFile> */
     public array $yeniFotograflar = [];
+
+    /** Düzenlenen kayıtta diskte bulunan mevcut fotoğraflar: [['yol' => string, 'aciklama' => string]]. */
+    public array $mevcutFotograflar = [];
+
+    /** Aktif sekme: 'form' | 'kayitlar' */
+    public string $aktifSekme = 'form';
+
+    /** Çalışan seçim açılır kutuları (300 buton patlamasını önler). */
+    public ?int $seciliEkipCalisanId = null;
+
+    public string $seciliEkipTipi = 'Söndürme Ekibi';
+
+    public ?int $seciliKatilimciCalisanId = null;
 
     public function mount(): void
     {
@@ -349,9 +369,134 @@ class TatbikatTutanagi extends Page
         $this->eksiklikler = $t->eksiklikler ?? [];
         $this->dofOnerileri = $t->dof_onerileri ?? [];
         $this->katilimcilar = $t->katilimcilar ?? [];
+        $this->mevcutFotograflar = collect($t->fotograflar ?? [])
+            ->map(function ($f) {
+                $yol = TatbikatTutanagiModel::fotoYolu($f);
+
+                return $yol ? ['yol' => $yol, 'aciklama' => TatbikatTutanagiModel::fotoAciklama($f)] : null;
+            })
+            ->filter()
+            ->values()
+            ->all();
         $this->yeniFotograflar = [];
+        $this->aktifSekme = 'form';
 
         Notification::make()->title($t->senaryoEtiketi().' düzenleniyor')->body('Değişiklikleri yapıp Kaydet / PDF İndir ile güncelleyin.')->info()->send();
+    }
+
+    /** @return array<string, mixed> */
+    #[Computed]
+    public function periyotOzeti(): array
+    {
+        return TatbikatPeriyodu::firmaOzeti($this->firma);
+    }
+
+    /** Bir sonraki yasal dönem (Maden 6 ay / Normal 12 ay) için planlı tatbikat formu açar. */
+    public function sonrakiDonemiPlanla(): void
+    {
+        $firma = $this->firma;
+        if (! $firma) {
+            return;
+        }
+
+        $periyot = TatbikatPeriyodu::firmaOzeti($firma);
+        $hedefTarih = $periyot['sonraki_tatbikat']
+            ? ($periyot['sonraki_tatbikat']->lt(today()) ? today()->addDays(14) : $periyot['sonraki_tatbikat'])
+            : today()->addDays(14);
+
+        $this->yeniKayit();
+        $this->durum = 'planlandi';
+        $this->tatbikatTarihi = $hedefTarih->toDateString();
+        $this->aktifSekme = 'form';
+
+        Notification::make()
+            ->title('Sonraki dönem tatbikatı planlama modunda açıldı')
+            ->body('Planlanan tarih: '.$hedefTarih->format('d.m.Y').' ('.$periyot['periyot_etiketi'].')')
+            ->info()
+            ->send();
+    }
+
+    public function mevcutFotografSil(int $index): void
+    {
+        if (! isset($this->mevcutFotograflar[$index])) {
+            return;
+        }
+        unset($this->mevcutFotograflar[$index]);
+        $this->mevcutFotograflar = array_values($this->mevcutFotograflar);
+    }
+
+    public function mevcutFotografAciklama(int $index, string $aciklama): void
+    {
+        if (! isset($this->mevcutFotograflar[$index])) {
+            return;
+        }
+        $this->mevcutFotograflar[$index]['aciklama'] = trim($aciklama);
+    }
+
+    public function seciliCalisaniEkibeEkle(): void
+    {
+        if (! $this->seciliEkipCalisanId) {
+            return;
+        }
+        $this->ekipHizliEkle($this->seciliEkipCalisanId, $this->seciliEkipTipi ?: 'Söndürme Ekibi');
+        $this->seciliEkipCalisanId = null;
+    }
+
+    public function seciliCalisaniKatilimciEkle(): void
+    {
+        if (! $this->seciliKatilimciCalisanId) {
+            return;
+        }
+        $this->katilimciHizliEkle($this->seciliKatilimciCalisanId);
+        $this->seciliKatilimciCalisanId = null;
+    }
+
+    /** Tek bir DÖF önerisini Saha Bulgu & DÖF Havuzuna aktarır (mükerrer önlemeli). */
+    public function dofHavuzunaAktar(int $index): void
+    {
+        $t = $this->kaydet();
+        if (! $t) {
+            return;
+        }
+
+        $bulgu = TatbikatDofAktarici::dofSatiriAktar($t, $index);
+        if (! $bulgu) {
+            Notification::make()->title('Aktarılacak DÖF metni boş')->warning()->send();
+
+            return;
+        }
+
+        $this->dofOnerileri = $t->fresh()->dof_onerileri ?? $this->dofOnerileri;
+        Notification::make()
+            ->title("DÖF Havuzuna aktarıldı (#{$bulgu->id})")
+            ->body($bulgu->uygunsuzluk)
+            ->success()
+            ->send();
+    }
+
+    /** Tutanaktaki tüm DÖF önerilerini/eksiklikleri tek tıkla Saha Bulgu & DÖF Havuzuna aktarır. */
+    public function tumDoflariHavuzunaAktar(): void
+    {
+        $t = $this->kaydet();
+        if (! $t) {
+            return;
+        }
+
+        $sonuc = TatbikatDofAktarici::tumunuAktar($t);
+        $this->dofOnerileri = $t->fresh()->dof_onerileri ?? $this->dofOnerileri;
+
+        if ($sonuc['eklenen'] > 0) {
+            Notification::make()
+                ->title("{$sonuc['eklenen']} tatbikat bulgusu DÖF Havuzuna aktarıldı")
+                ->body($sonuc['mevcut'] > 0 ? "{$sonuc['mevcut']} satır daha önce aktarılmıştı." : null)
+                ->success()
+                ->send();
+        } else {
+            Notification::make()
+                ->title($sonuc['mevcut'] > 0 ? 'Tüm DÖF satırları zaten havuzda kayıtlı' : 'Aktarılacak eksiklik veya DÖF satırı yok')
+                ->info()
+                ->send();
+        }
     }
 
     public function yeniKayit(): void
@@ -749,6 +894,17 @@ class TatbikatTutanagi extends Page
         $mevcut = $this->duzenlenenId ? $this->firma->tatbikatTutanaklari()->find($this->duzenlenenId) : null;
 
         $t = $mevcut ?? new TatbikatTutanagiModel;
+        $mevcutFotolarKayit = $this->duzenlenenId
+            ? collect($this->mevcutFotograflar)
+                ->map(fn ($f) => filled($f['aciklama'] ?? null) ? ['yol' => $f['yol'], 'aciklama' => trim((string) $f['aciklama'])] : $f['yol'])
+                ->values()
+                ->all()
+            : [];
+
+        $yeniKaydedilenFotolar = collect($this->yeniFotograflar)
+            ->map(fn ($f) => $f->store('tatbikat-foto', 'public'))
+            ->all();
+
         $t->fill([
             'firma_id' => $this->firma->id,
             'durum' => $this->durum,
@@ -775,16 +931,38 @@ class TatbikatTutanagi extends Page
             'eksiklikler' => $this->eksiklikler,
             'dof_onerileri' => $this->dofOnerileri,
             'katilimcilar' => $this->katilimcilar,
-            'fotograflar' => [
-                ...($mevcut?->fotograflar ?? []),
-                ...collect($this->yeniFotograflar)->map(fn ($f) => $f->store('tatbikat-foto', 'public'))->all(),
-            ],
+            'fotograflar' => [...$mevcutFotolarKayit, ...$yeniKaydedilenFotolar],
         ]);
         $t->save();
 
+        // Canlı kapalı döngü senkronizasyonu: yapılmış tatbikat Yıllık Çalışma Planı ve ADEP'e işlenir.
+        if ($t->yapildiMi() && $t->tatbikat_tarihi) {
+            $yil = (int) $t->tatbikat_tarihi->format('Y');
+            if ($yillikPlan = YillikPlanModel::where('firma_id', $this->firma->id)->where('yil', $yil)->first()) {
+                YillikPlanGerceklesme::isle($yillikPlan);
+            }
+
+            if ($adep = AcilDurumPlaniModel::where('firma_id', $this->firma->id)->first()) {
+                $uyg = $adep->uygulama ?? [];
+                $uyg['son_tatbikat'] = $t->tatbikat_tarihi->toDateString();
+                $uyg['sonraki_tatbikat'] = $t->sonrakiTatbikatTarihi()?->toDateString();
+                $uyg['tutanak_ref'] = $t->belgeNo();
+                $adep->forceFill(['uygulama' => $uyg])->save();
+            }
+        }
+
         $this->duzenlenenId = $t->id;
+        $this->mevcutFotograflar = collect($t->fotograflar ?? [])
+            ->map(function ($f) {
+                $yol = TatbikatTutanagiModel::fotoYolu($f);
+
+                return $yol ? ['yol' => $yol, 'aciklama' => TatbikatTutanagiModel::fotoAciklama($f)] : null;
+            })
+            ->filter()
+            ->values()
+            ->all();
         $this->yeniFotograflar = [];
-        unset($this->gecmisTutanaklar, $this->kayitlar, $this->ozet);
+        unset($this->gecmisTutanaklar, $this->kayitlar, $this->ozet, $this->periyotOzeti);
 
         return $t;
     }
@@ -795,11 +973,11 @@ class TatbikatTutanagi extends Page
             Action::make('kaydet')
                 ->label(fn () => $this->duzenlenenId ? 'Değişiklikleri Kaydet' : 'Kaydet')
                 ->icon('heroicon-o-check')
-                ->color('gray')
+                ->color('primary')
                 ->visible(fn () => $this->firma !== null)
                 ->action(function (): void {
                     if ($t = $this->kaydet()) {
-                        Notification::make()->title('Tatbikat kaydedildi')->body($t->senaryoEtiketi().' — '.$t->durumEtiketi())->success()->send();
+                        Notification::make()->title('Tatbikat kaydedildi')->body($t->belgeNo().' · '.$t->senaryoEtiketi().' — '.$t->durumEtiketi())->success()->send();
                     }
                 }),
 
@@ -812,27 +990,74 @@ class TatbikatTutanagi extends Page
 
             \App\Filament\Support\CanliImzaAksiyonu::make('tatbikat', fn () => $this->firma),
 
-            Action::make('pdf')
-                ->label('PDF İndir')
-                ->icon('heroicon-o-document-arrow-down')
-                ->visible(fn () => $this->firma !== null)
-                ->action(function () {
-                    $t = $this->kaydet();
+            ActionGroup::make([
+                Action::make('pdf')
+                    ->label('Tatbikat Tutanağı (PDF)')
+                    ->icon('heroicon-o-document-arrow-down')
+                    ->color('danger')
+                    ->action(function () {
+                        $t = $this->kaydet();
 
-                    return $t ? TatbikatTutanagiUretici::pdf($t, $this->canliImza) : null;
-                }),
+                        return $t ? TatbikatTutanagiUretici::pdf($t, $this->canliImza) : null;
+                    }),
 
-            Action::make('word')
-                ->label('Word İndir')
-                ->icon('heroicon-o-document-text')
-                ->color('gray')
-                ->visible(fn () => $this->firma !== null)
-                ->action(function () {
-                    $t = $this->kaydet();
+                Action::make('word')
+                    ->label('Tatbikat Tutanağı (Word .docx)')
+                    ->icon('heroicon-o-document-text')
+                    ->color('info')
+                    ->action(function () {
+                        $t = $this->kaydet();
 
-                    return $t ? TatbikatTutanagiUretici::word($t) : null;
-                }),
+                        return $t ? TatbikatTutanagiUretici::word($t, $this->canliImza) : null;
+                    }),
+
+                Action::make('imzaFoyuPdf')
+                    ->label('Katılımcı İmza Föyü (PDF)')
+                    ->icon('heroicon-o-clipboard-document-list')
+                    ->color('success')
+                    ->action(function () {
+                        $t = $this->kaydet();
+
+                        return $t ? TatbikatTutanagiUretici::imzaFoyuPdf($t) : null;
+                    }),
+
+                Action::make('whatsapp')
+                    ->label('WhatsApp ile İşverene Gönder')
+                    ->icon('heroicon-o-chat-bubble-left-right')
+                    ->color('success')
+                    ->visible(fn () => $this->firma && \App\Support\IsverenWhatsApp::telefon($this->firma) !== null)
+                    ->action(function (): void {
+                        $t = $this->kaydet();
+                        if (! $t) {
+                            return;
+                        }
+                        $hedef = $t->hedefTahliyeDk();
+                        $sure = $t->gerceklesenTahliyeDk();
+                        $sonraki = $t->sonrakiTatbikatTarihi()?->format('d.m.Y') ?? '—';
+                        $mesaj = "Sayın {$this->firma->unvan} Yetkilisi,\n\n"
+                            ."Acil Durum Tatbikat Tutanağı özeti ({$t->belgeNo()}):\n"
+                            ."• Senaryo: {$t->senaryoEtiketi()}\n"
+                            ."• Tarih: ".($t->tatbikat_tarihi?->format('d.m.Y') ?? '—')." · Durum: {$t->durumEtiketi()}\n"
+                            ."• Tahliye Süresi: ".($sure ? $sure.' dk' : '—').($hedef ? " (Hedef: {$hedef} dk)" : '')."\n"
+                            ."• Katılımcı: {$t->katilimciSayisi()} kişi · DÖF Önerisi: ".count($t->dof_onerileri ?? [])."\n"
+                            ."• Sonraki Zorunlu Tatbikat: {$sonraki}\n\nMEHSE İSG";
+                        $url = \App\Support\IsverenWhatsApp::url($this->firma, $mesaj);
+                        $this->js('window.open('.json_encode($url).', "_blank")');
+                    }),
+            ])
+                ->label('Çıktı Al')
+                ->icon('heroicon-o-arrow-down-tray')
+                ->color('success')
+                ->button()
+                ->visible(fn () => $this->firma !== null),
         ];
+    }
+
+    public function gecmisImzaFoyu(int $id)
+    {
+        $t = $this->firma?->tatbikatTutanaklari()->find($id);
+
+        return $t ? TatbikatTutanagiUretici::imzaFoyuPdf($t) : null;
     }
 
     public function gecmisPdf(int $id)

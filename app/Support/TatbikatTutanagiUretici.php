@@ -36,10 +36,24 @@ class TatbikatTutanagiUretici
         return response()->streamDownload(fn () => print ($pdf->output()), self::dosyaAdi($t, 'pdf'));
     }
 
-    public static function word(TatbikatTutanagi $t): StreamedResponse
+    public static function imzaFoyuPdf(TatbikatTutanagi $t): StreamedResponse
+    {
+        $t->loadMissing('firma');
+
+        $pdf = Pdf::loadView('pdf.tatbikat-imza-foyu', [
+            'tutanak' => $t,
+            'firma' => $t->firma,
+        ])->setPaper('a4');
+
+        $ad = 'tatbikat-katilimci-imza-foyu-'.Str::slug($t->firma?->unvan ?: 'firma').'-'.($t->tatbikat_tarihi?->format('Y-m-d') ?? now()->format('Y-m-d')).'.pdf';
+
+        return response()->streamDownload(fn () => print ($pdf->output()), $ad, ['Content-Type' => 'application/pdf']);
+    }
+
+    public static function word(TatbikatTutanagi $t, ?string $canliImza = null): StreamedResponse
     {
         $gecici = tempnam(sys_get_temp_dir(), 'mehse-tat').'.docx';
-        WordIO::createWriter(self::wordBelgesi($t), 'Word2007')->save($gecici);
+        WordIO::createWriter(self::wordBelgesi($t, $canliImza), 'Word2007')->save($gecici);
 
         return response()->streamDownload(function () use ($gecici) {
             echo file_get_contents($gecici);
@@ -49,20 +63,35 @@ class TatbikatTutanagiUretici
         ]);
     }
 
-    public static function wordBelgesi(TatbikatTutanagi $t): PhpWord
+    public static function wordBelgesi(TatbikatTutanagi $t, ?string $canliImza = null): PhpWord
     {
         $t->loadMissing('firma');
         $firma = $t->firma;
+        $belgeNo = $t->belgeNo();
+        $belgeHash = $t->belgeHash();
+        $sonraki = $t->sonrakiTatbikatTarihi();
+        $kontrolOzet = $t->kontrolOzeti();
 
         $word = new PhpWord;
         $word->setDefaultFontName('Calibri');
         $word->setDefaultFontSize(9.5);
-        $b = $word->addSection(['marginTop' => 600, 'marginBottom' => 600, 'marginLeft' => 720, 'marginRight' => 720]);
+        $b = $word->addSection(['marginTop' => 540, 'marginBottom' => 540, 'marginLeft' => 680, 'marginRight' => 680]);
 
-        $b->addText('ACİL DURUM TATBİKAT TUTANAĞI', ['bold' => true, 'size' => 14, 'color' => '7F1D1D'], ['alignment' => Jc::CENTER, 'spaceAfter' => 0]);
-        $b->addText((string) $firma?->unvan, ['bold' => true, 'size' => 11], ['alignment' => Jc::CENTER, 'spaceAfter' => 0]);
-        $b->addText(TatbikatTutanagi::buyukHarf($t->senaryoEtiketi()), ['size' => $t->bilesikMi() ? 11 : 10, 'bold' => $t->bilesikMi(), 'color' => $t->bilesikMi() ? '7F1D1D' : null], ['alignment' => Jc::CENTER, 'spaceAfter' => 0]);
-        $b->addText('İşyerlerinde Acil Durumlar Hakkında Yönetmelik Md. 13 (Tatbikat) uyarınca düzenlenmiştir.', ['italic' => true, 'size' => 8, 'color' => '555555'], ['alignment' => Jc::CENTER, 'spaceAfter' => 120]);
+        // Kurumsal antet: MEHSE logosu + Başlık + Belge No
+        $ustTablo = $b->addTable(['borderSize' => 4, 'borderColor' => 'CBD5E1', 'cellMargin' => 60]);
+        $ustRow = $ustTablo->addRow();
+        $logoCell = $ustRow->addCell(2200, ['valign' => 'center']);
+        if ($logoYolu = MarkaLogosu::logoYolu()) {
+            $logoCell->addImage($logoYolu, ['height' => 26, 'alignment' => Jc::CENTER]);
+        }
+        $baslikCell = $ustRow->addCell(6200, ['valign' => 'center']);
+        $baslikCell->addText('ACİL DURUM TATBİKAT TUTANAĞI', ['bold' => true, 'size' => 13, 'color' => '7F1D1D'], ['alignment' => Jc::CENTER, 'spaceAfter' => 20]);
+        $baslikCell->addText((string) $firma?->unvan, ['bold' => true, 'size' => 9.5], ['alignment' => Jc::CENTER, 'spaceAfter' => 10]);
+        $baslikCell->addText(TatbikatTutanagi::buyukHarf($t->senaryoEtiketi()), ['size' => 9, 'bold' => $t->bilesikMi(), 'color' => '7F1D1D'], ['alignment' => Jc::CENTER, 'spaceAfter' => 0]);
+        $metaCell = $ustRow->addCell(2000, ['valign' => 'center']);
+        $metaCell->addText($belgeNo, ['bold' => true, 'size' => 8.5, 'color' => '7F1D1D'], ['alignment' => Jc::RIGHT, 'spaceAfter' => 15]);
+        $metaCell->addText('Periyot: '.(TatbikatPeriyodu::madenMi($firma) ? '6 Ay (Maden)' : '12 Ay'), ['size' => 7.5, 'color' => '475569'], ['alignment' => Jc::RIGHT, 'spaceAfter' => 0]);
+        $b->addText('İşyerlerinde Acil Durumlar Hakkında Yönetmelik Md. 13 (Tatbikat) uyarınca düzenlenmiştir.', ['italic' => true, 'size' => 8, 'color' => '555555'], ['alignment' => Jc::CENTER, 'spaceBefore' => 40, 'spaceAfter' => 100]);
 
         $tarih = fn ($d) => filled($d) ? Carbon::parse($d)->format('d.m.Y') : '—';
 
@@ -108,14 +137,14 @@ class TatbikatTutanagiUretici
         self::paragraflar($b, $t->raporSenaryoMetni());
 
         self::baslik($b, '5. GÖREV ALAN ACİL DURUM EKİPLERİ');
-        self::liste($b, [['#', 500], ['Ad Soyad', 6000], ['Ekip', 3900]],
-            collect($t->raporEkipleri())->map(fn ($e, $i) => [$i + 1, $e['ad_soyad'] ?? '', $e['ekip'] ?? '—'])->all(),
+        self::liste($b, [['#', 500], ['Ad Soyad', 4600], ['Ekip', 3300], ['İmza', 2000]],
+            collect($t->raporEkipleri())->map(fn ($e, $i) => [$i + 1, $e['ad_soyad'] ?? '', $e['ekip'] ?? '—', ''])->all(),
             'Ekip üyesi eklenmedi.');
         if ($eksikEkip = $t->eksikEkipler()) {
             $b->addText('Uyarı: Bu senaryoda '.implode(', ', $eksikEkip).' görev almalıdır — firmada tanımlı değil (Acil Durum Ekipleri).', ['size' => 8.5, 'color' => self::KIRMIZI]);
         }
 
-        self::baslik($b, '6. DEĞERLENDİRME KONTROL LİSTESİ');
+        self::baslik($b, '6. DEĞERLENDİRME KONTROL LİSTESİ'.($kontrolOzet['oran'] !== null ? " (Başarı: %{$kontrolOzet['oran']} — {$kontrolOzet['evet']} Evet, {$kontrolOzet['kismen']} Kısmen, {$kontrolOzet['hayir']} Hayır)" : ''));
         $sec = config('isg.tatbikat.degerlendirme_secenekleri');
         self::liste($b, [['#', 500], ['Kontrol Sorusu', 8400], ['Sonuç', 1500]],
             collect($t->degerlendirmeler ?? [])->values()->map(fn ($d, $i) => [$i + 1, $d['soru'] ?? '', $sec[$d['cevap'] ?? ''] ?? '—'])->all(),
@@ -146,28 +175,49 @@ class TatbikatTutanagiUretici
             ['Tatbikat Koordinatörü', $t->tatbikat_koordinatoru, 'İmza'],
         ]));
         $b->addTextBreak(1);
+        $geciciImzaYolu = null;
+        if (filled($canliImza) && preg_match('/^data:image\/(png|jpe?g);base64,(.+)$/', $canliImza, $imMatch)) {
+            $ham = base64_decode($imMatch[2], true);
+            if ($ham !== false) {
+                $geciciImzaYolu = tempnam(sys_get_temp_dir(), 'tatimza').'.'.($imMatch[1] === 'png' ? 'png' : 'jpg');
+                file_put_contents($geciciImzaYolu, $ham);
+            }
+        }
+
         $imza = $b->addTable(['borderSize' => 4, 'borderColor' => '999999', 'cellMargin' => 80]);
         $imza->addRow(1100);
         $gen = (int) floor(10400 / count($imzalar));
-        foreach ($imzalar as [$rol, $ad, $not]) {
+        foreach ($imzalar as $idx => [$rol, $ad, $not]) {
             $h = $imza->addCell($gen, ['valign' => 'bottom']);
+            if ($idx === 0 && $geciciImzaYolu && is_file($geciciImzaYolu)) {
+                $h->addImage($geciciImzaYolu, ['height' => 36, 'alignment' => Jc::CENTER]);
+            }
             $h->addText($rol, ['bold' => true, 'size' => 8.5], ['alignment' => Jc::CENTER, 'spaceAfter' => 0]);
             $h->addText($ad ?: '.............................', ['size' => 8.5], ['alignment' => Jc::CENTER, 'spaceAfter' => 0]);
             $h->addText('('.$not.')', ['size' => 7.5, 'color' => '666666'], ['alignment' => Jc::CENTER, 'spaceAfter' => 0]);
         }
 
-        // Fotoğraflar — yeni sayfada ikişerli
-        $fotolar = collect($t->raporFotograflari());
+        $b->addText(
+            $belgeNo.($sonraki ? ' · Sonraki Zorunlu Tatbikat: '.$sonraki->format('d.m.Y') : '').' · SHA-256: '.strtoupper(substr($belgeHash, 0, 24)).'…',
+            ['size' => 7.5, 'color' => '64748B'],
+            ['alignment' => Jc::RIGHT, 'spaceBefore' => 80]
+        );
+
+        // Fotoğraflar — yeni sayfada ikişerli (açıklamalarıyla)
+        $fotolar = collect($t->raporFotoDetaylari());
         if ($fotolar->isNotEmpty()) {
             $b->addPageBreak();
             $b->addText('TATBİKAT FOTOĞRAFLARI', ['bold' => true, 'size' => 13, 'color' => '7F1D1D'], ['alignment' => Jc::CENTER, 'spaceAfter' => 120]);
             $tablo = $b->addTable(['borderSize' => 4, 'borderColor' => 'DDDDDD', 'cellMargin' => 60]);
+            $sayac = 0;
             foreach ($fotolar->chunk(2) as $cift) {
                 $tablo->addRow();
-                foreach ($cift as $i => $yol) {
+                foreach ($cift as $f) {
+                    $sayac++;
                     $h = $tablo->addCell(5200);
-                    $h->addImage($yol, ['width' => 230, 'alignment' => Jc::CENTER]);
-                    $h->addText('Fotoğraf '.($i + 1), ['size' => 7.5, 'color' => '555555'], ['alignment' => Jc::CENTER]);
+                    $h->addImage($f['tam_yol'], ['width' => 230, 'alignment' => Jc::CENTER]);
+                    $altYazi = 'Fotoğraf '.$sayac.($f['aciklama'] !== '' ? ' — '.$f['aciklama'] : '');
+                    $h->addText($altYazi, ['size' => 7.5, 'color' => '555555'], ['alignment' => Jc::CENTER]);
                 }
                 if ($cift->count() === 1) {
                     $tablo->addCell(5200);

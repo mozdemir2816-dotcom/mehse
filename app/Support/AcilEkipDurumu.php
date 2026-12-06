@@ -103,15 +103,32 @@ class AcilEkipDurumu
         $durumlar = $ekipler->mapWithKeys(fn (AcilEkip $e) => [$e->id => static::ekipDurumu($e, $calisan, $destekToplam)]);
         $uyeler = $ekipler->flatMap->uyeler;
 
+        $kucukIsyeriDestekTam = $calisan > 0 && $calisan < 10 && $destekToplam >= 1;
         $oneriler = [];
         foreach (['sondurme', 'kurtarma', 'koruma', 'ilk_yardim'] as $tur) {
             if (! $ekipler->contains('tur', $tur)) {
+                if ($kucukIsyeriDestekTam && in_array($tur, ['sondurme', 'kurtarma', 'koruma'], true)) {
+                    continue;
+                }
                 $oneriler[] = config('isg.acil_durum.ekip_turleri.'.$tur.'.ad').': ekip tanımlı değil ('.($tur === 'ilk_yardim' ? 'İlkyardım Yön.' : 'Acil Durumlar Yön. Md.11').').';
             }
         }
         foreach ($ekipler as $e) {
             foreach ($durumlar[$e->id]['uyarilar'] as $u) {
                 $oneriler[] = $e->ad.': '.$u;
+            }
+        }
+
+        // Çok vardiyalı işyerlerinde vardiya bazlı destek/ilkyardımcı kapsam uyarısı
+        $vardiyalar = $uyeler->pluck('vardiya')->filter(fn ($v) => filled($v) && ! in_array($v, ['tumu', 'Tümü'], true))->unique()->values();
+        if ($vardiyalar->count() >= 2) {
+            foreach ($vardiyalar as $vardiya) {
+                $vIlkyardim = $ekipler->where('tur', 'ilk_yardim')->flatMap->uyeler
+                    ->filter(fn (AcilEkipUyesi $u) => in_array($u->vardiya, [$vardiya, 'tumu', 'Tümü', null, ''], true))
+                    ->count();
+                if ($vIlkyardim === 0) {
+                    $oneriler[] = "Vardiya ({$vardiya}): bu vardiyada görevli ilkyardımcı tanımlanmamış — vardiya bazlı kapsamı doğrulayın.";
+                }
             }
         }
 
@@ -242,7 +259,7 @@ class AcilEkipDurumu
             'tehlikeli' => 15,
             default => 20,
         };
-        $zorunlu = $calisan > 0 ? max(1, (int) ceil($calisan / $oran)) : 1;
+        $zorunlu = $calisan > 0 ? max(1, (int) ceil($calisan / $oran)) : 0;
 
         $ilkyardimUyeleri = $ekipler->where('tur', 'ilk_yardim')->flatMap->uyeler;
         $asilUyeler = $ilkyardimUyeleri->where('uyelik', '!=', 'yedek');

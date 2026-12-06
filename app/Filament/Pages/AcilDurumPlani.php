@@ -21,6 +21,7 @@ use App\Support\GeminiAcilSenaryoUretici;
 use App\Support\KullaniciAyarlari;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Radio;
@@ -218,7 +219,20 @@ class AcilDurumPlani extends Page
         }
 
         $calisan = $firma->calisanlar()->where('aktif', true)->count() ?: (int) $firma->calisan_sayisi;
-        $ekipler = AcilEkip::where('firma_id', $firma->id)->withCount('uyeler')->get()->keyBy('tur');
+        $ekipler = AcilEkip::where('firma_id', $firma->id)
+            ->withCount(['uyeler as asil_count' => fn ($q) => $q->where('uyelik', '!=', 'yedek')])
+            ->get()
+            ->keyBy('tur');
+
+        $destekToplam = collect(['sondurme', 'kurtarma', 'koruma'])->sum(function (string $t) use ($ekipler) {
+            $e = $ekipler->get($t);
+            $planAnahtar = config('isg.acil_durum.ekip_turleri.'.$t.'.plan');
+
+            return $e
+                ? (int) $e->asil_count
+                : count(array_filter(array_map('trim', explode(',', (string) ($this->ekipMetni[$planAnahtar] ?? '')))));
+        });
+        $kucukIsyeriTam = $calisan > 0 && $calisan < 10 && $destekToplam >= 1;
         $sonuc = [];
 
         foreach (config('isg.acil_durum.ekip_turleri') as $tur => $bilgi) {
@@ -229,13 +243,47 @@ class AcilDurumPlani extends Page
             $ekip = $ekipler->get($tur);
             $gereken = AcilEkip::yasalMinimum($tur, $firma->tehlike_sinifi, $calisan);
             $atanan = $ekip
-                ? (int) $ekip->uyeler_count
+                ? (int) $ekip->asil_count
                 : count(array_filter(array_map('trim', explode(',', (string) ($this->ekipMetni[$bilgi['plan']] ?? '')))));
 
-            $sonuc[$bilgi['plan']] = ['gereken' => $gereken, 'atanan' => $atanan, 'eksik' => max($gereken - $atanan, 0)];
+            $muaf = $kucukIsyeriTam && in_array($tur, ['sondurme', 'kurtarma', 'koruma'], true);
+            $sonuc[$bilgi['plan']] = [
+                'gereken' => $muaf ? 0 : $gereken,
+                'atanan' => $atanan,
+                'eksik' => $muaf ? 0 : max($gereken - $atanan, 0),
+            ];
         }
 
         return $sonuc;
+    }
+
+    /** Üst SaaS KPI kartları için özet (Hazırlık %, Geçerlilik Kalan Gün, Ekip Doluluk, Tatbikat Periyodu). */
+    #[Computed]
+    public function ustKpi(): array
+    {
+        $firma = $this->firma;
+        $plan = $this->plan();
+        if (! $firma || ! $plan) {
+            return [];
+        }
+
+        $hazirlik = \App\Support\AcilDurumHazirlik::kontrol($plan);
+        $ekipOzet = \App\Support\AcilEkipDurumu::ozet($firma);
+        $tatbikat = \App\Support\TatbikatPeriyodu::firmaOzeti($firma);
+        $kalanGun = $plan->gecerlilik_tarihi ? (int) now()->startOfDay()->diffInDays($plan->gecerlilik_tarihi, false) : null;
+
+        return [
+            'hazirlik_yuzde' => $hazirlik['yuzde'],
+            'hazirlik_durum' => \App\Support\AcilDurumHazirlik::DURUM_ETIKET[$hazirlik['durum']] ?? $hazirlik['durum'],
+            'gecerlilik_tarihi' => $plan->gecerlilik_tarihi?->format('d.m.Y') ?? '—',
+            'kalan_gun' => $kalanGun,
+            'ekip_tam' => $ekipOzet['tam'],
+            'ekip_toplam' => max(1, $ekipOzet['ekip']),
+            'ekip_uye' => $ekipOzet['uye'],
+            'tatbikat' => $tatbikat,
+            'dokuman_no' => $plan->dokuman_no ?: '—',
+            'hash_kisa' => strtoupper(substr($plan->belgeHash(), 0, 14)),
+        ];
     }
 
     public function plan(): ?PlanModel
@@ -709,64 +757,64 @@ class AcilDurumPlani extends Page
                         : AcilDurumPlaniUretici::pdf($this->plan(), ImzaSecenegi::secili($data));
                 }),
 
-            Action::make('whatsapp')
-                ->label('WhatsApp ile İşverene Gönder')
-                ->icon('heroicon-o-chat-bubble-left-right')
-                ->color('success')
-                ->visible(fn () => $this->firma !== null)
-                ->tooltip('İşverenin cep telefonuna 30 gün geçerli plan (PDF) bağlantısıyla hazır mesaj.')
-                ->action(function (): void {
-                    $this->kaydet();
-                    $plan = $this->plan();
-                    $this->whatsappAc(\App\Support\IsverenWhatsApp::url($this->firma, \App\Support\IsverenWhatsApp::adepMesaji($plan)), 'Acil Durum Eylem Planı');
-                }),
+            ActionGroup::make([
+                Action::make('word')
+                    ->label('Word Şablonu (.docx)')
+                    ->icon('heroicon-o-document')
+                    ->color('info')
+                    ->schema([ImzaSecenegi::alan()])
+                    ->action(function (array $data) {
+                        $this->kaydet();
 
-            Action::make('word')
-                ->label('Word')
-                ->icon('heroicon-o-document')
+                        return AcilDurumWordUretici::docx($this->plan(), $this->sablonId, ImzaSecenegi::secili($data));
+                    }),
+
+                Action::make('kapakSayfasi')
+                    ->label('Kapak Sayfası (PPTX)')
+                    ->icon('heroicon-o-document-text')
+                    ->color('gray')
+                    ->visible(fn () => $this->firma !== null && filled(config('isg.acil_durum.word_sablonlari.'.$this->sablonId.'.kapak_dosya')))
+                    ->schema([ImzaSecenegi::alan()])
+                    ->action(fn () => AcilDurumKapakUretici::pptx($this->plan(), $this->sablonId)),
+
+                Action::make('whatsapp')
+                    ->label('WhatsApp ile İşverene Gönder')
+                    ->icon('heroicon-o-chat-bubble-left-right')
+                    ->color('success')
+                    ->action(function (): void {
+                        $this->kaydet();
+                        $plan = $this->plan();
+                        $this->whatsappAc(\App\Support\IsverenWhatsApp::url($this->firma, \App\Support\IsverenWhatsApp::adepMesaji($plan)), 'Acil Durum Eylem Planı');
+                    }),
+
+                Action::make('krokiPlani')
+                    ->label('Kroki Planı Hazırla')
+                    ->icon('heroicon-o-map')
+                    ->color('gray')
+                    ->url(fn () => AcilDurumKrokisi::getUrl(['firma' => $this->firma->id])),
+
+                Action::make('tahliyePlani')
+                    ->label('Tahliye Planı Görseli Yükle')
+                    ->icon('heroicon-o-photo')
+                    ->color('gray')
+                    ->modalDescription('İşyerinin kat/bölüm krokisi üzerine kaçış yolları, toplanma yeri ve acil durum ekipmanlarının işaretlendiği tahliye planı — İşyerlerinde Acil Durumlar Hakkında Yönetmelik gereği zorunludur.')
+                    ->fillForm(fn (): array => ['tahliye_plani_gorseli' => $this->plan()?->tahliye_plani_gorseli])
+                    ->schema([
+                        FileUpload::make('tahliye_plani_gorseli')
+                            ->label('Tahliye planı / kroki görseli')
+                            ->image()->imageEditor()
+                            ->disk('public')->directory('acil-durum-tahliye')->maxSize(4096),
+                    ])
+                    ->action(function (array $data): void {
+                        $this->plan()?->forceFill($data)->save();
+                        Notification::make()->title('Tahliye planı görseli kaydedildi')->success()->send();
+                    }),
+            ])
+                ->label('Araçlar & Çıktılar')
+                ->icon('heroicon-o-ellipsis-horizontal-circle')
                 ->color('gray')
-                ->visible(fn () => $this->firma !== null)
-                ->tooltip('Seçili Word şablonuyla düzenlenebilir plan (.docx). Kapsamlı ADEP, PDF ile aynı içeriği FOM belgesinin biçimiyle verir.')
-                ->schema([ImzaSecenegi::alan()])
-                ->action(function (array $data) {
-                    $this->kaydet();
-
-                    return AcilDurumWordUretici::docx($this->plan(), $this->sablonId, ImzaSecenegi::secili($data));
-                }),
-
-            Action::make('kapakSayfasi')
-                ->label('Kapak Sayfası')
-                ->icon('heroicon-o-document-text')
-                ->color('gray')
-                ->visible(fn () => $this->firma !== null && filled(config('isg.acil_durum.word_sablonlari.'.$this->sablonId.'.kapak_dosya')))
-                ->tooltip('Word şablonuyla eşleşen kapak sayfası (PowerPoint) — ayrı yazdırılıp plan çıktısının önüne konur.')
-                ->schema([ImzaSecenegi::alan()])
-                ->action(fn () => AcilDurumKapakUretici::pptx($this->plan(), $this->sablonId)),
-
-            Action::make('krokiPlani')
-                ->label('Kroki Planı Hazırla')
-                ->icon('heroicon-o-map')
-                ->color('gray')
-                ->visible(fn () => $this->firma !== null)
-                ->url(fn () => AcilDurumKrokisi::getUrl(['firma' => $this->firma->id])),
-
-            Action::make('tahliyePlani')
-                ->label('Tahliye Planı Görseli')
-                ->icon('heroicon-o-map')
-                ->color('gray')
-                ->visible(fn () => $this->firma !== null)
-                ->modalDescription('İşyerinin kat/bölüm krokisi üzerine kaçış yolları, toplanma yeri ve acil durum ekipmanlarının işaretlendiği tahliye planı — İşyerlerinde Acil Durumlar Hakkında Yönetmelik gereği zorunludur.')
-                ->fillForm(fn (): array => ['tahliye_plani_gorseli' => $this->plan()?->tahliye_plani_gorseli])
-                ->schema([
-                    FileUpload::make('tahliye_plani_gorseli')
-                        ->label('Tahliye planı / kroki görseli')
-                        ->image()->imageEditor()
-                        ->disk('public')->directory('acil-durum-tahliye')->maxSize(4096),
-                ])
-                ->action(function (array $data): void {
-                    $this->plan()?->forceFill($data)->save();
-                    Notification::make()->title('Tahliye planı görseli kaydedildi')->success()->send();
-                }),
+                ->button()
+                ->visible(fn () => $this->firma !== null),
         ];
     }
 

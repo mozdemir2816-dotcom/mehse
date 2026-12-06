@@ -514,6 +514,13 @@ class TatbikatTutanagiTest extends TestCase
 
         // Düzenlemeye açılınca seçim geri yüklenir; Word de bileşik başlığı taşır.
         Livewire::test(TatbikatSayfasi::class)->call('duzenle', $t->id)->assertSet('secilenSenaryolar', ['deprem', 'yangin', 'genel_tahliye']);
-        $this->assertStringContainsString('Senaryo Akışı', serialize(TatbikatTutanagiUretici::wordBelgesi($t)));
+        $docxYol = tempnam(sys_get_temp_dir(), 'tat-bilesik').'.docx';
+        \PhpOffice\PhpWord\IOFactory::createWriter(TatbikatTutanagiUretici::wordBelgesi($t), 'Word2007')->save($docxYol);
+        $zip = new \ZipArchive;
+        $this->assertTrue($zip->open($docxYol) === true);
+        $xml = (string) $zip->getFromName('word/document.xml');
+        $zip->close();
+        @unlink($docxYol);
+        $this->assertStringContainsString('Senaryo Akışı', $xml);
     }
 }

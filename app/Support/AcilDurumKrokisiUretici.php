@@ -73,17 +73,46 @@ class AcilDurumKrokisiUretici
 
         // Antet üst bant
         $out[] = '<rect x="0" y="0" width="'.$cw.'" height="'.$ustYukseklik.'" fill="#0f294a" />';
-        $out[] = '<text x="20" y="30" fill="#ffffff" font-family="DejaVu Sans, Arial, sans-serif" font-size="22" font-weight="bold">ACİL DURUM VE TAHLİYE KROKİSİ</text>';
-        $out[] = '<text x="20" y="55" fill="#cbd5e1" font-family="DejaVu Sans, Arial, sans-serif" font-size="13">'
-            .$esc(($firma?->unvan ?: 'FİRMA').' · '.($firma?->adres ?: '').' · Tarih: '.$tarih)
+        $baslikX = 20;
+        if ($logoUri = MarkaLogosu::logoDataUri()) {
+            $out[] = '<rect x="14" y="10" width="176" height="52" rx="6" fill="#ffffff" />';
+            $out[] = '<image x="20" y="15" width="164" height="42" preserveAspectRatio="xMidYMid meet" href="'.$logoUri.'" xlink:href="'.$logoUri.'" />';
+            $baslikX = 206;
+        }
+        $out[] = '<text x="'.$baslikX.'" y="30" fill="#ffffff" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" font-weight="bold">ACİL DURUM VE TAHLİYE KROKİSİ</text>';
+        $out[] = '<text x="'.$baslikX.'" y="54" fill="#cbd5e1" font-family="DejaVu Sans, Arial, sans-serif" font-size="12.5">'
+            .$esc(($firma?->unvan ?: 'FİRMA').' · '.($firma?->adres ?: '').' · Belge No: '.$kroki->belgeNo().' · Tarih: '.$tarih)
             .'</text>';
         $out[] = '<rect x="'.($cw - 240).'" y="14" width="220" height="44" rx="6" fill="#dc2626" />';
         $out[] = '<text x="'.($cw - 130).'" y="42" text-anchor="middle" fill="#ffffff" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="bold">ACİL ÇAĞRI: 112</text>';
+
+        // Ok ucu tanımı (kaçış yolları için)
+        $out[] = '<defs><marker id="kacis-ok" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#15803d" /></marker></defs>';
 
         // Kroki çizim alanı
         $out[] = '<g transform="translate(0, '.$ustYukseklik.')">';
         $out[] = '<rect x="0" y="0" width="'.$cw.'" height="'.$ch.'" fill="#f8fafc" stroke="#94a3b8" stroke-width="2" />';
 
+        // 2B odalar (ogeler.odalar)
+        foreach (($kroki->ogeler['odalar'] ?? []) as $oda) {
+            $ox = (float) ($oda['x'] ?? 0);
+            $oy = (float) ($oda['y'] ?? 0);
+            $ow = max(10, (float) ($oda['w'] ?? 80));
+            $oh = max(10, (float) ($oda['h'] ?? 60));
+            $dolgu = $esc($oda['dolgu'] ?? $oda['renk'] ?? '#e2e8f0');
+            $out[] = sprintf(
+                '<rect x="%s" y="%s" width="%s" height="%s" fill="%s" fill-opacity="0.45" stroke="#475569" stroke-width="2" />',
+                $ox, $oy, $ow, $oh, $dolgu
+            );
+            if (filled($oda['ad'] ?? ($oda['etiket'] ?? null))) {
+                $out[] = sprintf(
+                    '<text x="%s" y="%s" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="13" font-weight="bold" fill="#1e293b">%s</text>',
+                    $ox + ($ow / 2), $oy + ($oh / 2) + 4, $esc((string) ($oda['ad'] ?? $oda['etiket']))
+                );
+            }
+        }
+
+        // Duvarlar
         foreach (($kroki->duvarlar ?? []) as $d) {
             $out[] = sprintf(
                 '<line x1="%s" y1="%s" x2="%s" y2="%s" stroke="#1e293b" stroke-width="5" stroke-linecap="round" />',
@@ -91,11 +120,43 @@ class AcilDurumKrokisiUretici
             );
         }
 
+        // Kaçış yolları (ogeler.yollar — yeşil kesikli rota + yön oku)
+        foreach (($kroki->ogeler['yollar'] ?? []) as $yol) {
+            $noktalar = $yol['noktalar'] ?? $yol['p'] ?? [];
+            if (is_array($noktalar) && count($noktalar) >= 2) {
+                $pts = collect($noktalar)->map(fn ($n) => ((float) ($n['x'] ?? ($n[0] ?? 0))).','.((float) ($n['y'] ?? ($n[1] ?? 0))))->implode(' ');
+                $out[] = '<polyline points="'.$pts.'" fill="none" stroke="#15803d" stroke-width="4" stroke-dasharray="10,6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#kacis-ok)" />';
+            } elseif (isset($yol['x1'], $yol['y1'], $yol['x2'], $yol['y2'])) {
+                $out[] = sprintf(
+                    '<line x1="%s" y1="%s" x2="%s" y2="%s" stroke="#15803d" stroke-width="4" stroke-dasharray="10,6" marker-end="url(#kacis-ok)" />',
+                    (float) $yol['x1'], (float) $yol['y1'], (float) $yol['x2'], (float) $yol['y2']
+                );
+            }
+        }
+
+        // Serbest metin etiketleri (ogeler.metinler)
+        foreach (($kroki->ogeler['metinler'] ?? []) as $m) {
+            if (blank($m['metin'] ?? ($m['text'] ?? null))) {
+                continue;
+            }
+            $out[] = sprintf(
+                '<text x="%s" y="%s" font-family="DejaVu Sans, Arial, sans-serif" font-size="%s" font-weight="bold" fill="%s">%s</text>',
+                (float) ($m['x'] ?? 0),
+                (float) ($m['y'] ?? 0),
+                max(10, (int) ($m['boyut'] ?? 13)),
+                $esc((string) ($m['renk'] ?? '#0f172a')),
+                $esc((string) ($m['metin'] ?? $m['text']))
+            );
+        }
+
+        // ISO 7010 semboller
         foreach (($kroki->semboller ?? []) as $s) {
             $out[] = trim(view('filament.pages.partials.kroki-sembol', [
                 'tip' => $s['tip'] ?? '',
                 'x' => $s['x'] ?? 0,
                 'y' => $s['y'] ?? 0,
+                'r' => $s['r'] ?? 0,
+                's' => $s['s'] ?? 1,
                 'etiket' => $s['etiket'] ?? null,
             ])->render());
         }

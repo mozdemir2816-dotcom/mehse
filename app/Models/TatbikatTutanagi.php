@@ -377,10 +377,7 @@ class TatbikatTutanagi extends Model
     /** Yalnız diskte gerçekten bulunan fotoğrafların tam yolları. */
     public function raporFotograflari(): array
     {
-        return collect($this->fotograflar ?? [])->filter(fn ($f) => filled($f))
-            ->map(fn ($f) => \Illuminate\Support\Facades\Storage::disk('public')->path($f))
-            ->filter(fn ($yol) => is_file($yol) && @getimagesize($yol) !== false)
-            ->values()->all();
+        return collect($this->raporFotoDetaylari())->pluck('tam_yol')->all();
     }
 
     /** İmza bloğu adları: tutanaktaki ad, yoksa firmada tanımlı yetkili / atanmış İGU / işyeri hekimi. */
@@ -403,5 +400,114 @@ class TatbikatTutanagi extends Model
     public function takipGerektiriyorMu(): bool
     {
         return filled($this->eksiklikler) || filled($this->dof_onerileri);
+    }
+
+    /** Belge numarası (ör. TAT-2026-0014). */
+    public function belgeNo(): string
+    {
+        $yil = (int) ($this->tatbikat_tarihi?->format('Y') ?? now()->format('Y'));
+
+        return sprintf('TAT-%d-%04d', $yil, (int) ($this->id ?: $this->firma_id ?: 1));
+    }
+
+    /** Deterministik SHA-256 belge bütünlük doğrulama özeti. */
+    public function belgeHash(): string
+    {
+        return hash('sha256', implode('|', [
+            'MEHSE-TAT-V1',
+            (string) $this->id,
+            (string) $this->firma_id,
+            (string) ($this->tatbikat_tarihi?->toDateString() ?? ''),
+            (string) ($this->senaryo_anahtari ?? ''),
+            (string) ($this->durum ?? ''),
+            (string) ($this->gerceklesenTahliyeDk() ?? ''),
+            json_encode($this->degerlendirmeler ?? []),
+            json_encode($this->eksiklikler ?? []),
+            json_encode($this->dof_onerileri ?? []),
+        ]));
+    }
+
+    /**
+     * 6. Bölüm Kontrol Listesi özet istatistikleri (Evet / Kısmen / Hayır ve başarı %).
+     *
+     * @return array{evet: int, kismen: int, hayir: int, toplam: int, oran: ?int}
+     */
+    public function kontrolOzeti(): array
+    {
+        $evet = $kismen = $hayir = 0;
+        foreach (($this->degerlendirmeler ?? []) as $k) {
+            $d = $k['cevap'] ?? ($k['durum'] ?? null);
+            if ($d === 'evet') {
+                $evet++;
+            } elseif ($d === 'kismen') {
+                $kismen++;
+            } elseif ($d === 'hayir') {
+                $hayir++;
+            }
+        }
+        $toplam = $evet + $kismen + $hayir;
+        $puan = $evet + ($kismen * 0.5);
+
+        return [
+            'evet' => $evet,
+            'kismen' => $kismen,
+            'hayir' => $hayir,
+            'toplam' => $toplam,
+            'oran' => $toplam > 0 ? (int) round(100 * $puan / $toplam) : null,
+        ];
+    }
+
+    /** Bir sonraki yasal tatbikat tarihi (Maden 6 ay / Diğer 12 ay). */
+    public function sonrakiTatbikatTarihi(): ?\Illuminate\Support\Carbon
+    {
+        if (! $this->tatbikat_tarihi) {
+            return null;
+        }
+
+        return $this->tatbikat_tarihi->copy()->addMonths(\App\Support\TatbikatPeriyodu::periyotAy($this->firma));
+    }
+
+    /** Fotoğraf öğesinden dosya yolunu çıkarır (eski string veya yeni ['yol', 'aciklama'] formatı). */
+    public static function fotoYolu(mixed $item): ?string
+    {
+        if (is_string($item) && filled($item)) {
+            return $item;
+        }
+        if (is_array($item) && filled($item['yol'] ?? null)) {
+            return (string) $item['yol'];
+        }
+
+        return null;
+    }
+
+    /** Fotoğraf öğesinden açıklamayı (caption) çıkarır. */
+    public static function fotoAciklama(mixed $item): string
+    {
+        return is_array($item) ? trim((string) ($item['aciklama'] ?? '')) : '';
+    }
+
+    /**
+     * Diskte gerçekten bulunan fotoğrafları ['tam_yol', 'yol', 'aciklama'] listesi olarak döndürür.
+     *
+     * @return array<int, array{tam_yol: string, yol: string, aciklama: string}>
+     */
+    public function raporFotoDetaylari(): array
+    {
+        return collect($this->fotograflar ?? [])
+            ->map(function ($f) {
+                $yol = self::fotoYolu($f);
+                if (! $yol) {
+                    return null;
+                }
+                $tam = \Illuminate\Support\Facades\Storage::disk('public')->path($yol);
+                if (! is_file($tam) || @getimagesize($tam) === false) {
+                    return null;
+                }
+
+                return ['tam_yol' => $tam, 'yol' => $yol, 'aciklama' => self::fotoAciklama($f)];
+            })
+            ->filter()
+            ->values()
+            ->all();
     }
 }

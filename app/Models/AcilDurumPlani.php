@@ -141,4 +141,27 @@ class AcilDurumPlani extends Model
 
         return $plan;
     }
+
+    /** ADEP için deterministik SHA-256 belge bütünlük doğrulama özeti. */
+    public function belgeHash(): string
+    {
+        return hash('sha256', implode('|', [
+            'MEHSE-ADEP-V1',
+            (string) $this->id,
+            (string) $this->firma_id,
+            (string) ($this->dokuman_no ?? ''),
+            (string) ($this->revizyon_no ?? '00'),
+            (string) ($this->rapor_tarihi?->toDateString() ?? ''),
+            (string) ($this->gecerlilik_tarihi?->toDateString() ?? ''),
+            (string) ($this->toplanma_yeri ?? ''),
+            json_encode($this->konular ?? []),
+            json_encode($this->ekipListesi()),
+        ]));
+    }
+
+    /** @return array<string, mixed> */
+    public function tatbikatPeriyodu(): array
+    {
+        return \App\Support\TatbikatPeriyodu::firmaOzeti($this->firma);
+    }
 }
