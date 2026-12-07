@@ -180,6 +180,7 @@
         @if ($this->gecmisTutanaklar->isNotEmpty())
             <x-filament::section icon="heroicon-o-clock" icon-color="gray">
                 <x-slot name="heading">Geçmiş Tutanaklar</x-slot>
+                <x-mehse.tablo-sar aranabilir arama-yer-tutucu="Çalışan adı veya tarih ara...">
                 <table class="mehse-tablo">
                     @foreach ($this->gecmisTutanaklar as $t)
                         <tr>
@@ -191,6 +192,7 @@
                         </tr>
                     @endforeach
                 </table>
+                </x-mehse.tablo-sar>
             </x-filament::section>
         @endif
     @else

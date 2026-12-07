@@ -57,6 +57,9 @@ use UnitEnum;
  */
 abstract class YillikPlanlar extends Page
 {
+    /** [M8] Geniş 12 aylık matris tablolarında yatay sıkışmayı önlemek için tam masaüstü genişliği. */
+    protected Width|string|null $maxContentWidth = Width::Full;
+
     protected string $view = 'filament.pages.yillik-planlar';
 
     protected static string|UnitEnum|null $navigationGroup = 'Planlama & Arşiv';

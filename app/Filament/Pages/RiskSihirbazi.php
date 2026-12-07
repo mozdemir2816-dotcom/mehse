@@ -30,6 +30,7 @@ use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Filament\Support\Enums\Width;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
@@ -56,6 +57,9 @@ class RiskSihirbazi extends Page
     use \App\Filament\Concerns\SinirliErisim;
 
     use WithFileUploads;
+
+    /** [M8] Risk matrisi (5x5 / Fine-Kinney) geniş sütunları için tam ekran genişliği. */
+    protected Width|string|null $maxContentWidth = Width::Full;
 
     protected string $view = 'filament.pages.risk-sihirbazi';
 

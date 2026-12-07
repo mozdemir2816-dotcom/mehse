@@ -13,6 +13,7 @@ use Carbon\Carbon;
 use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Filament\Support\Enums\Width;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Attributes\Computed;
@@ -32,6 +33,9 @@ class FirmaKimyasallari extends Page
 {
     use SinirliErisim;
     use WithFileUploads;
+
+    /** [M8] Kimyasal envanter & çapraz depolama matrisi için tam masaüstü genişliği. */
+    protected Width|string|null $maxContentWidth = Width::Full;
 
     protected string $view = 'filament.pages.firma-kimyasallari';
 

@@ -28,4 +28,15 @@ class CreateFirma extends CreateRecord
             $this->form->fillPartially($veri, array_keys($veri));
         }
     }
+
+    /**
+     * [UX6] Yeni firma oluşturulduğunda oturumdaki aktif firmayı otomatik seç;
+     * uzman diğer tüm modüllere geçtiğinde firmayı yeniden aramak zorunda kalmaz.
+     */
+    protected function afterCreate(): void
+    {
+        if ($this->record?->getKey()) {
+            \App\Support\KomutaFirma::sec((int) $this->record->getKey());
+        }
+    }
 }

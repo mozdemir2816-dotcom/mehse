@@ -791,6 +791,48 @@ class DofOlustur extends Page
                         $this->whatsappAc($this->getWhatsappShareUrl($d->id), 'DÖF raporu');
                     }
                 }),
+
+            // [UX6] Tek tık handoff: açık DÖF maddelerini doğrudan firmanın Tespit ve Öneri Defterine aktarır.
+            Action::make('deftereAktar')
+                ->label('Deftere İşle →')
+                ->color('warning')
+                ->icon('heroicon-o-book-open')
+                ->visible(fn () => $this->firma !== null)
+                ->tooltip('Açık DÖF maddelerini firmanın Onaylı Tespit ve Öneri Defterine tek tıkla ekler ve Defter ekranını açar.')
+                ->action(function () {
+                    $aciklar = collect($this->maddeler)
+                        ->filter(fn (array $m) => ($m['durum'] ?? 'acik') !== 'tamamlandi' && filled($m['tespit'] ?? null))
+                        ->values();
+
+                    if ($aciklar->isNotEmpty()) {
+                        $defter = \App\Models\TespitOneriDefteri::firmaIcin($this->firma);
+                        $mevcut = array_values($defter->maddeler ?? []);
+                        $mevcutTespitler = collect($mevcut)->pluck('tespit')->filter()->all();
+                        $eklenen = 0;
+
+                        foreach ($aciklar as $m) {
+                            $tespit = trim((string) ($m['tespit'] ?? ''));
+                            if (in_array($tespit, $mevcutTespitler, true)) {
+                                continue;
+                            }
+                            $mevcut[] = [
+                                'tespit' => $tespit,
+                                'oneri' => trim((string) ($m['oneri'] ?? '')) ?: \App\Models\TespitOneriDefteri::VARSAYILAN_ONERI,
+                                'oncelik' => $m['oncelik'] ?? 'orta',
+                                'dayanak' => 'DÖF Raporu Aktarımı (6331 SK m.4 & m.10)',
+                                'hayati' => ($m['oncelik'] ?? '') === 'kritik',
+                            ];
+                            $eklenen++;
+                        }
+
+                        if ($eklenen > 0) {
+                            $defter->update(['maddeler' => $mevcut]);
+                            Notification::make()->title("{$eklenen} açık DÖF maddesi Tespit ve Öneri Defterine aktarıldı")->success()->send();
+                        }
+                    }
+
+                    return $this->redirect(TespitOneriDefteri::getUrl(['firma' => $this->firmaId]));
+                }),
         ];
     }
 

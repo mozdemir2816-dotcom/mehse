@@ -1758,6 +1758,23 @@ Formda yazdığınız gibi görünür; Çalışanlar sayfasından düzeltebilirs
                         $icerik,
                     );
                 }),
+
+            // [UX6] Tek tık handoff: aktif firmayı koruyarak Sertifika ve Yıllık Eğitim Planı ekranlarına geçiş.
+            \Filament\Actions\ActionGroup::make([
+                Action::make('sertifikaEkraninaGit')
+                    ->label('Sertifika Oluştur →')
+                    ->icon('heroicon-o-academic-cap')
+                    ->url(fn () => SertifikaOlustur::getUrl(['firma' => $this->firmaId])),
+                Action::make('yepEkraninaGit')
+                    ->label('Yıllık Eğitim Planı (YEP) →')
+                    ->icon('heroicon-o-calendar-days')
+                    ->url(fn () => \App\Filament\Pages\YillikPlan\YillikEgitimPlani::getUrl(['firma' => $this->firmaId])),
+            ])
+                ->label('Hızlı Geçiş')
+                ->icon('heroicon-o-arrow-top-right-on-square')
+                ->color('gray')
+                ->visible(fn () => $this->firma !== null)
+                ->button(),
             // Çıktı eylemleri başlıkta GİZLİ kalır (display:none); sayfadaki "Çıktı Al" menüsü (egitim-katilim.blade.php) bunları
             // mountAction ile açar. Filament'in açılır menüsü bazı ekranlarda sol üst köşede açıldığı için menü sayfaya sabitlendi.
             Action::make('pdf')

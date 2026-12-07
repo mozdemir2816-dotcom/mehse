@@ -480,6 +480,7 @@
         @if ($this->gecmisKayitlar->isNotEmpty())
             <x-filament::section icon="heroicon-o-clock" icon-color="gray">
                 <x-slot name="heading">Geçmiş Saha Denetimleri</x-slot>
+                <x-mehse.tablo-sar aranabilir arama-yer-tutucu="Revizyon, tarih veya sonuç ara...">
                 <table class="mehse-tablo">
                     <tr>
                         <th class="mehse-th">Revizyon</th>
@@ -502,6 +503,7 @@
                         </tr>
                     @endforeach
                 </table>
+                </x-mehse.tablo-sar>
             </x-filament::section>
         @endif
     @else

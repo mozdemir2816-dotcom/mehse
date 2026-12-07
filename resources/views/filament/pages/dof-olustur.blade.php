@@ -333,6 +333,7 @@
         @if ($this->gecmisKayitlar->isNotEmpty())
             <x-filament::section icon="heroicon-o-clock" icon-color="gray">
                 <x-slot name="heading">Geçmiş DÖF Raporları</x-slot>
+                <x-mehse.tablo-sar aranabilir arama-yer-tutucu="DÖF belge no, alan/bölge veya tarih ara...">
                 <table class="mehse-tablo">
                     <tr>
                         <th class="mehse-th">Belge No</th>
@@ -356,6 +357,7 @@
                         </tr>
                     @endforeach
                 </table>
+                </x-mehse.tablo-sar>
             </x-filament::section>
         @endif
 

@@ -16,6 +16,7 @@ use Carbon\Carbon;
 use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Filament\Support\Enums\Width;
 use Illuminate\Support\Collection;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Url;
@@ -37,6 +38,9 @@ class FirmaEkipmanlari extends Page
 {
     use SinirliErisim;
     use WithFileUploads;
+
+    /** [M8] 13 sütunlu EK-III ekipman tablosu için tam masaüstü genişliği. */
+    protected Width|string|null $maxContentWidth = Width::Full;
 
     protected string $view = 'filament.pages.firma-ekipmanlari';
 

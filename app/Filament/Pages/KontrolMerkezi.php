@@ -19,6 +19,7 @@ use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Support\Enums\Width;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Url;
 use UnitEnum;
@@ -33,6 +34,9 @@ class KontrolMerkezi extends Page
     use \App\Filament\Concerns\AileAnaSayfasi;
 
     use \App\Filament\Concerns\SinirliErisim;
+
+    /** [M8] Portföy karne ve evrak matrisi için tam masaüstü genişliği. */
+    protected Width|string|null $maxContentWidth = Width::Full;
 
     protected string $view = 'filament.pages.kontrol-merkezi';
 

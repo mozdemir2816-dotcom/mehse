@@ -303,6 +303,7 @@
         @if ($this->gecmisKayitlar->isNotEmpty())
             <x-filament::section icon="heroicon-o-clock" icon-color="gray">
                 <x-slot name="heading">Geçmiş Muayene Kayıtları</x-slot>
+                <x-mehse.tablo-sar aranabilir arama-yer-tutucu="Muayene belge no, çalışan adı veya tarih ara...">
                 <table class="mehse-tablo">
                     @foreach ($this->gecmisKayitlar as $m)
                         <tr>
@@ -314,6 +315,7 @@
                         </tr>
                     @endforeach
                 </table>
+                </x-mehse.tablo-sar>
             </x-filament::section>
         @endif
     @else

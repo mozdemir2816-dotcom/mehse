@@ -1000,11 +1000,18 @@ class SahaDenetimi extends Page
                         return $d ? SahaDenetimiUretici::excel($d) : null;
                     }),
 
+                Action::make('deftereGit')
+                    ->label('📘 Tespit ve Öneri Defterine Geç →')
+                    ->icon('heroicon-o-book-open')
+                    ->color('warning')
+                    ->visible(fn () => $this->firma !== null)
+                    ->url(fn () => TespitOneriDefteri::getUrl(['firma' => $this->firmaId])),
+
                 Action::make('isEOzguKontrolListesi')
                     ->label('İşe Özgü Kontrol Listesi (JSA)')
                     ->icon('heroicon-o-clipboard-document-check')
                     ->color('gray')
-                    ->url(fn () => JsaDegerlendirmesi::getUrl())
+                    ->url(fn () => JsaDegerlendirmesi::getUrl($this->firmaId ? ['firma' => $this->firmaId] : []))
                     ->openUrlInNewTab(),
 
                 Action::make('ekipmanKontrolFormlari')

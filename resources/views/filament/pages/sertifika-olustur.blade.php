@@ -247,22 +247,24 @@
 
             @if ($this->calisanlar->isNotEmpty())
                 <div style="font-weight:600;font-size:.82rem;margin-bottom:.4rem">Firma Çalışanları</div>
-                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:.35rem;margin-bottom:.5rem">
-                    @foreach ($this->calisanlar as $c)
-                        @php $secili = in_array($c->id, $secilenCalisanIdler, true); @endphp
-                        <button type="button" wire:click="calisanToggle({{ $c->id }})"
-                            style="text-align:left;padding:.45rem .65rem;border-radius:.4rem;cursor:pointer;font-size:.8rem;
-                                border:1px solid {{ $secili ? $altin : 'rgb(107 114 128 / .3)' }};
-                                background:{{ $secili ? 'rgb(217 119 6 / .08)' : 'transparent' }}">
-                            {{ $secili ? '☑' : '☐' }} {{ $c->ad_soyad }}
-                            @if ($c->gorev) <span class="mehse-soluk-metin">— {{ $c->gorev }}</span> @endif
-                        </button>
-                    @endforeach
-                </div>
-                <div style="display:flex;gap:.5rem;margin-bottom:1rem">
-                    <x-filament::button size="xs" color="gray" wire:click="tumCalisanlar(true)">Tümünü Seç</x-filament::button>
-                    <x-filament::button size="xs" color="gray" wire:click="tumCalisanlar(false)">Tümünü Kaldır</x-filament::button>
-                </div>
+                <x-mehse.calisan-secici baslik="Sertifika Katılımcıları" yer-tutucu="Çalışan adı veya görev ara..." class="mb-4">
+                    <x-slot:aksiyonlar>
+                        <x-filament::button size="xs" color="gray" wire:click="tumCalisanlar(true)">Tümünü Seç</x-filament::button>
+                        <x-filament::button size="xs" color="gray" wire:click="tumCalisanlar(false)">Tümünü Kaldır</x-filament::button>
+                    </x-slot:aksiyonlar>
+                    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:.35rem">
+                        @foreach ($this->calisanlar as $c)
+                            @php $secili = in_array($c->id, $secilenCalisanIdler, true); @endphp
+                            <button type="button" data-calisan-oge wire:click="calisanToggle({{ $c->id }})"
+                                style="text-align:left;padding:.45rem .65rem;border-radius:.4rem;cursor:pointer;font-size:.8rem;
+                                    border:1px solid {{ $secili ? $altin : 'rgb(107 114 128 / .3)' }};
+                                    background:{{ $secili ? 'rgb(217 119 6 / .08)' : 'transparent' }}">
+                                {{ $secili ? '☑' : '☐' }} {{ $c->ad_soyad }}
+                                @if ($c->gorev) <span class="mehse-soluk-metin">— {{ $c->gorev }}</span> @endif
+                            </button>
+                        @endforeach
+                    </div>
+                </x-mehse.calisan-secici>
             @else
                 <p style="font-size:.82rem;color:rgb(107 114 128)">Bu firmaya kayıtlı çalışan bulunamadı.</p>
             @endif
@@ -326,6 +328,7 @@
         @if ($this->gecmisKayitlar->isNotEmpty())
             <x-filament::section icon="heroicon-o-clock" icon-color="gray">
                 <x-slot name="heading">Geçmiş Sertifikalar</x-slot>
+                <x-mehse.tablo-sar aranabilir arama-yer-tutucu="Sertifika belge no, tip veya tarih ara...">
                 <table class="mehse-tablo">
                     <tr>
                         <th class="mehse-th">Belge No</th>
@@ -350,6 +353,7 @@
                         </tr>
                     @endforeach
                 </table>
+                </x-mehse.tablo-sar>
             </x-filament::section>
         @endif
     @else
