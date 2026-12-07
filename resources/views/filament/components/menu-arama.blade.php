@@ -48,6 +48,24 @@
             .replace(/ı/g, 'i').replace(/ş/g, 's').replace(/ğ/g, 'g')
             .replace(/ü/g, 'u').replace(/ö/g, 'o').replace(/ç/g, 'c').trim();
 
+        // Eş anlamlı arama (denetim 07.12.2026): "msds" yazınca "Kimyasal" menüleri de bulunur.
+        const esanlam = {
+            msds: ['kimyasal', 'gbf'], gbf: ['kimyasal'], sds: ['kimyasal'],
+            kkd: ['koruyucu', 'zimmet'], zimmet: ['kkd'],
+            kaza: ['olay', 'kaza'], olay: ['kaza'],
+            tatbikat: ['acil'], yangin: ['acil', 'yangin'], adep: ['acil'], ydr: ['acil'],
+            risk: ['tehlike', 'risk'], dof: ['bulgu', 'dof'], bulgu: ['dof'],
+            egitim: ['egitim', 'sertifika'], sertifika: ['egitim'],
+            kurul: ['kurul', 'toplanti'], atama: ['atama', 'gorevlendirme'],
+            muayene: ['saglik', 'muayene'], hekim: ['saglik'],
+            periyodik: ['kontrol', 'olcum'], olcum: ['periyodik', 'ortam'],
+            ek2: ['ek-2', 'ek 2', 'sinav', 'egitim'],
+        };
+        const eslesir = (metin, q) => {
+            const m = sade(metin);
+            return m.includes(q) || (esanlam[q] || []).some((a) => m.includes(a));
+        };
+
         return {
             q: '',
             ekler,
@@ -93,13 +111,13 @@
                 const nav = this.$root.closest('.fi-sidebar-nav') || document;
 
                 nav.querySelectorAll('.fi-sidebar-group').forEach((grup) => {
-                    const grupEslesti = q !== '' && sade(grup.dataset.groupLabel).includes(q);
+                    const grupEslesti = q !== '' && eslesir(grup.dataset.groupLabel, q);
                     const liste = grup.querySelector('.fi-sidebar-group-items');
                     let gorunen = 0;
 
                     grup.querySelectorAll('.fi-sidebar-item').forEach((madde) => {
                         const eslesti = q === '' || grupEslesti
-                            || sade(madde.querySelector('.fi-sidebar-item-label')?.textContent).includes(q);
+                            || eslesir(madde.querySelector('.fi-sidebar-item-label')?.textContent, q);
                         madde.style.display = eslesti ? '' : 'none';
                         if (eslesti) gorunen++;
                     });
@@ -124,7 +142,7 @@
                     }
                 });
 
-                this.ekSonuclar = q === '' ? [] : this.ekler.filter((e) => sade(e.etiket + ' ' + e.ust).includes(q));
+                this.ekSonuclar = q === '' ? [] : this.ekler.filter((e) => eslesir(e.etiket + ' ' + e.ust, q));
             },
             temizle() {
                 this.q = '';

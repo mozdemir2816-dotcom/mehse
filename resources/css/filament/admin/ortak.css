@@ -167,6 +167,7 @@ select.mehse-girdi {
 /* Sayfalardaki elle yazılmış düğme ve bağlantılarda klavye odağı görünür. */
 .fi-main button:not([class*="fi-"]):focus-visible,
 .fi-main a:not([class*="fi-"]):focus-visible,
+.fi-main :is(input, select, textarea, summary, [role="button"], [tabindex="0"]):not([class*="fi-"]):focus-visible,
 .mehse-sil-dugme:focus-visible {
     outline: 2px solid var(--primary-600, rgb(37 99 235));
     outline-offset: 2px;

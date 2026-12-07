@@ -212,7 +212,7 @@ h1, h2, h3 {
 .fi-badge {
     border-radius: 20px !important;
     padding: 2px 8px !important;
-    font-size: 10px !important;
+    font-size: 12px !important;
     font-weight: 600 !important;
     line-height: 1.4 !important;
 }
@@ -285,7 +285,7 @@ h1, h2, h3 {
 }
 
 .fi-ta-header-cell {
-    font-size: 10px !important;
+    font-size: 12px !important;
     text-transform: uppercase;
     color: var(--text-secondary) !important;
 }
@@ -316,7 +316,7 @@ h1, h2, h3 {
 .fi-btn {
     padding: 6px 14px !important;
     border-radius: 6px !important;
-    font-size: 11px !important;
+    font-size: 12px !important;
     font-weight: 600 !important;
 }
 
@@ -452,7 +452,7 @@ body:has(.fi-modal.fi-modal-open) .fi-mobil-alt-nav {
 }
 
 .fi-mobil-alt-nav-label {
-    font-size: 10px;
+    font-size: 12px;
     font-weight: 600;
     color: var(--text-secondary);
 }

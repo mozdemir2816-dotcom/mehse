@@ -275,7 +275,7 @@ html:is([data-mehse-tema="klasik"], [data-mehse-tema="saha"]) .mehse-zil {
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
-        font-size: 10px;
+        font-size: 12px;
     }
 }
 
@@ -481,4 +481,14 @@ html .mehse-saha-bos {
     border-radius: 14px;
     background: var(--panel-bg, #fff);
     border: 1px dashed var(--border, #CBD5E1);
+}
+
+/* Dokunmatik ekranda düğme ve ikon düğmeleri en az 44×44 px (WCAG 2.5.8 / Apple HIG) — denetim 07.12.2026. */
+@media (pointer: coarse) {
+    html :is(.fi-btn, .fi-icon-btn, .fi-dropdown-list-item, .fi-ta-record-checkbox, .fi-link) {
+        min-height: 44px;
+    }
+    html :is(.fi-icon-btn, .fi-ta-record-checkbox) {
+        min-width: 44px;
+    }
 }

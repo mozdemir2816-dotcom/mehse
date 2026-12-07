@@ -25,10 +25,10 @@ görüntüleri: `C:\Users\mozde\Desktop\isgpratik\` (kullanıcı ekledikçe art�
 - Erişim: <http://localhost/mehse/> (kök `index.php` → `public/admin`) veya
   doğrudan <http://localhost/mehse/public/admin>
 - Panel: tek panel `admin`, **açık tema varsayılan** (05.09.2026'da koyudan
-  çevrildi — `ThemeMode::Light`), birincil renk mor (`Color::Violet`), nötr gri
+  çevrildi — `ThemeMode::Light`), birincil renk mavi (`Color::Blue`, font IBM Plex Sans; 2026-12 itibarıyla), nötr gri
   paleti mora hafif kaçık özel palet, marka "mehse İSG"
 - Ayrıca `portal` paneli (`/egitim`, `calisan` guard) — Uzaktan Eğitim LMS
-- Giriş: `mozdemir2816@gmail.com` / `mehse2026`
+- Giriş: bilgi bu dosyada tutulmaz (depo GitHub'da); kullanıcıdan iste.
 - Test: `php artisan test` — güncel **654 test** (2026-09-09)
 
 ## Temel kavram

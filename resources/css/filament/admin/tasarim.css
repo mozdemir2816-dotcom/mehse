@@ -464,7 +464,7 @@ html[data-mehse-tema="kagit"] .mehse-hosgeldin-halka::before { background: #ECE7
 .mehse-hosgeldin-halka-etiket {
     margin-top: .25rem;
     color: var(--mehse-hero-soluk);
-    font-size: .68rem;
+    font-size: .75rem;
     font-weight: 600;
     letter-spacing: .06em;
     text-transform: uppercase;
@@ -617,7 +617,7 @@ html[data-mehse-tema="klasik"] {
 
     .fi-sidebar-group-label {
         color: rgb(255 255 255 / .38) !important;
-        font-size: .68rem !important;
+        font-size: .75rem !important;
         font-weight: 700;
         letter-spacing: .1em;
         text-transform: uppercase;
@@ -1701,7 +1701,7 @@ html .fi-simple-layout:has(.mehse-giris-tanitim) .fi-link {
 
 .mehse-saha-baglam-liste dt {
     color: rgb(100 116 139);
-    font-size: .68rem;
+    font-size: .75rem;
     letter-spacing: .04em;
     text-transform: uppercase;
 }
@@ -1771,7 +1771,7 @@ html[data-mehse-tema="saha"] .mehse-kokpit .mehse-hosgeldin-baslik { font-size: 
 .mehse-kokpit .mehse-hosgeldin-halka::before { inset: 7px; }
 .mehse-kokpit .mehse-hosgeldin-halka-deger { font-size: 1.25rem; }
 /* İki satıra iner: tek satırda geniş yazı tipinde (Saha) halkanın kenarına değiyordu. */
-.mehse-kokpit .mehse-hosgeldin-halka-etiket { max-width: 3.6rem; margin-inline: auto; font-size: .68rem; letter-spacing: .02em; line-height: 1.05; }
+.mehse-kokpit .mehse-hosgeldin-halka-etiket { max-width: 3.6rem; margin-inline: auto; font-size: .75rem; letter-spacing: .02em; line-height: 1.05; }
 
 /* 4 kart */
 .mehse-kokpit-kartlar {

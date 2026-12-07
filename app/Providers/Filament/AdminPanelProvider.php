@@ -127,7 +127,7 @@ class AdminPanelProvider extends PanelProvider
             ->colors([
                 'primary' => Color::Blue,
             ])
-            // Tasarım sistemi (2026-09-14): gövde — DM Sans, veri/belge no — JetBrains Mono.
+            // Tasarım sistemi (2026-09-14): gövde — IBM Plex Sans, veri/belge no — JetBrains Mono.
             ->font('IBM Plex Sans', provider: GoogleFontProvider::class)
             ->monoFont('JetBrains Mono', provider: GoogleFontProvider::class)
             // <head> başı: koyu mod geçişi + görsel tema/yoğunluk/yazı boyutu (hesaba

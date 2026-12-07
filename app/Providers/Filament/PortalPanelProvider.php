@@ -43,7 +43,7 @@ class PortalPanelProvider extends PanelProvider
             ->colors([
                 'primary' => Color::Blue,
             ])
-            ->font('DM Sans', provider: GoogleFontProvider::class)
+            ->font('IBM Plex Sans', provider: GoogleFontProvider::class)
             ->renderHook(
                 PanelsRenderHook::TOPBAR_LOGO_AFTER,
                 fn (): HtmlString => new HtmlString('<span class="portal-brand-tag">Uzaktan Eğitim</span>'),
