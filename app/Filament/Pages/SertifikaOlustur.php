@@ -215,6 +215,9 @@ class SertifikaOlustur extends Page
         $this->icerikYenile();
     }
 
+    /** Uygulamalı (uzaktan verilemeyen) özel sertifika tipleri — Yönetmelik m.12. */
+    public const UYGULAMALI_TIPLER = ['yukseklik', 'kapali_alan', 'yangin', 'kimyasal'];
+
     public function updatedTip(): void
     {
         unset($this->tipTanimi, $this->cokluEgiticiMi);
@@ -222,6 +225,10 @@ class SertifikaOlustur extends Page
         if (! $this->cokluEgiticiMi) {
             $this->sektorAnahtari = null;
             $this->egiticiHekimDahil = false;
+        }
+
+        if ($this->sekil === 'uzaktan' && in_array($this->tip, self::UYGULAMALI_TIPLER, true)) {
+            $this->sekil = 'yuz_yuze';
         }
 
         $this->icerikYenile();
@@ -407,6 +414,16 @@ class SertifikaOlustur extends Page
 
         if (! $this->katilimcilarTopla()) {
             Notification::make()->title('En az bir katılımcı gerekli')->danger()->send();
+
+            return null;
+        }
+
+        if ($this->sekil === 'uzaktan' && in_array($this->tip, self::UYGULAMALI_TIPLER, true)) {
+            Notification::make()
+                ->title('Uygulamalı eğitim uzaktan sertifikalandırılamaz')
+                ->body('Yüksekte çalışma, kapalı alan, yangın ve kimyasal gibi uygulamalı eğitimler yüz yüze verilmelidir (Yönetmelik m.12).')
+                ->danger()
+                ->send();
 
             return null;
         }
@@ -690,5 +707,6 @@ class SertifikaOlustur extends Page
     {
         $this->firma?->sertifikalar()->find($id)?->delete();
         unset($this->gecmisKayitlar);
+        Notification::make()->title('Kayıt silindi')->success()->send();
     }
 }

@@ -1986,6 +1986,7 @@ Formda yazdığınız gibi görünür; Çalışanlar sayfasından düzeltebilirs
     {
         $this->firma?->egitimKatilimlari()->find($id)?->delete();
         unset($this->gecmisKayitlar);
+        Notification::make()->title('Kayıt silindi')->success()->send();
     }
 
     /*

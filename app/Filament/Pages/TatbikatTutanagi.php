@@ -1076,6 +1076,7 @@ class TatbikatTutanagi extends Page
         }
 
         unset($this->gecmisTutanaklar, $this->kayitlar, $this->ozet);
+        Notification::make()->title('Kayıt silindi')->success()->send();
     }
 
     public function kayitPdf(int $id)

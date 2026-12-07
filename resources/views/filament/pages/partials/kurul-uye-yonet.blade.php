@@ -120,7 +120,7 @@
                         <div class="text-xs" style="color:var(--text-label)">{{ $u->rolEtiketi() }}{{ $u->gorev ? ' · '.$u->gorev : '' }}</div>
                     </div>
                     <x-filament::icon-button icon="heroicon-o-pencil" color="gray" size="sm" label="Düzenle" wire:click="uyeDuzenle({{ $u->id }})" />
-                    <x-filament::icon-button icon="heroicon-o-x-mark" color="danger" size="sm" label="Çıkar" wire:click="uyeKaldir({{ $u->id }})" />
+                    <x-filament::icon-button icon="heroicon-o-x-mark" color="danger" size="sm" label="Çıkar" wire:click="uyeKaldir({{ $u->id }})" wire:confirm="Bu üye kuruldan çıkarılsın mı?" />
                 </div>
             @endif
         @empty

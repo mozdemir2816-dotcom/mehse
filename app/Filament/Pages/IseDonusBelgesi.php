@@ -157,6 +157,14 @@ class IseDonusBelgesi extends Page
         $this->gorev = $c?->gorev;
     }
 
+    #[Computed]
+    public function tibbiVeriGorebilirMi(): bool
+    {
+        $u = Filament::auth()->user();
+
+        return ! $u instanceof \App\Models\User || $u->tibbiVeriGorebilirMi();
+    }
+
     private function kaydet(): ?IseDonusBelgesiModel
     {
         if (! $this->firma || blank($this->calisanAdSoyad)) {
@@ -177,10 +185,10 @@ class IseDonusBelgesi extends Page
             'ise_donus_tarihi' => $this->iseDonusTarihi ?: null,
             'uygunluk' => $this->uygunluk,
             'kisitlamalar' => $this->uygunluk === 'kisitli' || $this->uygunluk === 'gecici_gorev' ? array_values($this->kisitlamalar) : [],
-            'hekim_gorusu' => $this->hekimGorusu,
+            'hekim_gorusu' => $this->tibbiVeriGorebilirMi ? $this->hekimGorusu : null,
             'kontrol_muayene_tarihi' => $this->kontrolMuayeneTarihi ?: null,
             'hekim_adi' => $this->hekimAdi ?: $this->firma->isyeriHekimi?->ad_soyad,
-            'hekim_kase' => $this->firma->isyeriHekimi?->kase_gorseli,
+            'hekim_kase' => $this->tibbiVeriGorebilirMi ? $this->firma->isyeriHekimi?->kase_gorseli : null,
         ]);
         $b->save();
 
@@ -226,5 +234,6 @@ class IseDonusBelgesi extends Page
     {
         $this->firma?->iseDonusBelgeleri()->find($id)?->delete();
         unset($this->gecmisKayitlar);
+        Notification::make()->title('Kayıt silindi')->success()->send();
     }
 }

@@ -75,7 +75,7 @@ class TaseronKoordinasyonUretici
                 $t->addRow();
                 $t->addCell(500)->addText((string) ($idx + 1), ['size' => 8.5]);
                 $t->addCell(2600)->addText((string) $ts->unvan, ['bold' => true, 'size' => 8.5]);
-                $t->addCell(2000)->addText((string) ($ts->faaliyet_konusu ?: '—'), ['size' => 8.5]);
+                $t->addCell(2000)->addText((string) ($ts->faaliyet ?: '—'), ['size' => 8.5]);
                 $t->addCell(900)->addText((string) $ts->calisanlar->count(), ['size' => 8.5]);
                 $t->addCell(3600)->addText($eksikler ? implode('; ', array_slice($eksikler, 0, 5)) : 'Eksik yok', ['size' => 8]);
             }

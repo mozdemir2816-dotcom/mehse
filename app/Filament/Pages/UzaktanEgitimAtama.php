@@ -529,6 +529,16 @@ class UzaktanEgitimAtama extends Page
             return;
         }
 
+        if ($paket->dersler()->whereNull('sure_sn')->doesntExist() && $paket->toplamSureDk() <= 0) {
+            Notification::make()
+                ->title('Paket video süresi sıfır görünüyor')
+                ->body('Yönetmelik m.13 uyarınca derslerin geçerli süresi tanımlanmadan uzaktan eğitim atanamaz.')
+                ->danger()
+                ->send();
+
+            return;
+        }
+
         if (! \App\Models\UzaktanEgitimFirmaAyari::gonderimeHazirMi($this->firma, $paket)) {
             Notification::make()->title('Önce firma ayarı ve içerik onayı gerekli')
                 ->body('Firma Ayarları sekmesinde bu firma için eğitim içeriğini onaylayın; içerik değiştiyse onay yenilenir.')
@@ -536,6 +546,8 @@ class UzaktanEgitimAtama extends Page
 
             return;
         }
+
+        $sureKontrolu = $this->sureKontrolu;
 
         $sonuc = \App\Support\UzaktanEgitimAtayici::ata($paket, $this->calisanlar->whereIn('id', $this->secilenCalisanlar), $this->egitimTuru, $this->sonTarih, Filament::auth()->id());
         $giris = $sonuc['giris'];
@@ -561,6 +573,14 @@ class UzaktanEgitimAtama extends Page
             ->body('Portal adresi: '.url('/egitim').' — giriş bilgileri aşağıda listelendi.'
                 .($bekleyen ? " Not: {$bekleyen} konu başlığı için henüz video bağlanmadı; çalışan şimdilik yalnızca videosu hazır konuları görür." : ''))
             ->success()->send();
+
+        if ($sureKontrolu && ! $sureKontrolu['yeterli']) {
+            Notification::make()
+                ->title('Yasal süre uyarısı (Yönetmelik m.13)')
+                ->body("Paketteki online süre ({$sureKontrolu['paket_dk']} dk), yasal asgari sürenin ({$sureKontrolu['gereken_dk']} dk) altında. Kalan süre yüz yüze eğitimle tamamlanmalıdır.")
+                ->warning()
+                ->send();
+        }
     }
 
     /** Giriş bilgisi satırı için wa.me bağlantısı (telefon yoksa numarasız — kişi WhatsApp'ta seçilir). */
@@ -638,6 +658,7 @@ class UzaktanEgitimAtama extends Page
 
         $atama->delete();
         unset($this->atamalar, $this->tumAtamalar);
+        Notification::make()->title('Atama silindi')->success()->send();
     }
 
     /** İGU: 4. modül yüz yüze tamamlandı — belgeyi aç. */
@@ -657,9 +678,19 @@ class UzaktanEgitimAtama extends Page
             ->success()->send();
     }
 
-    /** İşyeri hekimi onayı (sağlık konuları) — İGU, firmanın kayıtlı hekimi adına işaretler. */
+    /** İşyeri hekimi onayı (sağlık konuları) — yalnızca İşyeri Hekimi, DSP veya hesap sahibi verebilir. */
     public function ihOnayla(int $atamaId): void
     {
+        if (! Filament::auth()->user()?->tibbiVeriGorebilirMi()) {
+            Notification::make()
+                ->title('İşyeri hekimi onayı için yetki gerekli')
+                ->body('Sağlık konuları onayını yalnızca İşyeri Hekimi, DSP veya hesap sahibi verebilir (Yönetmelik m.13).')
+                ->danger()
+                ->send();
+
+            return;
+        }
+
         $atama = $this->kendiAtamalarim()->with('calisan.firma.isyeriHekimi')->find($atamaId);
 
         if (! $atama || ! $atama->ihOnayiBekliyorMu()) {

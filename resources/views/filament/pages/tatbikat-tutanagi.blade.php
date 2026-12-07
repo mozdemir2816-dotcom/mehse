@@ -437,7 +437,7 @@
                     @foreach ($mevcutFotograflar as $mi => $mf)
                         <div wire:key="mevcut-foto-{{ $mi }}" style="position:relative;border:1px solid rgb(148 163 184 / .35);border-radius:.55rem;padding:.35rem;background:rgb(248 250 252)">
                             <img alt="Kayıtlı tatbikat fotoğrafı" src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($mf['yol']) }}" style="width:100%;height:92px;object-fit:cover;border-radius:.35rem">
-                            <button type="button" wire:click="mevcutFotografSil({{ $mi }})" title="Fotoğrafı kaldır"
+                            <button type="button" wire:click="mevcutFotografSil({{ $mi }})" wire:confirm="Bu kayıtlı tatbikat fotoğrafı kalıcı olarak silinsin mi?" title="Fotoğrafı kaldır"
                                 style="position:absolute;top:2px;right:2px;background:#dc2626;color:#fff;border:none;border-radius:50%;width:20px;height:20px;font-size:.75rem;cursor:pointer;line-height:1">✕</button>
                             <input type="text" value="{{ $mf['aciklama'] ?? '' }}" placeholder="Fotoğraf açıklaması (ör. Toplanma alanı)"
                                 x-on:change="$wire.mevcutFotografAciklama({{ $mi }}, $event.target.value)"

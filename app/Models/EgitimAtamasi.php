@@ -208,6 +208,14 @@ class EgitimAtamasi extends Model
             return;
         }
 
+        // Yönetmelik m.13 & 6331 m.15: sağlık konuları onayı ve hekim kaşesi yetkisiz kullanıcılarca verilemez.
+        if ($kullaniciId !== null) {
+            $onaylayan = User::find($kullaniciId);
+            if ($onaylayan && ! $onaylayan->tibbiVeriGorebilirMi()) {
+                return;
+            }
+        }
+
         $hekim = $this->calisan?->firma?->isyeriHekimi;
 
         $this->forceFill([

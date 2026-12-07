@@ -475,5 +475,6 @@ class IsbasiEgitim extends Page
     {
         $this->firma?->isbasiEgitimTutanaklari()->find($id)?->delete();
         unset($this->gecmisTutanaklar);
+        Notification::make()->title('Kayıt silindi')->success()->send();
     }
 }

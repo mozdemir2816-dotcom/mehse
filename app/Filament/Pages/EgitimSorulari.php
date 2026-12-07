@@ -429,5 +429,6 @@ class EgitimSorulari extends Page
     {
         $this->firma?->egitimSinavlari()->find($id)?->delete();
         unset($this->gecmisSinavlar);
+        Notification::make()->title('Kayıt silindi')->success()->send();
     }
 }

@@ -828,5 +828,6 @@ class DofOlustur extends Page
     {
         $this->firma?->dofRaporlari()->find($id)?->delete();
         unset($this->gecmisKayitlar);
+        Notification::make()->title('Kayıt silindi')->success()->send();
     }
 }

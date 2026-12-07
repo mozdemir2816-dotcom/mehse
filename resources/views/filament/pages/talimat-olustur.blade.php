@@ -244,7 +244,7 @@
                                     <x-filament::button size="xs" color="gray" wire:click="kayitliPdf({{ $t->id }})">PDF</x-filament::button>
                                     <x-filament::button size="xs" color="gray" wire:click="kayitliWord({{ $t->id }})">Word</x-filament::button>
                                 @endif
-                                <x-filament::button size="xs" color="danger" wire:click="kayitliSil({{ $t->id }})">Sil</x-filament::button>
+                                <x-filament::button size="xs" color="danger" wire:click="kayitliSil({{ $t->id }})" wire:confirm="Bu talimat kaydı kalıcı olarak silinsin mi?">Sil</x-filament::button>
                             </td>
                         </tr>
                     @endforeach

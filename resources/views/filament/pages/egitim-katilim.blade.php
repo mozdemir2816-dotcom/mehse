@@ -464,7 +464,7 @@
                                 @if ($k->baslik_anahtari === 'genel')
                                     <x-filament::button size="xs" color="gray" wire:click="mountAction('gecmisYildizGrup', { id: {{ $k->id }} })">Yıldız Grup</x-filament::button>
                                 @endif
-                                <x-filament::button size="xs" color="danger" wire:click="gecmisSil({{ $k->id }})">Sil</x-filament::button>
+                                <x-filament::button size="xs" color="danger" wire:click="gecmisSil({{ $k->id }})" wire:confirm="Bu eğitim katılım kaydı kalıcı olarak silinsin mi?">Sil</x-filament::button>
                             </td>
                         </tr>
                     @endforeach

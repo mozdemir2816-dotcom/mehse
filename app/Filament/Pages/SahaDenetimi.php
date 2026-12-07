@@ -1060,5 +1060,6 @@ class SahaDenetimi extends Page
     {
         $this->firma?->sahaDenetimleri()->find($id)?->delete();
         unset($this->gecmisKayitlar);
+        Notification::make()->title('Kayıt silindi')->success()->send();
     }
 }

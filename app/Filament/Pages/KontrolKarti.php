@@ -342,5 +342,6 @@ class KontrolKarti extends Page
     {
         $this->firma?->kontrolKartlari()->find($id)?->delete();
         unset($this->gecmisKayitlar);
+        Notification::make()->title('Kayıt silindi')->success()->send();
     }
 }

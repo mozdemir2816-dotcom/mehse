@@ -309,7 +309,7 @@
                             <td style="padding:.3rem .5rem">{{ $m->belge_no }} — {{ $m->calisan_ad_soyad }} ({{ $m->muayene_tarihi?->format('d.m.Y') }})</td>
                             <td style="padding:.3rem .5rem;text-align:right;white-space:nowrap">
                                 <x-filament::button size="xs" color="gray" wire:click="gecmisPdf({{ $m->id }})">PDF</x-filament::button>
-                                <x-filament::button size="xs" color="danger" wire:click="gecmisSil({{ $m->id }})">Sil</x-filament::button>
+                                <x-filament::button size="xs" color="danger" wire:click="gecmisSil({{ $m->id }})" wire:confirm="Bu muayene kaydı kalıcı olarak silinsin mi?">Sil</x-filament::button>
                             </td>
                         </tr>
                     @endforeach

@@ -6,6 +6,8 @@ use App\Models\Calisan;
 use App\Models\EgitimKatilim;
 use App\Models\Firma;
 use App\Models\IsbasiEgitimTutanagi;
+use App\Models\IseDonusBelgesi;
+use App\Models\IsKazasiRaporu;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
@@ -80,7 +82,36 @@ class EgitimTakibi
             $isbasiAd[static::adAnahtari($t->calisan_ad_soyad)] = true;
         }
 
-        return $calisanlar->map(function (Calisan $c) use ($katilimTc, $katilimAd, $isbasiTc, $isbasiAd, $yil, $esik, $sonAy, $dorduncuYuzYuze): array {
+        // Yön. m.6/4: İş kazası sonrası ek eğitim takibi (çalışan ID / TC / ad → en son kaza tarihi)
+        $kazaId = [];
+        $kazaTc = [];
+        $kazaAd = [];
+        foreach (IsKazasiRaporu::query()->where('firma_id', $firma->id)->whereNotNull('kaza_tarihi')->get(['calisan_id', 'kazazede_tc', 'kazazede_ad_soyad', 'kaza_tarihi']) as $kaza) {
+            $kt = Carbon::parse($kaza->kaza_tarihi)->startOfDay();
+            if ($kaza->calisan_id && (! isset($kazaId[$kaza->calisan_id]) || $kt->gt($kazaId[$kaza->calisan_id]))) {
+                $kazaId[$kaza->calisan_id] = $kt;
+            }
+            if (($tc = static::tcAnahtari($kaza->kazazede_tc)) !== '' && (! isset($kazaTc[$tc]) || $kt->gt($kazaTc[$tc]))) {
+                $kazaTc[$tc] = $kt;
+            }
+            if (($ad = static::adAnahtari($kaza->kazazede_ad_soyad)) !== '' && (! isset($kazaAd[$ad]) || $kt->gt($kazaAd[$ad]))) {
+                $kazaAd[$ad] = $kt;
+            }
+        }
+
+        // Yön. m.6/5: 6 ay (180 gün) ve üzeri çalışma arası sonrası işe dönüş yenileme eğitimi
+        $uzunAraId = [];
+        foreach (IseDonusBelgesi::query()->where('firma_id', $firma->id)->whereNotNull('calisan_id')->get(['calisan_id', 'devamsizlik_baslangic', 'devamsizlik_bitis', 'ise_donus_tarihi', 'belge_tarihi']) as $idb) {
+            if (($idb->devamsizlikGunu() ?? 0) < 180) {
+                continue;
+            }
+            $dt = ($idb->ise_donus_tarihi ?? $idb->belge_tarihi)?->copy()->startOfDay();
+            if ($dt && (! isset($uzunAraId[$idb->calisan_id]) || $dt->gt($uzunAraId[$idb->calisan_id]))) {
+                $uzunAraId[$idb->calisan_id] = $dt;
+            }
+        }
+
+        return $calisanlar->map(function (Calisan $c) use ($katilimTc, $katilimAd, $isbasiTc, $isbasiAd, $kazaId, $kazaTc, $kazaAd, $uzunAraId, $yil, $esik, $sonAy, $dorduncuYuzYuze): array {
             $tc = static::tcAnahtari($c->tc);
             $ad = static::adAnahtari($c->ad_soyad);
 
@@ -102,6 +133,17 @@ class EgitimTakibi
             $ilkSon = ! $son && $c->ise_giris ? Carbon::parse($c->ise_giris)->addMonths($sonAy) : null;
             $sonUzaktan = $c->egitimAtamalari->max('tamamlandi_at');
 
+            $sonTarihGun = $son ? $son['tarih']->copy()->startOfDay() : null;
+            $sonKaza = $kazaId[$c->id] ?? ($tc !== '' ? ($kazaTc[$tc] ?? null) : null) ?? ($kazaAd[$ad] ?? null);
+            $sonUzunAra = $uzunAraId[$c->id] ?? null;
+            $tekrarNedenleri = [];
+            if ($sonKaza && (! $sonTarihGun || $sonKaza->gt($sonTarihGun))) {
+                $tekrarNedenleri[] = 'İş kazası sonrası ek eğitim gerekli (Yön. m.6/4)';
+            }
+            if ($sonUzunAra && (! $sonTarihGun || $sonUzunAra->gt($sonTarihGun))) {
+                $tekrarNedenleri[] = '6 ay+ çalışma arası sonrası yenileme gerekli (Yön. m.6/5)';
+            }
+
             return [
                 'calisan' => $c,
                 'son_egitim' => $son['tarih'] ?? null,
@@ -118,6 +160,8 @@ class EgitimTakibi
                 'ilk_son_tarih' => $ilkSon,
                 'ilk_kalan_gun' => $ilkSon ? (int) now()->startOfDay()->diffInDays($ilkSon, false) : null,
                 'dorduncu_bekleniyor' => $dorduncuYuzYuze && $sonUzaktan && (! $son || $son['tarih']->lt($sonUzaktan->copy()->startOfDay())),
+                'tekrar_gerekli' => $tekrarNedenleri !== [],
+                'tekrar_nedeni' => $tekrarNedenleri ? implode(' · ', $tekrarNedenleri) : null,
             ];
         });
     }

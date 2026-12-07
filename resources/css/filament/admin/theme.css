@@ -91,7 +91,7 @@
 .fi-sidebar-item-btn > .fi-icon,
 .fi-sidebar-database-notifications-btn-label,
 .fi-sidebar-database-notifications-btn > .fi-icon {
-    color: rgb(255 255 255 / .45) !important;
+    color: rgb(255 255 255 / .82) !important;
 }
 
 .fi-sidebar-group-label {
@@ -144,7 +144,7 @@
 .fi-topbar .fi-breadcrumbs,
 .fi-breadcrumbs-item-label,
 .fi-breadcrumbs-separator {
-    color: rgb(255 255 255 / .4) !important;
+    color: rgb(255 255 255 / .78) !important;
 }
 
 .fi-topbar-open-sidebar-btn .fi-icon,
@@ -152,7 +152,7 @@
 .fi-topbar-open-collapse-sidebar-btn .fi-icon,
 .fi-topbar-close-collapse-sidebar-btn .fi-icon,
 .fi-topbar-item-btn > .fi-icon {
-    color: rgb(255 255 255 / .6) !important;
+    color: rgb(255 255 255 / .85) !important;
 }
 
 .fi-topbar-open-sidebar-btn:hover,

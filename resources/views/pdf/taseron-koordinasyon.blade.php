@@ -43,7 +43,7 @@
             <tr>
                 <td>{{ $i + 1 }}</td>
                 <td><strong>{{ $ts->unvan }}</strong></td>
-                <td>{{ $ts->faaliyet_konusu ?: '—' }}</td>
+                <td>{{ $ts->faaliyet ?: '—' }}</td>
                 <td style="text-align:center">{{ $ts->calisanlar->count() }}</td>
                 <td style="color:{{ $eksikler ? '#991b1b' : '#166534' }}">{{ $eksikler ? implode('; ', array_slice($eksikler, 0, 5)) : 'Tüm zorunlu evraklar uygun' }}</td>
             </tr>

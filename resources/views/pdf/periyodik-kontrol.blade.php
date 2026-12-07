@@ -92,10 +92,15 @@
                 <tr><td class="grp" colspan="13">{{ $e->kategoriAdi() }}@if ($e->kategoriMevzuati()) &nbsp;—&nbsp; <span style="font-weight:normal;color:#666">{{ $e->kategoriMevzuati() }}</span> @endif</td></tr>
                 @php $sonKat = $e->kategoriAdi(); @endphp
             @endif
-            @php $i++; $d = $e->vizeDurumu(); @endphp
+            @php
+                $i++;
+                $d = $e->vizeDurumu();
+                $ek3 = \App\Support\EkipmanEk3Meta::oku($e);
+                $agirKusurAcik = ($ek3['kusur_derecesi'] ?? '') === 'agir' && blank($ek3['kusur_giderildi'] ?? null);
+            @endphp
             <tr>
                 <td>{{ $i }}</td>
-                <td><strong>{{ $e->ekipman_adi }}</strong>@if ($e->tip && $e->tip !== $e->ekipman_adi)<br><span style="color:#666">{{ $e->tip }}</span>@endif</td>
+                <td><strong>{{ $e->ekipman_adi }}</strong>@if ($e->tip && $e->tip !== $e->ekipman_adi)<br><span style="color:#666">{{ $e->tip }}</span>@endif @if (($ek3['exproof'] ?? '') === 'evet')<br><span style="color:#b45309;font-weight:bold">Exproof{{ filled($ek3['exproof_etiketi'] ?? null) ? ' ('.$ek3['exproof_etiketi'].')' : '' }}</span>@endif</td>
                 <td>{{ $e->seri_no ?: '—' }}</td>
                 <td>{{ $e->marka_model ?: '—' }}</td>
                 <td>{{ $e->konum ?: '—' }}</td>
@@ -105,8 +110,20 @@
                 <td>{{ $e->son_muayene_tarihi?->format('d.m.Y') ?? '—' }}</td>
                 <td>{{ $e->sonraki_vize_tarihi?->format('d.m.Y') ?? '—' }}</td>
                 <td class="d-{{ $d }}">{{ $durumEtiket[$d] }}@if ($e->kalanGun() !== null && ! in_array($d, ['bekliyor', 'muaf'], true))<br><span style="font-weight:normal;color:#666">{{ $e->kalanGun() }} gün</span>@endif</td>
-                <td>{{ $e->muayene_yapan ?: '—' }}@if ($e->rapor_no)<br><span style="color:#666">{{ $e->rapor_no }}</span>@endif</td>
-                <td>{{ $sonuclar[$e->sonuc] ?? $e->sonuc }}@if ($e->sonuc === 'uygun_degil')<br><span style="color:#b91c1c;font-weight:bold">Ağır Kusur — Kullanım Dışı</span>@elseif ($e->sonuc === 'sartli')<br><span style="color:#b45309">Hafif Kusur — Takipte</span>@endif</td>
+                <td>
+                    {{ $e->muayene_yapan ?: '—' }}
+                    @if ($e->rapor_no)<br><span style="color:#666">Rapor: {{ $e->rapor_no }}</span>@endif
+                    @if (filled($ek3['ekipnet_no'] ?? null))<br><span style="color:#1e3a8a;font-weight:bold">EKİPNET: {{ $ek3['ekipnet_no'] }}</span>@endif
+                    @if (filled($ek3['akreditasyon_no'] ?? null))<br><span style="color:#475569">TÜRKAK: {{ $ek3['akreditasyon_no'] }}</span>@endif
+                </td>
+                <td>
+                    {{ $sonuclar[$e->sonuc] ?? $e->sonuc }}
+                    @if ($e->sonuc === 'uygun_degil' || $agirKusurAcik)<br><span style="color:#b91c1c;font-weight:bold">Ağır Kusur — Kullanım Dışı</span>
+                    @elseif (($ek3['kusur_derecesi'] ?? '') === 'agir' && filled($ek3['kusur_giderildi'] ?? null))<br><span style="color:#15803d">Ağır Kusur Giderildi ({{ \Illuminate\Support\Carbon::parse($ek3['kusur_giderildi'])->format('d.m.Y') }})</span>
+                    @elseif ($e->sonuc === 'sartli' || ($ek3['kusur_derecesi'] ?? '') === 'hafif')<br><span style="color:#b45309">Hafif Kusur — Takipte</span>@endif
+                    @if (filled($ek3['ysc_son_dolum'] ?? null))<br><span style="color:#475569">4y Dolum: {{ \Illuminate\Support\Carbon::parse($ek3['ysc_son_dolum'])->format('d.m.Y') }}</span>@endif
+                    @if (filled($ek3['ysc_son_hidrostatik'] ?? null))<br><span style="color:#475569">10y Hidro: {{ \Illuminate\Support\Carbon::parse($ek3['ysc_son_hidrostatik'])->format('d.m.Y') }}</span>@endif
+                </td>
             </tr>
         @empty
             <tr><td colspan="13" style="text-align:center;color:#888">Tanımlı iş ekipmanı yok.</td></tr>

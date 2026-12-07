@@ -190,7 +190,7 @@
                             </td>
                             <td style="padding:.3rem .5rem;text-align:right;white-space:nowrap">
                                 <x-filament::button size="xs" color="gray" wire:click="gecmisPdf({{ $m->id }})">PDF</x-filament::button>
-                                <x-filament::button size="xs" color="danger" wire:click="gecmisSil({{ $m->id }})">Sil</x-filament::button>
+                                <x-filament::button size="xs" color="danger" wire:click="gecmisSil({{ $m->id }})" wire:confirm="Bu meslek hastalığı bildirimi kalıcı olarak silinsin mi?">Sil</x-filament::button>
                             </td>
                         </tr>
                     @endforeach

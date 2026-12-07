@@ -92,7 +92,7 @@
             </tr>
             <tr>
                 <td class="etiket">Firma / Tehlike Sınıfı</td><td>: {{ $firma?->unvan }} @if($firma?->tehlike_sinifi)({{ config('isg.tehlike_siniflari.'.$firma->tehlike_sinifi, $firma->tehlike_sinifi) }})@endif</td>
-                <td class="etiket">Süre / Başarı Durumu</td><td>: {{ $sertifika->sure_metni ?: '—' }} · {{ filled($k['son_test'] ?? ($k['puan'] ?? null)) ? 'Başarılı ('.($k['son_test'] ?? $k['puan']).'/100)' : 'Başarılı (Yön. m.16)' }}</td>
+                <td class="etiket">Süre / Başarı Durumu</td><td>: {{ $sertifika->sure_metni ?: '—' }} · {{ filled($k['son_test'] ?? ($k['puan'] ?? null)) ? 'Başarılı ('.($k['son_test'] ?? $k['puan']).'/100)' : 'Ölçme ve Değerlendirme: Uygulandı (Yön. m.16)' }}</td>
             </tr>
         </table>
 
@@ -177,12 +177,19 @@
             <p class="not" style="margin:6px 0;font-size:8px;color:#334155"><em>* Eğitim müfredatı, konu başlıkları ve süre kırılımı belgenin arka yüzünde (2. sayfada) yer almaktadır.</em></p>
         @endif
 
+        @php
+            $iguAd = $sertifika->egitici_igu_adi ?: ($firma?->igu?->ad_soyad ?: '');
+            $firmaIguEslesiyor = $firma?->igu && (blank($sertifika->egitici_igu_adi) || mb_strtolower(trim($sertifika->egitici_igu_adi)) === mb_strtolower(trim((string) $firma->igu->ad_soyad)));
+            $iguUnvan = ($firmaIguEslesiyor && filled($firma->igu->unvan)) ? $firma->igu->unvan : 'İş Güvenliği Uzmanı';
+            $hekimAd = $sertifika->egitici_hekim_adi ?: ($firma?->isyeriHekimi?->ad_soyad ?: '');
+            $firmaHekimEslesiyor = $firma?->isyeriHekimi && (blank($sertifika->egitici_hekim_adi) || mb_strtolower(trim($sertifika->egitici_hekim_adi)) === mb_strtolower(trim((string) $firma->isyeriHekimi->ad_soyad)));
+        @endphp
         <table class="imza">
             <tr>
                 @if ($sertifika->egitici_igu_dahil)
                     <td>
-                        İş Güvenliği Uzmanı<br>
-                        Eğitici Adı Soyadı : {{ $sertifika->egitici_igu_ad ?: ($firma?->igu?->ad_soyad ?: '') }}@if ($firma?->igu?->sertifika_no)<br>Belge No : {{ $firma->igu->sertifika_no }}@endif<br>
+                        {{ $iguUnvan }}<br>
+                        Eğitici Adı Soyadı : {{ $iguAd }}@if ($firmaIguEslesiyor && $firma->igu->sertifika_no)<br>Belge No : {{ $firma->igu->sertifika_no }}@endif<br>
                         @if (($imzali ?? true) && $sertifika->egitici_igu_kase && is_file(storage_path('app/public/'.$sertifika->egitici_igu_kase)))
                             <img src="{{ storage_path('app/public/'.$sertifika->egitici_igu_kase) }}">
                         @endif
@@ -192,7 +199,7 @@
                 @if ($sertifika->cokluEgiticiMi() && $sertifika->egitici_hekim_dahil)
                     <td>
                         İşyeri Hekimi<br>
-                        Eğitici Adı Soyadı : {{ $sertifika->egitici_hekim_ad ?: ($firma?->isyeriHekimi?->ad_soyad ?: '') }}@if ($firma?->isyeriHekimi?->sertifika_no)<br>Belge No : {{ $firma->isyeriHekimi->sertifika_no }}@endif<br>
+                        Eğitici Adı Soyadı : {{ $hekimAd }}@if ($firmaHekimEslesiyor && $firma->isyeriHekimi->sertifika_no)<br>Belge No : {{ $firma->isyeriHekimi->sertifika_no }}@endif<br>
                         @if (($imzali ?? true) && $sertifika->egitici_hekim_kase && is_file(storage_path('app/public/'.$sertifika->egitici_hekim_kase)))
                             <img src="{{ storage_path('app/public/'.$sertifika->egitici_hekim_kase) }}">
                         @endif

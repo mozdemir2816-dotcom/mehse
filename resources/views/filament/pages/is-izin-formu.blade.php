@@ -71,7 +71,7 @@
                     @if ($s['kaynak'] === 'ozel')
                         <span style="display:inline-flex;align-items:center;gap:.3rem;font-size:.75rem;border:1px solid rgb(107 114 128 / .3);border-radius:.4rem;padding:.15rem .5rem">
                             {{ $s['ad'] }}
-                            <button type="button" wire:click="sablonSil({{ $s['anahtar'] }})" style="color:#b91c1c;background:none;border:none;cursor:pointer">✕</button>
+                            <button type="button" wire:click="sablonSil({{ $s['anahtar'] }})" wire:confirm="Bu şablon kalıcı olarak silinsin mi?" style="color:#b91c1c;background:none;border:none;cursor:pointer">✕</button>
                         </span>
                     @endif
                 @endforeach

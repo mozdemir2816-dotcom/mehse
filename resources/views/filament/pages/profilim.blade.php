@@ -141,7 +141,7 @@
                             {{ $kase['aktif'] ? '✓ ' : '' }}{{ $kase['ad'] }}
                         </button>
                         @if (! $kase['aktif'])
-                            <button type="button" wire:click="kaseKutuphanedenSil('{{ $kase['id'] }}')"
+                            <button type="button" wire:click="kaseKutuphanedenSil('{{ $kase['id'] }}')" wire:confirm="Bu kaşe kütüphaneden kalıcı olarak silinsin mi?"
                                 title="Kütüphaneden kaldır"
                                 style="background:none;border:none;padding:0 .15rem;cursor:pointer;color:{{ $gri }};font-size:.88rem;line-height:1">×</button>
                         @endif

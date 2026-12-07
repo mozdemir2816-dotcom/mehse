@@ -575,5 +575,6 @@ class KkdFormu extends Page
     {
         $this->firma?->kkdZimmetFormlari()->find($id)?->delete();
         unset($this->gecmisFormlar);
+        Notification::make()->title('Kayıt silindi')->success()->send();
     }
 }

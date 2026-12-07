@@ -259,7 +259,7 @@
                         <td style="padding:.3rem .5rem">{{ $m->ifade }}</td>
                         <td style="padding:.3rem .5rem">{{ $m->kritik ? 'Evet' : '—' }}</td>
                         <td style="padding:.3rem .5rem;text-align:right">
-                            <button type="button" wire:click="ozelMaddeSil({{ $m->id }})" class="mehse-sil-dugme">✕</button>
+                            <button type="button" wire:click="ozelMaddeSil({{ $m->id }})" wire:confirm="Bu özel kontrol maddesi kalıcı olarak silinsin mi?" class="mehse-sil-dugme">✕</button>
                         </td>
                     </tr>
                 @endforeach
@@ -395,7 +395,7 @@
                                     @continue(! \Illuminate\Support\Facades\Storage::disk('public')->exists($yol))
                                     <span style="position:relative;display:inline-block">
                                         <img alt="Denetim fotoğrafı" src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($yol) }}" style="width:44px;height:44px;object-fit:cover;border-radius:.3rem;border:1px solid rgb(107 114 128 / .4)">
-                                        <button type="button" wire:click="kayitliFotoSil('{{ $kod }}', {{ $fi }})" title="Bu fotoğrafı kaldır"
+                                        <button type="button" wire:click="kayitliFotoSil('{{ $kod }}', {{ $fi }})" wire:confirm="Bu kayıtlı fotoğraf kalıcı olarak silinsin mi?" title="Bu fotoğrafı kaldır"
                                             style="position:absolute;top:-6px;right:-6px;width:16px;height:16px;border-radius:999px;border:none;background:#ef4444;color:#fff;font-size:.68rem;line-height:16px;cursor:pointer;padding:0">✕</button>
                                     </span>
                                 @endforeach

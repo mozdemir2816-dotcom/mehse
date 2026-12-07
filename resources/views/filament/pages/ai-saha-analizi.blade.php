@@ -223,7 +223,7 @@
                             <span style="font-size:.68rem;color:rgb(107 114 128)">Analiz edildi</span>
                         @endif
                         @if (! $kilitli && ! $kullanim)
-                            <button type="button" wire:click="fotografSil('{{ addslashes($f['yol']) }}')" title="Fotoğrafı kaldır" style="background:none;border:none;cursor:pointer;color:#b91c1c;font-size:.75rem">✕</button>
+                            <button type="button" wire:click="fotografSil('{{ addslashes($f['yol']) }}')" wire:confirm="Bu fotoğraf kalıcı olarak silinsin mi?" title="Fotoğrafı kaldır" style="background:none;border:none;cursor:pointer;color:#b91c1c;font-size:.75rem">✕</button>
                         @endif
                     </div>
                 </div>
@@ -424,7 +424,7 @@
                     @if ($ref['url'])<a href="{{ $ref['url'] }}" target="_blank" style="font-size:.75rem;color:rgb(37 99 235);word-break:break-all">{{ $ref['url'] }}</a>@endif
                 </div>
                 @unless ($kilitli)
-                    <button type="button" wire:click="referansSil({{ $r }})" style="background:none;border:none;cursor:pointer;color:#b91c1c">✕</button>
+                    <button type="button" wire:click="referansSil({{ $r }})" wire:confirm="Bu referans kaldırılsın mı?" style="background:none;border:none;cursor:pointer;color:#b91c1c">✕</button>
                 @endunless
             </div>
         @empty

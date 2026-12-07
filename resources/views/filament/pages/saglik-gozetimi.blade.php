@@ -325,7 +325,7 @@
                                     </td>
                                     <td style="padding:.4rem;white-space:nowrap">{{ $ek->skt?->format('d.m.Y') ?: '—' }}</td>
                                     <td style="padding:.4rem"><span style="font-size:.73rem;font-weight:700;color:{{ $drRenk }}">{{ $ek->durumEtiketi() }}</span></td>
-                                    <td style="padding:.4rem;text-align:right"><button type="button" wire:click="eczaSil({{ $ek->id }})" style="color:#b91c1c;background:none;border:none;cursor:pointer">✕</button></td>
+                                    <td style="padding:.4rem;text-align:right"><button type="button" wire:click="eczaSil({{ $ek->id }})" wire:confirm="Bu ecza dolabı kaydı kalıcı olarak silinsin mi?" style="color:#b91c1c;background:none;border:none;cursor:pointer">✕</button></td>
                                 </tr>
                             @empty
                                 <tr><td colspan="6" style="padding:1rem;text-align:center;color:rgb(107 114 128)">Ecza dolabı kalemi tanımlanmamış.</td></tr>
@@ -375,7 +375,7 @@
                                     <td style="padding:.4rem;white-space:nowrap;color:{{ $sd === 'gecikti' ? '#dc2626' : ($sd === 'yaklasan' ? '#d97706' : 'inherit') }};font-weight:{{ in_array($sd, ['gecikti', 'yaklasan'], true) ? '700' : '400' }}">
                                         {{ $a->sonraki_doz_tarihi?->format('d.m.Y') ?: 'Tamamlandı' }}
                                     </td>
-                                    <td style="padding:.4rem;text-align:right"><button type="button" wire:click="asiSil({{ $a->id }})" style="color:#b91c1c;background:none;border:none;cursor:pointer">✕</button></td>
+                                    <td style="padding:.4rem;text-align:right"><button type="button" wire:click="asiSil({{ $a->id }})" wire:confirm="Bu aşı kaydı kalıcı olarak silinsin mi?" style="color:#b91c1c;background:none;border:none;cursor:pointer">✕</button></td>
                                 </tr>
                             @empty
                                 <tr><td colspan="5" style="padding:1rem;text-align:center;color:rgb(107 114 128)">Aşı kaydı bulunmuyor.</td></tr>

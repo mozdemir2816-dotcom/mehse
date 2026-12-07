@@ -469,6 +469,7 @@ class TalimatOlustur extends Page
     public function kendiSablonSil(int $id): void
     {
         TalimatSablonu::where('user_id', Filament::auth()->id())->where('id', $id)->delete();
+        Notification::make()->title('Şablon silindi')->success()->send();
     }
 
     /*
@@ -763,5 +764,6 @@ class TalimatOlustur extends Page
 
         $talimat?->delete();
         unset($this->kayitliTalimatlar);
+        Notification::make()->title('Talimat silindi')->success()->send();
     }
 }

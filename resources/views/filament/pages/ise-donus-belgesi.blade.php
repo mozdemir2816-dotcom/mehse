@@ -100,7 +100,7 @@
                             <td class="mehse-td">{{ $k->uygunlukEtiketi() }}</td>
                             <td style="padding:.35rem .5rem;text-align:right;white-space:nowrap">
                                 <x-filament::button size="xs" color="gray" wire:click="gecmisPdf({{ $k->id }})">PDF</x-filament::button>
-                                <x-filament::button size="xs" color="danger" wire:click="gecmisSil({{ $k->id }})">Sil</x-filament::button>
+                                <x-filament::button size="xs" color="danger" wire:click="gecmisSil({{ $k->id }})" wire:confirm="Bu işe dönüş belgesi kalıcı olarak silinsin mi?">Sil</x-filament::button>
                             </td>
                         </tr>
                     @endforeach

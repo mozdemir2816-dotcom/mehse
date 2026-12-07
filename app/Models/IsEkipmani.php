@@ -242,7 +242,7 @@ class IsEkipmani extends Model
             return 'muaf';
         }
 
-        if ($this->sonuc === 'uygun_degil') {
+        if (\App\Support\EkipmanEk3Meta::kullanilamazMi($this)) {
             return 'uygun_degil';
         }
 

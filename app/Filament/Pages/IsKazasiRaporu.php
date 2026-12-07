@@ -962,5 +962,6 @@ class IsKazasiRaporu extends Page
         }
 
         unset($this->gecmisKayitlar);
+        Notification::make()->title('Kayıt silindi')->success()->send();
     }
 }

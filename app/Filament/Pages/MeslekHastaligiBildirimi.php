@@ -151,13 +151,13 @@ class MeslekHastaligiBildirimi extends Page
         return config('isg.meslek_hastaligi.kurul_onay_durumlari');
     }
 
-    /** Öğrenme tarihinden itibaren 3 iş günü — canlı önizleme (kaydetmeden). */
+    /** Öğrenme tarihinden itibaren 3 iş günü (resmî ve dinî tatiller hariç) — canlı önizleme. */
     #[Computed]
     public function bildirimSonTarihiOnizleme(): ?string
     {
         return blank($this->ogrenmeTarihi)
             ? null
-            : \Illuminate\Support\Carbon::parse($this->ogrenmeTarihi)->addWeekdays(3)->format('d.m.Y');
+            : \App\Support\SgkBildirimSayaci::isGunuEkle(\Illuminate\Support\Carbon::parse($this->ogrenmeTarihi), 3)->format('d.m.Y');
     }
 
     /** @return Collection<int, MeslekHastaligiBildirimiModel> */
@@ -271,5 +271,6 @@ class MeslekHastaligiBildirimi extends Page
     {
         $this->firma?->meslekHastaligiBildirimleri()->find($id)?->delete();
         unset($this->gecmisKayitlar);
+        Notification::make()->title('Kayıt silindi')->success()->send();
     }
 }

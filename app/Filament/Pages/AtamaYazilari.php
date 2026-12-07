@@ -750,5 +750,6 @@ class AtamaYazilari extends Page
     {
         $this->firma?->atamaYazilari()->find($id)?->delete();
         unset($this->gecmisKayitlar);
+        Notification::make()->title('Kayıt silindi')->success()->send();
     }
 }

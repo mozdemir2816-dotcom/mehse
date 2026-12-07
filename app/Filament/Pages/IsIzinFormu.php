@@ -405,6 +405,20 @@ class IsIzinFormu extends Page
             return null;
         }
 
+        // Yüksek riskli sıcak iş / kapalı alan izinlerinde tek vardiya / azami 24 saat sınırı (NFPA 51B / OSHA 1910.146)
+        if ($this->baslangic && $this->bitis && array_intersect($this->izinTurleri, ['sicak_is', 'kapali_alan']) !== []) {
+            $saatFarki = (strtotime($this->bitis) - strtotime($this->baslangic)) / 3600;
+            if ($saatFarki > 24) {
+                Notification::make()
+                    ->title('Azami izin geçerlilik süresi aşıldı')
+                    ->body('Sıcak iş ve kapalı alan izinleri tek vardiya / en fazla 24 saat için düzenlenebilir. Lütfen bitiş saatini 24 saat içine çekin.')
+                    ->danger()
+                    ->send();
+
+                return null;
+            }
+        }
+
         if ($this->ayniOnayciMi($this->onay1Ad, $this->onay2Ad)) {
             Notification::make()
                 ->title('Görevler ayrılığı (SoD) ihlali')
@@ -529,6 +543,7 @@ class IsIzinFormu extends Page
     {
         IsIzinSablonu::where('user_id', Filament::auth()->id())->where('id', $id)->delete();
         unset($this->sablonlar);
+        Notification::make()->title('Şablon silindi')->success()->send();
     }
 
     /*
@@ -583,23 +598,15 @@ class IsIzinFormu extends Page
             return;
         }
 
-        // Kapalı alan / gaz ölçümü zorunlu iş izinlerinde atmosfer güvenliği kilidi (O2 %19.5-23.5, LEL %0)
-        if ($f->gazOlcumuGerekliMi()) {
-            $olcum = $f->olcumVerileri();
-            $o2Ham = str_replace(',', '.', trim((string) ($olcum['gaz_o2'] ?? '')));
-            $lelHam = str_replace(',', '.', trim((string) ($olcum['gaz_lel'] ?? '')));
-            $o2 = is_numeric($o2Ham) ? (float) $o2Ham : null;
-            $lel = is_numeric($lelHam) ? (float) $lelHam : null;
+        // Sıcak iş / kapalı alan izinlerinde tek kaynak atmosfer gaz güvenliği kilidi (O2, LEL, CO, H2S)
+        if ($engel = $f->gazOlcumEngeli()) {
+            Notification::make()
+                ->title('Gaz ölçümü güvenlik kilidi')
+                ->body($engel.' "Kontroller" butonundan güncel ölçümü girin.')
+                ->danger()
+                ->send();
 
-            if ($o2 === null || $o2 < 19.5 || $o2 > 23.5 || ($lel !== null && $lel > 0.0)) {
-                Notification::make()
-                    ->title('Kapalı alan gaz ölçümü güvenlik kilidi')
-                    ->body('Onay verilebilmesi için O₂ %19,5–%23,5 aralığında ve LEL %0 olmalıdır. Lütfen geçerli gaz ölçüm değerlerini kaydedin.')
-                    ->danger()
-                    ->send();
-
-                return;
-            }
+            return;
         }
 
         if ($this->ayniOnayciMi($f->onay1_ad, $f->onay2_ad)) {
@@ -621,10 +628,11 @@ class IsIzinFormu extends Page
 
             return;
         }
-        // Ölçümü olmayan ya da sınır dışı sıcak iş / kapalı alan iznine çalışma yetkisi verilmez.
-        if ($digerOnayli && ($engel = $f->gazOlcumEngeli())) {
-            Notification::make()->title('Tam onay verilemez — gaz ölçümü')
-                ->body($engel.' "Kontroller" butonundan güncel ölçümü girin.')
+
+        // EKED / LOTO gereken işlerde kilit numarası olmadan tam onay verilmez.
+        if ($digerOnayli && ($lotoEngel = $f->lotoEngeli())) {
+            Notification::make()->title('Tam onay verilemez — EKED / LOTO')
+                ->body($lotoEngel)
                 ->danger()->send();
 
             return;
@@ -795,5 +803,6 @@ class IsIzinFormu extends Page
     {
         $this->kayit($id)?->delete();
         unset($this->gecmisFormlar);
+        Notification::make()->title('Kayıt silindi')->success()->send();
     }
 }

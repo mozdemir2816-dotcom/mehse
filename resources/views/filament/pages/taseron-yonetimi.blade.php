@@ -307,7 +307,7 @@
                             <td style="{{ $td }}">{{ $iz->calisma_alani ?: '—' }}</td>
                             <td style="{{ $td }}">{{ $iz->baslangic?->format('d.m.Y H:i') ?? '—' }}</td>
                             <td style="{{ $td }};text-align:right">
-                                <x-filament::button size="xs" color="danger" wire:click="izinBagKaldir({{ $iz->id }})">Bağı Kaldır</x-filament::button>
+                                <x-filament::button size="xs" color="danger" wire:click="izinBagKaldir({{ $iz->id }})" wire:confirm="Taşeron bağlantısı bu iş izninden kaldırılsın mı?">Bağı Kaldır</x-filament::button>
                             </td>
                         </tr>
                     @endforeach

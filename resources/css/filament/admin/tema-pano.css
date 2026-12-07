@@ -63,6 +63,31 @@ html[data-mehse-tema="pano"] {
     --primary-900: #1E3A8A;
     --primary-950: #172554;
 
+    /* [UI1] Varsayılan pano temasında modal başlığı beyaz üstüne beyaz olmasın */
+    .fi-modal-header {
+        background: #FFFFFF !important;
+        color: #0F172A !important;
+        border-bottom: 1px solid #E2E8F0 !important;
+    }
+
+    .fi-modal-header .fi-modal-heading {
+        color: #0F172A !important;
+        font-weight: 700 !important;
+    }
+
+    .fi-modal-header .fi-modal-description {
+        color: #475569 !important;
+    }
+
+    .fi-modal-header .fi-icon,
+    .fi-modal-header .fi-modal-close-btn {
+        color: #475569 !important;
+    }
+
+    .fi-modal-header .fi-modal-close-btn:hover {
+        color: #0F172A !important;
+    }
+
     /* Sidebar alt kartı & karşılama bandı (tasarim.css tokenları) */
     --mehse-sb-kart-bg: #F8FAFC;
     --mehse-sb-kart-kenar: #E2E8F0;

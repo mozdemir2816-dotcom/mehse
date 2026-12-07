@@ -115,7 +115,7 @@
                         <td style="padding:.3rem .5rem"><strong>{{ $s->gorev }}</strong> — {{ $s->baslik }}</td>
                         <td style="padding:.3rem .5rem;text-align:right;white-space:nowrap">
                             <x-filament::button size="xs" color="gray" wire:click="sunumIndir({{ $s->id }})">İndir</x-filament::button>
-                            <x-filament::button size="xs" color="danger" wire:click="sunumSil({{ $s->id }})">Sil</x-filament::button>
+                            <x-filament::button size="xs" color="danger" wire:click="sunumSil({{ $s->id }})" wire:confirm="Bu sunum kalıcı olarak silinsin mi?">Sil</x-filament::button>
                         </td>
                     </tr>
                 @endforeach
@@ -186,7 +186,7 @@
                             <td style="padding:.3rem .5rem">{{ $t->calisan_ad_soyad }} — {{ $t->egitim_tarihi?->format('d.m.Y') }}</td>
                             <td style="padding:.3rem .5rem;text-align:right;white-space:nowrap">
                                 <x-filament::button size="xs" color="gray" wire:click="gecmisPdf({{ $t->id }})">PDF</x-filament::button>
-                                <x-filament::button size="xs" color="danger" wire:click="gecmisSil({{ $t->id }})">Sil</x-filament::button>
+                                <x-filament::button size="xs" color="danger" wire:click="gecmisSil({{ $t->id }})" wire:confirm="Bu işbaşı eğitim tutanağı kalıcı olarak silinsin mi?">Sil</x-filament::button>
                             </td>
                         </tr>
                     @endforeach

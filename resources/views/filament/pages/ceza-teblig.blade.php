@@ -298,7 +298,7 @@
                             <td style="padding:.3rem .5rem">{{ $t->tutanak_no }} — {{ $t->calisan_ad_soyad }}</td>
                             <td style="padding:.3rem .5rem;text-align:right;white-space:nowrap">
                                 <x-filament::button size="xs" color="gray" wire:click="gecmisPdf({{ $t->id }})">PDF</x-filament::button>
-                                <x-filament::button size="xs" color="danger" wire:click="gecmisSil({{ $t->id }})">Sil</x-filament::button>
+                                <x-filament::button size="xs" color="danger" wire:click="gecmisSil({{ $t->id }})" wire:confirm="Bu tebliğ kaydı kalıcı olarak silinsin mi?">Sil</x-filament::button>
                             </td>
                         </tr>
                     @endforeach
@@ -456,7 +456,7 @@
                                 <td style="padding:.3rem .5rem;text-align:right;white-space:nowrap">
                                     <x-filament::button size="xs" color="gray" wire:click="gecmisIpcPdf({{ $t->id }})">PDF</x-filament::button>
                                     <x-filament::button size="xs" color="info" wire:click="gecmisIpcWord({{ $t->id }})">Word</x-filament::button>
-                                    <x-filament::button size="xs" color="danger" wire:click="gecmisIpcSil({{ $t->id }})">Sil</x-filament::button>
+                                    <x-filament::button size="xs" color="danger" wire:click="gecmisIpcSil({{ $t->id }})" wire:confirm="Bu İPC kaydı kalıcı olarak silinsin mi?">Sil</x-filament::button>
                                 </td>
                             </tr>
                         @endforeach

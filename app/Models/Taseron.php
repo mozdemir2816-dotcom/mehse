@@ -87,6 +87,26 @@ class Taseron extends Model
         };
     }
 
+    /** 6331 s.K. m.22/2: asıl + alt işveren toplam ≥50 çalışan ve sözleşme >6 ay ise ortak İSG Kurulu zorunludur. */
+    public function ortakKurulGerekliMi(): bool
+    {
+        if (! $this->aktif || $this->tur === 'ziyaretci_firma') {
+            return false;
+        }
+
+        $asilCalisan = (int) ($this->firma?->calisan_sayisi ?? 0);
+        $altCalisan = $this->calisanlar()->where('aktif', true)->count();
+        if (($asilCalisan + $altCalisan) < 50) {
+            return false;
+        }
+
+        if ($this->sozlesme_baslangic && $this->sozlesme_bitis) {
+            return $this->sozlesme_baslangic->diffInDays($this->sozlesme_bitis, false) > 180;
+        }
+
+        return false;
+    }
+
     /** 6 aylık taşeron onayı süresi doldu mu? */
     public function onaySuresiDolduMu(): bool
     {

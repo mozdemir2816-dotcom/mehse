@@ -165,7 +165,7 @@
                             <td style="padding:.3rem .5rem">{{ $s->sektorEtiketi() }} — {{ config('isg.egitim_sorulari.zorluklar.'.$s->zorluk) }} ({{ count($s->sorular ?? []) }} soru, {{ count($s->katilimcilar ?? []) }} katılımcı)</td>
                             <td style="padding:.3rem .5rem;text-align:right;white-space:nowrap">
                                 <x-filament::button size="xs" color="gray" wire:click="gecmisPdf({{ $s->id }})">PDF</x-filament::button>
-                                <x-filament::button size="xs" color="danger" wire:click="gecmisSil({{ $s->id }})">Sil</x-filament::button>
+                                <x-filament::button size="xs" color="danger" wire:click="gecmisSil({{ $s->id }})" wire:confirm="Bu sınav kağıdı kaydı kalıcı olarak silinsin mi?">Sil</x-filament::button>
                             </td>
                         </tr>
                     @endforeach

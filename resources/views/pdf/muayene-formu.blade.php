@@ -307,10 +307,17 @@
                             {{ $isaret((bool) $e['kanaat']['yuksekte']) }} Yüksekte / tehlikeli işlerde çalışabilir.
                         </div>
                         @php
-                            $periyotMetni = match ($firma?->tehlike_sinifi) {
-                                'cok_tehlikeli' => 'En geç 1 yılda bir',
-                                'tehlikeli' => 'En geç 3 yılda bir',
-                                'az_tehlikeli' => 'En geç 5 yılda bir',
+                            $ozelPeriyot = \App\Models\SaglikGozetimi::ozelGrupPeriyotAyi(
+                                $form->calisan,
+                                $firma?->tehlike_sinifi,
+                                (bool) ($e['kanaat']['gece'] ?? false)
+                            );
+                            $periyotMetni = match ($ozelPeriyot['ay']) {
+                                6 => 'En geç 6 ayda bir (Özel grup — m.9/2-c)',
+                                12 => 'En geç 1 yılda bir',
+                                24 => 'En geç 2 yılda bir (Gece — m.7)',
+                                36 => 'En geç 3 yılda bir',
+                                60 => 'En geç 5 yılda bir',
                                 default => 'Hekim takdirine göre (1/3/5 yıl)',
                             };
                         @endphp

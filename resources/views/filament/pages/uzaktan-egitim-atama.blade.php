@@ -82,7 +82,11 @@
                     </div>
                 @endif
                 <div style="margin-top:.8rem">
-                    <x-filament::button wire:click="ata" icon="heroicon-o-paper-airplane">Ata + Giriş Bilgisi Üret</x-filament::button>
+                    @if ($this->sureKontrolu && ! $this->sureKontrolu['yeterli'])
+                        <x-filament::button wire:click="ata" wire:confirm="Paket süresi yasal asgari sürenin ({{ $this->sureKontrolu['gereken_dk'] }} dk) altında ({{ $this->sureKontrolu['paket_dk'] }} dk). Kalan süreyi yüz yüze tamamlamak şartıyla yine de atamak istiyor musunuz?" icon="heroicon-o-paper-airplane">Ata + Giriş Bilgisi Üret</x-filament::button>
+                    @else
+                        <x-filament::button wire:click="ata" icon="heroicon-o-paper-airplane">Ata + Giriş Bilgisi Üret</x-filament::button>
+                    @endif
                 </div>
             </div>
         @endif

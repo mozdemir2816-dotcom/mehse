@@ -592,6 +592,7 @@ class CezaTeblig extends Page
     {
         $this->firma?->cezaTebligTutanaklari()->find($id)?->delete();
         unset($this->gecmisTutanaklar);
+        Notification::make()->title('Kayıt silindi')->success()->send();
     }
 
     public function gecmisIpcPdf(int $id)
@@ -612,5 +613,6 @@ class CezaTeblig extends Page
     {
         $this->firma?->ipcTebligleri()->find($id)?->delete();
         unset($this->gecmisIpcTebligleri);
+        Notification::make()->title('Kayıt silindi')->success()->send();
     }
 }

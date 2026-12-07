@@ -532,5 +532,6 @@ class MuayeneFormu extends Page
     {
         $this->firma?->muayeneFormlari()->find($id)?->delete();
         unset($this->gecmisKayitlar);
+        Notification::make()->title('Kayıt silindi')->success()->send();
     }
 }

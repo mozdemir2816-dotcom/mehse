@@ -115,8 +115,12 @@ class IsIzinFormu extends Model
     }
 
     /**
-     * Sıcak iş / kapalı alan izninde tam onaya engel olan gaz ölçümü sorunu (yoksa null).
-     * Sınırlar formda gösterilen değerlerdir: O₂ %19,5–23,5 ve LEL %10'un altı.
+     * Sıcak iş / kapalı alan izninde onaya engel olan atmosfer gaz ölçümü sorunu (yoksa null).
+     * Tek kaynak güvenlik sınırları:
+     *  - O₂: %19,5 – %23,5 (zorunlu)
+     *  - LEL: sıcak işte %0, kapalı alanda <%10 (zorunlu, boş bırakılamaz)
+     *  - CO (girilmişse): ≤ 20 ppm TWA
+     *  - H₂S (girilmişse): ≤ 5 ppm TWA
      */
     public function gazOlcumEngeli(): ?string
     {
@@ -128,11 +132,17 @@ class IsIzinFormu extends Model
         $sayi = fn (string $anahtar): ?float => is_numeric($v = str_replace(',', '.', $olcum[$anahtar] ?? '')) ? (float) $v : null;
         $o2 = $sayi('gaz_o2');
         $lel = $sayi('gaz_lel');
+        $co = $sayi('gaz_co');
+        $h2s = $sayi('gaz_h2s');
+        $sicakIs = in_array('sicak_is', $this->izin_turleri ?? [], true);
 
         return match (true) {
             $o2 === null || $lel === null => 'O₂ ve LEL ölçümü sayı olarak girilmemiş.',
             $o2 < 19.5 || $o2 > 23.5 => "O₂ %{$olcum['gaz_o2']} güvenli aralığın (%19,5–23,5) dışında.",
+            $sicakIs && $lel !== 0.0 => "Sıcak iş izninde LEL %0 olmalıdır (ölçülen: %{$olcum['gaz_lel']}).",
             $lel < 0 || $lel >= 10 => "LEL %{$olcum['gaz_lel']} — %10'un altında olmalı.",
+            filled($olcum['gaz_co'] ?? null) && ($co === null || $co < 0 || $co > 20) => "CO {$olcum['gaz_co']} ppm — güvenli sınır (≤20 ppm) aşıldı.",
+            filled($olcum['gaz_h2s'] ?? null) && ($h2s === null || $h2s < 0 || $h2s > 5) => "H₂S {$olcum['gaz_h2s']} ppm — güvenli sınır (≤5 ppm) aşıldı.",
             default => null,
         };
     }
@@ -140,6 +150,21 @@ class IsIzinFormu extends Model
     public function lotoGerekliMi(): bool
     {
         return array_intersect($this->izin_turleri ?? [], ['elektrik', 'bakim', 'kapali_alan']) !== [];
+    }
+
+    /** Enerji izolasyonu (EKED/LOTO) gereken işlerde kilit numarası girilmemişse engel mesajı döner. */
+    public function lotoEngeli(): ?string
+    {
+        if (! $this->lotoGerekliMi()) {
+            return null;
+        }
+
+        $olcum = $this->olcumVerileri();
+        if (blank($olcum['loto_kilit_no'] ?? null)) {
+            return 'EKED / LOTO kilit veya etiket numarası girilmeden elektrik / bakım / kapalı alan iznine tam onay verilemez.';
+        }
+
+        return null;
     }
 
     /** @return array<int, string> izinde çalışacakların "Ad Soyad (Görev)" listesi */
