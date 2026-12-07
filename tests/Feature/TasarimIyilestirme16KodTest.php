@@ -50,8 +50,8 @@ class TasarimIyilestirme16KodTest extends TestCase
         // [H1] FAB alt boşluk koruması
         $this->assertStringContainsString('padding-bottom: 4.25rem', $darkCss);
 
-        // [B1] Sidebar alt kırpılma koruması
-        $this->assertStringContainsString('flex:1 1 0;min-width:0', $sidebar);
+        // [B1] Sidebar alt kırpılma koruması (2 sütunlu 1fr CSS grid)
+        $this->assertStringContainsString('grid-template-columns:minmax(0,1fr) minmax(0,1fr)', $sidebar);
         $this->assertStringContainsString('mehse-konum-btn', $sidebar);
 
         // [T2] Asistan kurumsal hap stili ve satır sarma

@@ -10,6 +10,13 @@
     padding-bottom: 4.25rem;
 }
 
+/* [B1] Konum açık rozeti açık temada yumuşak yeşil, koyu temada koyu yeşil yüzey */
+.mehse-konum-btn.is-aktif {
+    border-color: rgb(22 163 74 / .45) !important;
+    background: rgb(22 163 74 / .12) !important;
+    color: #15803d !important;
+}
+
 html.dark,
 html.dark[data-mehse-tema="pano"],
 html.dark[data-mehse-tema] {
@@ -91,15 +98,21 @@ html.dark .fi-sidebar-group-label {
 
 /* [T1] Aktif sidebar öğesi — tema-pano.css'in yüksek özgüllü açık kuralını net ezer */
 html.dark[data-mehse-tema] .fi-sidebar-item-active .fi-sidebar-item-btn,
-html.dark .fi-sidebar-item-active .fi-sidebar-item-btn {
+html.dark[data-mehse-tema] .fi-sidebar-item.fi-active .fi-sidebar-item-btn,
+html.dark .fi-sidebar-item-active .fi-sidebar-item-btn,
+html.dark .fi-sidebar-item.fi-active .fi-sidebar-item-btn {
     background: rgb(59 130 246 / .22) !important;
     box-shadow: inset 3px 0 0 #60A5FA !important;
 }
 
 html.dark[data-mehse-tema] .fi-sidebar-item-active .fi-sidebar-item-label,
 html.dark[data-mehse-tema] .fi-sidebar-item-active .fi-icon,
+html.dark[data-mehse-tema] .fi-sidebar-item.fi-active .fi-sidebar-item-label,
+html.dark[data-mehse-tema] .fi-sidebar-item.fi-active .fi-icon,
 html.dark .fi-sidebar-item-active .fi-sidebar-item-label,
-html.dark .fi-sidebar-item-active .fi-icon {
+html.dark .fi-sidebar-item-active .fi-icon,
+html.dark .fi-sidebar-item.fi-active .fi-sidebar-item-label,
+html.dark .fi-sidebar-item.fi-active .fi-icon {
     color: #93C5FD !important;
     font-weight: 600 !important;
 }
@@ -121,6 +134,10 @@ html.dark .fi-topbar > nav {
 /* [T1] Topbar sağ ikonları (Notlarım, Bildirim, Log, Tema) — koyu zeminde parlak ve net */
 html.dark .fi-topbar .fi-topbar-item-btn,
 html.dark .fi-topbar .fi-icon-btn,
+html.dark .fi-topbar .fi-topbar-item-btn svg,
+html.dark .fi-topbar .fi-icon-btn svg,
+html.dark .fi-topbar button:not(.fi-btn) svg,
+html.dark .fi-topbar a.fi-topbar-item-btn,
 html.dark .fi-topbar button:not(.fi-btn) {
     color: #E2E8F0 !important;
 }
@@ -202,12 +219,14 @@ html.dark .mehse-sesli-btn {
     color: #E2E8F0 !important;
 }
 
-/* [T1] Koyu modda nötr/gri butonlar (İşveren Uyum Karnesi vb.) parlak beyaz kalmasın */
+/* [T1] Koyu modda nötr/gri ve çerçeveli butonlar (İşveren Uyum Karnesi, Denetim & Karne vb.) parlak beyaz kalmasın */
 html.dark .fi-btn.fi-color-gray,
-html.dark .fi-btn[class*="fi-color-gray"] {
+html.dark .fi-btn[class*="fi-color-gray"],
+html.dark .fi-btn.fi-outlined.fi-color-gray,
+html.dark .fi-ac-btn-group .fi-btn.fi-color-gray {
     background: #1E293B !important;
     color: #E2E8F0 !important;
-    border: 1px solid rgb(148 163 184 / .3) !important;
+    border: 1px solid rgb(148 163 184 / .32) !important;
     box-shadow: none !important;
 }
 
