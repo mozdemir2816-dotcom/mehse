@@ -10,6 +10,8 @@
 @import './tema-pano.css';
 /* Ortak sınıflar (mehse-soluk, mehse-girdi, mehse-tablo …) — sayfalardaki tekrarlı elle stiller (08.11.2026). */
 @import './ortak.css';
+/* [UI4] Kontrollü kurumsal karanlık mod (html.dark) — varsayılan açık temayı etkilemez. */
+@import './karanlik-mod.css';
 /* Telefon düzeni — her temada; en sonda ki tema kurallarını dar ekranda ezsin. */
 @import './mobil.css';
 
