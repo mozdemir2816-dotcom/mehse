@@ -18,11 +18,11 @@
 
 :root {
     --fi-body-bg: var(--panel-bg, #ffffff);
-    --mehse-metin-soluk: rgb(85 94 108);
-    --mehse-kenar: rgb(107 114 128 / .3);
-    --mehse-kenar-girdi: rgb(107 114 128 / .35);
-    --mehse-tehlike: #b91c1c;
-    --mehse-uyari: #b45309;
+    --mehse-metin-soluk: #475569;
+    --mehse-kenar: #E2E8F0;
+    --mehse-kenar-girdi: #CBD5E1;
+    --mehse-tehlike: #DC2626;
+    --mehse-uyari: #854D0E;
 }
 
 /* Native <select><option> koyu işletim sistemi temalarında okunaklı kalsın */
@@ -121,30 +121,46 @@ select.fi-select-input::picker-icon {
     }
 }
 
-.mehse-soluk { font-size: .75rem; color: var(--mehse-metin-soluk); }
+.mehse-soluk { font-size: .75rem; color: #94A3B8; }
 .mehse-soluk-metin { color: var(--mehse-metin-soluk); }
-.mehse-bolum-aciklama { font-size: .85rem; color: var(--mehse-metin-soluk); margin-top: -.5rem; }
+.mehse-bolum-aciklama { font-size: .875rem; line-height: 1.5; color: var(--mehse-metin-soluk); margin-top: -.35rem; }
 
-.mehse-etiket { font-weight: 600; font-size: .82rem; }
-.mehse-etiket-kucuk { font-weight: 600; font-size: .75rem; }
+.mehse-etiket { display: block; font-weight: 500; font-size: 13px; color: #475569; margin-bottom: 6px; }
+.mehse-etiket-kucuk { display: block; font-weight: 600; font-size: 12px; color: #475569; letter-spacing: .02em; margin-bottom: 4px; }
 
 .mehse-girdi {
-    margin-top: .3rem; width: 100%; padding: .5rem .75rem; border-radius: .5rem;
-    border: 1px solid var(--mehse-kenar-girdi); background: transparent;
+    width: 100%; min-height: 40px; padding: .5rem .75rem; border-radius: 8px;
+    border: 1px solid var(--mehse-kenar-girdi); background: #FFFFFF; color: #0F172A;
+    font-size: 14px; line-height: 1.5;
+    transition: border-color .15s ease, box-shadow .15s ease;
 }
+.mehse-girdi:focus { outline: none; border-color: #1D4ED8; box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.15); }
 select.mehse-girdi {
-    height: 2.5rem; min-height: 2.5rem; padding-block: .4rem; line-height: 1.35;
+    height: 40px; min-height: 40px; padding-block: .4rem; line-height: 1.35;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .mehse-girdi-kompakt {
-    padding: .45rem .6rem; border-radius: .4rem; border: 1px solid var(--mehse-kenar);
-    background: transparent; font-size: .82rem;
+    min-height: 36px; padding: .4rem .6rem; border-radius: 8px; border: 1px solid var(--mehse-kenar-girdi);
+    background: #FFFFFF; color: #0F172A; font-size: 13px;
 }
+.mehse-girdi-kompakt:focus { outline: none; border-color: #1D4ED8; box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.15); }
 .mehse-girdi-kompakt.mehse-tam { margin-top: .2rem; width: 100%; }
 
-.mehse-tablo { width: 100%; border-collapse: collapse; font-size: .82rem; }
-.mehse-th { text-align: left; padding: .35rem .5rem; border-bottom: 1px solid var(--mehse-kenar); }
-.mehse-td { padding: .35rem .5rem; }
+.mehse-tablo-sarici { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.mehse-tablo { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 1.5; }
+.mehse-th { text-align: left; padding: 12px 16px; border-bottom: 1px solid var(--mehse-kenar); background: #F1F5F9; color: #475569; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .02em; }
+.mehse-td { padding: 12px 16px; border-bottom: 1px solid #F1F5F9; color: #0F172A; }
+.mehse-tablo tbody tr:hover { background: #F8FAFC; }
+
+.mehse-mono { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; }
+
+/* İSG Yüksek Kontrastlı Semantik Risk & Durum Rozetleri */
+.mehse-badge { display: inline-flex; align-items: center; gap: .25rem; border-radius: 9999px; padding: 2px 10px; font-size: 12px; font-weight: 600; letter-spacing: .02em; line-height: 1.4; border: 1px solid transparent; white-space: nowrap; }
+.mehse-badge-kritik { color: #991B1B; background: #FEE2E2; border-color: #FCA5A5; }
+.mehse-badge-yuksek { color: #9A3412; background: #FFEDD5; border-color: #FDBA74; }
+.mehse-badge-orta   { color: #854D0E; background: #FEF9C3; border-color: #FDE047; }
+.mehse-badge-dusuk  { color: #166534; background: #DCFCE7; border-color: #86EFAC; }
+.mehse-badge-bilgi  { color: #1E40AF; background: #DBEAFE; border-color: #93C5FD; }
 
 .mehse-izgara { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; }
 

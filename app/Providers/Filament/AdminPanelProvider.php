@@ -126,11 +126,16 @@ class AdminPanelProvider extends PanelProvider
             // Ölçüm", "İş Kazaları & Olaylar") 200px'te iki satıra kırılıyordu.
             ->sidebarWidth('240px')
             ->colors([
-                'primary' => Color::Blue,
+                'primary' => Color::hex('#1D4ED8'),
             ])
-            // Tasarım sistemi (2026-09-14): gövde — IBM Plex Sans, veri/belge no — JetBrains Mono.
-            ->font('IBM Plex Sans', provider: GoogleFontProvider::class)
+            // Modern Kurumsal İSG Tasarım Sistemi: ana font Inter, kod/veri/NACE/belge no — JetBrains Mono.
+            ->font('Inter', provider: GoogleFontProvider::class)
             ->monoFont('JetBrains Mono', provider: GoogleFontProvider::class)
+            // Topbar üzerinde her zaman görünür kurumsal breadcrumb (sayfa yolu).
+            ->renderHook(
+                PanelsRenderHook::GLOBAL_SEARCH_BEFORE,
+                fn () => view('filament.components.topbar-breadcrumb'),
+            )
             // <head> başı: koyu mod geçişi + görsel tema/yoğunluk/yazı boyutu (hesaba
             // kayıtlı ayarlar ilk boyamadan önce <html data-mehse-*> olarak basılır) +
             // tema fontları. Bkz. resources/views/filament/components/head-ayarlar.blade.php

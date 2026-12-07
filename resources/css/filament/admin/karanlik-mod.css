@@ -228,7 +228,11 @@ html.dark .mehse-sesli-btn {
     color: #E2E8F0 !important;
 }
 
-/* [T1][UI1] Koyu modda nötr/gri, çerçeveli butonlar ve ActionGroup (Denetim & Karne vb.) parlak beyaz kalmasın */
+/* [T1][UI1] Koyu modda nötr/gri, çerçeveli butonlar ve ActionGroup (Denetim & Karne, İptal vb.) parlak beyaz kalmasın */
+html.dark[data-mehse-tema="pano"] .fi-btn.fi-color-gray,
+html.dark[data-mehse-tema="pano"] .fi-btn.fi-outlined.fi-color-gray,
+html.dark[data-mehse-tema="pano"] .fi-dropdown-trigger > .fi-btn.fi-color-gray,
+html.dark[data-mehse-tema="pano"] .fi-modal-footer-actions .fi-btn.fi-color-gray,
 html.dark .fi-btn.fi-color-gray,
 html.dark .fi-btn[class*="fi-color-gray"],
 html.dark .fi-btn.fi-outlined.fi-color-gray,
@@ -242,6 +246,7 @@ html.dark .fi-ac .fi-btn.fi-color-gray {
     box-shadow: none !important;
 }
 
+html.dark[data-mehse-tema="pano"] .fi-btn.fi-color-gray:hover,
 html.dark .fi-btn.fi-color-gray:hover,
 html.dark .fi-dropdown-trigger > .fi-btn.fi-color-gray:hover {
     background: #334155 !important;
@@ -386,4 +391,89 @@ html.dark .fi-main [style*="color: #111827"],
 html.dark .fi-main [style*="color:#1e293b"],
 html.dark .fi-main [style*="color: #1e293b"] {
     color: #F1F5F9 !important;
+}
+
+/* Kurumsal tema koyu mod eşleşmeleri (Breadcrumb, Kart, Tablo, Form, İSG Semantik Rozetler) */
+html.dark[data-mehse-tema="pano"] .mehse-bc-link,
+html.dark[data-mehse-tema="pano"] .mehse-bc-grup {
+    color: #94A3B8 !important;
+}
+
+html.dark[data-mehse-tema="pano"] .mehse-bc-link:hover,
+html.dark[data-mehse-tema="pano"] .mehse-bc-aktif {
+    color: #F8FAFC !important;
+}
+
+html.dark[data-mehse-tema="pano"] .fi-section,
+html.dark[data-mehse-tema="pano"] .fi-ta-ctn,
+html.dark[data-mehse-tema="pano"] .fi-wi-stats-overview-stat,
+html.dark[data-mehse-tema="pano"] .fi-tabs,
+html.dark[data-mehse-tema="pano"] .fi-modal-window,
+html.dark[data-mehse-tema="pano"] .fi-dropdown-panel {
+    background: #111827 !important;
+    border-color: rgb(148 163 184 / .22) !important;
+}
+
+html.dark[data-mehse-tema="pano"] .fi-ta-header-cell {
+    background: #1E293B !important;
+    color: #CBD5E1 !important;
+    border-bottom-color: rgb(148 163 184 / .22) !important;
+}
+
+html.dark[data-mehse-tema="pano"] .fi-ta-row:hover {
+    background: rgba(30, 41, 59, 0.65) !important;
+}
+
+html.dark[data-mehse-tema="pano"] .fi-ta-cell,
+html.dark[data-mehse-tema="pano"] .fi-header-heading,
+html.dark[data-mehse-tema="pano"] .fi-section-header-heading,
+html.dark[data-mehse-tema="pano"] .fi-modal-header .fi-modal-heading {
+    color: #F1F5F9 !important;
+}
+
+html.dark[data-mehse-tema="pano"] .fi-fo-field-wrp-label,
+html.dark[data-mehse-tema="pano"] .mehse-etiket,
+html.dark[data-mehse-tema="pano"] .fi-section-header-description,
+html.dark[data-mehse-tema="pano"] .fi-header-subheading {
+    color: #CBD5E1 !important;
+}
+
+html.dark[data-mehse-tema="pano"] .fi-input-wrp,
+html.dark[data-mehse-tema="pano"] .mehse-girdi,
+html.dark[data-mehse-tema="pano"] .mehse-girdi-kompakt {
+    background: #0F172A !important;
+    color: #F1F5F9 !important;
+    border-color: rgb(148 163 184 / .32) !important;
+    box-shadow: 0 0 0 1px rgb(148 163 184 / .32) !important;
+}
+
+html.dark[data-mehse-tema="pano"] .fi-badge.fi-color-danger {
+    color: #FCA5A5 !important;
+    background: rgba(220, 38, 38, 0.22) !important;
+    border-color: rgba(248, 113, 113, 0.4) !important;
+}
+
+html.dark[data-mehse-tema="pano"] .fi-badge.fi-color-warning {
+    color: #FDE047 !important;
+    background: rgba(234, 179, 8, 0.2) !important;
+    border-color: rgba(250, 204, 21, 0.38) !important;
+}
+
+html.dark[data-mehse-tema="pano"] .fi-badge.fi-color-success {
+    color: #86EFAC !important;
+    background: rgba(22, 163, 74, 0.22) !important;
+    border-color: rgba(74, 222, 128, 0.38) !important;
+}
+
+html.dark[data-mehse-tema="pano"] .fi-badge.fi-color-info,
+html.dark[data-mehse-tema="pano"] .fi-badge.fi-color-primary {
+    color: #93C5FD !important;
+    background: rgba(37, 99, 235, 0.24) !important;
+    border-color: rgba(96, 165, 250, 0.4) !important;
+}
+
+html.dark[data-mehse-tema="pano"] .fi-badge.fi-color-gray {
+    color: #CBD5E1 !important;
+    background: rgba(148, 163, 184, 0.16) !important;
+    border-color: rgba(148, 163, 184, 0.3) !important;
 }
