@@ -12,6 +12,7 @@ use App\Support\GeminiOneriDanismani;
 use App\Support\RiskSkorlama;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\FileUpload;
 use Illuminate\Support\Facades\Storage;
@@ -695,57 +696,147 @@ class DofOlustur extends Page
     protected function getHeaderActions(): array
     {
         return [
-            $this->kaydetAction(),
+            // [UX2][UI2] Tek birincil CTA ("DÖF Raporu (Kaydet ve İndir)"); ikincil işlemler İçe Aktar ve Çıktı & Paylaş gruplarında toplanır.
+            $this->kaydetAction()->color('gray')->outlined(),
             $this->yeniKayitAction(),
-            Action::make('bulgulardanEkle')
-                ->label('Saha Bulgularından Ekle')
-                ->icon('heroicon-o-queue-list')
-                ->color('gray')
-                ->visible(fn () => $this->firma !== null)
-                ->modalDescription('Saha Bulguları\'nda kayıtlı açık bulgular DÖF maddesi olarak eklenir; madde tamamlanınca bulgu da kapanır.')
-                ->schema([
-                    \Filament\Forms\Components\CheckboxList::make('idler')
-                        ->label('Açık bulgular')
-                        ->options(fn () => \App\Support\BulguHavuzu::secenekler($this->firma->id, $this->maddeler))
-                        ->required()
-                        ->bulkToggleable(),
-                ])
-                ->action(function (array $data): void {
-                    $eklenen = \App\Models\SahaBulgusu::query()->where('firma_id', $this->firma->id)->whereIn('id', $data['idler'])->orderBy('id')->get();
-                    $this->maddeler = [...$this->maddeler, ...$eklenen->map(fn (\App\Models\SahaBulgusu $b) => \App\Support\BulguDonusturucu::dofMaddesi($b, bolumOnEki: true))->all()];
-                    Notification::make()->title($eklenen->count().' bulgu eklendi')->success()->send();
-                }),
 
-            Action::make('tablodanAktar')
-                ->label("Word/Excel'den Aktar")
-                ->icon('heroicon-o-table-cells')
+            ActionGroup::make([
+                Action::make('bulgulardanEkle')
+                    ->label('Saha Bulgularından Ekle')
+                    ->icon('heroicon-o-queue-list')
+                    ->color('gray')
+                    ->visible(fn () => $this->firma !== null)
+                    ->modalDescription('Saha Bulguları\'nda kayıtlı açık bulgular DÖF maddesi olarak eklenir; madde tamamlanınca bulgu da kapanır.')
+                    ->schema([
+                        \Filament\Forms\Components\CheckboxList::make('idler')
+                            ->label('Açık bulgular')
+                            ->options(fn () => \App\Support\BulguHavuzu::secenekler($this->firma->id, $this->maddeler))
+                            ->required()
+                            ->bulkToggleable(),
+                    ])
+                    ->action(function (array $data): void {
+                        $eklenen = \App\Models\SahaBulgusu::query()->where('firma_id', $this->firma->id)->whereIn('id', $data['idler'])->orderBy('id')->get();
+                        $this->maddeler = [...$this->maddeler, ...$eklenen->map(fn (\App\Models\SahaBulgusu $b) => \App\Support\BulguDonusturucu::dofMaddesi($b, bolumOnEki: true))->all()];
+                        Notification::make()->title($eklenen->count().' bulgu eklendi')->success()->send();
+                    }),
+
+                Action::make('tablodanAktar')
+                    ->label("Word/Excel'den Aktar")
+                    ->icon('heroicon-o-table-cells')
+                    ->color('gray')
+                    ->modalHeading("Word/Excel'deki DÖF tablosunu aktar")
+                    ->modalDescription('Bilgisayarda hazırladığınız DÖF tablosu (Tespit, Öncelik, Öneri, Sorumlu, Termin, Durum sütunları) madde madde listeye eklenir; üst bilgiler (Alan/Bölge, Gözetim Yapan...) doldurulur. Ardından fotoğrafları ekleyip sistemin DÖF raporu olarak çıktı alırsınız.')
+                    ->modalSubmitActionLabel('Aktar')
+                    ->stickyModalFooter()
+                    ->schema([
+                        // MIME yerine uzantı — gerekçe DosyaKabul'de.
+                        \App\Filament\Support\DosyaKabul::uygula(FileUpload::make('dosya')->storeFileNamesIn('dosya_adi')
+                            ->label('Word (.docx) veya Excel (.xlsx/.xls) dosyası')
+                            ->disk('local')->directory('dof-aktarim'), ['docx', 'xlsx', 'xls'])
+                            ->maxSize(20480)
+                            ->required(),
+                        FileUpload::make('fotograflar')
+                            ->label('Fotoğraflar (isteğe bağlı)')
+                            ->helperText('Tablodaki "Fotoğraf No"ya göre maddelere yerleşir. Dosya adları numaralıysa (1.jpg, 2.jpg…) numaraya, değilse sıraya bakılır (sürükleyerek düzeltebilirsiniz). Fotoğrafı Excel/Word\'de maddenin satırına yapıştırdıysanız burayı boş bırakın.')
+                            ->storeFileNamesIn('fotograf_adlari')
+                            ->image()
+                            ->multiple()
+                            ->reorderable()
+                            ->appendFiles()
+                            ->maxFiles(20)
+                            ->maxSize(10240)
+                            ->disk('public')->directory('dof-foto'),
+                    ])
+                    ->action(fn (array $data) => $this->tablodanAktar($data)),
+
+                $this->hazirRaporYukleAction(),
+            ])
+                ->label('İçe Aktar')
+                ->icon('heroicon-o-arrow-up-tray')
                 ->color('gray')
                 ->outlined()
-                ->modalHeading("Word/Excel'deki DÖF tablosunu aktar")
-                ->modalDescription('Bilgisayarda hazırladığınız DÖF tablosu (Tespit, Öncelik, Öneri, Sorumlu, Termin, Durum sütunları) madde madde listeye eklenir; üst bilgiler (Alan/Bölge, Gözetim Yapan...) doldurulur. Ardından fotoğrafları ekleyip sistemin DÖF raporu olarak çıktı alırsınız.')
-                ->modalSubmitActionLabel('Aktar')
-                ->stickyModalFooter()
-                ->schema([
-                    // MIME yerine uzantı — gerekçe DosyaKabul'de.
-                    \App\Filament\Support\DosyaKabul::uygula(FileUpload::make('dosya')->storeFileNamesIn('dosya_adi')
-                        ->label('Word (.docx) veya Excel (.xlsx/.xls) dosyası')
-                        ->disk('local')->directory('dof-aktarim'), ['docx', 'xlsx', 'xls'])
-                        ->maxSize(20480)
-                        ->required(),
-                    FileUpload::make('fotograflar')
-                        ->label('Fotoğraflar (isteğe bağlı)')
-                        ->helperText('Tablodaki "Fotoğraf No"ya göre maddelere yerleşir. Dosya adları numaralıysa (1.jpg, 2.jpg…) numaraya, değilse sıraya bakılır (sürükleyerek düzeltebilirsiniz). Fotoğrafı Excel/Word\'de maddenin satırına yapıştırdıysanız burayı boş bırakın.')
-                        ->storeFileNamesIn('fotograf_adlari')
-                        ->image()
-                        ->multiple()
-                        ->reorderable()
-                        ->appendFiles()
-                        ->maxFiles(20)
-                        ->maxSize(10240)
-                        ->disk('public')->directory('dof-foto'),
-                ])
-                ->action(fn (array $data) => $this->tablodanAktar($data)),
-            $this->hazirRaporYukleAction(),
+                ->button()
+                ->dropdownWidth(\Filament\Support\Enums\Width::Small),
+
+            ActionGroup::make([
+                Action::make('word')
+                    ->label('Word (.docx) İndir')
+                    ->icon('heroicon-o-document-text')
+                    ->color('gray')
+                    ->visible(fn () => $this->firma !== null)
+                    ->action(function () {
+                        $d = $this->kaydet();
+
+                        if (! $d) {
+                            return null;
+                        }
+
+                        $this->ciktiAlindi();
+
+                        return DofRaporuUretici::word($d);
+                    }),
+
+                Action::make('whatsapp')
+                    ->label('WhatsApp ile İşverene Gönder')
+                    ->color('success')
+                    ->icon('heroicon-o-chat-bubble-left-right')
+                    ->visible(fn () => $this->firma !== null)
+                    ->action(function (): void {
+                        if ($d = $this->kaydet()) {
+                            $this->whatsappAc($this->getWhatsappShareUrl($d->id), 'DÖF raporu');
+                        }
+                    }),
+
+                // [UX6] Tek tık handoff: açık DÖF maddelerini doğrudan firmanın Tespit ve Öneri Defterine aktarır.
+                Action::make('deftereAktar')
+                    ->label('Deftere İşle →')
+                    ->color('warning')
+                    ->icon('heroicon-o-book-open')
+                    ->visible(fn () => $this->firma !== null)
+                    ->tooltip('Açık DÖF maddelerini firmanın Onaylı Tespit ve Öneri Defterine tek tıkla ekler ve Defter ekranını açar.')
+                    ->action(function () {
+                        $aciklar = collect($this->maddeler)
+                            ->filter(fn (array $m) => ($m['durum'] ?? 'acik') !== 'tamamlandi' && filled($m['tespit'] ?? null))
+                            ->values();
+
+                        if ($aciklar->isNotEmpty()) {
+                            $defter = \App\Models\TespitOneriDefteri::firmaIcin($this->firma);
+                            $mevcut = array_values($defter->maddeler ?? []);
+                            $mevcutTespitler = collect($mevcut)->pluck('tespit')->filter()->all();
+                            $eklenen = 0;
+
+                            foreach ($aciklar as $m) {
+                                $tespit = trim((string) ($m['tespit'] ?? ''));
+                                if (in_array($tespit, $mevcutTespitler, true)) {
+                                    continue;
+                                }
+                                $mevcut[] = [
+                                    'tespit' => $tespit,
+                                    'oneri' => trim((string) ($m['oneri'] ?? '')) ?: \App\Models\TespitOneriDefteri::VARSAYILAN_ONERI,
+                                    'oncelik' => $m['oncelik'] ?? 'orta',
+                                    'dayanak' => 'DÖF Raporu Aktarımı (6331 SK m.4 & m.10)',
+                                    'hayati' => ($m['oncelik'] ?? '') === 'kritik',
+                                ];
+                                $eklenen++;
+                            }
+
+                            if ($eklenen > 0) {
+                                $defter->update(['maddeler' => $mevcut]);
+                                Notification::make()->title("{$eklenen} açık DÖF maddesi Tespit ve Öneri Defterine aktarıldı")->success()->send();
+                            }
+                        }
+
+                        return $this->redirect(TespitOneriDefteri::getUrl(['firma' => $this->firmaId]));
+                    }),
+            ])
+                ->label('Çıktı & Paylaş')
+                ->icon('heroicon-o-share')
+                ->color('gray')
+                ->outlined()
+                ->button()
+                ->dropdownWidth(\Filament\Support\Enums\Width::Small)
+                ->visible(fn () => $this->firma !== null),
+
             Action::make('pdf')
                 ->label('DÖF Raporu (Kaydet ve İndir)')
                 ->icon('heroicon-o-document-arrow-down')
@@ -763,76 +854,6 @@ class DofOlustur extends Page
                     Notification::make()->title('DÖF raporu kaydedildi')->body($d->belge_no)->success()->send();
 
                     return DofRaporuUretici::pdf($d, ImzaSecenegi::secili($data));
-                }),
-
-            Action::make('word')
-                ->label('Word (.docx) İndir')
-                ->icon('heroicon-o-document-text')
-                ->color('info')
-                ->visible(fn () => $this->firma !== null)
-                ->action(function () {
-                    $d = $this->kaydet();
-
-                    if (! $d) {
-                        return null;
-                    }
-
-                    $this->ciktiAlindi();
-
-                    return DofRaporuUretici::word($d);
-                }),
-
-            Action::make('whatsapp')
-                ->label('WhatsApp ile İşverene Gönder')
-                ->color('success')
-                ->icon('heroicon-o-chat-bubble-left-right')
-                ->visible(fn () => $this->firma !== null)
-                ->action(function (): void {
-                    if ($d = $this->kaydet()) {
-                        $this->whatsappAc($this->getWhatsappShareUrl($d->id), 'DÖF raporu');
-                    }
-                }),
-
-            // [UX6] Tek tık handoff: açık DÖF maddelerini doğrudan firmanın Tespit ve Öneri Defterine aktarır.
-            Action::make('deftereAktar')
-                ->label('Deftere İşle →')
-                ->color('warning')
-                ->icon('heroicon-o-book-open')
-                ->visible(fn () => $this->firma !== null)
-                ->tooltip('Açık DÖF maddelerini firmanın Onaylı Tespit ve Öneri Defterine tek tıkla ekler ve Defter ekranını açar.')
-                ->action(function () {
-                    $aciklar = collect($this->maddeler)
-                        ->filter(fn (array $m) => ($m['durum'] ?? 'acik') !== 'tamamlandi' && filled($m['tespit'] ?? null))
-                        ->values();
-
-                    if ($aciklar->isNotEmpty()) {
-                        $defter = \App\Models\TespitOneriDefteri::firmaIcin($this->firma);
-                        $mevcut = array_values($defter->maddeler ?? []);
-                        $mevcutTespitler = collect($mevcut)->pluck('tespit')->filter()->all();
-                        $eklenen = 0;
-
-                        foreach ($aciklar as $m) {
-                            $tespit = trim((string) ($m['tespit'] ?? ''));
-                            if (in_array($tespit, $mevcutTespitler, true)) {
-                                continue;
-                            }
-                            $mevcut[] = [
-                                'tespit' => $tespit,
-                                'oneri' => trim((string) ($m['oneri'] ?? '')) ?: \App\Models\TespitOneriDefteri::VARSAYILAN_ONERI,
-                                'oncelik' => $m['oncelik'] ?? 'orta',
-                                'dayanak' => 'DÖF Raporu Aktarımı (6331 SK m.4 & m.10)',
-                                'hayati' => ($m['oncelik'] ?? '') === 'kritik',
-                            ];
-                            $eklenen++;
-                        }
-
-                        if ($eklenen > 0) {
-                            $defter->update(['maddeler' => $mevcut]);
-                            Notification::make()->title("{$eklenen} açık DÖF maddesi Tespit ve Öneri Defterine aktarıldı")->success()->send();
-                        }
-                    }
-
-                    return $this->redirect(TespitOneriDefteri::getUrl(['firma' => $this->firmaId]));
                 }),
         ];
     }

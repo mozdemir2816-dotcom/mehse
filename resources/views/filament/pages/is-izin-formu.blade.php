@@ -118,6 +118,24 @@
     </x-filament::section>
 
     @if ($this->firma)
+        {{-- [ISG3] İşyeri Mevzuat Bağlam Şeridi (NACE, Tehlike Sınıfı, İGU Belge No, İşveren) --}}
+        @php
+            $ptwFirma = $this->firma;
+            $ptwTehlike = $ptwFirma->tehlikeSinifiEtiketi();
+            $ptwTehlikeRenk = match ($ptwFirma->tehlike_sinifi) {
+                'cok_tehlikeli' => '#dc2626',
+                'tehlikeli' => '#b45309',
+                default => '#047857',
+            };
+        @endphp
+        <div class="mehse-ptw-baglam" style="display:flex;flex-wrap:wrap;gap:.55rem 1.15rem;align-items:center;padding:.7rem 1rem;border-radius:.65rem;border:1px solid rgb(148 163 184 / .3);background:rgb(248 250 252 / .85);font-size:.8rem">
+            <span style="font-weight:700">{{ $ptwFirma->unvan }}</span>
+            <span style="display:inline-flex;align-items:center;padding:.15rem .55rem;border-radius:9999px;font-size:.72rem;font-weight:700;color:#fff;background:{{ $ptwTehlikeRenk }}">{{ $ptwTehlike }}</span>
+            <span><strong>NACE:</strong> {{ $ptwFirma->nace_kodu ?: '—' }}</span>
+            <span><strong>İSG Uzmanı:</strong> {{ $ptwFirma->igu?->ad_soyad ?: 'Atanmamış' }}@if ($ptwFirma->igu?->sertifika_no) ({{ $ptwFirma->igu->sertifika_no }})@endif</span>
+            <span><strong>İşveren / Vekili:</strong> {{ $ptwFirma->isveren_ad ?: ($ptwFirma->isveren_vekili ?: '—') }}</span>
+        </div>
+
         {{-- 2. İZİN TÜRÜ --}}
         <x-filament::section icon="heroicon-o-fire" icon-color="warning">
             <x-slot name="heading">2. İzin Türü (Birden Fazla Seçilebilir)</x-slot>
@@ -236,49 +254,70 @@
                 @endforeach
             </div>
 
-            @if (array_intersect($izinTurleri, ['sicak_is', 'kapali_alan']) !== [])
-                <div style="margin-top:1rem;padding:.75rem;border-radius:.5rem;border:1px solid rgb(245 158 11 / .45);background:rgb(245 158 11 / .06)">
-                    <div style="font-size:.82rem;font-weight:700;margin-bottom:.5rem">Sayısal Gaz Ölçümü (Sıcak İş / Kapalı Alan)</div>
-                    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:.6rem">
-                        <div>
-                            <label style="{{ $lbl }}">O₂ (%) — [19.5–23.5]</label>
-                            <input type="text" wire:model="gazO2" placeholder="Örn: 20.9" style="{{ $inp }}">
-                        </div>
-                        <div>
-                            <label style="{{ $lbl }}">LEL (%) — [&lt;10]</label>
-                            <input type="text" wire:model="gazLel" placeholder="Örn: 0" style="{{ $inp }}">
-                        </div>
-                        <div>
-                            <label style="{{ $lbl }}">CO (ppm)</label>
-                            <input type="text" wire:model="gazCo" placeholder="Örn: 0" style="{{ $inp }}">
-                        </div>
-                        <div>
-                            <label style="{{ $lbl }}">H₂S (ppm)</label>
-                            <input type="text" wire:model="gazH2s" placeholder="Örn: 0" style="{{ $inp }}">
-                        </div>
-                        <div>
-                            <label style="{{ $lbl }}">Ölçüm Saati</label>
-                            <input type="time" wire:model="gazSaat" style="{{ $inp }}">
-                        </div>
-                    </div>
-                </div>
-            @endif
+            @php
+                $gazZorunlu = array_intersect($izinTurleri, ['sicak_is', 'kapali_alan']) !== [];
+                $lotoZorunlu = array_intersect($izinTurleri, ['elektrik', 'bakim', 'kapali_alan']) !== [];
+            @endphp
 
-            @if (array_intersect($izinTurleri, ['elektrik', 'bakim', 'kapali_alan']) !== [])
-                <div style="margin-top:.8rem;padding:.75rem;border-radius:.5rem;border:1px solid rgb(14 165 233 / .45);background:rgb(14 165 233 / .06)">
-                    <div style="font-size:.82rem;font-weight:700;margin-bottom:.5rem">LOTO (Kilitleme / Etiketleme) Kaydı</div>
-                    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:.6rem">
-                        <div>
-                            <label style="{{ $lbl }}">LOTO Kilit / Etiket No</label>
-                            <input type="text" wire:model="lotoKilitNo" placeholder="Örn: LOTO-2026-14" style="{{ $inp }}">
-                        </div>
-                        <div>
-                            <label style="{{ $lbl }}">İzole Edilen Enerji / Ekipman</label>
-                            <input type="text" wire:model="lotoCihaz" placeholder="Örn: Ana Dağıtım Panosu Şalter #3" style="{{ $inp }}">
-                        </div>
+            {{-- [ISG1] Sayısal Gaz Ölçümü & Dedektör Kalibrasyonu: sıcak iş / kapalı alanda otomatik açık, diğerlerinde açılabilir --}}
+            <details @if ($gazZorunlu) open @endif style="margin-top:1rem;padding:.75rem;border-radius:.5rem;border:1px solid rgb(245 158 11 / .45);background:rgb(245 158 11 / .06)">
+                <summary style="font-size:.82rem;font-weight:700;cursor:pointer;list-style-position:inside">
+                    Sayısal Gaz Ölçümü ve Dedektör Kalibrasyonu
+                    @if ($gazZorunlu)
+                        <span style="color:#b45309;font-weight:600">(Sıcak İş / Kapalı Alan — Zorunlu)</span>
+                    @else
+                        <span style="color:#64748b;font-weight:500">(İsteğe bağlı — açmak için tıklayın)</span>
+                    @endif
+                </summary>
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:.6rem;margin-top:.6rem">
+                    <div>
+                        <label style="{{ $lbl }}">O₂ (%) — [19.5–23.5]</label>
+                        <input type="text" wire:model="gazO2" placeholder="Örn: 20.9" style="{{ $inp }}">
+                    </div>
+                    <div>
+                        <label style="{{ $lbl }}">LEL (%) — [&lt;10]</label>
+                        <input type="text" wire:model="gazLel" placeholder="Örn: 0" style="{{ $inp }}">
+                    </div>
+                    <div>
+                        <label style="{{ $lbl }}">CO (ppm)</label>
+                        <input type="text" wire:model="gazCo" placeholder="Örn: 0" style="{{ $inp }}">
+                    </div>
+                    <div>
+                        <label style="{{ $lbl }}">H₂S (ppm)</label>
+                        <input type="text" wire:model="gazH2s" placeholder="Örn: 0" style="{{ $inp }}">
+                    </div>
+                    <div>
+                        <label style="{{ $lbl }}">Ölçüm Saati</label>
+                        <input type="time" wire:model="gazSaat" style="{{ $inp }}">
+                    </div>
+                    <div>
+                        <label style="{{ $lbl }}">Dedektör Kalibrasyon Tarihi</label>
+                        <input type="date" wire:model="gazDedektorKalibrasyon" style="{{ $inp }}">
                     </div>
                 </div>
-            @endif
+            </details>
+
+            {{-- [ISG1] LOTO (EKED) Kaydı: elektrik / bakım / kapalı alanda otomatik açık, diğerlerinde açılabilir --}}
+            <details @if ($lotoZorunlu) open @endif style="margin-top:.8rem;padding:.75rem;border-radius:.5rem;border:1px solid rgb(14 165 233 / .45);background:rgb(14 165 233 / .06)">
+                <summary style="font-size:.82rem;font-weight:700;cursor:pointer;list-style-position:inside">
+                    LOTO (EKED — Kilitleme / Etiketleme) Kaydı
+                    @if ($lotoZorunlu)
+                        <span style="color:#0369a1;font-weight:600">(Elektrik / Bakım / Kapalı Alan — Zorunlu)</span>
+                    @else
+                        <span style="color:#64748b;font-weight:500">(İsteğe bağlı — açmak için tıklayın)</span>
+                    @endif
+                </summary>
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:.6rem;margin-top:.6rem">
+                    <div>
+                        <label style="{{ $lbl }}">LOTO Kilit / Etiket No</label>
+                        <input type="text" wire:model="lotoKilitNo" placeholder="Örn: LOTO-2026-14" style="{{ $inp }}">
+                    </div>
+                    <div>
+                        <label style="{{ $lbl }}">İzole Edilen Enerji / Ekipman</label>
+                        <input type="text" wire:model="lotoCihaz" placeholder="Örn: Ana Dağıtım Panosu Şalter #3" style="{{ $inp }}">
+                    </div>
+                </div>
+            </details>
         </x-filament::section>
 
         {{-- 4b. UYARILAR & ÖZEL KOŞULLAR --}}
@@ -321,6 +360,7 @@
                 Form kaydedildikten sonra aşağıdaki "Geçmiş İş İzinleri" listesinden
                 <strong>Onaya Gönder → 1. Onaycı Onayla / 2. Onaycı Onayla</strong> adımlarını yürütün.
                 İki onay tamamlanınca izin <strong>Onaylandı</strong> olur ve çalışma yetkisi verilmiş sayılır.
+                Sahada ıslak / dijital onay imzası toplamak için üst çubuktaki <strong>Tablette / QR İmzalat</strong> aracını kullanabilirsiniz.
             </p>
         </x-filament::section>
 

@@ -19,6 +19,7 @@ use Filament\Schemas\Components\Tabs\Tab;
 use Illuminate\Database\Eloquent\Builder;
 use Filament\Support\Enums\Width;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Throwable;
 
@@ -26,10 +27,12 @@ class ListFirmas extends ListRecords
 {
     protected static string $resource = FirmaResource::class;
 
+    protected ?int $coptekiSayisi = null;
+
     public function mount(): void
     {
-        // Sunucuda zamanlayıcı olmayabilir: süresi dolan Çöp Kutusu kayıtlarını burada da temizle.
-        Firma::copuTemizle();
+        // [TEK2] Sunucuda cron yoksa süresi dolan Çöp Kutusu kayıtlarını 6 saatte bir temizle (her açılışta tam tarama yapma).
+        Cache::remember('mehse_firma_cop_temizle', now()->addHours(6), static fn (): int => Firma::copuTemizle());
 
         parent::mount();
     }
@@ -37,7 +40,7 @@ class ListFirmas extends ListRecords
     /** @return array<string, Tab> */
     public function getTabs(): array
     {
-        $copteki = Firma::onlyTrashed()->where('user_id', Filament::auth()->id())->count();
+        $copteki = $this->coptekiSayisi ??= Firma::onlyTrashed()->where('user_id', Filament::auth()->id())->count();
 
         // Tablo sorgusunda SoftDeletingScope yok (FirmasTable) — sekmeler deleted_at'e göre süzer.
         return [

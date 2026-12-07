@@ -75,6 +75,7 @@
                 <span class="mehse-kokpit-kart-deger">Bilinmiyor</span>
                 <span class="mehse-kokpit-kart-alt">
                     <span class="mehse-kokpit-hap uyari" title="Hiçbir firmada sözleşme bitiş tarihi girilmemiş">Bitiş tarihi girilmemiş</span>
+                    <span>Sözleşme bitiş tarihlerini eklemek için tıklayın →</span>
                 </span>
             @else
                 <span class="mehse-kokpit-kart-deger">{{ $sozlesme['geciken'] }} <small>geciken sözleşme</small></span>

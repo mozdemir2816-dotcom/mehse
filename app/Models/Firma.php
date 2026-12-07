@@ -80,6 +80,15 @@ class Firma extends Model
             if (blank($f->user_id) && auth()->check()) {
                 $f->user_id = auth()->id();
             }
+
+            // [ISG2] İl adını Türkçe Başlık Harfine normalize et (ör. MERSİN -> Mersin, İSTANBUL -> İstanbul).
+            if (filled($f->il)) {
+                $f->il = mb_convert_case(
+                    mb_strtolower(str_replace(['I', 'İ'], ['ı', 'i'], trim((string) $f->il)), 'UTF-8'),
+                    MB_CASE_TITLE,
+                    'UTF-8',
+                );
+            }
         });
 
         static::created(function (Firma $f): void {

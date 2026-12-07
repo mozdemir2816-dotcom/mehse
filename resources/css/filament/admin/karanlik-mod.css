@@ -10,6 +10,15 @@
     padding-bottom: 4.25rem;
 }
 
+/* [TEK1][UX1] Filament aksiyon modalları her zaman topbar (30), mobil alt bar (40) ve yüzen asistanın (55) üstünde açılır */
+.fi-modal.fi-modal-open > .fi-modal-close-overlay {
+    z-index: 60 !important;
+}
+
+.fi-modal.fi-modal-open > .fi-modal-window-ctn {
+    z-index: 65 !important;
+}
+
 /* [B1] Konum açık rozeti açık temada yumuşak yeşil, koyu temada koyu yeşil yüzey */
 .mehse-konum-btn.is-aktif {
     border-color: rgb(22 163 74 / .45) !important;
@@ -219,20 +228,48 @@ html.dark .mehse-sesli-btn {
     color: #E2E8F0 !important;
 }
 
-/* [T1] Koyu modda nötr/gri ve çerçeveli butonlar (İşveren Uyum Karnesi, Denetim & Karne vb.) parlak beyaz kalmasın */
+/* [T1][UI1] Koyu modda nötr/gri, çerçeveli butonlar ve ActionGroup (Denetim & Karne vb.) parlak beyaz kalmasın */
 html.dark .fi-btn.fi-color-gray,
 html.dark .fi-btn[class*="fi-color-gray"],
 html.dark .fi-btn.fi-outlined.fi-color-gray,
-html.dark .fi-ac-btn-group .fi-btn.fi-color-gray {
+html.dark .fi-ac-btn-group .fi-btn.fi-color-gray,
+html.dark .fi-dropdown-trigger > .fi-btn.fi-color-gray,
+html.dark .fi-header-actions .fi-btn.fi-color-gray,
+html.dark .fi-ac .fi-btn.fi-color-gray {
     background: #1E293B !important;
-    color: #E2E8F0 !important;
-    border: 1px solid rgb(148 163 184 / .32) !important;
+    color: #F1F5F9 !important;
+    border: 1px solid rgb(148 163 184 / .35) !important;
     box-shadow: none !important;
 }
 
-html.dark .fi-btn.fi-color-gray:hover {
+html.dark .fi-btn.fi-color-gray:hover,
+html.dark .fi-dropdown-trigger > .fi-btn.fi-color-gray:hover {
     background: #334155 !important;
     color: #FFFFFF !important;
+}
+
+/* [UI1] Koyu modda ? Nasıl Kullanılır? rehber butonu yüksek kontrastlı olsun */
+html.dark .mehse-nasil-kullanilir > button {
+    background: #1E293B !important;
+    border-color: rgb(148 163 184 / .38) !important;
+    color: #E2E8F0 !important;
+}
+
+html.dark .mehse-nasil-kullanilir > button:hover {
+    background: #334155 !important;
+    color: #FFFFFF !important;
+}
+
+html.dark .mehse-nasil-kullanilir > button > span:first-child {
+    background: rgb(59 130 246 / .3) !important;
+    color: #93C5FD !important;
+}
+
+/* [ISG3] Koyu modda PTW işyeri mevzuat bağlam şeridi */
+html.dark .mehse-ptw-baglam {
+    background: #1E293B !important;
+    border-color: rgb(148 163 184 / .28) !important;
+    color: #E2E8F0 !important;
 }
 
 /* Kartlar, bölümler, modallar, sekmeler ve açılır menüler */

@@ -7,9 +7,9 @@ use App\Models\Firma;
 use App\Models\IsIzinFormu as IsIzinFormuModel;
 use App\Models\IsIzinSablonu;
 use App\Models\SahaDenetimi;
+use App\Filament\Support\CanliImzaAksiyonu;
 use App\Filament\Support\ImzaSecenegi;
 use App\Support\IsIzinFormuUretici;
-use App\Support\SaglikGuvenlikPlaniUretici;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
@@ -107,6 +107,8 @@ class IsIzinFormu extends Page
     public ?string $gazH2s = null;
 
     public ?string $gazSaat = null;
+
+    public ?string $gazDedektorKalibrasyon = null;
 
     public ?string $lotoKilitNo = null;
 
@@ -436,6 +438,7 @@ class IsIzinFormu extends Page
             'gaz_co' => trim((string) $this->gazCo),
             'gaz_h2s' => trim((string) $this->gazH2s),
             'gaz_saat' => trim((string) $this->gazSaat),
+            'gaz_kalibrasyon' => trim((string) $this->gazDedektorKalibrasyon),
             'loto_kilit_no' => trim((string) $this->lotoKilitNo),
             'loto_cihaz' => trim((string) $this->lotoCihaz),
         ], fn (string $v) => $v !== '');
@@ -484,13 +487,16 @@ class IsIzinFormu extends Page
     protected function getHeaderActions(): array
     {
         return [
-            $this->kaydetAction(),
+            // [UI2] Tek birincil CTA ("Formu Kaydet ve PDF Oluştur"); Kaydet ikincil nötr çerçeveli, ilgisiz SGP aksiyonu kaldırıldı.
+            $this->kaydetAction()->color('gray')->outlined(),
             $this->yeniKayitAction(),
-            SaglikGuvenlikPlaniUretici::filamentAction(fn () => $this->firma),
+            CanliImzaAksiyonu::make('is_izni', fn () => $this->firma, 'İş İzin Formu (PTW) Onay İmzası')
+                ->visible(fn () => $this->firma !== null),
             Action::make('kutuphayeEkle')
                 ->label('Şablon Olarak Kaydet')->tooltip('Formu Kütüphaneye Şablon Olarak Ekle')
                 ->icon('heroicon-o-bookmark')
                 ->color('gray')
+                ->outlined()
                 ->visible(fn () => $this->izinTurleri !== [] || $this->secilenOnlemler !== [])
                 ->schema([
                     TextInput::make('ad')

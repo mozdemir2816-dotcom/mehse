@@ -475,7 +475,8 @@ class SertifikaOlustur extends Page
     protected function getHeaderActions(): array
     {
         return [
-            $this->kaydetAction(),
+            // [UI2] Tek birincil CTA ("Sertifika Oluştur"); Kaydet ve Yıldız Grup ikincil nötr çerçeveli.
+            $this->kaydetAction()->color('gray')->outlined(),
             $this->yeniKayitAction(),
             Action::make('pdf')
                 ->label('Sertifika Oluştur')->tooltip('Sertifikayı Oluştur (Kaydet ve İndir)')
@@ -515,7 +516,7 @@ class SertifikaOlustur extends Page
 
             ActionGroup::make([
                 Action::make('zipIndir')
-                    ->label('📦 Katılımcı Başına Ayrı PDF (ZIP)')
+                    ->label('Katılımcı Başına Ayrı PDF (ZIP)')
                     ->icon('heroicon-o-archive-box-arrow-down')
                     ->color('gray')
                     ->visible(fn () => $this->firma !== null)
@@ -643,13 +644,16 @@ class SertifikaOlustur extends Page
                 ->label('Diğer Çıktı & Araçlar')
                 ->icon('heroicon-o-ellipsis-horizontal')
                 ->color('gray')
+                ->outlined()
                 ->button()
+                ->dropdownWidth(\Filament\Support\Enums\Width::Small)
                 ->visible(fn () => $this->firma !== null),
 
             Action::make('yildizGrup')
                 ->label('Yıldız Grup Eğitim Sertifikası')
                 ->icon('heroicon-o-table-cells')
-                ->color('success')
+                ->color('gray')
+                ->outlined()
                 ->visible(fn () => $this->firma !== null && $this->tip === 'isg')
                 ->schema([CiktiBicimi::alan(), PdfIndirmeSecenegi::pdfSeciliyseAlan(), ImzaSecenegi::alan()])
                 ->action(function (array $data) {

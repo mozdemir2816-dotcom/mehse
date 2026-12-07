@@ -1386,11 +1386,12 @@ Formda yazdığınız gibi görünür; Çalışanlar sayfasından düzeltebilirs
             $this->yeniKayitAction(),
             \App\Filament\Support\CanliImzaAksiyonu::make('egitim_katilim', fn () => $this->firma),
 
+            // [UX2] İkincil araçlar tek kompakt açılır menüde toplanır.
+            ActionGroup::make([
             Action::make('canliEgitimOturumu')
-                ->label('🎥 Canlı Eğitim & Özel Eğitim (QR Sertifika)')
+                ->label('Canlı Eğitim & Özel Eğitim (QR Sertifika)')
                 ->icon('heroicon-o-video-camera')
                 ->color('primary')
-                ->outlined()
                 ->visible(fn () => $this->firma !== null)
                 ->modalHeading('Canlı Eğitim / Özel Eğitim Oturumu (≥70 Puan QR Sertifika)')
                 ->modalDescription('Temel İSG, Yüksekte Çalışma (8 sa), İşyeri Hijyeni (4 sa) veya Gıda/Su Hijyeni (4 sa) oturumu açın. Katılımcılar sınav linkini tamamlayıp ≥70 puan aldığında QR doğrulamalı sertifikasını anında indirir.')
@@ -1480,6 +1481,52 @@ Formda yazdığınız gibi görünür; Çalışanlar sayfasından düzeltebilirs
                         ->success()->send();
                 }),
 
+            // Seçili firma adlı BOŞ form (katılımcısız, elle doldurulacak): kayıt oluşturmaz, yıllık planı etkilemez.
+            // Ekrandaki güncel konular ve güncel dakikalar BİREBİR basılır — silinen konular geri eklenmez.
+            Action::make('bosFormFirma')
+                ->label('Boş Form (PDF)')
+                ->icon('heroicon-o-document')
+                ->color('gray')
+                ->visible(fn () => $this->firma !== null)
+                ->tooltip('Ekrandaki güncel konular ve dakikalarla boş, katılımcısız imza formunu indirir (silinen konular geri gelmez). Kayıt oluşturmaz.')
+                ->action(function () {
+                    $icerik = EgitimIcerikOlusturucu::bosKonulariAyikla($this->icerik);
+                    $icerik['saat'] = $this->dersSaati ?: ($icerik['saat'] ?? null);
+
+                    return EgitimKatilimUretici::bosFormPdf(
+                        $this->baslikAnahtari,
+                        $this->baslikAnahtari === 'genel' ? $this->sektorAnahtari : null,
+                        $this->firma->tehlike_sinifi ?: 'az_tehlikeli',
+                        $this->egitimTuru,
+                        $this->firma,
+                        $icerik,
+                    );
+                }),
+            ])
+                ->label('Araçlar & Boş Form')
+                ->icon('heroicon-o-wrench-screwdriver')
+                ->color('gray')
+                ->outlined()
+                ->button()
+                ->dropdownWidth(\Filament\Support\Enums\Width::Small)
+                ->visible(fn () => $this->firma !== null),
+
+            // [UX6] Tek tık handoff: aktif firmayı koruyarak Sertifika ve Yıllık Eğitim Planı ekranlarına geçiş.
+            \Filament\Actions\ActionGroup::make([
+                Action::make('sertifikaEkraninaGit')
+                    ->label('Sertifika Oluştur →')
+                    ->icon('heroicon-o-academic-cap')
+                    ->url(fn () => SertifikaOlustur::getUrl(['firma' => $this->firmaId])),
+                Action::make('yepEkraninaGit')
+                    ->label('Yıllık Eğitim Planı (YEP) →')
+                    ->icon('heroicon-o-calendar-days')
+                    ->url(fn () => \App\Filament\Pages\YillikPlan\YillikEgitimPlani::getUrl(['firma' => $this->firmaId])),
+            ])
+                ->label('Hızlı Geçiş')
+                ->icon('heroicon-o-arrow-top-right-on-square')
+                ->color('gray')
+                ->visible(fn () => $this->firma !== null)
+                ->button(),
             Action::make('sinavKagidi')
                 ->extraAttributes(['style' => 'display:none'])
                 ->label('Eğitim Sınav Kâğıdı & Cevap Anahtarı — PDF')
@@ -1512,44 +1559,6 @@ Formda yazdığınız gibi görünür; Çalışanlar sayfasından düzeltebilirs
                     );
                 }),
 
-            // Seçili firma adlı BOŞ form (katılımcısız, elle doldurulacak): kayıt oluşturmaz, yıllık planı etkilemez.
-            // Ekrandaki güncel konular ve güncel dakikalar BİREBİR basılır — silinen konular geri eklenmez.
-            Action::make('bosFormFirma')
-                ->label('Boş Form (PDF)')
-                ->icon('heroicon-o-document')
-                ->color('gray')
-                ->visible(fn () => $this->firma !== null)
-                ->tooltip('Ekrandaki güncel konular ve dakikalarla boş, katılımcısız imza formunu indirir (silinen konular geri gelmez). Kayıt oluşturmaz.')
-                ->action(function () {
-                    $icerik = EgitimIcerikOlusturucu::bosKonulariAyikla($this->icerik);
-                    $icerik['saat'] = $this->dersSaati ?: ($icerik['saat'] ?? null);
-
-                    return EgitimKatilimUretici::bosFormPdf(
-                        $this->baslikAnahtari,
-                        $this->baslikAnahtari === 'genel' ? $this->sektorAnahtari : null,
-                        $this->firma->tehlike_sinifi ?: 'az_tehlikeli',
-                        $this->egitimTuru,
-                        $this->firma,
-                        $icerik,
-                    );
-                }),
-
-            // [UX6] Tek tık handoff: aktif firmayı koruyarak Sertifika ve Yıllık Eğitim Planı ekranlarına geçiş.
-            \Filament\Actions\ActionGroup::make([
-                Action::make('sertifikaEkraninaGit')
-                    ->label('Sertifika Oluştur →')
-                    ->icon('heroicon-o-academic-cap')
-                    ->url(fn () => SertifikaOlustur::getUrl(['firma' => $this->firmaId])),
-                Action::make('yepEkraninaGit')
-                    ->label('Yıllık Eğitim Planı (YEP) →')
-                    ->icon('heroicon-o-calendar-days')
-                    ->url(fn () => \App\Filament\Pages\YillikPlan\YillikEgitimPlani::getUrl(['firma' => $this->firmaId])),
-            ])
-                ->label('Hızlı Geçiş')
-                ->icon('heroicon-o-arrow-top-right-on-square')
-                ->color('gray')
-                ->visible(fn () => $this->firma !== null)
-                ->button(),
             // Çıktı eylemleri başlıkta GİZLİ kalır (display:none); sayfadaki "Çıktı Al" menüsü (egitim-katilim.blade.php) bunları
             // mountAction ile açar. Filament'in açılır menüsü bazı ekranlarda sol üst köşede açıldığı için menü sayfaya sabitlendi.
             Action::make('pdf')

@@ -5,7 +5,7 @@
     "Kapat" 14 gün hatırlanır. Stiller: mobil.css "PWA kurulum bandı".
 --}}
 <div class="mehse-pwa-bant" id="mehse-pwa-bant" hidden role="dialog" aria-label="MEHSE uygulamasını yükle">
-    <img src="{{ asset('images/pwa/ikon-192.png') }}" alt="" class="mehse-pwa-bant-ikon">
+    <img data-src="{{ asset('images/pwa/ikon-192.png') }}" alt="" class="mehse-pwa-bant-ikon">
     <div class="mehse-pwa-bant-metin">
         <strong>MEHSE'yi telefona yükle</strong>
         <span data-android>Ana ekrandan tek dokunuşla, tam ekran açılır.</span>
@@ -28,6 +28,10 @@
 
         var istem = null;
         var goster = function (ios) {
+            var ikon = bant.querySelector('img[data-src]');
+            if (ikon && !ikon.getAttribute('src')) {
+                ikon.setAttribute('src', ikon.getAttribute('data-src'));
+            }
             bant.querySelectorAll('[data-android]').forEach(function (e) { e.hidden = ios; });
             bant.querySelectorAll('[data-ios]').forEach(function (e) { e.hidden = !ios; });
             bant.hidden = false;

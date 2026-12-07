@@ -24,6 +24,7 @@ class CanliImza extends Model
         'isbasi_egitim' => 'İşbaşı Eğitim Tutanağı',
         'tatbikat' => 'Acil Durum Tatbikat Tutanağı',
         'talimat' => 'Güvenli Çalışma Talimatı Tebellüğü',
+        'is_izni' => 'İş İzin Formu (PTW)',
     ];
 
     public function user(): BelongsTo

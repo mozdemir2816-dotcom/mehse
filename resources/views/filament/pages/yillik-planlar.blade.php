@@ -34,8 +34,12 @@
     @include('filament.pages.partials.eksik-firmalar', ['kriterAnahtari' => $yillikKriter])
 
     @if ($p && $kilit > 0 && $kilit < 12)
+        @php
+            $tamAylar = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+            $kilitAyAdi = $tamAylar[$kilit] ?? \App\Filament\Pages\YillikPlanlar::AYLAR[$kilit];
+        @endphp
         <div style="border:1px solid rgb(245 158 11 / .4);background:rgb(245 158 11 / .08);border-radius:.6rem;padding:.6rem .85rem;font-size:.8rem;color:#b45309">
-            ⚠ Bu firmanın sözleşme başlangıcı (atanmış uzman tarihi) <strong>{{ \App\Filament\Pages\YillikPlanlar::AYLAR[$kilit] }}</strong> ayı — önceki aylar planda seçilemez ve otomatik doldurulmaz.
+            ⚠ Bu firmanın sözleşme başlangıcı (atanmış uzman tarihi) <strong>{{ $kilitAyAdi }}</strong> ayı — önceki aylar planda seçilemez ve otomatik doldurulmaz.
         </div>
     @elseif ($p && $kilit >= 12)
         <div style="border:1px solid rgb(239 68 68 / .4);background:rgb(239 68 68 / .08);border-radius:.6rem;padding:.6rem .85rem;font-size:.8rem;color:#b91c1c">

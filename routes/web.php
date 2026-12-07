@@ -191,6 +191,10 @@ Route::post('/teklif-talebi', TeklifTalebiController::class)->middleware('thrott
 // Yıllık Planlar tek sayfadan üç ayrı sayfaya bölündü (01.10.2026) — eski yer imleri.
 Route::redirect('/admin/yillik-planlar', '/admin/yillik-calisma-plani');
 
+// [UX3] Kısa/tahmin edilebilir modül adresleri doğrudan kalıcı yönlendirmeyle açılır (404 yerine 301).
+Route::redirect('/admin/is-izni', '/admin/is-izin-formu', 301);
+Route::redirect('/admin/sertifika-olustur', '/admin/sertifika', 301);
+
 // "Saha Hızlı İşlem" (iş izni kapatma, ramak kala) Ziyaret Modu'nun içine alındı
 // — saha kontrolleri 5. aşama, 08.10.2026. Eski bağlantı firma seçimiyle yönlenir.
 Route::get('/admin/saha-hizli-islem', fn (Request $request) => redirect('/admin/ziyaret'.($request->integer('firma') ? '?firma='.$request->integer('firma') : '')));

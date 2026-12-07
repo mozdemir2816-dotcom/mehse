@@ -14,6 +14,7 @@
             aria-label="Nasıl Kullanılır?"
             title="Bu modülün kullanım rehberini ve hızlı yönlendirmelerini aç">
             <span style="display:inline-flex;align-items:center;justify-content:center;width:1.15rem;height:1.15rem;border-radius:999px;background:rgb(37 99 235 / .12);color:#1d4ed8;font-weight:800;font-size:.75rem">?</span>
+            <span class="sm:hidden">Rehber</span>
             <span class="hidden sm:inline">Nasıl Kullanılır?</span>
         </button>
 
