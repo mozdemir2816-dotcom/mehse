@@ -89,6 +89,24 @@ return [
     // Risk değerlendirmesi geçerlilik süresi (yıl) — 6331 sayılı Kanun md.10.
     // SGK 3 iş günü hesabında atlanan dinî bayram günleri (sabit ulusal tatiller SgkBildirimSayaci içinde).
     // Her yıl bir sonraki yılın tarihleri eklenmeli.
+    // 6331 m.26 idari para cezası taban tutarları (TL). Her yıl yeniden değerleme oranıyla değişir:
+    // 'yil' geçince Ceza/Tebliğ sayfası ve Bildirim Merkezi uyarır (App\Support\YilBasiVeriKontrolu).
+    // Yeni yıl tutarlarını resmî tebliğden güncelleyin ve 'yil' değerini yükseltin — tahminle girmeyin.
+    'ipc_taban_tutarlar' => [
+        'yil' => 2026,
+        'kalemler' => [
+            'Risk Değerlendirmesi Yaptırmama' => ['tutar' => 88663, 'carpanli' => true],
+            'İSG Hizmeti Sağlamama' => ['tutar' => 147742, 'carpanli' => true],
+            'Acil Durum Planı Eksikliği' => ['tutar' => 29524, 'carpanli' => true],
+            'İş Kazası/Meslek Hastalığı Bildirim İhlali' => ['tutar' => 59095, 'carpanli' => true],
+            'Sağlık Gözetimi Yaptırmama' => ['tutar' => 29524, 'carpanli' => false],
+            'Eğitim / Bilgilendirme Eksikliği' => ['tutar' => 11977, 'carpanli' => false],
+            'Çalışan Temsilcisi / Kurul Eksikliği' => ['tutar' => 59095, 'carpanli' => true],
+            'Koruyucu / Önleyici Tedbir Eksikliği' => ['tutar' => 59095, 'carpanli' => true],
+            'Durdurma Kararına Uymama' => ['tutar' => 295890, 'carpanli' => true],
+        ],
+    ],
+
     'resmi_tatiller' => [
         '2026-03-20', '2026-03-21', '2026-03-22',
         '2026-05-27', '2026-05-28', '2026-05-29', '2026-05-30',

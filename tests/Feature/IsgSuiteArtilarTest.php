@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Filament\Pages\EgitimKatilim;
 use App\Filament\Pages\YillikPlan\YillikCalismaPlani;
 use App\Filament\Pages\YillikPlan\YillikDegerlendirmeRaporu;
+use App\Filament\Pages\YillikPlan\YillikEgitimPlani;
 use App\Filament\Pages\ZiyaretProgrami;
 use App\Models\AcilEkip;
 use App\Models\AcilEkipUyesi;
@@ -124,7 +125,7 @@ class IsgSuiteArtilarTest extends TestCase
 
     public function test_e7_yillik_plan_otomatik_uret_ve_degerlendirmeye_senkronize_et(): void
     {
-        Livewire::test(YillikCalismaPlani::class, ['firmaId' => $this->firma->id])
+        Livewire::test(YillikEgitimPlani::class, ['firmaId' => $this->firma->id])
             ->callAction('otomatikPlanUret')
             ->assertNotified();
 

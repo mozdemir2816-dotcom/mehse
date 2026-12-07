@@ -394,10 +394,16 @@
                 <x-slot name="heading">3. Ceza Tutarı ve Ödeme</x-slot>
 
                 @php $hesaplananIpc = $this->hesaplananToplamIpc(); @endphp
+                @if (\App\Support\YilBasiVeriKontrolu::ipcEskiMi())
+                    <div role="alert" style="margin-bottom:.85rem;padding:.6rem .85rem;border-radius:.5rem;background:rgb(220 38 38 / .08);border:1px solid rgb(220 38 38 / .35);font-size:.8rem">
+                        <strong>Tutarlar {{ config('isg.ipc_taban_tutarlar.yil') }} yılına aittir.</strong>
+                        {{ now()->year }} yeniden değerleme tutarları resmî tebliğden girilene kadar bu hesap yalnızca yaklaşık değerdir; kesin ceza tutarı için tebligatı esas alın.
+                    </div>
+                @endif
                 @if ($hesaplananIpc > 0)
                     <div style="margin-bottom:.85rem;padding:.6rem .85rem;border-radius:.5rem;background:rgb(180 83 9 / .08);border:1px solid rgb(180 83 9 / .35);display:flex;justify-content:space-between;align-items:center;gap:.75rem;flex-wrap:wrap">
                         <div style="font-size:.8rem">
-                            🧮 <strong>6331 m.26 (2026 Yılı) Otomatik Hesaplanan Risk Tutarı:</strong>
+                            🧮 <strong>6331 m.26 ({{ config('isg.ipc_taban_tutarlar.yil') }} Yılı) Otomatik Hesaplanan Risk Tutarı:</strong>
                             <span style="font-weight:800;color:#b45309">{{ number_format($hesaplananIpc, 2, ',', '.') }} TL</span>
                             <span class="mehse-soluk">({{ $this->firma->tehlikeSinifiEtiketi() }} · Çarpan: {{ $this->ipcCarpani() }}x)</span>
                         </div>

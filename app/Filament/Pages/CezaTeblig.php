@@ -302,17 +302,7 @@ class CezaTeblig extends Page
      */
     public function ipcMaddeTutari(string $baslik): ?float
     {
-        $tabanlar = [
-            'Risk Değerlendirmesi Yaptırmama' => ['tutar' => 88663, 'carpanli' => true],
-            'İSG Hizmeti Sağlamama' => ['tutar' => 147742, 'carpanli' => true],
-            'Acil Durum Planı Eksikliği' => ['tutar' => 29524, 'carpanli' => true],
-            'İş Kazası/Meslek Hastalığı Bildirim İhlali' => ['tutar' => 59095, 'carpanli' => true],
-            'Sağlık Gözetimi Yaptırmama' => ['tutar' => 29524, 'carpanli' => false],
-            'Eğitim / Bilgilendirme Eksikliği' => ['tutar' => 11977, 'carpanli' => false],
-            'Çalışan Temsilcisi / Kurul Eksikliği' => ['tutar' => 59095, 'carpanli' => true],
-            'Koruyucu / Önleyici Tedbir Eksikliği' => ['tutar' => 59095, 'carpanli' => true],
-            'Durdurma Kararına Uymama' => ['tutar' => 295890, 'carpanli' => true],
-        ];
+        $tabanlar = config('isg.ipc_taban_tutarlar.kalemler', []);
 
         if (! isset($tabanlar[$baslik])) {
             return null;

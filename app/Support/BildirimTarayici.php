@@ -102,13 +102,24 @@ class BildirimTarayici
     {
         $bugun = Carbon::today();
 
+        // Yıllık elle güncellenen yasal veriler (İPC tutarları, bayram günleri) — ay sonunu beklemeden uyarır (ISG6, 07.12.2026).
+        $yilBasi = collect(YilBasiVeriKontrolu::uyarilar($bugun))->map(fn (array $u) => [
+            'anahtar' => $u['anahtar'],
+            'firma_id' => null,
+            'seviye' => 'uyari',
+            'baslik' => $u['baslik'],
+            'aciklama' => $u['aciklama'],
+            'tarih' => $bugun->toDateString(),
+            'url' => null,
+        ]);
+
         if ($bugun->day < $bugun->daysInMonth - 1) {
-            return collect();
+            return $yilBasi;
         }
 
         $gelecekAy = $bugun->copy()->addMonthNoOverflow()->translatedFormat('F');
 
-        return collect([[
+        return $yilBasi->concat([[
             'anahtar' => 'genel:isg_katip_guncelle:'.$bugun->format('Y-m'),
             'firma_id' => null,
             'seviye' => 'uyari',
