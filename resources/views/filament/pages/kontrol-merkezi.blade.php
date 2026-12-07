@@ -310,7 +310,7 @@
         <div style="{{ $kutu }}">
             <div style="font-weight:700">Yasal Kriterlerin Portföy Tamamlanma Oranları</div>
             <div style="font-size:.8rem;color:{{ $gri }};margin-bottom:.75rem">
-                Takip edilen {{ count($this->kriterler) }} kriterin firmalarınızdaki karşılanma yüzdeleri · {{ $o['firma'] }} firma tarandı
+                Takip edilen {{ count($this->kriterler) }} kriterin firmalarınızdaki karşılanma yüzdeleri (sistemde hazırlanan kayıtlar; imzalı belge durumu Arşiv'de) · {{ $o['firma'] }} firma tarandı
             </div>
             <div style="font-size:.75rem;color:{{ $gri }};margin-bottom:.5rem">
                 Eksiği olan bir kritere tıklayın — hangi firmalarda eksik olduğu listelenir.
@@ -349,6 +349,12 @@
                                             <span style="overflow:hidden;text-overflow:ellipsis" title="{{ $k['ad'] }}">{{ $k['ad'] }}</span>
                                             @unless ($k['hazir']) <span style="font-size:.68rem;color:{{ $gri }};white-space:nowrap">(yakında)</span> @endunless
                                             @if ($k['takip']) <span style="font-size:.68rem;color:{{ $gri }};white-space:nowrap" title="Olay bazlı kayıt — eksik sayılmaz, uyum yüzdesine girmez">(yalnız takip)</span> @endif
+                                            @php $arsiv = $this->arsivKarsiligi[$k['anahtar']] ?? null; @endphp
+                                            @if ($arsiv && $arsiv['kapsam'] > 0 && $arsiv['tamam'] < $k['tamam'])
+                                                <a href="{{ \App\Filament\Pages\DokumanYonetimi::getUrl() }}" wire:click.stop
+                                                    style="font-size:.68rem;color:{{ $gri }};white-space:nowrap;text-decoration:underline"
+                                                    title="Sistemde hazırlanan kayıt sayılır; imzalı belge Arşiv'e yüklenince Arşiv ile eşitlenir.">Arşivde imzalı: {{ $arsiv['tamam'] }}/{{ $arsiv['kapsam'] }}</a>
+                                            @endif
                                         </span>
                                         <span style="display:flex;align-items:center;gap:.3rem;white-space:nowrap">
                                             <span style="font-size:.75rem;font-weight:700;padding:.08rem .45rem;border-radius:9999px;color:{{ $kRenk }};background:color-mix(in srgb, {{ $kRenk }} 14%, transparent)">%{{ $k['yuzde'] }}</span>

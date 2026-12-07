@@ -124,6 +124,46 @@ class PortfoyKarne
         }, static::firmaTakipKriterleri($userId));
     }
 
+    /**
+     * UX2 (07.12.2026): Kontrol Merkezi "sistemde hazırlanan kayıt" sayar, Arşiv "yüklenmiş imzalı belge" sayar —
+     * ikisi farklı şeyi ölçer. Aynı kriterin iki yüzünü yan yana göstermek için Arşiv karşılığı burada hesaplanır.
+     *
+     * @return array<string, array{tamam: int, kapsam: int}> kriter anahtarı => Arşiv'de yürürlükte imzalı belge olan / kapsamdaki firma
+     */
+    public static function arsivKarsiligi(int $userId, ?int $firmaId = null): array
+    {
+        // Kontrol Merkezi kriteri => Arşiv kategorisi (yalnız birebir karşılığı olanlar).
+        $eslesme = [
+            'risk_degerlendirmesi' => 'risk_degerlendirmesi',
+            'yillik_calisma_plani' => 'yillik_calisma_plani',
+            'yillik_egitim_plani' => 'yillik_egitim_plani',
+            'acil_durum_plani' => 'acil_durum_plani',
+            'egitim_katilim_formu' => 'egitim_katilim',
+            'tespit_oneri' => 'tespit_oneri',
+            'calisan_temsilcisi' => 'calisan_temsilcisi',
+        ];
+
+        $firmalar = Firma::query()
+            ->where('user_id', $userId)->where('aktif', true)
+            ->when($firmaId, fn ($q) => $q->whereKey($firmaId))
+            ->get();
+        if ($firmalar->isEmpty()) {
+            return [];
+        }
+
+        $matris = ArsivKurali::matris($firmalar, \App\Models\ArsivDosya::query()->whereIn('firma_id', $firmalar->modelKeys())->get());
+        $sonuc = [];
+        foreach ($eslesme as $kriter => $kategori) {
+            $kapsam = $firmalar->filter(fn (Firma $f) => ! in_array($matris[$f->id][$kategori]['durum'] ?? 'muaf', ['muaf', 'takipsiz'], true));
+            $sonuc[$kriter] = [
+                'kapsam' => $kapsam->count(),
+                'tamam' => $kapsam->filter(fn (Firma $f) => in_array($matris[$f->id][$kategori]['durum'], ['tamam', 'yaklasan'], true))->count(),
+            ];
+        }
+
+        return $sonuc;
+    }
+
     public static function firmaKriterKarsilarMi(Firma $firma, string $anahtar): bool
     {
         return static::gercekModulVarMi($firma, $anahtar) === true;
@@ -293,7 +333,11 @@ class PortfoyKarne
      */
     private static function yillikPlanAyMatrisiDoluMu(Firma $firma, string $alan): bool
     {
-        return $firma->yillikPlanlar->contains(
+        // UX2 (07.12.2026): "herhangi bir yıl" değil, içinde bulunulan yılın planı aranır — Arşiv'deki
+        // beklenen yıl kuralıyla (ArsivKurali::beklenenYil) aynı; eski yıl planı güncel sayılmaz.
+        $yil = ArsivKurali::beklenenYil($alan === 'egitimler' ? 'yillik_egitim_plani' : 'yillik_calisma_plani') ?? (int) now()->year;
+
+        return $firma->yillikPlanlar->where('yil', $yil)->contains(
             fn (YillikPlan $p) => collect($p->{$alan} ?? [])
                 ->contains(fn (array $madde) => collect($madde['aylar'] ?? [])->contains(fn ($durum) => $durum !== 'bos'))
         );

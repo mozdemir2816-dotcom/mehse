@@ -164,6 +164,13 @@ class KontrolMerkezi extends Page
         return PortfoyKarne::kriterler(Filament::auth()->id(), $this->firmaId);
     }
 
+    /** UX2: kriter başına Arşiv'de yürürlükte imzalı belge sayısı (sistem kaydı ≠ yüklenen belge). */
+    #[Computed]
+    public function arsivKarsiligi(): array
+    {
+        return PortfoyKarne::arsivKarsiligi(Filament::auth()->id(), $this->firmaId);
+    }
+
     /** Kriterler 3 mantıksal grupta (Temel Yasal Belgeler / Saha & Kurul / Sağlık & Takip). */
     #[Computed]
     public function kriterGruplari(): array
