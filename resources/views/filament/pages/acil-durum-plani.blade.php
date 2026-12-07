@@ -201,7 +201,7 @@
                     </select>
                 </div>
             @else
-                <p class="mehse-uyari-not">Devam etmek için bir firma seçin.</p>
+                @include('filament.components.firma-sec-bos')
             @endif
         </x-filament::section>
 

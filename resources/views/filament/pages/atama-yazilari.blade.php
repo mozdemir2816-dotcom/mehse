@@ -291,7 +291,7 @@
             </x-filament::section>
         @endif
     @else
-        <p class="mehse-uyari-not">Devam etmek için bir firma seçin.</p>
+        @include('filament.components.firma-sec-bos')
     @endif
 
     {{-- BİLGİ: tüm görev tiplerinin yasal dayanağı --}}

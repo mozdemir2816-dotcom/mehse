@@ -153,7 +153,7 @@ class AdminPanelProvider extends PanelProvider
             )
             ->renderHook(
                 PanelsRenderHook::USER_MENU_BEFORE,
-                fn () => new \Illuminate\Support\HtmlString('<button type="button" onclick="window.dispatchEvent(new CustomEvent(\'mehse-firma-secici-ac\'))" title="Hızlı Firma Değiştir (Alt+F)" style="display:inline-flex;align-items:center;gap:.35rem;padding:.3rem .6rem;border-radius:.45rem;border:1px solid rgb(107 114 128 / .3);background:transparent;font-size:.75rem;font-weight:700;cursor:pointer;color:inherit;margin-right:.35rem">🏢 <span class="hidden sm:inline">Firma Geçiş</span> <kbd style="font-size:.64rem;opacity:.7;padding:0 .25rem;border:1px solid rgb(107 114 128 / .3);border-radius:.25rem">Alt+F</kbd></button>'),
+                fn () => new \Illuminate\Support\HtmlString('<button type="button" class="mehse-firma-gecis" onclick="window.dispatchEvent(new CustomEvent(\'mehse-firma-secici-ac\'))" title="Hızlı Firma Değiştir (Alt+F)" aria-label="Hızlı firma değiştir"><span aria-hidden="true">🏢</span> <span class="hidden sm:inline">Firma Geçiş</span> <kbd class="hidden sm:inline">Alt+F</kbd></button>'),
             )
             // "Gemini'de elle yap" penceresi — yapay zekâ isteği başarısız olunca açılır (GeminiElleMod, 12.11.2026).
             ->renderHook(

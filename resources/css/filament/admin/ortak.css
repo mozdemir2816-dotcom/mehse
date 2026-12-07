@@ -179,3 +179,28 @@ select.mehse-girdi {
     .mehse-pwa-bant, [class*="mehse-iskelet"] { animation: none !important; }
     .fi-main *, .fi-sidebar * { transition-duration: 80ms !important; }
 }
+
+/* Firma seçilmemiş sayfa: tıklanabilir firma listesi (denetim 07.12.2026, UX1). */
+.mehse-firma-sec-bos { margin-top: 1rem; }
+.mehse-firma-sec-baslik { font-size: .9rem; font-weight: 600; color: var(--mehse-uyari); }
+.mehse-firma-sec-liste { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .6rem; }
+.mehse-firma-sec-dugme {
+    min-height: 2.5rem; padding: .45rem .9rem; border-radius: .5rem; font-size: .85rem; font-weight: 500;
+    border: 1px solid var(--mehse-kenar); background: transparent; cursor: pointer; color: inherit;
+    transition: border-color .15s ease, background-color .15s ease;
+}
+.mehse-firma-sec-dugme:hover { border-color: var(--primary-600, rgb(37 99 235)); background: var(--primary-50, rgb(239 246 255)); }
+.mehse-firma-sec-ipucu { margin-top: .6rem; font-size: .8rem; color: rgb(107 114 128); }
+.mehse-firma-sec-ipucu a { text-decoration: underline; }
+
+/* Üst çubuk "Firma Geçiş" düğmesi (denetim 07.12.2026, UX5): satır içi stil yerine sınıf; dokunmatikte 44 px. */
+.mehse-firma-gecis {
+    display: inline-flex; align-items: center; gap: .35rem; margin-right: .35rem;
+    padding: .3rem .6rem; min-height: 2rem; border-radius: .45rem; cursor: pointer;
+    border: 1px solid var(--mehse-kenar); background: transparent; color: inherit;
+    font-size: .8rem; font-weight: 700;
+}
+.mehse-firma-gecis kbd { font-size: .75rem; opacity: .7; padding: 0 .25rem; border: 1px solid var(--mehse-kenar); border-radius: .25rem; }
+.mehse-firma-gecis:hover { border-color: var(--primary-600, rgb(37 99 235)); }
+.mehse-firma-gecis:focus-visible { outline: 2px solid var(--primary-600, rgb(37 99 235)); outline-offset: 2px; }
+@media (pointer: coarse) { .mehse-firma-gecis { min-height: 44px; } }

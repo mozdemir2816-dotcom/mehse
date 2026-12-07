@@ -180,7 +180,7 @@
             </x-filament::section>
         @endif
     @else
-        <p class="mehse-uyari-not">Devam etmek için bir firma seçin.</p>
+        @include('filament.components.firma-sec-bos')
     @endif
 
     <div style="{{ $kutu }};background:rgb(59 130 246 / .06);border-color:rgb(59 130 246 / .25)">
