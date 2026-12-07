@@ -62,6 +62,19 @@ class JsaDegerlendirmesi extends Page
     /** @var array<int, string> toplu çıktı için işaretlenen JSA id'leri */
     public array $secili = [];
 
+    public function mount(): void
+    {
+        if (! $this->firmaId && ($firmaId = \App\Support\KomutaFirma::baslangic($this->firmalar))) {
+            $this->firmaId = $firmaId;
+        }
+    }
+
+    public function updatedFirmaId(): void
+    {
+        \App\Support\KomutaFirma::sec($this->firmaId);
+        unset($this->firma, $this->yuksekRiskliIsler, $this->onerilenSablonIdleri);
+    }
+
     /*
     |--------------------------------------------------------------------------
     | Hesaplanan veriler

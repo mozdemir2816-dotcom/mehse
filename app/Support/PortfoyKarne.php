@@ -2,15 +2,33 @@
 
 namespace App\Support;
 
+use App\Models\AcilDurumPlani;
+use App\Models\AcilEkip;
+use App\Models\AtamaYazisi;
 use App\Models\Calisan;
+use App\Models\CalisanTemsilcisiSecimi;
+use App\Models\EgitimKatilim;
+use App\Models\EgitimKaydi;
 use App\Models\Firma;
+use App\Models\IsbasiEgitimTutanagi;
+use App\Models\IsEkipmani;
+use App\Models\IseDonusBelgesi;
+use App\Models\IsIzinFormu;
+use App\Models\IsKazasiRaporu;
+use App\Models\KurulToplantisi;
+use App\Models\MuayeneFormu;
+use App\Models\OlayKaydi;
 use App\Models\OnayliDefterNushasi;
 use App\Models\RiskDegerlendirmesi;
 use App\Models\RiskMaddesi;
 use App\Models\RiskSablonu;
+use App\Models\SahaDenetimi;
+use App\Models\TatbikatTutanagi;
+use App\Models\TespitOneriDefteri;
 use App\Models\YillikPlan;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * Kontrol Merkezi "Firma / Çalışan Asistanı" hesapları — isgpratik 135-136.jpg.
@@ -19,43 +37,303 @@ use Illuminate\Support\Collection;
  */
 class PortfoyKarne
 {
+    /** Kısa süreli portföy önbellek süresi (saniye). Testlerde atlanır. */
+    private const ONBELLEK_SURESI = 60;
+
+    /** Kullanıcının portföy karne önbelleğini temizler. */
+    public static function onbellegiTemizle(?int $userId, ?int $firmaId = null): void
+    {
+        if (! $userId) {
+            return;
+        }
+
+        Cache::forget("portfoy_karne:ozet:{$userId}:all");
+        Cache::forget("portfoy_karne:kriterler:{$userId}:all");
+        Cache::forget("portfoy_karne:matris:{$userId}");
+        if ($firmaId) {
+            Cache::forget("portfoy_karne:ozet:{$userId}:{$firmaId}");
+            Cache::forget("portfoy_karne:kriterler:{$userId}:{$firmaId}");
+        }
+    }
+
+    /** Üretim ortamında 60 sn önbellekli, testlerde doğrudan taze hesaplama. */
+    private static function onbellekli(string $anahtar, \Closure $hesapla): mixed
+    {
+        if (app()->runningUnitTests()) {
+            return $hesapla();
+        }
+
+        return Cache::remember($anahtar, self::ONBELLEK_SURESI, $hesapla);
+    }
+
+    /**
+     * N+1 önleyici toplu veri yükleyici: tüm aktif firmaların 20+ kriter kanıtını
+     * firma başına 25 sorgu yerine sabit ~20 toplu `whereIn` sorgusuyla belleğe alır.
+     *
+     * @param  \Illuminate\Support\Collection<int, Firma>  $firmalar
+     * @return array<string, mixed>
+     */
+    private static function topluVeriYukle(Collection $firmalar): array
+    {
+        $ids = $firmalar->pluck('id')->all();
+        if ($ids === []) {
+            return [];
+        }
+
+        $periyodikDisi = EkipmanKatalogu::periyodikOlmayanKategoriler();
+
+        return [
+            'risk' => RiskDegerlendirmesi::query()->whereIn('firma_id', $ids)->get(['firma_id', 'rapor_tarihi', 'gecerlilik_tarihi'])->groupBy('firma_id'),
+            'adep' => AcilDurumPlani::query()->whereIn('firma_id', $ids)->get(['firma_id', 'konular', 'rapor_tarihi', 'gecerlilik_tarihi', 'ekipler'])->keyBy('firma_id'),
+            'acil_ekip_var' => AcilEkip::query()->whereIn('firma_id', $ids)->whereHas('uyeler')->distinct()->pluck('firma_id')->flip()->all(),
+            'atamalar' => AtamaYazisi::query()->whereIn('firma_id', $ids)
+                ->whereIn('rol_anahtari', ['sondurme_ekibi', 'kurtarma_ekibi', 'koruma_ekibi', 'ilkyardim_ekibi', 'calisan_temsilcisi'])
+                ->get(['firma_id', 'rol_anahtari', 'tarih'])->groupBy('firma_id'),
+            'tatbikat' => TatbikatTutanagi::query()->whereIn('firma_id', $ids)->whereIn('durum', TatbikatTutanagi::YAPILMIS)->get(['firma_id', 'tatbikat_tarihi'])->groupBy('firma_id'),
+            'kurul' => KurulToplantisi::query()->whereIn('firma_id', $ids)->where('durum', 'tamamlandi')->get(['firma_id', 'tarih'])->groupBy('firma_id'),
+            'is_izin_var' => IsIzinFormu::query()->whereIn('firma_id', $ids)->distinct()->pluck('firma_id')->flip()->all(),
+            'saha_denetim_var' => SahaDenetimi::query()->whereIn('firma_id', $ids)->distinct()->pluck('firma_id')->flip()->all(),
+            'is_kazasi' => IsKazasiRaporu::query()->whereIn('firma_id', $ids)->get(['firma_id', 'kaza_tarihi'])->groupBy('firma_id'),
+            'olay' => OlayKaydi::query()->whereIn('firma_id', $ids)->get(['firma_id', 'olay_tipi', 'olay_tarihi'])->groupBy('firma_id'),
+            'muayene_var' => MuayeneFormu::query()->whereIn('firma_id', $ids)->distinct()->pluck('firma_id')->flip()->all(),
+            'temsilci_secimi' => CalisanTemsilcisiSecimi::query()->whereIn('firma_id', $ids)->get()->keyBy('firma_id'),
+            'tespit_oneri' => TespitOneriDefteri::query()->whereIn('firma_id', $ids)->get(['firma_id', 'maddeler'])->keyBy('firma_id'),
+            'onayli_defter_son' => OnayliDefterNushasi::query()->whereIn('firma_id', $ids)->whereNotNull('onay_tarihi')
+                ->selectRaw('firma_id, MAX(onay_tarihi) as son_tarih')->groupBy('firma_id')->pluck('son_tarih', 'firma_id')->all(),
+            'ekipman' => IsEkipmani::query()->whereIn('firma_id', $ids)->whereNotIn('kategori', $periyodikDisi)
+                ->get(['firma_id', 'aktif', 'son_muayene_tarihi', 'sonuc'])->groupBy('firma_id'),
+            'yillik_plan' => YillikPlan::query()->whereIn('firma_id', $ids)->get(['firma_id', 'yil', 'faaliyetler', 'egitimler', 'degerlendirmeler'])->groupBy('firma_id'),
+            'egitim_katilim' => EgitimKatilim::query()->whereIn('firma_id', $ids)->get(['firma_id', 'belge_tarihi'])->groupBy('firma_id'),
+            'egitim_kaydi' => EgitimKaydi::query()
+                ->join('calisanlar', 'calisanlar.id', '=', 'egitim_kayitlari.calisan_id')
+                ->whereIn('calisanlar.firma_id', $ids)
+                ->where('egitim_kayitlari.tur', 'is_sagligi_guvenligi_egitimi')
+                ->get(['calisanlar.firma_id as firma_id', 'egitim_kayitlari.tarih'])
+                ->groupBy('firma_id'),
+            'ise_donus' => IseDonusBelgesi::query()->whereIn('firma_id', $ids)->get(['firma_id', 'ise_donus_tarihi', 'kontrol_muayene_tarihi', 'belge_tarihi', 'created_at'])->groupBy('firma_id'),
+            'isbasi' => IsbasiEgitimTutanagi::query()->whereIn('firma_id', $ids)->get(['firma_id', 'egitim_tarihi', 'belge_tarihi', 'created_at'])->groupBy('firma_id'),
+        ];
+    }
+
+    /** Toplu bellekteki veriden firmanın son iş kazası tarihini okur (0 ek SQL sorgu). */
+    private static function topluSonKazaTarihi(int $firmaId, array $veri): ?Carbon
+    {
+        $kazalar = $veri['is_kazasi']->get($firmaId, collect());
+        $olayKazalar = $veri['olay']->get($firmaId, collect())->where('olay_tipi', 'is_kazasi');
+
+        if ($kazalar->isEmpty() && $olayKazalar->isEmpty()) {
+            return null;
+        }
+
+        $tarihler = collect([
+            $kazalar->max('kaza_tarihi'),
+            $olayKazalar->max('olay_tarihi'),
+        ])->filter();
+
+        return $tarihler->isEmpty() ? Carbon::create(1900) : Carbon::parse($tarihler->max());
+    }
+
+    /** Toplu bellekteki veriden koşul kontrolü (0 ek SQL sorgu). */
+    private static function topluKosulKarsilarMi(Firma $firma, ?string $kosul, ?string $anahtar, array $veri): bool
+    {
+        if ($anahtar === 'igu_atamasi' && $firma->igu_hizmeti_yok) {
+            return false;
+        }
+        if ($anahtar === 'hekim_atamasi' && $firma->hekim_hizmeti_yok) {
+            return false;
+        }
+
+        return match ($kosul) {
+            'elli_calisan' => (int) $firma->calisan_sayisi >= 50,
+            'ekipman_var' => $veri['ekipman']->get($firma->id, collect())->isNotEmpty(),
+            'gecen_yil_atali' => ! $firma->sozlesme_baslangic || $firma->sozlesme_baslangic->year < now()->year,
+            'kaza_var' => static::topluSonKazaTarihi($firma->id, $veri) !== null,
+            default => true,
+        };
+    }
+
+    /** Toplu bellekteki veriden kriter değerlendirmesi (`gercekModulVarMi` ile birebir özdeş, 0 ek SQL sorgu). */
+    private static function topluModulVarMi(Firma $firma, string $anahtar, array $veri): ?bool
+    {
+        $fid = $firma->id;
+
+        $gecerliKoleksiyon = fn (Collection $kayitlar, string $tarihAlani, ?int $ay, ?string $gecerlilikAlani = null): bool => $ay === null
+            ? $kayitlar->isNotEmpty()
+            : $kayitlar->contains(fn ($r) => static::tarihGecerliMi($r->{$tarihAlani}, $ay, $gecerlilikAlani ? $r->{$gecerlilikAlani} : null));
+
+        $kazaSonrasi = function (Collection $kayitlar, array $tarihSutunlari) use ($fid, $veri): bool {
+            $kaza = static::topluSonKazaTarihi($fid, $veri);
+            if ($kaza === null) {
+                return $kayitlar->isNotEmpty();
+            }
+
+            return $kayitlar->contains(function ($kayit) use ($kaza, $tarihSutunlari): bool {
+                foreach ($tarihSutunlari as $sutun) {
+                    if ($kayit->{$sutun}) {
+                        return Carbon::parse($kayit->{$sutun})->startOfDay()->gte($kaza->copy()->startOfDay());
+                    }
+                }
+
+                return Carbon::parse($kayit->created_at)->gte($kaza);
+            });
+        };
+
+        return match ($anahtar) {
+            'risk_degerlendirmesi' => $gecerliKoleksiyon(
+                $veri['risk']->get($fid, collect()),
+                'rapor_tarihi',
+                ArsivKurali::ay('risk_degerlendirmesi', $firma),
+                'gecerlilik_tarihi',
+            ),
+            'acil_durum_plani' => ($adep = $veri['adep']->get($fid)) !== null
+                && filled($adep->konular)
+                && static::tarihGecerliMi($adep->rapor_tarihi, ArsivKurali::ay('acil_durum_plani', $firma), $adep->gecerlilik_tarihi),
+            'acil_durum_destek' => isset($veri['acil_ekip_var'][$fid])
+                || collect($veri['adep']->get($fid)?->ekipler ?? [])
+                    ->only(array_keys(config('isg.acil_durum.ekipler', [])))
+                    ->flatten()->filter()->isNotEmpty()
+                || $veri['atamalar']->get($fid, collect())
+                    ->whereIn('rol_anahtari', ['sondurme_ekibi', 'kurtarma_ekibi', 'koruma_ekibi', 'ilkyardim_ekibi'])
+                    ->isNotEmpty(),
+            'acil_durum_tatbikat' => $gecerliKoleksiyon(
+                $veri['tatbikat']->get($fid, collect()),
+                'tatbikat_tarihi',
+                ArsivKurali::ay('tatbikat', $firma) ?? 12,
+            ),
+            'isg_kurulu' => $gecerliKoleksiyon(
+                $veri['kurul']->get($fid, collect()),
+                'tarih',
+                ArsivKurali::ay('kurul_tutanagi', $firma),
+            ),
+            'calisma_izin_formu' => isset($veri['is_izin_var'][$fid]),
+            'saha_denetim_formu' => isset($veri['saha_denetim_var'][$fid]),
+            'is_kazasi_bildirimi' => $veri['is_kazasi']->get($fid, collect())->isNotEmpty(),
+            'olay_ramak_kala_kaydi' => $veri['olay']->get($fid, collect())->isNotEmpty(),
+            'saglik_raporu' => isset($veri['muayene_var'][$fid]),
+            'calisan_temsilcisi' => $veri['atamalar']->get($fid, collect())
+                ->where('rol_anahtari', 'calisan_temsilcisi')
+                ->contains(fn ($a) => $a->tarih === null || Carbon::parse($a->tarih)->startOfDay()->gte(now()->subYears(5)->startOfDay()))
+                || (($secim = $veri['temsilci_secimi']->get($fid)) !== null
+                    && ($secim->secilenAdaylar() !== [] || $secim->secilen_aday_index !== null)
+                    && ! $secim->gecerlilikOzeti()['doldu']),
+            'igu_atamasi' => $firma->igu_id !== null,
+            'hekim_atamasi' => $firma->isyeri_hekimi_id !== null,
+            'tespit_oneri' => filled($veri['tespit_oneri']->get($fid)?->maddeler),
+            'onayli_defter_nushalari' => isset($veri['onayli_defter_son'][$fid])
+                && Carbon::parse($veri['onayli_defter_son'][$fid])
+                    ->addMonths((int) config('isg.onayli_defter.periyot_ay', 3))
+                    ->gte(Carbon::today()),
+            'periyodik_kontrol_raporu' => (function () use ($fid, $veri): bool {
+                $aktif = $veri['ekipman']->get($fid, collect())->where('aktif', true);
+
+                return $aktif->contains(fn ($e) => $e->son_muayene_tarihi !== null && $e->sonuc !== 'uygun_degil')
+                    && ! $aktif->contains(fn ($e) => $e->sonuc === 'uygun_degil');
+            })(),
+            'yillik_calisma_plani' => (function () use ($fid, $veri): bool {
+                $yil = ArsivKurali::beklenenYil('yillik_calisma_plani') ?? (int) now()->year;
+
+                return $veri['yillik_plan']->get($fid, collect())->where('yil', $yil)->contains(
+                    fn (YillikPlan $p) => collect($p->faaliyetler ?? [])
+                        ->contains(fn (array $madde) => collect($madde['aylar'] ?? [])->contains(fn ($durum) => $durum !== 'bos'))
+                );
+            })(),
+            'yillik_egitim_plani' => (function () use ($fid, $veri): bool {
+                $yil = ArsivKurali::beklenenYil('yillik_egitim_plani') ?? (int) now()->year;
+
+                return $veri['yillik_plan']->get($fid, collect())->where('yil', $yil)->contains(
+                    fn (YillikPlan $p) => collect($p->egitimler ?? [])
+                        ->contains(fn (array $madde) => collect($madde['aylar'] ?? [])->contains(fn ($durum) => $durum !== 'bos'))
+                );
+            })(),
+            'yillik_degerlendirme' => $veri['yillik_plan']->get($fid, collect())->contains(
+                fn (YillikPlan $p) => collect($p->degerlendirmeler ?? [])->contains(fn (array $d) => filled($d['tarih'] ?? null))
+            ),
+            'egitim_katilim_formu' => $gecerliKoleksiyon($veri['egitim_katilim']->get($fid, collect()), 'belge_tarihi', ArsivKurali::ay('egitim_katilim', $firma))
+                || $gecerliKoleksiyon($veri['egitim_kaydi']->get($fid, collect()), 'tarih', ArsivKurali::ay('egitim_katilim', $firma)),
+            'ise_donus_muayenesi' => $kazaSonrasi($veri['ise_donus']->get($fid, collect()), ['ise_donus_tarihi', 'kontrol_muayene_tarihi', 'belge_tarihi']),
+            'kaza_sonrasi_isbasi_egitimi' => $kazaSonrasi($veri['isbasi']->get($fid, collect()), ['egitim_tarihi', 'belge_tarihi']),
+            default => null,
+        };
+    }
+
+    /** Verilen firma koleksiyonu + toplu bellekten kriter listesini üretir. */
+    private static function kriterleriHesapla(Collection $firmalar, int $userId, array $veri): array
+    {
+        $toplam = $firmalar->count();
+
+        return array_map(function (array $kriter) use ($firmalar, $toplam, $veri): array {
+            $kapsam = $firmalar->filter(fn (Firma $f) => static::topluKosulKarsilarMi($f, $kriter['kosul'] ?? null, $kriter['anahtar'] ?? null, $veri));
+            $kapsamSayi = $kapsam->count();
+
+            $tamam = ($kriter['hazir'] && $kapsamSayi > 0)
+                ? $kapsam->filter(fn (Firma $f) => static::topluModulVarMi($f, $kriter['anahtar'], $veri) === true)->count()
+                : 0;
+
+            return [
+                'anahtar' => $kriter['anahtar'],
+                'ad' => $kriter['ad'],
+                'ikon' => $kriter['ikon'],
+                'tamam' => $tamam,
+                'toplam' => $kapsamSayi ?: $toplam,
+                'kapsam' => $kapsamSayi,
+                'yuzde' => $kapsamSayi > 0 ? (int) round($tamam / $kapsamSayi * 100) : 0,
+                'hazir' => (bool) $kriter['hazir'],
+                'takip' => $kriter['takip'],
+            ];
+        }, static::firmaTakipKriterleri($userId));
+    }
+
     /** @return array<string, int|float> portföy (veya seçili firma) özeti */
     public static function ozet(int $userId, ?int $firmaId = null): array
     {
-        $firmalar = Firma::query()
-            ->where('user_id', $userId)
-            ->where('aktif', true)
-            ->when($firmaId, fn ($q) => $q->whereKey($firmaId))
-            ->get();
-        $toplam = $firmalar->count();
+        return static::onbellekli("portfoy_karne:ozet:{$userId}:".($firmaId ?? 'all'), function () use ($userId, $firmaId): array {
+            $firmalar = Firma::query()
+                ->where('user_id', $userId)
+                ->where('aktif', true)
+                ->when($firmaId, fn ($q) => $q->whereKey($firmaId))
+                ->get();
+            $toplam = $firmalar->count();
+            $veri = static::topluVeriYukle($firmalar);
 
-        $riskOlan = $firmalar->filter(fn (Firma $f) => $f->riskDegerlendirmeleri()->exists())->count();
-        $tamUyumlu = $firmalar->filter(fn (Firma $f) => static::firmaTamUyumluMu($f))->count();
+            $riskOlan = $firmalar->filter(fn (Firma $f) => $veri['risk']->get($f->id, collect())->isNotEmpty())->count();
 
-        $kriterler = static::kriterler($userId, $firmaId);
-        // Yalnız takip edilen kriterler (iş kazası vb.) ve hiçbir firmayı kapsamayan
-        // kriterler (ör. 50+ çalışanı olmayan portföyde İSG Kurulu) uyum yüzdesine girmez.
-        $hazirKriterler = array_filter($kriterler, fn ($k) => $k['hazir'] && ! $k['takip'] && $k['kapsam'] > 0);
-        $uyumYuzde = $hazirKriterler
-            ? round(array_sum(array_column($hazirKriterler, 'yuzde')) / count($hazirKriterler))
-            : 0;
+            $takipKriterleri = static::firmaTakipKriterleri($userId);
+            $tamUyumlu = $firmalar->filter(function (Firma $f) use ($takipKriterleri, $veri): bool {
+                foreach ($takipKriterleri as $kriter) {
+                    if (! $kriter['hazir'] || $kriter['takip']) {
+                        continue;
+                    }
+                    if (! static::topluKosulKarsilarMi($f, $kriter['kosul'] ?? null, $kriter['anahtar'] ?? null, $veri)) {
+                        continue;
+                    }
+                    if (static::topluModulVarMi($f, $kriter['anahtar'], $veri) !== true) {
+                        return false;
+                    }
+                }
 
-        // 13.11.2026: Ana Sayfa kayıtlı çalışanı (250), burası bildirilen sayıyı (364) gösteriyordu;
-        // ikisi de gösterilir. "Evrak eksiği olan" yalnız risk değerlendirmesi olmayanı sayıyordu
-        // (0 eksik + 0 tam uyumlu çelişkisi) — artık en az bir yasal kriteri eksik olan firma.
-        $calisanEksikleri = static::calisanKaydiEksikFirmalar($firmalar);
+                return true;
+            })->count();
 
-        return [
-            'firma' => $toplam,
-            'calisan' => (int) Calisan::query()->whereIn('firma_id', $firmalar->modelKeys())
-                ->where('aktif', true)->whereNull('isten_cikis')->count(),
-            'calisan_bildirilen' => (int) $firmalar->sum('calisan_sayisi'),
-            'risk_olan' => $riskOlan,
-            'evrak_eksigi' => $toplam - $tamUyumlu,
-            'calisan_uyarili' => count($calisanEksikleri),
-            'tam_uyumlu' => $tamUyumlu,
-            'uyum_yuzde' => $uyumYuzde,
-        ];
+            $kriterler = static::kriterleriHesapla($firmalar, $userId, $veri);
+            $hazirKriterler = array_filter($kriterler, fn ($k) => $k['hazir'] && ! $k['takip'] && $k['kapsam'] > 0);
+            $uyumYuzde = $hazirKriterler
+                ? round(array_sum(array_column($hazirKriterler, 'yuzde')) / count($hazirKriterler))
+                : 0;
+
+            $calisanEksikleri = static::calisanKaydiEksikFirmalar($firmalar);
+
+            return [
+                'firma' => $toplam,
+                'calisan' => (int) Calisan::query()->whereIn('firma_id', $firmalar->modelKeys())
+                    ->where('aktif', true)->whereNull('isten_cikis')->count(),
+                'calisan_bildirilen' => (int) $firmalar->sum('calisan_sayisi'),
+                'risk_olan' => $riskOlan,
+                'evrak_eksigi' => $toplam - $tamUyumlu,
+                'calisan_uyarili' => count($calisanEksikleri),
+                'tam_uyumlu' => $tamUyumlu,
+                'uyum_yuzde' => $uyumYuzde,
+            ];
+        });
     }
 
     /**
@@ -94,34 +372,15 @@ class PortfoyKarne
      */
     public static function kriterler(int $userId, ?int $firmaId = null): array
     {
-        $firmalar = Firma::query()
-            ->where('user_id', $userId)
-            ->where('aktif', true)
-            ->when($firmaId, fn ($q) => $q->whereKey($firmaId))
-            ->get();
-        $toplam = $firmalar->count();
+        return static::onbellekli("portfoy_karne:kriterler:{$userId}:".($firmaId ?? 'all'), function () use ($userId, $firmaId): array {
+            $firmalar = Firma::query()
+                ->where('user_id', $userId)
+                ->where('aktif', true)
+                ->when($firmaId, fn ($q) => $q->whereKey($firmaId))
+                ->get();
 
-        return array_map(function (array $kriter) use ($firmalar, $toplam): array {
-            $kapsam = $firmalar->filter(fn (Firma $f) => static::kosulKarsilarMi($f, $kriter['kosul'] ?? null, $kriter['anahtar'] ?? null));
-
-            $kapsamSayi = $kapsam->count();
-
-            $tamam = ($kriter['hazir'] && $kapsamSayi > 0)
-                ? $kapsam->filter(fn (Firma $f) => static::firmaKriterKarsilarMi($f, $kriter['anahtar']))->count()
-                : 0;
-
-            return [
-                'anahtar' => $kriter['anahtar'],
-                'ad' => $kriter['ad'],
-                'ikon' => $kriter['ikon'],
-                'tamam' => $tamam,
-                'toplam' => $kapsamSayi ?: $toplam,
-                'kapsam' => $kapsamSayi,
-                'yuzde' => $kapsamSayi > 0 ? (int) round($tamam / $kapsamSayi * 100) : 0,
-                'hazir' => (bool) $kriter['hazir'],
-                'takip' => $kriter['takip'],
-            ];
-        }, static::firmaTakipKriterleri($userId));
+            return static::kriterleriHesapla($firmalar, $userId, static::topluVeriYukle($firmalar));
+        });
     }
 
     /**
@@ -500,42 +759,41 @@ class PortfoyKarne
      */
     public static function firmaKriterMatrisi(int $userId): array
     {
-        $kriterler = static::firmaTakipKriterleri($userId);
+        return static::onbellekli("portfoy_karne:matris:{$userId}", function () use ($userId): array {
+            $kriterler = static::firmaTakipKriterleri($userId);
+            $firmalar = Firma::query()
+                ->where('user_id', $userId)
+                ->where('aktif', true)
+                ->orderBy('unvan')
+                ->get();
+            $veri = static::topluVeriYukle($firmalar);
 
-        return Firma::query()
-            ->where('user_id', $userId)
-            ->where('aktif', true)
-            ->orderBy('unvan')
-            ->get()
-            ->map(function (Firma $firma) use ($kriterler): array {
-                $hucreler = [];
-                $karsilanan = 0;
-                $hazirSayi = 0;
+            return $firmalar
+                ->map(function (Firma $firma) use ($kriterler, $veri): array {
+                    $hucreler = [];
+                    $karsilanan = 0;
+                    $hazirSayi = 0;
 
-                foreach ($kriterler as $k) {
-                    // 'kosul'lu kriterler (ör. isg_kurulu → 50+ çalışan, periyodik_kontrol_raporu
-                    // → ekipman kaydı olması) kapsam dışı firmalarda muaf — kriterler()/ozet()
-                    // bu firmaları zaten kapsam dışı bırakıyordu (bkz. 'kapsam' filtresi),
-                    // burada da aynı muafiyet uygulanmazsa firmalar haksız yere düşük "Oran" alır.
-                    $muaf = ! static::kosulKarsilarMi($firma, $k['kosul'] ?? null, $k['anahtar'] ?? null);
+                    foreach ($kriterler as $k) {
+                        $muaf = ! static::topluKosulKarsilarMi($firma, $k['kosul'] ?? null, $k['anahtar'] ?? null, $veri);
+                        $var = $muaf || static::topluModulVarMi($firma, $k['anahtar'], $veri) === true;
 
-                    $var = $muaf || static::gercekModulVarMi($firma, $k['anahtar']) === true;
+                        $hucreler[$k['anahtar']] = $var;
 
-                    $hucreler[$k['anahtar']] = $var;
-
-                    if ($k['hazir'] && ! $muaf && ! $k['takip']) {
-                        $hazirSayi++;
-                        $karsilanan += $var ? 1 : 0;
+                        if ($k['hazir'] && ! $muaf && ! $k['takip']) {
+                            $hazirSayi++;
+                            $karsilanan += $var ? 1 : 0;
+                        }
                     }
-                }
 
-                return [
-                    'firma' => $firma,
-                    'hucreler' => $hucreler,
-                    'oran' => $hazirSayi > 0 ? (int) round($karsilanan / $hazirSayi * 100) : 0,
-                ];
-            })
-            ->all();
+                    return [
+                        'firma' => $firma,
+                        'hucreler' => $hucreler,
+                        'oran' => $hazirSayi > 0 ? (int) round($karsilanan / $hazirSayi * 100) : 0,
+                    ];
+                })
+                ->all();
+        });
     }
 
     /**
@@ -669,10 +927,18 @@ class PortfoyKarne
             ->where('aktif', true)
             ->when($firmaId, fn ($q) => $q->whereKey($firmaId))
             ->orderBy('unvan')
-            ->get()
-            ->filter(fn (Firma $f) => static::kosulKarsilarMi($f, $kriter['kosul'] ?? null, $kriterAnahtari))->values();
+            ->get();
 
-        return $firmalar->reject(fn (Firma $f) => static::firmaKriterKarsilarMi($f, $kriterAnahtari))->values();
+        if ($firmalar->isEmpty()) {
+            return collect();
+        }
+
+        $veri = static::topluVeriYukle($firmalar);
+
+        return $firmalar
+            ->filter(fn (Firma $f) => static::topluKosulKarsilarMi($f, $kriter['kosul'] ?? null, $kriterAnahtari, $veri))
+            ->reject(fn (Firma $f) => static::topluModulVarMi($f, $kriterAnahtari, $veri) === true)
+            ->values();
     }
 
     /**

@@ -15,6 +15,7 @@ use App\Support\SahaFineKinneyKutuphanesi;
 use App\Support\SahaSektorDefteri;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Notifications\Notification;
@@ -931,73 +932,12 @@ class SahaDenetimi extends Page
     protected function getHeaderActions(): array
     {
         return [
-            Action::make('cokluDofAktar')
-                ->label('⚡ Çoklu DÖF\'e Aktar')
-                ->icon('heroicon-o-bolt')
-                ->color('warning')
-                ->outlined()
-                ->visible(fn () => $this->firma !== null)
-                ->action(fn () => $this->uygunsuzluklariDofeAktar()),
-
-            Action::make('riskeAktar')
-                ->label('🛡 Risk Değerlendirmesine Aktar')
-                ->icon('heroicon-o-shield-exclamation')
-                ->color('danger')
-                ->outlined()
-                ->visible(fn () => $this->firma !== null)
-                ->action(fn () => $this->uygunsuzluklariRiskeAktar()),
-
             Action::make('taslak')
                 ->label('Taslak Olarak Kaydet')
                 ->icon('heroicon-o-bookmark')
                 ->color('gray')
                 ->visible(fn () => $this->firma !== null)
                 ->action(fn () => $this->taslakKaydet()),
-
-            Action::make('isEOzguKontrolListesi')
-                ->label('İşe Özgü Kontrol Listesi (JSA)')
-                ->icon('heroicon-o-clipboard-document-check')
-                ->color('gray')
-                ->url(fn () => JsaDegerlendirmesi::getUrl())
-                ->openUrlInNewTab(),
-
-            Action::make('ekipmanKontrolFormlari')
-                ->label('Ekipman Haftalık Kontrol Formu')
-                ->icon('heroicon-o-wrench-screwdriver')
-                ->color('gray')
-                ->modalHeading('Haftalık Ekipman Kontrol Formu Üret')
-                ->modalDescription('Firmada bulunan ekipman tiplerini seçin — her biri için boş, doldurulmaya hazır haftalık kontrol formu tek PDF içinde üretilir. Periyodik kontrolün (resmî muayene) yerine geçmez, sahadaki günlük/haftalık operatör kontrolü içindir.')
-                ->modalSubmitActionLabel('PDF Üret ve İndir')
-                ->schema([
-                    CheckboxList::make('tipIndeksleri')
-                        ->label('Ekipman Tipleri')
-                        ->options(fn () => collect(config('isg.haftalik_ekipman_kontrol.tipler'))
-                            ->mapWithKeys(fn (array $t, int $i) => [$i => $t['ad']]))
-                        ->searchable()
-                        ->bulkToggleable()
-                        ->columns(2)
-                        ->required(),
-                    ImzaSecenegi::alan(),
-                ])
-                ->action(function (array $data) {
-                    return HaftalikEkipmanKontrolUretici::pdf(
-                        array_map('intval', $data['tipIndeksleri']),
-                        $this->firma?->unvan,
-                    );
-                }),
-
-            Action::make('excel')
-                ->label('📊 Excel Raporu')
-                ->tooltip('Saha Denetimini Excel (.xlsx) olarak indir')
-                ->icon('heroicon-o-table-cells')
-                ->color('gray')
-                ->outlined()
-                ->visible(fn () => $this->firma !== null)
-                ->action(function () {
-                    $d = $this->kaydet();
-
-                    return $d ? SahaDenetimiUretici::excel($d) : null;
-                }),
 
             Action::make('pdf')
                 ->label('Tamamla ve PDF')->tooltip('Denetimi Tamamla (Kaydet ve İndir PDF)')
@@ -1032,6 +972,70 @@ class SahaDenetimi extends Page
                         $this->whatsappAc(\App\Support\IsverenWhatsApp::url($d->firma, \App\Support\IsverenWhatsApp::sahaDenetimiMesaji($d)), 'Denetim raporu');
                     }
                 }),
+
+            ActionGroup::make([
+                Action::make('cokluDofAktar')
+                    ->label('⚡ Çoklu DÖF\'e Aktar')
+                    ->icon('heroicon-o-bolt')
+                    ->color('warning')
+                    ->visible(fn () => $this->firma !== null)
+                    ->action(fn () => $this->uygunsuzluklariDofeAktar()),
+
+                Action::make('riskeAktar')
+                    ->label('🛡 Risk Değerlendirmesine Aktar')
+                    ->icon('heroicon-o-shield-exclamation')
+                    ->color('danger')
+                    ->visible(fn () => $this->firma !== null)
+                    ->action(fn () => $this->uygunsuzluklariRiskeAktar()),
+
+                Action::make('excel')
+                    ->label('📊 Excel Raporu')
+                    ->tooltip('Saha Denetimini Excel (.xlsx) olarak indir')
+                    ->icon('heroicon-o-table-cells')
+                    ->color('gray')
+                    ->visible(fn () => $this->firma !== null)
+                    ->action(function () {
+                        $d = $this->kaydet();
+
+                        return $d ? SahaDenetimiUretici::excel($d) : null;
+                    }),
+
+                Action::make('isEOzguKontrolListesi')
+                    ->label('İşe Özgü Kontrol Listesi (JSA)')
+                    ->icon('heroicon-o-clipboard-document-check')
+                    ->color('gray')
+                    ->url(fn () => JsaDegerlendirmesi::getUrl())
+                    ->openUrlInNewTab(),
+
+                Action::make('ekipmanKontrolFormlari')
+                    ->label('Ekipman Haftalık Kontrol Formu')
+                    ->icon('heroicon-o-wrench-screwdriver')
+                    ->color('gray')
+                    ->modalHeading('Haftalık Ekipman Kontrol Formu Üret')
+                    ->modalDescription('Firmada bulunan ekipman tiplerini seçin — her biri için boş, doldurulmaya hazır haftalık kontrol formu tek PDF içinde üretilir. Periyodik kontrolün (resmî muayene) yerine geçmez, sahadaki günlük/haftalık operatör kontrolü içindir.')
+                    ->modalSubmitActionLabel('PDF Üret ve İndir')
+                    ->schema([
+                        CheckboxList::make('tipIndeksleri')
+                            ->label('Ekipman Tipleri')
+                            ->options(fn () => collect(config('isg.haftalik_ekipman_kontrol.tipler'))
+                                ->mapWithKeys(fn (array $t, int $i) => [$i => $t['ad']]))
+                            ->searchable()
+                            ->bulkToggleable()
+                            ->columns(2)
+                            ->required(),
+                        ImzaSecenegi::alan(),
+                    ])
+                    ->action(function (array $data) {
+                        return HaftalikEkipmanKontrolUretici::pdf(
+                            array_map('intval', $data['tipIndeksleri']),
+                            $this->firma?->unvan,
+                        );
+                    }),
+            ])
+                ->label('Aktarım & Ek Formlar')
+                ->icon('heroicon-o-ellipsis-horizontal')
+                ->color('gray')
+                ->button(),
         ];
     }
 

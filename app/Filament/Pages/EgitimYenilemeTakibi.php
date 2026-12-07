@@ -67,9 +67,16 @@ class EgitimYenilemeTakibi extends Page
 
     public function mount(): void
     {
-        if ($firmaId = request()->integer('firma')) {
+        if (! $this->firmaId && ($firmaId = \App\Support\KomutaFirma::baslangic($this->firmalar))) {
             $this->firmaId = $firmaId;
         }
+    }
+
+    public function updatedFirmaId(): void
+    {
+        \App\Support\KomutaFirma::sec($this->firmaId);
+        $this->secili = [];
+        unset($this->firma, $this->satirlar, $this->ozet);
     }
 
     #[Computed]

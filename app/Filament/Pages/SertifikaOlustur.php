@@ -15,6 +15,7 @@ use App\Support\SertifikaYildizGrupUretici;
 use BackedEnum;
 use Carbon\Carbon;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -512,132 +513,138 @@ class SertifikaOlustur extends Page
                     );
                 }),
 
-            Action::make('zipIndir')
-                ->label('📦 Katılımcı Başına Ayrı PDF (ZIP)')
-                ->icon('heroicon-o-archive-box-arrow-down')
-                ->color('gray')
-                ->visible(fn () => $this->firma !== null)
-                ->schema([
-                    ImzaSecenegi::alan(),
-                    \Filament\Forms\Components\Radio::make('sayfa_duzeni')
-                        ->label('Sayfa Düzeni')
-                        ->options([
-                            'tek' => 'Tek Sayfa',
-                            'arkali_onlu' => 'Arkalı Önlü (2 Sayfa)',
-                        ])
-                        ->default('tek')
-                        ->inline(),
-                ])
-                ->action(function (array $data) {
-                    $s = $this->kaydet();
+            ActionGroup::make([
+                Action::make('zipIndir')
+                    ->label('📦 Katılımcı Başına Ayrı PDF (ZIP)')
+                    ->icon('heroicon-o-archive-box-arrow-down')
+                    ->color('gray')
+                    ->visible(fn () => $this->firma !== null)
+                    ->schema([
+                        ImzaSecenegi::alan(),
+                        \Filament\Forms\Components\Radio::make('sayfa_duzeni')
+                            ->label('Sayfa Düzeni')
+                            ->options([
+                                'tek' => 'Tek Sayfa',
+                                'arkali_onlu' => 'Arkalı Önlü (2 Sayfa)',
+                            ])
+                            ->default('tek')
+                            ->inline(),
+                    ])
+                    ->action(function (array $data) {
+                        $s = $this->kaydet();
 
-                    if (! $s) {
-                        return null;
-                    }
-
-                    $this->ciktiAlindi();
-
-                    Notification::make()->title('Sertifika ZIP arşivi hazırlanıyor')->body(count($s->katilimcilar ?? []).' katılımcı için ayrı PDF')->success()->send();
-
-                    return SertifikaUretici::zip($s, ImzaSecenegi::secili($data), $this->tcMaskele, ($data['sayfa_duzeni'] ?? 'tek') === 'arkali_onlu');
-                }),
-
-            Action::make('onizle')
-                ->label('Canlı Önizle')
-                ->icon('heroicon-o-eye')
-                ->color('gray')
-                ->visible(fn () => $this->firma !== null && $this->tip === 'isg')
-                ->modalHeading('Yıldız Grup Sertifikası — Önizleme (kaydedilmez)')
-                ->modalWidth('5xl')
-                ->modalSubmitAction(false)
-                ->modalCancelActionLabel('Kapat')
-                ->modalContent(fn () => view('filament.pages.partials.sertifika-onizleme', [
-                    'katilimci' => $this->katilimcilarTopla()[0] ?? null,
-                    'firmaUnvan' => $this->firma?->unvan,
-                    'icerik' => EgitimIcerikOlusturucu::bosKonulariAyikla($this->icerik),
-                    'tarihler' => $this->egitimTarihleri,
-                    'sure' => $this->sureMetni,
-                    'tur' => $this->tur,
-                    'sekil' => $this->sekil,
-                ])),
-
-            Action::make('sgkPdfYukle')
-                ->label('SGK İşe Giriş PDF\'inden Katılımcı Ekle')
-                ->icon('heroicon-o-identification')
-                ->color('success')
-                ->outlined()
-                ->visible(fn () => $this->firma !== null)
-                ->modalHeading('SGK İşe Giriş Bildirgesi PDF\'inden Katılımcı Ekle')
-                ->modalDescription('e-SGK Sigortalı İşe Giriş Bildirgesi PDF dosyalarını yükleyin; çalışanlar otomatik olarak firmaya kaydedilir ve sertifika listesinde seçili hale gelir.')
-                ->modalSubmitActionLabel('PDF\'ten Aktar')
-                ->schema([
-                    \Filament\Forms\Components\FileUpload::make('dosyalar')
-                        ->label('SGK İşe Giriş Bildirgesi PDF Dosyaları')
-                        ->disk('local')
-                        ->directory('sgk-ice-aktarim')
-                        ->acceptedFileTypes(['application/pdf'])
-                        ->multiple()
-                        ->maxFiles(30)
-                        ->required(),
-                ])
-                ->action(function (array $data): void {
-                    $dosyalar = is_array($data['dosyalar'] ?? null) ? $data['dosyalar'] : array_filter([$data['dosyalar'] ?? null]);
-                    $yollar = array_map(fn (string $d) => \Illuminate\Support\Facades\Storage::disk('local')->path($d), $dosyalar);
-
-                    try {
-                        $kayitlar = \App\Support\SgkIseGirisOkuyucu::dosyalardanCikar($yollar);
-                    } finally {
-                        foreach ($dosyalar as $d) {
-                            \Illuminate\Support\Facades\Storage::disk('local')->delete($d);
+                        if (! $s) {
+                            return null;
                         }
-                    }
 
-                    if (! $kayitlar) {
-                        Notification::make()->title('PDF dosyasından çalışan bilgisi okunamadı')->danger()->send();
+                        $this->ciktiAlindi();
 
-                        return;
-                    }
+                        Notification::make()->title('Sertifika ZIP arşivi hazırlanıyor')->body(count($s->katilimcilar ?? []).' katılımcı için ayrı PDF')->success()->send();
 
-                    $sonuc = \App\Support\SgkIseGirisOkuyucu::firmayaKaydet($this->firma, $kayitlar);
-                    $yeniIdler = $sonuc['calisanlar']->pluck('id')->map(fn ($id) => (int) $id)->all();
-                    $this->secilenCalisanIdler = array_values(array_unique([...$this->secilenCalisanIdler, ...$yeniIdler]));
-                    unset($this->calisanlar);
+                        return SertifikaUretici::zip($s, ImzaSecenegi::secili($data), $this->tcMaskele, ($data['sayfa_duzeni'] ?? 'tek') === 'arkali_onlu');
+                    }),
 
-                    Notification::make()
-                        ->title(count($yeniIdler).' çalışan sertifika listesine eklendi')
-                        ->body("Yeni kayıt: {$sonuc['eklenen']} · Güncellenen: {$sonuc['guncellenen']}")
-                        ->success()
-                        ->send();
-                }),
+                Action::make('topluPdf')
+                    ->label('Yıldız Grup Sertifika İndir (PDF)')
+                    ->icon('heroicon-o-document-arrow-down')
+                    ->color('success')
+                    ->visible(fn () => $this->firma !== null && $this->tip === 'isg')
+                    ->schema([PdfIndirmeSecenegi::alan(), ImzaSecenegi::alan()])
+                    ->action(function (array $data) {
+                        $s = $this->kaydet();
 
-            Action::make('topluPdf')
-                ->label('Yıldız Grup Sertifika İndir (PDF)')
-                ->icon('heroicon-o-document-arrow-down')
-                ->color('success')
-                ->visible(fn () => $this->firma !== null && $this->tip === 'isg')
-                ->schema([PdfIndirmeSecenegi::alan(), ImzaSecenegi::alan()])
-                ->action(function (array $data) {
-                    $s = $this->kaydet();
+                        if (! $s) {
+                            return null;
+                        }
 
-                    if (! $s) {
-                        return null;
-                    }
+                        $this->ciktiAlindi();
 
-                    $this->ciktiAlindi();
+                        return SertifikaYildizGrupUretici::pdf($s, ImzaSecenegi::secili($data), PdfIndirmeSecenegi::tekTekMi($data));
+                    }),
 
-                    return SertifikaYildizGrupUretici::pdf($s, ImzaSecenegi::secili($data), PdfIndirmeSecenegi::tekTekMi($data));
-                }),
+                Action::make('onizle')
+                    ->label('Canlı Önizle')
+                    ->icon('heroicon-o-eye')
+                    ->color('gray')
+                    ->visible(fn () => $this->firma !== null && $this->tip === 'isg')
+                    ->modalHeading('Yıldız Grup Sertifikası — Önizleme (kaydedilmez)')
+                    ->modalWidth('5xl')
+                    ->modalSubmitAction(false)
+                    ->modalCancelActionLabel('Kapat')
+                    ->modalContent(fn () => view('filament.pages.partials.sertifika-onizleme', [
+                        'katilimci' => $this->katilimcilarTopla()[0] ?? null,
+                        'firmaUnvan' => $this->firma?->unvan,
+                        'icerik' => EgitimIcerikOlusturucu::bosKonulariAyikla($this->icerik),
+                        'tarihler' => $this->egitimTarihleri,
+                        'sure' => $this->sureMetni,
+                        'tur' => $this->tur,
+                        'sekil' => $this->sekil,
+                    ])),
 
-            Action::make('whatsapp')
-                ->label('WhatsApp ile Paylaş')
-                ->icon('heroicon-o-chat-bubble-left-right')
+                Action::make('sgkPdfYukle')
+                    ->label('SGK İşe Giriş PDF\'inden Katılımcı Ekle')
+                    ->icon('heroicon-o-identification')
+                    ->color('success')
+                    ->visible(fn () => $this->firma !== null)
+                    ->modalHeading('SGK İşe Giriş Bildirgesi PDF\'inden Katılımcı Ekle')
+                    ->modalDescription('e-SGK Sigortalı İşe Giriş Bildirgesi PDF dosyalarını yükleyin; çalışanlar otomatik olarak firmaya kaydedilir ve sertifika listesinde seçili hale gelir.')
+                    ->modalSubmitActionLabel('PDF\'ten Aktar')
+                    ->schema([
+                        \Filament\Forms\Components\FileUpload::make('dosyalar')
+                            ->label('SGK İşe Giriş Bildirgesi PDF Dosyaları')
+                            ->disk('local')
+                            ->directory('sgk-ice-aktarim')
+                            ->acceptedFileTypes(['application/pdf'])
+                            ->multiple()
+                            ->maxFiles(30)
+                            ->required(),
+                    ])
+                    ->action(function (array $data): void {
+                        $dosyalar = is_array($data['dosyalar'] ?? null) ? $data['dosyalar'] : array_filter([$data['dosyalar'] ?? null]);
+                        $yollar = array_map(fn (string $d) => \Illuminate\Support\Facades\Storage::disk('local')->path($d), $dosyalar);
+
+                        try {
+                            $kayitlar = \App\Support\SgkIseGirisOkuyucu::dosyalardanCikar($yollar);
+                        } finally {
+                            foreach ($dosyalar as $d) {
+                                \Illuminate\Support\Facades\Storage::disk('local')->delete($d);
+                            }
+                        }
+
+                        if (! $kayitlar) {
+                            Notification::make()->title('PDF dosyasından çalışan bilgisi okunamadı')->danger()->send();
+
+                            return;
+                        }
+
+                        $sonuc = \App\Support\SgkIseGirisOkuyucu::firmayaKaydet($this->firma, $kayitlar);
+                        $yeniIdler = $sonuc['calisanlar']->pluck('id')->map(fn ($id) => (int) $id)->all();
+                        $this->secilenCalisanIdler = array_values(array_unique([...$this->secilenCalisanIdler, ...$yeniIdler]));
+                        unset($this->calisanlar);
+
+                        Notification::make()
+                            ->title(count($yeniIdler).' çalışan sertifika listesine eklendi')
+                            ->body("Yeni kayıt: {$sonuc['eklenen']} · Güncellenen: {$sonuc['guncellenen']}")
+                            ->success()
+                            ->send();
+                    }),
+
+                Action::make('whatsapp')
+                    ->label('WhatsApp ile Paylaş')
+                    ->icon('heroicon-o-chat-bubble-left-right')
+                    ->color('gray')
+                    ->visible(fn () => $this->firma !== null)
+                    ->action(function () {
+                        $metin = 'Merhaba, '.$this->firma->unvan.' çalışanlarına ait İSG eğitim sertifikaları hazırlandı. '
+                            .count($this->katilimcilarTopla()).' katılımcı. PDF dosyasını ayrıca ileteceğim.';
+                        $this->js('window.open('.json_encode('https://wa.me/?text='.rawurlencode($metin)).', "_blank")');
+                    }),
+            ])
+                ->label('Diğer Çıktı & Araçlar')
+                ->icon('heroicon-o-ellipsis-horizontal')
                 ->color('gray')
-                ->visible(fn () => $this->firma !== null)
-                ->action(function () {
-                    $metin = 'Merhaba, '.$this->firma->unvan.' çalışanlarına ait İSG eğitim sertifikaları hazırlandı. '
-                        .count($this->katilimcilarTopla()).' katılımcı. PDF dosyasını ayrıca ileteceğim.';
-                    $this->js('window.open('.json_encode('https://wa.me/?text='.rawurlencode($metin)).', "_blank")');
-                }),
+                ->button()
+                ->visible(fn () => $this->firma !== null),
 
             Action::make('yildizGrup')
                 ->label('Yıldız Grup Eğitim Sertifikası')

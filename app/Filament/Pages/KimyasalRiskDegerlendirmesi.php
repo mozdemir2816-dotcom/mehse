@@ -60,7 +60,7 @@ class KimyasalRiskDegerlendirmesi extends Page
     {
         $this->degerlendirmeTarihi = now()->toDateString();
 
-        if ($firmaId = request()->integer('firma')) {
+        if (! $this->firmaId && ($firmaId = \App\Support\KomutaFirma::baslangic($this->firmalar))) {
             $this->firmaId = $firmaId;
             $this->updatedFirmaId();
         }
@@ -123,6 +123,7 @@ class KimyasalRiskDegerlendirmesi extends Page
 
     public function updatedFirmaId(): void
     {
+        \App\Support\KomutaFirma::sec($this->firmaId);
         unset($this->firma, $this->kayit, $this->envanter);
 
         $kayit = $this->kayit();

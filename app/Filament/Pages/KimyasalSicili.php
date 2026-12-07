@@ -11,6 +11,7 @@ use App\Models\KimyasalUrun;
 use App\Support\KimyasalEnvanterUretici;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\DatePicker;
@@ -65,7 +66,7 @@ class KimyasalSicili extends Page
 
     public function mount(): void
     {
-        if ($firmaId = request()->integer('firma')) {
+        if (! $this->firmaId && ($firmaId = \App\Support\KomutaFirma::baslangic($this->firmalar))) {
             $this->firmaId = $firmaId;
         }
     }
@@ -152,6 +153,7 @@ class KimyasalSicili extends Page
 
     public function updatedFirmaId(): void
     {
+        \App\Support\KomutaFirma::sec($this->firmaId);
         unset($this->firma, $this->urunler, $this->gosterilenUrunler, $this->afisler, $this->ozet);
     }
 
@@ -198,14 +200,6 @@ class KimyasalSicili extends Page
                 ->color('gray')
                 ->url(fn () => KimyasalYonetimi::getUrl(array_filter(['firma' => $this->firmaId]))),
 
-            Action::make('matbuEvrak')
-                ->label('Matbu Evrak Paketi')
-                ->icon('heroicon-o-printer')
-                ->color('gray')
-                ->tooltip('Ekipman ve kimyasalların tüm evrakını tek PDF olarak indir')
-                ->visible(fn () => $this->firma !== null)
-                ->url(fn () => MatbuEvrakPaketi::getUrl(['firma' => $this->firmaId])),
-
             Action::make('kimyasalEkle')
                 ->label('Kimyasal Ekle')
                 ->icon('heroicon-o-plus')
@@ -216,61 +210,75 @@ class KimyasalSicili extends Page
                 ->stickyModalFooter()
                 ->action(fn (array $data) => $this->kimyasalKaydet($data)),
 
-            Action::make('kutuphaneEkle')
-                ->label('Kütüphaneye Kimyasal Ekle')
-                ->icon('heroicon-o-book-open')
-                ->color('gray')
-                ->schema([Grid::make(['default' => 1, 'md' => 2])->schema([
-                    TextInput::make('urun_adi')->label('Ürün adı')->required(),
-                    TextInput::make('cas_no')->label('CAS No')->placeholder('örn. 64-17-5'),
-                    TextInput::make('tedarikci')->label('Tedarikçi / Üretici'),
-                    Select::make('fiziksel_hal')->label('Fiziksel hal')->options(config('isg.kimyasal.fiziksel_hal'))->native(false),
-                    TextInput::make('kullanim_alani')->label('Kullanım alanı / bölüm')->columnSpanFull(),
-                    CheckboxList::make('ghs')->label('GHS / CLP tehlike sınıfları')
-                        ->options(config('isg.kimyasal.ghs'))->columns(['default' => 2, 'md' => 3])->columnSpanFull(),
-                    Textarea::make('depolama')->label('Depolama koşulları')->rows(2)->columnSpanFull(),
-                ])])
-                ->modalWidth(Width::ThreeExtraLarge)
-                ->stickyModalHeader()
-                ->stickyModalFooter()
-                ->action(function (array $data): void {
-                    KimyasalKutuphane::create($data + ['user_id' => Filament::auth()->id()]);
-                    unset($this->kutuphane);
-                    Notification::make()->title('Kütüphaneye eklendi')->success()->send();
-                }),
+            ActionGroup::make([
+                Action::make('envanterPdf')
+                    ->label('Envanter PDF')
+                    ->icon('heroicon-o-document-arrow-down')
+                    ->color('gray')
+                    ->visible(fn () => $this->urunler->isNotEmpty())
+                    ->action(fn () => KimyasalEnvanterUretici::pdf($this->firma)),
 
-            Action::make('afisEkle')
-                ->label('Afiş / Pano Ekle')
-                ->icon('heroicon-o-photo')
-                ->color('gray')
-                ->schema([
-                    TextInput::make('baslik')->label('Afiş başlığı')->required(),
-                    Select::make('kategori')->label('Kategori')->options(config('isg.afis.kategoriler'))
-                        ->default('genel')->native(false)->required(),
-                    Select::make('firma_id')->label('İşyeri')
-                        ->options(fn () => ['' => 'Genel (tüm işyerleri)'] + $this->firmalar())
-                        ->default(fn () => $this->firmaId)->native(false),
-                    FileUpload::make('dosya')->label('Afiş dosyası (PDF veya görsel)')
-                        ->disk('public')->directory(fn () => 'afis/'.(Filament::auth()->id() ?? 0))
-                        ->acceptedFileTypes(['application/pdf', 'image/jpeg', 'image/png', 'image/webp'])
-                        ->maxSize(15360)->required(),
-                    Textarea::make('aciklama')->label('Açıklama')->rows(2),
-                ])
-                ->action(fn (array $data) => $this->afisKaydet($data)),
+                Action::make('envanterExcel')
+                    ->label('Excel Rapor')
+                    ->icon('heroicon-o-table-cells')
+                    ->color('gray')
+                    ->visible(fn () => $this->urunler->isNotEmpty())
+                    ->action(fn () => KimyasalEnvanterUretici::excel($this->firma)),
 
-            Action::make('envanterPdf')
-                ->label('Envanter PDF')
-                ->icon('heroicon-o-document-arrow-down')
-                ->color('gray')
-                ->visible(fn () => $this->urunler->isNotEmpty())
-                ->action(fn () => KimyasalEnvanterUretici::pdf($this->firma)),
+                Action::make('matbuEvrak')
+                    ->label('Matbu Evrak Paketi')
+                    ->icon('heroicon-o-printer')
+                    ->color('gray')
+                    ->tooltip('Ekipman ve kimyasalların tüm evrakını tek PDF olarak indir')
+                    ->visible(fn () => $this->firma !== null)
+                    ->url(fn () => MatbuEvrakPaketi::getUrl(['firma' => $this->firmaId])),
 
-            Action::make('envanterExcel')
-                ->label('Excel Rapor')
-                ->icon('heroicon-o-table-cells')
+                Action::make('kutuphaneEkle')
+                    ->label('Kütüphaneye Kimyasal Ekle')
+                    ->icon('heroicon-o-book-open')
+                    ->color('gray')
+                    ->schema([Grid::make(['default' => 1, 'md' => 2])->schema([
+                        TextInput::make('urun_adi')->label('Ürün adı')->required(),
+                        TextInput::make('cas_no')->label('CAS No')->placeholder('örn. 64-17-5'),
+                        TextInput::make('tedarikci')->label('Tedarikçi / Üretici'),
+                        Select::make('fiziksel_hal')->label('Fiziksel hal')->options(config('isg.kimyasal.fiziksel_hal'))->native(false),
+                        TextInput::make('kullanim_alani')->label('Kullanım alanı / bölüm')->columnSpanFull(),
+                        CheckboxList::make('ghs')->label('GHS / CLP tehlike sınıfları')
+                            ->options(config('isg.kimyasal.ghs'))->columns(['default' => 2, 'md' => 3])->columnSpanFull(),
+                        Textarea::make('depolama')->label('Depolama koşulları')->rows(2)->columnSpanFull(),
+                    ])])
+                    ->modalWidth(Width::ThreeExtraLarge)
+                    ->stickyModalHeader()
+                    ->stickyModalFooter()
+                    ->action(function (array $data): void {
+                        KimyasalKutuphane::create($data + ['user_id' => Filament::auth()->id()]);
+                        unset($this->kutuphane);
+                        Notification::make()->title('Kütüphaneye eklendi')->success()->send();
+                    }),
+
+                Action::make('afisEkle')
+                    ->label('Afiş / Pano Ekle')
+                    ->icon('heroicon-o-photo')
+                    ->color('gray')
+                    ->schema([
+                        TextInput::make('baslik')->label('Afiş başlığı')->required(),
+                        Select::make('kategori')->label('Kategori')->options(config('isg.afis.kategoriler'))
+                            ->default('genel')->native(false)->required(),
+                        Select::make('firma_id')->label('İşyeri')
+                            ->options(fn () => ['' => 'Genel (tüm işyerleri)'] + $this->firmalar())
+                            ->default(fn () => $this->firmaId)->native(false),
+                        FileUpload::make('dosya')->label('Afiş dosyası (PDF veya görsel)')
+                            ->disk('public')->directory(fn () => 'afis/'.(Filament::auth()->id() ?? 0))
+                            ->acceptedFileTypes(['application/pdf', 'image/jpeg', 'image/png', 'image/webp'])
+                            ->maxSize(15360)->required(),
+                        Textarea::make('aciklama')->label('Açıklama')->rows(2),
+                    ])
+                    ->action(fn (array $data) => $this->afisKaydet($data)),
+            ])
+                ->label('Çıktı & Kütüphane')
+                ->icon('heroicon-o-ellipsis-horizontal')
                 ->color('gray')
-                ->visible(fn () => $this->urunler->isNotEmpty())
-                ->action(fn () => KimyasalEnvanterUretici::excel($this->firma)),
+                ->button(),
         ];
     }
 

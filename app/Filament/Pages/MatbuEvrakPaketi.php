@@ -101,8 +101,16 @@ class MatbuEvrakPaketi extends Page
         ];
     }
 
+    public function mount(): void
+    {
+        if (! $this->firmaId && ($firmaId = \App\Support\KomutaFirma::baslangic($this->firmalar))) {
+            $this->firmaId = $firmaId;
+        }
+    }
+
     public function updatedFirmaId(): void
     {
+        \App\Support\KomutaFirma::sec($this->firmaId);
         $this->seciliEkipman = [];
         $this->seciliKimyasal = [];
         $this->cevap = '';

@@ -151,6 +151,11 @@ class AdminPanelProvider extends PanelProvider
                 PanelsRenderHook::BODY_END,
                 fn () => view('filament.components.hizli-firma-secici'),
             )
+            // [UX3] Uzun formlarda kaydedilmemiş değişiklik koruması.
+            ->renderHook(
+                PanelsRenderHook::BODY_END,
+                fn () => view('filament.components.kaydedilmemis-uyari'),
+            )
             ->renderHook(
                 PanelsRenderHook::USER_MENU_BEFORE,
                 fn () => new \Illuminate\Support\HtmlString('<button type="button" class="mehse-firma-gecis" onclick="window.dispatchEvent(new CustomEvent(\'mehse-firma-secici-ac\'))" title="Hızlı Firma Değiştir (Alt+F)" aria-label="Hızlı firma değiştir"><span aria-hidden="true">🏢</span> <span class="hidden sm:inline">Firma Geçiş</span> <kbd class="hidden sm:inline">Alt+F</kbd></button>'),

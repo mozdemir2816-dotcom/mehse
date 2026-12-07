@@ -433,6 +433,11 @@ class RiskSihirbazi extends Page
             $this->adim = 1;
             $this->aiAsama = 'baslangic';
         }
+
+        if (! $this->firmaId && ($firmaId = \App\Support\KomutaFirma::baslangic($this->firmalar))) {
+            $this->firmaId = $firmaId;
+            $this->updatedFirmaId();
+        }
     }
 
     public function sifirla(): void
@@ -794,6 +799,7 @@ class RiskSihirbazi extends Page
 
     public function updatedFirmaId(): void
     {
+        \App\Support\KomutaFirma::sec($this->firmaId);
         unset($this->firma);
         $this->gecerlilikTarihiHesapla();
         // Firma değişince, elle seçilmediyse firmanın atanmış İGU'su öneri olarak gelir.

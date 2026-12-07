@@ -34,6 +34,22 @@ class FirmaIsgDosyasi extends Page
     #[Url(as: 'firma')]
     public ?int $firmaId = null;
 
+    public function mount(): void
+    {
+        if (! $this->firmaId) {
+            $izinli = Firma::query()->where('user_id', Filament::auth()->id())->pluck('unvan', 'id')->all();
+            if ($firmaId = \App\Support\KomutaFirma::baslangic($izinli)) {
+                $this->firmaId = $firmaId;
+            }
+        }
+    }
+
+    public function updatedFirmaId(): void
+    {
+        \App\Support\KomutaFirma::sec($this->firmaId);
+        unset($this->firma, $this->gruplar);
+    }
+
     #[Computed]
     public function firma(): ?Firma
     {

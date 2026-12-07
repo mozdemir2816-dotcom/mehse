@@ -66,7 +66,7 @@ class BildirimMerkezi extends Page
 
     public function mount(): void
     {
-        if ($firmaId = request()->integer('firma')) {
+        if (! $this->firmaId && ($firmaId = \App\Support\KomutaFirma::baslangic($this->firmalar))) {
             $this->firmaId = $firmaId;
         }
 
@@ -76,6 +76,12 @@ class BildirimMerkezi extends Page
         } else {
             $this->otomatikTaramaBekliyor = true;
         }
+    }
+
+    public function updatedFirmaId(): void
+    {
+        \App\Support\KomutaFirma::sec($this->firmaId);
+        $this->tazele();
     }
 
     public function otomatikTara(): void

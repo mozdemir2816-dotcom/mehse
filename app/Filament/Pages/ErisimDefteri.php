@@ -52,6 +52,19 @@ class ErisimDefteri extends Page
 
     public string $arama = '';
 
+    public function mount(): void
+    {
+        if (! $this->firmaId && ($firmaId = \App\Support\KomutaFirma::baslangic($this->firmalar))) {
+            $this->firmaId = $firmaId;
+        }
+    }
+
+    public function updatedFirmaId(): void
+    {
+        \App\Support\KomutaFirma::sec($this->firmaId);
+        unset($this->kayitlar);
+    }
+
     #[Computed]
     public function firmalar(): array
     {

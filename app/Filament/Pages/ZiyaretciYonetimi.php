@@ -80,12 +80,20 @@ class ZiyaretciYonetimi extends Page
 
     public function mount(): void
     {
-        if ($firmaId = request()->integer('firma')) {
+        if (! $this->firmaId && ($firmaId = \App\Support\KomutaFirma::baslangic($this->firmalar))) {
             $this->firmaId = $firmaId;
             $this->formFirmaId = $firmaId;
         }
 
         $this->formuSifirla();
+    }
+
+    public function updatedFirmaId(): void
+    {
+        \App\Support\KomutaFirma::sec($this->firmaId);
+        if ($this->firmaId) {
+            $this->formFirmaId = $this->firmaId;
+        }
     }
 
     private function formuSifirla(): void

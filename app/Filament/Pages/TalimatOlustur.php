@@ -18,6 +18,7 @@ use App\Support\TalimatUretici;
 use App\Support\TalimatWordUretici;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\FileUpload;
@@ -515,146 +516,6 @@ class TalimatOlustur extends Page
             $this->yeniKayitAction(),
             \App\Filament\Support\CanliImzaAksiyonu::make('talimat', fn () => $this->firma),
 
-            // Firmaya verilen talimatların listesi = kullanıcının "Talimat Teslim Tutanağı" (Talimat İçerikleri.xlsx).
-            Action::make('talimatListesi')
-                ->label('Talimat Listesi / Teslim Tutanağı')
-                ->icon('heroicon-o-list-bullet')
-                ->color('success')
-                ->visible(fn () => $this->firma !== null)
-                ->disabled(fn () => $this->kayitliTalimatlar->isEmpty())
-                ->modalHeading(fn () => 'Talimat Teslim Tutanağı — '.$this->firma?->unvan)
-                ->modalDescription(fn () => $this->kayitliTalimatlar->count().' kayıtlı talimat listelenir; işveren yükümlülükleri ve Teslim Eden / Teslim Alan imzalarıyla.')
-                ->modalSubmitActionLabel('İndir')
-                ->fillForm(['bicim' => 'pdf', 'tarih' => now()->toDateString()])
-                ->schema([
-                    Radio::make('bicim')->label('Biçim')
-                        ->options(['pdf' => 'PDF', 'excel' => 'Excel'])->inline()->required(),
-                    DatePicker::make('tarih')->label('Teslim tarihi')->native(false)->displayFormat('d.m.Y')->required(),
-                ])
-                ->action(fn (array $data) => $data['bicim'] === 'excel'
-                    ? TalimatListesiUretici::excel($this->firma, $data['tarih'] ?? null)
-                    : TalimatListesiUretici::pdf($this->firma, $data['tarih'] ?? null)),
-
-            // Kullanıcının kendi hazırladığı talimatlar (Word/PDF/Excel) yapısı çıkarılarak arşive.
-            Action::make('talimatDosyasiYukle')
-                ->label('Talimat Yükle')->tooltip('Hazır Talimatlarımı Yükle (Word/PDF/Excel)')
-                ->icon('heroicon-o-document-arrow-up')
-                ->color('info')
-                ->modalHeading('Kendi Talimatlarımı Yükle')
-                ->modalDescription('Hazırladığınız talimat dosyalarını (birden fazla seçebilirsiniz) yükleyin. Başlık, doküman no, bölümler (Amaç, Kapsam, KKD…) veya numaralı maddeler ve taahhüt metni dosyadan okunur; metin değiştirilmez. Talimatlar "Arşivim" olarak kütüphanenize eklenir, aynı başlıklı arşiv talimatı varsa güncellenir.')
-                ->modalSubmitActionLabel('Yükle')
-                ->fillForm(fn () => ['firmayaEkle' => $this->firma !== null])
-                ->schema([
-                    FileUpload::make('dosyalar')
-                        ->label('Talimat dosyaları')
-                        ->multiple()
-                        ->maxFiles(50)
-                        ->disk('local')
-                        ->directory('talimat-ice-aktarim')
-                        ->preserveFilenames()
-                        ->acceptedFileTypes([
-                            'application/pdf',
-                            'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-                            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-                            'application/vnd.ms-excel',
-                        ])
-                        ->helperText('Word (.docx), PDF veya Excel (.xlsx). Eski .doc dosyalarını Word\'de .docx olarak kaydedin; taranmış (resim) PDF okunamaz.')
-                        ->required(),
-                    Select::make('kategori')->label('Kategori')
-                        ->options(fn () => $this->kategoriler())->native(false)
-                        ->placeholder('Seçmeyin — kategorisiz'),
-                    Toggle::make('firmayaEkle')
-                        ->label(fn () => 'Seçili firmaya da talimat olarak ekle'.($this->firma ? ' ('.$this->firma->unvan.')' : ''))
-                        ->visible(fn () => $this->firma !== null),
-                ])
-                ->action(fn (array $data) => $this->talimatDosyalariniIceAktar($data)),
-
-            Action::make('sablonIndir')
-                ->label('Şablon İndir')
-                ->icon('heroicon-o-document-arrow-down')
-                ->color('gray')
-                ->action(fn () => TalimatSablonuExcelIceAktarici::sablonIndir()),
-
-            Action::make('excelYukle')
-                ->label('Kendi Arşivimden Excel Yükle')
-                ->icon('heroicon-o-arrow-up-tray')
-                ->color('gray')
-                ->modalDescription('İlk satır başlık kabul edilir. "Başlık" zorunlu; "Maddeler" sütununda her satıra (hücre içinde Alt+Enter ile) bir madde yazın.')
-                ->modalSubmitActionLabel('Yükle')
-                ->schema([
-                    FileUpload::make('dosya')
-                        ->label('Excel / CSV dosyası')
-                        ->disk('local')
-                        ->directory('excel-ice-aktarim')
-                        ->acceptedFileTypes([
-                            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-                            'application/vnd.ms-excel',
-                            'text/csv',
-                        ])
-                        ->required()
-                        ->helperText('Beklenen sütunlar (şablonu indirin): '.implode(', ', TalimatSablonuExcelIceAktarici::SABLON_BASLIKLARI)),
-                ])
-                ->action(function (array $data): void {
-                    $yol = Storage::disk('local')->path($data['dosya']);
-
-                    try {
-                        $sonuc = TalimatSablonuExcelIceAktarici::iceAktar($yol, (int) Filament::auth()->id());
-                    } catch (Throwable $e) {
-                        Storage::disk('local')->delete($data['dosya']);
-                        Notification::make()->title('Dosya okunamadı')->body($e->getMessage())->danger()->send();
-
-                        return;
-                    }
-
-                    Storage::disk('local')->delete($data['dosya']);
-
-                    $bildirim = Notification::make()->title($sonuc['basarili'].' talimat şablonu eklendi');
-
-                    if ($sonuc['hatalar']) {
-                        $bildirim->body(implode("\n", array_slice($sonuc['hatalar'], 0, 10)));
-                    }
-
-                    $sonuc['basarili'] > 0 ? $bildirim->success()->send() : $bildirim->danger()->send();
-                }),
-
-            Action::make('dosyaYukle')
-                ->label('Kendi Dosyanı Yükle (Word/PDF)')
-                ->icon('heroicon-o-arrow-up-tray')
-                ->color('gray')
-                ->visible(fn () => $this->firma !== null)
-                ->modalHeading('Hazır Talimat Dosyası Yükle')
-                ->modalDescription('Kendi hazırladığınız Word veya PDF dosyasını doğrudan bu firmaya talimat olarak kaydedin — madde/AI akışına gerek kalmadan indirilebilir olarak saklanır.')
-                ->modalSubmitActionLabel('Yükle')
-                ->schema([
-                    TextInput::make('baslik')->label('Başlık')->required(),
-                    Select::make('kategori')->label('Kategori')
-                        ->options(fn () => $this->kategoriler())->native(false),
-                    FileUpload::make('dosya')->label('Dosya (Word/PDF)')
-                        ->disk('public')
-                        ->directory(fn () => 'talimatlar/'.$this->firmaId)
-                        ->preserveFilenames()
-                        ->acceptedFileTypes([
-                            'application/pdf',
-                            'application/msword',
-                            'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-                        ])
-                        ->required(),
-                ])
-                ->action(function (array $data): void {
-                    $talimat = new TalimatModel([
-                        'firma_id' => $this->firma->id,
-                        'baslik' => $data['baslik'],
-                        'kategori' => $data['kategori'] ?? null,
-                        'dosya_adi' => basename($data['dosya']),
-                        'dosya_yolu' => $data['dosya'],
-                        'boyut' => Storage::disk('public')->exists($data['dosya']) ? Storage::disk('public')->size($data['dosya']) : 0,
-                    ]);
-                    $talimat->save();
-
-                    unset($this->kayitliTalimatlar);
-                    Notification::make()->title('Talimat dosyası yüklendi')->success()->send();
-                }),
-
             Action::make('pdf')
                 ->label('PDF İndir (Kaydet)')
                 ->icon('heroicon-o-document-arrow-down')
@@ -682,20 +543,166 @@ class TalimatOlustur extends Page
                     return $talimat ? TalimatUretici::pdf($talimat, ImzaSecenegi::secili($data), (int) ($data['tebellug_satiri'] ?? 0), $tebellugAlan) : null;
                 }),
 
-            Action::make('word')
-                ->label('Word İndir (Kaydet)')
-                ->icon('heroicon-o-document-text')
-                ->color('gray')
-                ->visible(fn () => $this->firma !== null)
-                ->schema([ImzaSecenegi::alan()])
-                ->action(function (array $data) {
-                    $talimat = $this->kaydet();
-                    if ($talimat) {
-                        $this->ciktiAlindi();   // aynı formun diğer çıktıları aynı belgeyi kullanır
-                    }
+            ActionGroup::make([
+                Action::make('word')
+                    ->label('Word İndir (Kaydet)')
+                    ->icon('heroicon-o-document-text')
+                    ->color('gray')
+                    ->visible(fn () => $this->firma !== null)
+                    ->schema([ImzaSecenegi::alan()])
+                    ->action(function (array $data) {
+                        $talimat = $this->kaydet();
+                        if ($talimat) {
+                            $this->ciktiAlindi();   // aynı formun diğer çıktıları aynı belgeyi kullanır
+                        }
 
-                    return $talimat ? TalimatWordUretici::word($talimat, ImzaSecenegi::secili($data)) : null;
-                }),
+                        return $talimat ? TalimatWordUretici::word($talimat, ImzaSecenegi::secili($data)) : null;
+                    }),
+
+                // Firmaya verilen talimatların listesi = kullanıcının "Talimat Teslim Tutanağı" (Talimat İçerikleri.xlsx).
+                Action::make('talimatListesi')
+                    ->label('Talimat Listesi / Teslim Tutanağı')
+                    ->icon('heroicon-o-list-bullet')
+                    ->color('success')
+                    ->visible(fn () => $this->firma !== null)
+                    ->disabled(fn () => $this->kayitliTalimatlar->isEmpty())
+                    ->modalHeading(fn () => 'Talimat Teslim Tutanağı — '.$this->firma?->unvan)
+                    ->modalDescription(fn () => $this->kayitliTalimatlar->count().' kayıtlı talimat listelenir; işveren yükümlülükleri ve Teslim Eden / Teslim Alan imzalarıyla.')
+                    ->modalSubmitActionLabel('İndir')
+                    ->fillForm(['bicim' => 'pdf', 'tarih' => now()->toDateString()])
+                    ->schema([
+                        Radio::make('bicim')->label('Biçim')
+                            ->options(['pdf' => 'PDF', 'excel' => 'Excel'])->inline()->required(),
+                        DatePicker::make('tarih')->label('Teslim tarihi')->native(false)->displayFormat('d.m.Y')->required(),
+                    ])
+                    ->action(fn (array $data) => $data['bicim'] === 'excel'
+                        ? TalimatListesiUretici::excel($this->firma, $data['tarih'] ?? null)
+                        : TalimatListesiUretici::pdf($this->firma, $data['tarih'] ?? null)),
+
+                // Kullanıcının kendi hazırladığı talimatlar (Word/PDF/Excel) yapısı çıkarılarak arşive.
+                Action::make('talimatDosyasiYukle')
+                    ->label('Talimat Yükle')->tooltip('Hazır Talimatlarımı Yükle (Word/PDF/Excel)')
+                    ->icon('heroicon-o-document-arrow-up')
+                    ->color('info')
+                    ->modalHeading('Kendi Talimatlarımı Yükle')
+                    ->modalDescription('Hazırladığınız talimat dosyalarını (birden fazla seçebilirsiniz) yükleyin. Başlık, doküman no, bölümler (Amaç, Kapsam, KKD…) veya numaralı maddeler ve taahhüt metni dosyadan okunur; metin değiştirilmez. Talimatlar "Arşivim" olarak kütüphanenize eklenir, aynı başlıklı arşiv talimatı varsa güncellenir.')
+                    ->modalSubmitActionLabel('Yükle')
+                    ->fillForm(fn () => ['firmayaEkle' => $this->firma !== null])
+                    ->schema([
+                        FileUpload::make('dosyalar')
+                            ->label('Talimat dosyaları')
+                            ->multiple()
+                            ->maxFiles(50)
+                            ->disk('local')
+                            ->directory('talimat-ice-aktarim')
+                            ->preserveFilenames()
+                            ->acceptedFileTypes([
+                                'application/pdf',
+                                'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                                'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                                'application/vnd.ms-excel',
+                            ])
+                            ->helperText('Word (.docx), PDF veya Excel (.xlsx). Eski .doc dosyalarını Word\'de .docx olarak kaydedin; taranmış (resim) PDF okunamaz.')
+                            ->required(),
+                        Select::make('kategori')->label('Kategori')
+                            ->options(fn () => $this->kategoriler())->native(false)
+                            ->placeholder('Seçmeyin — kategorisiz'),
+                        Toggle::make('firmayaEkle')
+                            ->label(fn () => 'Seçili firmaya da talimat olarak ekle'.($this->firma ? ' ('.$this->firma->unvan.')' : ''))
+                            ->visible(fn () => $this->firma !== null),
+                    ])
+                    ->action(fn (array $data) => $this->talimatDosyalariniIceAktar($data)),
+
+                Action::make('dosyaYukle')
+                    ->label('Kendi Dosyanı Yükle (Word/PDF)')
+                    ->icon('heroicon-o-arrow-up-tray')
+                    ->color('gray')
+                    ->visible(fn () => $this->firma !== null)
+                    ->modalHeading('Hazır Talimat Dosyası Yükle')
+                    ->modalDescription('Kendi hazırladığınız Word veya PDF dosyasını doğrudan bu firmaya talimat olarak kaydedin — madde/AI akışına gerek kalmadan indirilebilir olarak saklanır.')
+                    ->modalSubmitActionLabel('Yükle')
+                    ->schema([
+                        TextInput::make('baslik')->label('Başlık')->required(),
+                        Select::make('kategori')->label('Kategori')
+                            ->options(fn () => $this->kategoriler())->native(false),
+                        FileUpload::make('dosya')->label('Dosya (Word/PDF)')
+                            ->disk('public')
+                            ->directory(fn () => 'talimatlar/'.$this->firmaId)
+                            ->preserveFilenames()
+                            ->acceptedFileTypes([
+                                'application/pdf',
+                                'application/msword',
+                                'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                            ])
+                            ->required(),
+                    ])
+                    ->action(function (array $data): void {
+                        $talimat = new TalimatModel([
+                            'firma_id' => $this->firma->id,
+                            'baslik' => $data['baslik'],
+                            'kategori' => $data['kategori'] ?? null,
+                            'dosya_adi' => basename($data['dosya']),
+                            'dosya_yolu' => $data['dosya'],
+                            'boyut' => Storage::disk('public')->exists($data['dosya']) ? Storage::disk('public')->size($data['dosya']) : 0,
+                        ]);
+                        $talimat->save();
+
+                        unset($this->kayitliTalimatlar);
+                        Notification::make()->title('Talimat dosyası yüklendi')->success()->send();
+                    }),
+
+                Action::make('excelYukle')
+                    ->label('Kendi Arşivimden Excel Yükle')
+                    ->icon('heroicon-o-arrow-up-tray')
+                    ->color('gray')
+                    ->modalDescription('İlk satır başlık kabul edilir. "Başlık" zorunlu; "Maddeler" sütununda her satıra (hücre içinde Alt+Enter ile) bir madde yazın.')
+                    ->modalSubmitActionLabel('Yükle')
+                    ->schema([
+                        FileUpload::make('dosya')
+                            ->label('Excel / CSV dosyası')
+                            ->disk('local')
+                            ->directory('excel-ice-aktarim')
+                            ->acceptedFileTypes([
+                                'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                                'application/vnd.ms-excel',
+                                'text/csv',
+                            ])
+                            ->required()
+                            ->helperText('Beklenen sütunlar (şablonu indirin): '.implode(', ', TalimatSablonuExcelIceAktarici::SABLON_BASLIKLARI)),
+                    ])
+                    ->action(function (array $data): void {
+                        $yol = Storage::disk('local')->path($data['dosya']);
+
+                        try {
+                            $sonuc = TalimatSablonuExcelIceAktarici::iceAktar($yol, (int) Filament::auth()->id());
+                        } catch (Throwable $e) {
+                            Storage::disk('local')->delete($data['dosya']);
+                            Notification::make()->title('Dosya okunamadı')->body($e->getMessage())->danger()->send();
+
+                            return;
+                        }
+
+                        Storage::disk('local')->delete($data['dosya']);
+
+                        $bildirim = Notification::make()->title($sonuc['basarili'].' talimat şablonu eklendi');
+
+                        if ($sonuc['hatalar']) {
+                            $bildirim->body(implode("\n", array_slice($sonuc['hatalar'], 0, 10)));
+                        }
+
+                        $sonuc['basarili'] > 0 ? $bildirim->success()->send() : $bildirim->danger()->send();
+                    }),
+
+                Action::make('sablonIndir')
+                    ->label('Şablon İndir')
+                    ->icon('heroicon-o-document-arrow-down')
+                    ->color('gray')
+                    ->action(fn () => TalimatSablonuExcelIceAktarici::sablonIndir()),
+            ])
+                ->label('Çıktı & Yükleme')
+                ->icon('heroicon-o-ellipsis-horizontal')
+                ->color('gray')
+                ->button(),
         ];
     }
 

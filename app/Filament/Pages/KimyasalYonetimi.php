@@ -46,7 +46,7 @@ class KimyasalYonetimi extends Page
 
     public function mount(): void
     {
-        if ($firmaId = request()->integer('firma')) {
+        if (! $this->firmaId && ($firmaId = \App\Support\KomutaFirma::baslangic($this->firmalar))) {
             $this->firmaId = $firmaId;
         }
     }
@@ -115,6 +115,7 @@ class KimyasalYonetimi extends Page
 
     public function updatedFirmaId(): void
     {
+        \App\Support\KomutaFirma::sec($this->firmaId);
         unset($this->sds, $this->risk, $this->afis, $this->pkd);
     }
 

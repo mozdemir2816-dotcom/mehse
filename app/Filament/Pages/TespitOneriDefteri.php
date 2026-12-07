@@ -16,6 +16,7 @@ use App\Support\GeminiOneriDanismani;
 use App\Support\TespitOneriDefteriUretici;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\FileUpload;
@@ -383,99 +384,11 @@ class TespitOneriDefteri extends Page
     protected function getHeaderActions(): array
     {
         return [
-            Action::make('wordAktar')
-                ->label("Word/Excel'den Ekle")
-                ->icon('heroicon-o-document-arrow-up')
-                ->color('success')
+            Action::make('pdf')
+                ->label('PDF Çıktı Al')
+                ->icon('heroicon-o-document-arrow-down')
                 ->visible(fn () => $this->defter() !== null)
-                ->modalHeading('Hazırladığınız Word/Excel defterini ekle')
-                ->modalDescription('Bilgisayarda hazırladığınız tablodaki her satır deftere madde olarak eklenir. Tablo ise her satır bir madde olur (sütunlar: Tespit, Öneri; isteğe bağlı Öncelik, Dayanak/Mevzuat, Fotoğraf). Tablosuz bilgilendirme yazısı ise tek madde olarak "Ön Bilgilendirme" şeklinde eklenir: konu, firmanın alması gereken önlemler ve dayanak. Mevcut maddeler silinmez.')
-                ->modalSubmitActionLabel('Ekle')
-                ->schema([
-                    // MIME yerine uzantı — gerekçe DosyaKabul'de.
-                    DosyaKabul::uygula(FileUpload::make('dosya')->storeFileNamesIn('dosya_adi')
-                        ->label('Word (.docx) veya Excel (.xlsx/.xls) dosyası')
-                        ->disk('local')->directory('tespit-oneri-aktarim'), ['docx', 'xlsx', 'xls'])
-                        ->maxSize(20480)
-                        ->required(),
-                ])
-                ->action(fn (array $data) => $this->wordAktar($data)),
-            Action::make('bugununBulgulari')
-                ->label('Bugünkü Saha Bulgularından Çek')
-                ->icon('heroicon-o-bolt')
-                ->color('warning')
-                ->visible(fn () => $this->defter() !== null)
-                ->action(fn () => $this->bugununBulgulariniCek()),
-
-            Action::make('bulgulardanEkle')
-                ->label('Saha Bulgularından Ekle')
-                ->icon('heroicon-o-queue-list')
-                ->color('gray')
-                ->visible(fn () => $this->defter() !== null)
-                ->modalDescription('Saha Bulguları\'nda kayıtlı açık bulgular deftere tespit / öneri olarak eklenir.')
-                ->schema([
-                    CheckboxList::make('idler')
-                        ->label('Açık bulgular')
-                        ->options(fn () => BulguHavuzu::secenekler($this->firma->id, $this->defter()->maddeler ?? []))
-                        ->required()
-                        ->bulkToggleable(),
-                ])
-                ->action(function (array $data): void {
-                    $d = $this->defter();
-                    $eklenen = SahaBulgusu::query()->where('firma_id', $this->firma->id)->whereIn('id', $data['idler'])->orderBy('id')->get();
-                    $d->update(['maddeler' => [...($d->maddeler ?? []), ...$eklenen->map(fn ($b) => BulguDonusturucu::tespitOneriMaddesi($b))->all()]]);
-                    Notification::make()->title($eklenen->count().' bulgu eklendi')->success()->send();
-                }),
-
-            Action::make('risktenEkle')
-                ->label('Risk Değerlendirmesinden Çek')
-                ->icon('heroicon-o-sparkles')
-                ->color('primary')
-                ->visible(fn () => $this->defter() !== null && $this->firma?->riskDegerlendirmeleri()->exists())
-                ->modalHeading('Risk Değerlendirmesinden Onaylı Deftere Madde Aktar')
-                ->modalDescription('Firmanın son risk değerlendirmesindeki risk maddelerini seçip doğrudan Tespit ve Öneri Defterine aktarabilirsiniz.')
-                ->modalSubmitActionLabel('Seçilenleri Deftere Ekle')
-                ->schema([
-                    CheckboxList::make('madde_idleri')
-                        ->label('Risk Maddeleri (Yüksek puanlılar üstte)')
-                        ->options(function (): array {
-                            $rd = $this->firma?->riskDegerlendirmeleri()->latest('id')->first();
-                            if (! $rd) {
-                                return [];
-                            }
-
-                            return $rd->maddeler()
-                                ->orderByDesc('puan')
-                                ->limit(80)
-                                ->get()
-                                ->mapWithKeys(fn ($m) => [
-                                    $m->id => trim(($m->duzey ? '['.$m->duzey.'] ' : '').$m->tehlike.($m->risk ? ' → '.$m->risk : '')),
-                                ])
-                                ->all();
-                        })
-                        ->required()
-                        ->bulkToggleable(),
-                ])
-                ->action(function (array $data): void {
-                    $d = $this->defter();
-                    $rd = $this->firma?->riskDegerlendirmeleri()->latest('id')->first();
-                    if (! $d || ! $rd) {
-                        return;
-                    }
-
-                    $maddeler = $rd->maddeler()->whereIn('id', $data['madde_idleri'] ?? [])->get();
-                    $yeni = $maddeler->map(fn ($m) => [
-                        'tespit' => trim($m->tehlike.($m->risk ? ' (Risk: '.$m->risk.')' : '')),
-                        'oneri' => $m->oneri ?: ($m->mevcut_onlem ?: \App\Models\TespitOneriDefteri::VARSAYILAN_ONERI),
-                        'dayanak' => $m->mevzuat ?: '6331 Sayılı İSG Kanunu Md. 10',
-                        'oncelik' => in_array($m->duzey, ['Çok Yüksek', 'Yüksek', 'Tolerans Gösterilemez', 'Önemli'], true) ? 'yuksek' : 'orta',
-                        'foto_yolu' => null,
-                    ])->all();
-
-                    $d->update(['maddeler' => [...($d->maddeler ?? []), ...$yeni]]);
-                    unset($this->defter);
-                    Notification::make()->title(count($yeni).' risk maddesi onaylı deftere eklendi')->success()->send();
-                }),
+                ->action(fn () => TespitOneriDefteriUretici::pdf($this->defter())),
 
             Action::make('nushaKilitle')
                 ->label('Onaylı Nüshaya İşle / Kilitle')
@@ -503,35 +416,138 @@ class TespitOneriDefteri extends Page
                     Notification::make()->title($adet.' madde onaylı nüshaya kilitlendi')->success()->send();
                 }),
 
-            Action::make('pdf')
-                ->label('PDF Çıktı Al')
-                ->icon('heroicon-o-document-arrow-down')
-                ->visible(fn () => $this->defter() !== null)
-                ->action(fn () => TespitOneriDefteriUretici::pdf($this->defter())),
+            ActionGroup::make([
+                Action::make('bugununBulgulari')
+                    ->label('Bugünkü Saha Bulgularından Çek')
+                    ->icon('heroicon-o-bolt')
+                    ->color('warning')
+                    ->visible(fn () => $this->defter() !== null)
+                    ->action(fn () => $this->bugununBulgulariniCek()),
 
-            Action::make('iskurHayatiTehlikePdf')
-                ->label('6331 m.8/2 İŞKUR Bildirimi (PDF)')
-                ->icon('heroicon-o-exclamation-triangle')
-                ->color('danger')
-                ->visible(fn () => $this->firma !== null)
-                ->action(fn () => \App\Support\ResmiBildirimUretici::hayatiTehlikeIskurPdf($this->firma)),
+                Action::make('bulgulardanEkle')
+                    ->label('Saha Bulgularından Ekle')
+                    ->icon('heroicon-o-queue-list')
+                    ->color('gray')
+                    ->visible(fn () => $this->defter() !== null)
+                    ->modalDescription('Saha Bulguları\'nda kayıtlı açık bulgular deftere tespit / öneri olarak eklenir.')
+                    ->schema([
+                        CheckboxList::make('idler')
+                            ->label('Açık bulgular')
+                            ->options(fn () => BulguHavuzu::secenekler($this->firma->id, $this->defter()->maddeler ?? []))
+                            ->required()
+                            ->bulkToggleable(),
+                    ])
+                    ->action(function (array $data): void {
+                        $d = $this->defter();
+                        $eklenen = SahaBulgusu::query()->where('firma_id', $this->firma->id)->whereIn('id', $data['idler'])->orderBy('id')->get();
+                        $d->update(['maddeler' => [...($d->maddeler ?? []), ...$eklenen->map(fn ($b) => BulguDonusturucu::tespitOneriMaddesi($b))->all()]]);
+                        Notification::make()->title($eklenen->count().' bulgu eklendi')->success()->send();
+                    }),
 
-            Action::make('iskurHayatiTehlikeWord')
-                ->label('İŞKUR Bildirimi (Word)')
-                ->icon('heroicon-o-document-text')
+                Action::make('risktenEkle')
+                    ->label('Risk Değerlendirmesinden Çek')
+                    ->icon('heroicon-o-sparkles')
+                    ->color('primary')
+                    ->visible(fn () => $this->defter() !== null && $this->firma?->riskDegerlendirmeleri()->exists())
+                    ->modalHeading('Risk Değerlendirmesinden Onaylı Deftere Madde Aktar')
+                    ->modalDescription('Firmanın son risk değerlendirmesindeki risk maddelerini seçip doğrudan Tespit ve Öneri Defterine aktarabilirsiniz.')
+                    ->modalSubmitActionLabel('Seçilenleri Deftere Ekle')
+                    ->schema([
+                        CheckboxList::make('madde_idleri')
+                            ->label('Risk Maddeleri (Yüksek puanlılar üstte)')
+                            ->options(function (): array {
+                                $rd = $this->firma?->riskDegerlendirmeleri()->latest('id')->first();
+                                if (! $rd) {
+                                    return [];
+                                }
+
+                                return $rd->maddeler()
+                                    ->orderByDesc('puan')
+                                    ->limit(80)
+                                    ->get()
+                                    ->mapWithKeys(fn ($m) => [
+                                        $m->id => trim(($m->duzey ? '['.$m->duzey.'] ' : '').$m->tehlike.($m->risk ? ' → '.$m->risk : '')),
+                                    ])
+                                    ->all();
+                            })
+                            ->required()
+                            ->bulkToggleable(),
+                    ])
+                    ->action(function (array $data): void {
+                        $d = $this->defter();
+                        $rd = $this->firma?->riskDegerlendirmeleri()->latest('id')->first();
+                        if (! $d || ! $rd) {
+                            return;
+                        }
+
+                        $maddeler = $rd->maddeler()->whereIn('id', $data['madde_idleri'] ?? [])->get();
+                        $yeni = $maddeler->map(fn ($m) => [
+                            'tespit' => trim($m->tehlike.($m->risk ? ' (Risk: '.$m->risk.')' : '')),
+                            'oneri' => $m->oneri ?: ($m->mevcut_onlem ?: \App\Models\TespitOneriDefteri::VARSAYILAN_ONERI),
+                            'dayanak' => $m->mevzuat ?: '6331 Sayılı İSG Kanunu Md. 10',
+                            'oncelik' => in_array($m->duzey, ['Çok Yüksek', 'Yüksek', 'Tolerans Gösterilemez', 'Önemli'], true) ? 'yuksek' : 'orta',
+                            'foto_yolu' => null,
+                        ])->all();
+
+                        $d->update(['maddeler' => [...($d->maddeler ?? []), ...$yeni]]);
+                        unset($this->defter);
+                        Notification::make()->title(count($yeni).' risk maddesi onaylı deftere eklendi')->success()->send();
+                    }),
+
+                Action::make('wordAktar')
+                    ->label("Word/Excel'den Ekle")
+                    ->icon('heroicon-o-document-arrow-up')
+                    ->color('success')
+                    ->visible(fn () => $this->defter() !== null)
+                    ->modalHeading('Hazırladığınız Word/Excel defterini ekle')
+                    ->modalDescription('Bilgisayarda hazırladığınız tablodaki her satır deftere madde olarak eklenir. Tablo ise her satır bir madde olur (sütunlar: Tespit, Öneri; isteğe bağlı Öncelik, Dayanak/Mevzuat, Fotoğraf). Tablosuz bilgilendirme yazısı ise tek madde olarak "Ön Bilgilendirme" şeklinde eklenir: konu, firmanın alması gereken önlemler ve dayanak. Mevcut maddeler silinmez.')
+                    ->modalSubmitActionLabel('Ekle')
+                    ->schema([
+                        // MIME yerine uzantı — gerekçe DosyaKabul'de.
+                        DosyaKabul::uygula(FileUpload::make('dosya')->storeFileNamesIn('dosya_adi')
+                            ->label('Word (.docx) veya Excel (.xlsx/.xls) dosyası')
+                            ->disk('local')->directory('tespit-oneri-aktarim'), ['docx', 'xlsx', 'xls'])
+                            ->maxSize(20480)
+                            ->required(),
+                    ])
+                    ->action(fn (array $data) => $this->wordAktar($data)),
+            ])
+                ->label('Madde Çek / İçe Aktar')
+                ->icon('heroicon-o-plus-circle')
                 ->color('gray')
-                ->visible(fn () => $this->firma !== null)
-                ->action(fn () => \App\Support\ResmiBildirimUretici::hayatiTehlikeIskurWord($this->firma)),
+                ->button()
+                ->visible(fn () => $this->defter() !== null),
 
-            Action::make('whatsapp')
-                ->label('📲 WhatsApp ile Gönder')
-                ->color('success')
-                ->icon('heroicon-o-chat-bubble-left-right')
-                ->visible(fn () => $this->defter() !== null)
-                ->action(function (): void {
-                    $d = $this->defter();
-                    $this->whatsappAc($d ? \App\Support\IsverenWhatsApp::url($d->firma, \App\Support\IsverenWhatsApp::defterMesaji($d)) : null, 'Defter sayfası');
-                }),
+            ActionGroup::make([
+                Action::make('iskurHayatiTehlikePdf')
+                    ->label('6331 m.8/2 İŞKUR Bildirimi (PDF)')
+                    ->icon('heroicon-o-exclamation-triangle')
+                    ->color('danger')
+                    ->visible(fn () => $this->firma !== null)
+                    ->action(fn () => \App\Support\ResmiBildirimUretici::hayatiTehlikeIskurPdf($this->firma)),
+
+                Action::make('iskurHayatiTehlikeWord')
+                    ->label('İŞKUR Bildirimi (Word)')
+                    ->icon('heroicon-o-document-text')
+                    ->color('gray')
+                    ->visible(fn () => $this->firma !== null)
+                    ->action(fn () => \App\Support\ResmiBildirimUretici::hayatiTehlikeIskurWord($this->firma)),
+
+                Action::make('whatsapp')
+                    ->label('📲 WhatsApp ile Gönder')
+                    ->color('success')
+                    ->icon('heroicon-o-chat-bubble-left-right')
+                    ->visible(fn () => $this->defter() !== null)
+                    ->action(function (): void {
+                        $d = $this->defter();
+                        $this->whatsappAc($d ? \App\Support\IsverenWhatsApp::url($d->firma, \App\Support\IsverenWhatsApp::defterMesaji($d)) : null, 'Defter sayfası');
+                    }),
+            ])
+                ->label('Bildirim & Paylaş')
+                ->icon('heroicon-o-paper-airplane')
+                ->color('gray')
+                ->button()
+                ->visible(fn () => $this->firma !== null),
         ];
     }
 
