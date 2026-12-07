@@ -29,6 +29,7 @@
 <div class="sayfa">
 
     @include('pdf.partials.mehse-antet-serit')
+@include('pdf.partials.belge-no', ['belgeNo' => \App\Support\BelgeNo::uret('IKF', now(), $firma?->id)])
 <div class="baslik">
         <h1>İŞBAŞI / ORYANTASYON EĞİTİM KATILIM FORMU</h1>
         <div style="font-size:11px">{{ $firma?->unvan }}</div>

@@ -63,6 +63,7 @@
 @endphp
 
 @include('pdf.partials.mehse-antet-serit')
+@include('pdf.partials.belge-no', ['belgeNo' => \App\Support\BelgeNo::uret('TOD', $defter->created_at ?? now(), $defter->id ?? $firma?->id)])
 <div class="baslik">
     <h1>İŞ SAĞLIĞI VE GÜVENLİĞİ TESPİT VE ÖNERİ DEFTERİ</h1>
     <div class="alt">6331 sayılı İş Sağlığı ve Güvenliği Kanunu ve İSG Hizmetleri Yönetmeliği uyarınca onaylı deftere işlenmek üzere hazırlanmıştır.</div>

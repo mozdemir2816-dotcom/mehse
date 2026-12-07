@@ -28,6 +28,7 @@
 @endphp
 <div class="sayfa">
     @include('pdf.partials.mehse-antet-serit')
+@include('pdf.partials.belge-no', ['belgeNo' => \App\Support\BelgeNo::uret('TUR', now(), $t->id)])
 <div class="baslik">
         <h1>{{ $t->tur === 'taseron' ? 'TAŞERON' : 'ALT İŞVEREN' }} UYGUNLUK RAPORU</h1>
         <div>{{ $t->unvan }}</div>

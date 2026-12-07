@@ -20,6 +20,7 @@
 <body>
 <div class="sayfa">
     @include('pdf.partials.mehse-antet-serit')
+@include('pdf.partials.belge-no', ['belgeNo' => \App\Support\BelgeNo::uret('OBT', $b->created_at, $b->id)])
 <div class="baslik">
         <h1>TEBLİĞ - TEBELLÜĞ TUTANAĞI</h1>
         <div style="font-size:11px">İş Sağlığı ve Güvenliği Ön Bilgilendirmesi</div>

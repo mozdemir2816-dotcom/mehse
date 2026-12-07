@@ -27,6 +27,7 @@
 <body>
 
 @include('pdf.partials.mehse-antet-serit')
+@include('pdf.partials.belge-no', ['belgeNo' => \App\Support\BelgeNo::uret('KRD', $kayit->degerlendirme_tarihi ?? now(), $kayit->id ?? $firma?->id)])
 <h1>KİMYASAL RİSK DEĞERLENDİRMESİ (KONTROL BANTLAMA)</h1>
 <div class="alt">COSHH Essentials yaklaşımı — tehlike grubu × kullanım miktarı × uçuculuk/tozlaşma → kontrol yaklaşımı</div>
 

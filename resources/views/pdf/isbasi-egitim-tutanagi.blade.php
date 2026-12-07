@@ -24,6 +24,7 @@
 <div class="sayfa">
 
     @include('pdf.partials.mehse-antet-serit')
+@include('pdf.partials.belge-no', ['belgeNo' => \App\Support\BelgeNo::uret('IET', $tutanak->belge_tarihi ?? $tutanak->created_at, $tutanak->id)])
 <div class="baslik">
         <h1>İŞBAŞI / ORYANTASYON EĞİTİM TUTANAĞI</h1>
         <div style="font-size:11px">{{ $firma?->unvan }}</div>

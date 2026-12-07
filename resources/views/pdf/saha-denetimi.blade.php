@@ -59,6 +59,7 @@
     @endif
     <h1>{{ mb_strtoupper(str_replace('i', 'İ', config('isg.saha_denetimi.sablon_adi')), 'UTF-8') }}</h1>
     <div>{{ $denetim->belgeAdi() }}</div>
+@include('pdf.partials.belge-no', ['belgeNo' => \App\Support\BelgeNo::uret('SHD', $denetim->created_at ?? now(), $denetim->id), 'revizyon' => $denetim->revizyon])
 </div>
 
 <table class="kunye">

@@ -29,6 +29,7 @@
 <body>
 
 @include('pdf.partials.mehse-antet-serit')
+@include('pdf.partials.belge-no', ['belgeNo' => \App\Support\BelgeNo::uret('SGT', now(), $firma?->id)])
 <h1>SAĞLIK GÖZETİMİ TAKİP ÇİZELGESİ</h1>
 <div class="alt">6331 Sayılı İş Sağlığı ve Güvenliği Kanunu Madde 15 uyarınca çalışanların sağlık gözetimi</div>
 

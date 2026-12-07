@@ -37,6 +37,7 @@
 <body>
 
 @include('pdf.partials.mehse-antet-serit')
+@include('pdf.partials.belge-no', ['belgeNo' => \App\Support\BelgeNo::uret('PKR', now(), $firma?->id)])
 @php
     $sayac = ['gecerli' => 0, 'yaklasan' => 0, 'dolmus' => 0, 'uygun_degil' => 0, 'bekliyor' => 0, 'muaf' => 0];
     foreach ($ekipmanlar as $e) { $sayac[$e->vizeDurumu()] = ($sayac[$e->vizeDurumu()] ?? 0) + 1; }

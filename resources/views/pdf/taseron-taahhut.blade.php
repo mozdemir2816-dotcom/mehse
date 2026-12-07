@@ -18,6 +18,7 @@
 <body>
 <div class="sayfa">
     @include('pdf.partials.mehse-antet-serit')
+@include('pdf.partials.belge-no', ['belgeNo' => \App\Support\BelgeNo::uret('TTH', $t->created_at ?? now(), $t->id)])
 <div class="baslik">
         <h1>İSG TAAHHÜTNAMESİ</h1>
         <div>{{ $t->turEtiketi() }}</div>
