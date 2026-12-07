@@ -65,7 +65,9 @@ return [
     |
     */
 
-    'timezone' => 'UTC',
+    // M2 (07.12.2026): Türkiye kalıcı UTC+3. Veritabanı zaman damgaları bu saatte tutulur; canlıda önce
+    // deploy/canli-saat-dilimi-istanbul-07-12-2026.sql çalıştırılmalıdır (mevcut kayıtlar +3 saat kaydırılır).
+    'timezone' => env('APP_TIMEZONE', 'Europe/Istanbul'),
 
     /*
     |--------------------------------------------------------------------------
