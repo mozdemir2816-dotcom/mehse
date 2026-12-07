@@ -63,7 +63,7 @@
         </div>
         <div>
             <label class="mehse-etiket">Yıl</label>
-            <input type="number" wire:model.live="yil" style="{{ $girdi }};margin-top:.3rem;padding:.55rem .75rem">
+            <input type="number" wire:model.live.debounce.400ms="yil" style="{{ $girdi }};margin-top:.3rem;padding:.55rem .75rem">
         </div>
     </div>
 

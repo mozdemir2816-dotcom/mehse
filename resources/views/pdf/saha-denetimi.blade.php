@@ -193,6 +193,13 @@
     </tr>
 </table>
 
+@include('pdf.partials.resmi-altbilgi', [
+    'belgeNo' => \App\Support\BelgeNo::uret('SHD', $denetim->created_at ?? now(), $denetim->id),
+    'revizyon' => $denetim->revizyon,
+    'firma' => $firma,
+    'dayanak' => '6331 Sayılı İSG Kanunu m.4 & m.10 · Risk Değerlendirmesi Yönetmeliği',
+])
+
 </div>
 
 @foreach ($denetim->kanitlar() as $k)

@@ -195,6 +195,11 @@
             </td>
         </tr>
     </table>
+    @include('pdf.partials.resmi-altbilgi', [
+        'belgeNo' => $rapor->belge_no,
+        'firma' => $firma,
+        'dayanak' => '6331 Sayılı İSG Kanunu m.4 & m.10 · ISO 45001 m.10.2',
+    ])
 </div>
 
 {{-- Fotoğraf kanıtı sayfaları: sayfa başına en fazla 8 fotoğraf (4×2 ızgara) — gereksiz sayfa israfını önler --}}

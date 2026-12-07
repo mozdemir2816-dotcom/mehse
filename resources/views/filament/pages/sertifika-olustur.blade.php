@@ -95,7 +95,7 @@
                 @endif
                 <div>
                     <label class="mehse-etiket">Eğitim Gün Sayısı</label>
-                    <input type="number" min="1" max="10" wire:model.live="gunSayisi"
+                    <input type="number" min="1" max="10" wire:model.live.debounce.400ms="gunSayisi"
                         class="mehse-girdi">
                 </div>
                 <div>

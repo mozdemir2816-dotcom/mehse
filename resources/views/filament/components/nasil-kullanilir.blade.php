@@ -10,9 +10,11 @@
     <div x-data="{ acik: false, sekme: 'rehber' }" class="mehse-nasil-kullanilir" style="display:inline-flex;align-items:center">
         <button type="button"
             x-on:click="acik = true; sekme = 'rehber'"
-            style="display:inline-flex;align-items:center;gap:.35rem;padding:.45rem .78rem;border-radius:.55rem;border:1px solid rgb(107 114 128 / .35);background:transparent;color:inherit;font-size:.8rem;font-weight:600;cursor:pointer;white-space:nowrap"
+            style="display:inline-flex;align-items:center;gap:.3rem;padding:.35rem .6rem;border-radius:999px;border:1px solid rgb(107 114 128 / .35);background:transparent;color:inherit;font-size:.76rem;font-weight:600;cursor:pointer;white-space:nowrap"
+            aria-label="Nasıl Kullanılır?"
             title="Bu modülün kullanım rehberini ve hızlı yönlendirmelerini aç">
-            <span>❓ Nasıl Kullanılır?</span>
+            <span style="display:inline-flex;align-items:center;justify-content:center;width:1.15rem;height:1.15rem;border-radius:999px;background:rgb(37 99 235 / .12);color:#1d4ed8;font-weight:800;font-size:.75rem">?</span>
+            <span class="hidden sm:inline">Nasıl Kullanılır?</span>
         </button>
 
         <template x-teleport="body">

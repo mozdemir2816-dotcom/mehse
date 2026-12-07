@@ -18,6 +18,7 @@
 </head>
 <body>
 @include('pdf.partials.mehse-antet-serit')
+@include('pdf.partials.belge-no', ['belgeNo' => \App\Support\BelgeNo::uret('TSK', now(), $firma?->id), 'firma' => $firma])
 <h1>ASIL İŞVEREN – ALT İŞVEREN İSG KOORDİNASYON TOPLANTISI TUTANAĞI</h1>
 <div class="alt">6331 Sayılı İş Sağlığı ve Güvenliği Kanunu m.22/2 ve m.23 · Alt İşverenlik Yönetmeliği</div>
 
@@ -72,5 +73,10 @@
         <td><strong>Alt İşveren Yetkilisi</strong><br>(Ad Soyad / İmza / Kaşe)</td>
     </tr>
 </table>
+@include('pdf.partials.resmi-altbilgi', [
+    'belgeNo' => \App\Support\BelgeNo::uret('TSK', now(), $firma?->id),
+    'firma' => $firma,
+    'dayanak' => '6331 Sayılı İSG Kanunu m.22/2 ve m.23 · Alt İşverenlik Yönetmeliği',
+])
 </body>
 </html>

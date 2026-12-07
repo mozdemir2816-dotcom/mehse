@@ -146,5 +146,11 @@
     </tr>
 </table>
 
+@include('pdf.partials.resmi-altbilgi', [
+    'belgeNo' => \App\Support\BelgeNo::uret('PKR', now(), $firma?->id),
+    'firma' => $firma,
+    'dayanak' => 'İş Ekipmanlarının Kullanımında Sağlık ve Güvenlik Şartları Yönetmeliği EK-III',
+])
+
 </body>
 </html>

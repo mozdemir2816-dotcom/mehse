@@ -156,7 +156,7 @@
                 </div>
                 <div>
                     <label class="mehse-etiket">Görev / İş</label>
-                    <input type="text" wire:model.live="calisanGorev" placeholder="Örn: Kaynakçı"
+                    <input type="text" wire:model.live.debounce.400ms="calisanGorev" placeholder="Örn: Kaynakçı"
                         class="mehse-girdi-kompakt mehse-tam">
                 </div>
             </div>

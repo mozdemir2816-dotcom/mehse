@@ -160,6 +160,12 @@
     </tr>
 </table>
 
+@include('pdf.partials.resmi-altbilgi', [
+    'belgeNo' => \App\Support\BelgeNo::uret('TOD', $defter->created_at ?? now(), $defter->id ?? $firma?->id),
+    'firma' => $firma,
+    'dayanak' => '6331 Sayılı İSG Kanunu & İSG Hizmetleri Yönetmeliği m.7',
+])
+
 {{-- Fotoğraf kanıtı sayfaları: yalnız diskte gerçekten bulunan fotoğraflar --}}
 @php $fotoNo = 0; @endphp
 @foreach ($maddeler as $i => $m)

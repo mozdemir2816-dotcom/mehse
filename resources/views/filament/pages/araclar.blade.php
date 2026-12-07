@@ -42,15 +42,15 @@
         <div class="mehse-izgara">
             <div>
                 <label class="mehse-etiket">Kaza Sayısı</label>
-                <input type="number" min="0" wire:model.live="kazaSayisi" style="{{ $girdi }}">
+                <input type="number" min="0" wire:model.live.debounce.400ms="kazaSayisi" style="{{ $girdi }}">
             </div>
             <div>
                 <label class="mehse-etiket">Toplam Kayıp Gün Sayısı</label>
-                <input type="number" min="0" wire:model.live="kayipGunSayisi" style="{{ $girdi }}">
+                <input type="number" min="0" wire:model.live.debounce.400ms="kayipGunSayisi" style="{{ $girdi }}">
             </div>
             <div>
                 <label class="mehse-etiket">Toplam Çalışma Saati (adam × saat)</label>
-                <input type="number" min="0" step="0.01" wire:model.live="toplamCalismaSaati" style="{{ $girdi }}">
+                <input type="number" min="0" step="0.01" wire:model.live.debounce.400ms="toplamCalismaSaati" style="{{ $girdi }}">
             </div>
         </div>
 
@@ -58,13 +58,13 @@
             <div>
                 <label class="mehse-etiket">Çalışan Sayısından Saat &amp; İnsidans Hesapla (Kişi × 225 Saat × Ay)</label>
                 <div style="display:flex;gap:.45rem;align-items:center;margin-top:.25rem;flex-wrap:wrap">
-                    <input type="number" min="1" placeholder="Çalışan sayısı" wire:model.live="kazaCalisanSayisi"
+                    <input type="number" min="1" placeholder="Çalışan sayısı" wire:model.live.debounce.400ms="kazaCalisanSayisi"
                         style="width:140px;padding:.4rem .6rem;border-radius:.45rem;border:1px solid rgb(107 114 128 / .35);background:transparent;font-size:.82rem">
                     <span style="font-size:.8rem;color:rgb(107 114 128)">×</span>
                     <input type="number" min="1" max="12" placeholder="Ay (12)" wire:model="kazaDonemAy"
                         style="width:80px;padding:.4rem .6rem;border-radius:.45rem;border:1px solid rgb(107 114 128 / .35);background:transparent;font-size:.82rem">
                     <span style="font-size:.78rem;color:rgb(107 114 128)">ay</span>
-                    <input type="number" step="0.01" min="0" placeholder="Önceki dönem KSO" wire:model.live="oncekiDonemKso"
+                    <input type="number" step="0.01" min="0" placeholder="Önceki dönem KSO" wire:model.live.debounce.400ms="oncekiDonemKso"
                         style="width:175px;padding:.4rem .6rem;border-radius:8px;border:1px solid #CBD5E1;background:#FFFFFF;font-size:.82rem"
                         title="Önceki dönem Kaza Sıklık Hızı (kıyaslama yüzdesi için)">
                 </div>
@@ -125,11 +125,11 @@
                 <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:.75rem;align-items:end">
                     <div>
                         <label class="mehse-etiket">Ölçülen Düzey (dB(A))</label>
-                        <input type="number" step="0.1" wire:model.live="gurultuOlcumleri.{{ $i }}.db" style="{{ $girdi }}">
+                        <input type="number" step="0.1" wire:model.live.debounce.400ms="gurultuOlcumleri.{{ $i }}.db" style="{{ $girdi }}">
                     </div>
                     <div>
                         <label class="mehse-etiket">Maruziyet Süresi (saat)</label>
-                        <input type="number" step="0.1" min="0" max="24" wire:model.live="gurultuOlcumleri.{{ $i }}.saat" style="{{ $girdi }}">
+                        <input type="number" step="0.1" min="0" max="24" wire:model.live.debounce.400ms="gurultuOlcumleri.{{ $i }}.saat" style="{{ $girdi }}">
                     </div>
                     <div>
                         @if (count($gurultuOlcumleri) > 1)

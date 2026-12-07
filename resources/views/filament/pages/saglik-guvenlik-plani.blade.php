@@ -66,9 +66,9 @@
                 <div class="sm:col-span-2"><label class="mehse-etiket">Yapı Açık Adresi</label><input type="text" wire:model="yapiAcikAdresi" class="mehse-girdi"></div>
                 <div class="sm:col-span-2"><label class="mehse-etiket">Tebligat Adresi</label><input type="text" wire:model="tebligatAdresi" class="mehse-girdi"></div>
                 <div><label class="mehse-etiket">Tahmini Bitiş Tarihi</label><input type="date" wire:model="projeBitisTarihi" class="mehse-girdi"></div>
-                <div><label class="mehse-etiket">Tahmini Süre (İş Günü)</label><input type="number" min="1" wire:model.live="tahminiSureGun" class="mehse-girdi"></div>
-                <div><label class="mehse-etiket">Azami Çalışan</label><input type="number" min="1" wire:model.live="azamiCalisan" class="mehse-girdi"></div>
-                <div><label class="mehse-etiket">Toplam Yevmiye</label><input type="number" min="1" wire:model.live="toplamYevmiye" class="mehse-girdi"></div>
+                <div><label class="mehse-etiket">Tahmini Süre (İş Günü)</label><input type="number" min="1" wire:model.live.debounce.400ms="tahminiSureGun" class="mehse-girdi"></div>
+                <div><label class="mehse-etiket">Azami Çalışan</label><input type="number" min="1" wire:model.live.debounce.400ms="azamiCalisan" class="mehse-girdi"></div>
+                <div><label class="mehse-etiket">Toplam Yevmiye</label><input type="number" min="1" wire:model.live.debounce.400ms="toplamYevmiye" class="mehse-girdi"></div>
                 <div class="sm:col-span-2 lg:col-span-4"><label class="mehse-etiket">Proje Tanımı</label><textarea wire:model="projeTanimi" rows="2" class="mehse-girdi"></textarea></div>
             </div>
 

@@ -1,7 +1,8 @@
 @if (filament()->auth()->check())
 @php
-    $hizliFirmalar = \App\Models\Firma::query()
-        ->where('user_id', filament()->auth()->id())
+    $hizliUid = (int) filament()->auth()->id();
+    $hizliFirmalarYukle = fn () => \App\Models\Firma::query()
+        ->where('user_id', $hizliUid)
         ->where('aktif', true)
         ->orderBy('unvan')
         ->get(['id', 'unvan', 'tehlike_sinifi', 'calisan_sayisi'])
@@ -21,6 +22,10 @@
         ])
         ->values()
         ->all();
+
+    $hizliFirmalar = app()->runningUnitTests()
+        ? $hizliFirmalarYukle()
+        : \Illuminate\Support\Facades\Cache::remember("mehse_hizli_firmalar:{$hizliUid}", 60, $hizliFirmalarYukle);
 @endphp
 
 <div
@@ -28,6 +33,15 @@
         acik: false,
         q: '',
         firmalar: @js($hizliFirmalar),
+        buSayfaUrl(id) {
+            try {
+                const u = new URL(window.location.href);
+                u.searchParams.set('firma', String(id));
+                return u.pathname + '?' + u.searchParams.toString();
+            } catch (e) {
+                return '?firma=' + id;
+            }
+        },
         get filtrelenmis() {
             const s = (this.q || '').toLocaleLowerCase('tr').trim();
             if (!s) return this.firmalar.slice(0, 12);
@@ -60,10 +74,11 @@
                                 <div style="font-size:.71rem;color:rgb(107 114 128)" x-text="f.sinif + ' · ' + f.calisan + ' çalışan'"></div>
                             </div>
                             <div style="display:flex;gap:.32rem;flex-wrap:wrap">
-                                <a :href="f.anasayfa" style="font-size:.71rem;font-weight:700;padding:.2rem .48rem;border-radius:.38rem;background:rgb(15 118 110);color:#fff;text-decoration:none">Anasayfa</a>
-                                <a :href="f.calisanlar" style="font-size:.71rem;font-weight:700;padding:.2rem .45rem;border-radius:.38rem;border:1px solid rgb(107 114 128 / .3);color:inherit;text-decoration:none">Çalışan</a>
-                                <a :href="f.ekipmanlar" style="font-size:.71rem;font-weight:700;padding:.2rem .45rem;border-radius:.38rem;border:1px solid rgb(107 114 128 / .3);color:inherit;text-decoration:none">Ekipman</a>
-                                <a :href="f.kimyasallar" style="font-size:.71rem;font-weight:700;padding:.2rem .45rem;border-radius:.38rem;border:1px solid rgb(107 114 128 / .3);color:inherit;text-decoration:none">Kimyasal</a>
+                                <a :href="buSayfaUrl(f.id)" style="font-size:.75rem;font-weight:700;padding:.24rem .55rem;border-radius:.38rem;background:#2563EB;color:#fff;text-decoration:none">Bu Sayfada Aç</a>
+                                <a :href="f.anasayfa" style="font-size:.75rem;font-weight:700;padding:.24rem .5rem;border-radius:.38rem;background:rgb(15 118 110);color:#fff;text-decoration:none">Anasayfa</a>
+                                <a :href="f.calisanlar" style="font-size:.75rem;font-weight:700;padding:.24rem .48rem;border-radius:.38rem;border:1px solid rgb(107 114 128 / .3);color:inherit;text-decoration:none">Çalışan</a>
+                                <a :href="f.ekipmanlar" style="font-size:.75rem;font-weight:700;padding:.24rem .48rem;border-radius:.38rem;border:1px solid rgb(107 114 128 / .3);color:inherit;text-decoration:none">Ekipman</a>
+                                <a :href="f.kimyasallar" style="font-size:.75rem;font-weight:700;padding:.24rem .48rem;border-radius:.38rem;border:1px solid rgb(107 114 128 / .3);color:inherit;text-decoration:none">Kimyasal</a>
                             </div>
                         </div>
                     </template>

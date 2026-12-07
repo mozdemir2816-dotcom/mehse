@@ -390,7 +390,7 @@
                                     </div>
                                     <div>
                                         <label style="{{ $lbl }}">Muayene periyodu (ay)</label>
-                                        <input type="number" wire:model.live="muayenePeriyoduAy" min="1" max="120" style="{{ $inp }}">
+                                        <input type="number" wire:model.live.debounce.400ms="muayenePeriyoduAy" min="1" max="120" style="{{ $inp }}">
                                     </div>
                                     <div>
                                         <label style="{{ $lbl }}">Son kontrolün sonucu</label>

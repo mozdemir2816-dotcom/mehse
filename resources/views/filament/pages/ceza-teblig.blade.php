@@ -416,7 +416,7 @@
                 <div class="mehse-izgara">
                     <div>
                         <label class="mehse-etiket">İdari Para Cezası Tutarı (TL)</label>
-                        <input type="number" step="0.01" min="0" wire:model.live="cezaTutari"
+                        <input type="number" step="0.01" min="0" wire:model.live.debounce.400ms="cezaTutari"
                             class="mehse-girdi">
                     </div>
                     <div style="{{ $kutu }};text-align:center">

@@ -356,6 +356,11 @@
         <p class="kucuk" style="margin-top:4px;padding:4px 6px;background:#f8fafc;border:1px solid #cbd5e1;color:#334155">
             <strong>TIBBİ GİZLİLİK (6331 SK m.15/5 &amp; 6698 KVKK m.6):</strong> Sağlık muayenesi yaptırılan çalışanın özel hayatı ve itibarının korunması açısından bu belgedeki tıbbi bilgiler gizlidir; yalnızca işyeri hekimi tarafından sağlık dosyasında muhafaza edilir ve ilgilinin yazılı rızası olmadan üçüncü kişilerle paylaşılamaz.
         </p>
+        @include('pdf.partials.resmi-altbilgi', [
+            'belgeNo' => $form->belge_no,
+            'firma' => $firma,
+            'dayanak' => '6331 Sayılı İSG Kanunu m.15 · İşyeri Hekimi Yönetmeliği EK-2',
+        ])
     </div>
 </div>
 </body>

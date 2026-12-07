@@ -43,7 +43,7 @@
                         <div style="display:flex;align-items:center;gap:.4rem;font-size:.8rem">
                             <input type="checkbox" wire:model.live="{{ $s['dahil_model'] }}">
                             <span style="flex:1;{{ ! $s['dahil'] ? 'text-decoration:line-through;color:rgb(107 114 128)' : '' }}">{{ $s['madde'] }}</span>
-                            <input type="number" min="0" wire:model.live="{{ $s['dakika_model'] }}"
+                            <input type="number" min="0" wire:model.live.debounce.400ms="{{ $s['dakika_model'] }}"
                                 style="width:3.5rem;padding:.15rem .3rem;border-radius:.3rem;border:1px solid rgb(107 114 128 / .3);background:transparent;font-size:.75rem">
                             <span class="mehse-soluk">dk</span>
                         </div>
@@ -73,7 +73,7 @@
                             @else
                                 <span style="flex:1;{{ ! $s['dahil'] ? 'text-decoration:line-through;color:rgb(107 114 128)' : '' }}">{{ $s['madde'] }}</span>
                             @endif
-                            <input type="number" min="0" wire:model.live="{{ $s['dakika_model'] }}"
+                            <input type="number" min="0" wire:model.live.debounce.400ms="{{ $s['dakika_model'] }}"
                                 style="width:3.5rem;padding:.15rem .3rem;border-radius:.3rem;border:1px solid rgb(107 114 128 / .3);background:transparent;font-size:.75rem">
                             <span class="mehse-soluk">dk</span>
                             @if ($konularDuzenlenebilir)
@@ -128,7 +128,7 @@
                     @else
                         <span style="flex:1;{{ ! $s['dahil'] ? 'text-decoration:line-through;color:rgb(107 114 128)' : '' }}">{{ $s['madde'] }}</span>
                     @endif
-                    <input type="number" min="0" wire:model.live="{{ $s['dakika_model'] }}"
+                    <input type="number" min="0" wire:model.live.debounce.400ms="{{ $s['dakika_model'] }}"
                         style="width:3.5rem;padding:.15rem .3rem;border-radius:.3rem;border:1px solid rgb(107 114 128 / .3);background:transparent;font-size:.75rem">
                     <span class="mehse-soluk">dk</span>
                     @if ($ozelEklenebilir && ! empty($m['ek']))

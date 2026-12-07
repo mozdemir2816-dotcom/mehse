@@ -180,7 +180,7 @@
             </div>
             <div>
                     <label class="mehse-etiket">Ders Saati</label>
-                    <input type="number" min="1" wire:model.live="dersSaati"
+                    <input type="number" min="1" wire:model.live.debounce.400ms="dersSaati"
                         class="mehse-girdi">
                     <p style="font-size:.75rem;color:rgb(107 114 128);margin-top:.25rem">
                         Tehlike sınıfına göre otomatik (Az Tehl. 8 · Tehl. 12 · Çok Tehl. 16). Az tehlikeli işyeri için

@@ -320,7 +320,7 @@ class SayfaAileleri
             }
 
             $etiketler = collect($uyeler)->mapWithKeys(fn (array $u) => [$u[0] => $u[1]]);
-            $firma = request()->integer('firma') ?: null;
+            $firma = request()->integer('firma') ?: KomutaFirma::oturumdaki();
             $ust = $alt = [];
 
             foreach ($gruplar as $grup) {
@@ -364,7 +364,7 @@ class SayfaAileleri
                 continue;
             }
 
-            $firma = request()->integer('firma') ?: null;
+            $firma = request()->integer('firma') ?: KomutaFirma::oturumdaki();
 
             return collect($uyeler)
                 ->filter(fn (array $u) => $u[0]::canAccess())
