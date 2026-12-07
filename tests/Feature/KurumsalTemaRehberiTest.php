@@ -32,7 +32,7 @@ class KurumsalTemaRehberiTest extends TestCase
         $this->assertStringContainsString('#1D4ED8', $panoCss);
         $this->assertStringContainsString('#1E40AF', $panoCss);
         $this->assertStringContainsString('#EFF6FF', $panoCss);
-        $this->assertStringContainsString("Color::hex('#1D4ED8')", $panelPhp);
+        $this->assertStringContainsString("Color::Blue", $panelPhp);
 
         // Nötr yüzey ve metinler
         $this->assertStringContainsString('#F8FAFC', $panoCss);

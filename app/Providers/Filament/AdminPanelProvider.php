@@ -126,7 +126,7 @@ class AdminPanelProvider extends PanelProvider
             // Ölçüm", "İş Kazaları & Olaylar") 200px'te iki satıra kırılıyordu.
             ->sidebarWidth('240px')
             ->colors([
-                'primary' => Color::hex('#1D4ED8'),
+                'primary' => Color::Blue,
             ])
             // Modern Kurumsal İSG Tasarım Sistemi: ana font Inter, kod/veri/NACE/belge no — JetBrains Mono.
             ->font('Inter', provider: GoogleFontProvider::class)
