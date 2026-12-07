@@ -616,7 +616,7 @@ html[data-mehse-tema="klasik"] {
     }
 
     .fi-sidebar-group-label {
-        color: rgb(255 255 255 / .38) !important;
+        color: rgb(255 255 255 / .82) !important;
         font-size: .75rem !important;
         font-weight: 700;
         letter-spacing: .1em;
@@ -628,14 +628,14 @@ html[data-mehse-tema="klasik"] {
     }
 
     .fi-sidebar-group-btn:hover .fi-sidebar-group-label {
-        color: rgb(255 255 255 / .6) !important;
+        color: rgb(255 255 255 / .96) !important;
     }
 
     .fi-sidebar-group-collapse-btn .fi-icon,
     .fi-sidebar-group-btn > .fi-icon {
         width: .9rem;
         height: .9rem;
-        color: rgb(255 255 255 / .3) !important;
+        color: rgb(255 255 255 / .75) !important;
     }
 
     .fi-sidebar-group-items {
@@ -2036,3 +2036,15 @@ html[data-mehse-tema="saha"] .mehse-baslangic,
 html[data-mehse-tema="saha"] .mehse-baslangic-adim { border-radius: 3px; }
 html[data-mehse-tema="windows11"] .mehse-baslangic,
 html[data-mehse-tema="windows11"] .mehse-baslangic-adim { border-radius: 6px; }
+
+/* [M8] Mobil / küçük ekran tablo taşma ve üst aksiyon sarmalama koruması */
+@media (max-width: 768px) {
+    .fi-page .fi-section-content {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+    .fi-page .fi-header-actions {
+        flex-wrap: wrap;
+        gap: .45rem;
+    }
+}

@@ -86,4 +86,56 @@ class PkdKaydi extends Model
         return $this->durum === 'revizyon'
             || ($this->durum !== 'arsiv' && $this->incelemeDurumu() === 'gecikmis');
     }
+
+    /**
+     * ATEX 2014/34/AB (Muhtemel Patlayıcı Ortamda Kullanılan Teçhizat Yönetmeliği) uyarınca
+     * tanımlı tehlikeli bölgelere (Zone 0/1/2/20/21/22) karşılık gelen zorunlu ekipman kategorileri.
+     *
+     * @return array<int, array{zone: string, kategori: string, aciklama: string}>
+     */
+    public function atexKategorileri(): array
+    {
+        $harita = [
+            'zone_0' => ['kategori' => 'Kategori 1G (Ex ia / EPL Ga)', 'aciklama' => 'Sürekli veya uzun süreli gaz/buhar patlayıcı ortamı'],
+            'zone_1' => ['kategori' => 'Kategori 2G veya 1G (EPL Gb)', 'aciklama' => 'Normal çalışmada ara sıra gaz/buhar patlayıcı ortamı'],
+            'zone_2' => ['kategori' => 'Kategori 3G, 2G veya 1G (EPL Gc)', 'aciklama' => 'Kısa süreli/arıza halinde gaz/buhar patlayıcı ortamı'],
+            'zone_20' => ['kategori' => 'Kategori 1D (EPL Da)', 'aciklama' => 'Sürekli veya uzun süreli yanıcı toz bulutu ortamı'],
+            'zone_21' => ['kategori' => 'Kategori 2D veya 1D (EPL Db)', 'aciklama' => 'Normal çalışmada ara sıra yanıcı toz ortamı'],
+            'zone_22' => ['kategori' => 'Kategori 3D, 2D veya 1D (EPL Dc)', 'aciklama' => 'Kısa süreli/arıza halinde yanıcı toz ortamı'],
+        ];
+
+        $sonuc = [];
+        foreach ((array) ($this->zonelar ?? []) as $z) {
+            $anahtar = strtolower(trim((string) $z));
+            if (isset($harita[$anahtar])) {
+                $sonuc[] = ['zone' => $anahtar, ...$harita[$anahtar]];
+            }
+        }
+
+        return $sonuc;
+    }
+
+    /**
+     * PKD tehlikeli bölge sınıfları ile firmanın kayıtlı Exproof iş ekipmanları çapraz kontrolü.
+     *
+     * @return array{zone_var: bool, exproof_sayisi: int, uyumlu: bool, uyari: ?string}
+     */
+    public function exproofEkipmanUyumOzeti(): array
+    {
+        $zoneVar = $this->atexKategorileri() !== [];
+        $exproofSayisi = $this->firma_id
+            ? IsEkipmani::query()->where('firma_id', $this->firma_id)->where('aktif', true)->get()
+                ->filter(fn (IsEkipmani $e) => (\App\Support\EkipmanEk3Meta::oku($e)['exproof'] ?? '') === 'evet')
+                ->count()
+            : 0;
+
+        $uyumlu = ! $zoneVar || $exproofSayisi > 0;
+
+        return [
+            'zone_var' => $zoneVar,
+            'exproof_sayisi' => $exproofSayisi,
+            'uyumlu' => $uyumlu,
+            'uyari' => $uyumlu ? null : 'PKD kapsamında patlayıcı bölge (Zone) tanımlı ancak firmada Exproof sertifikalı ekipman kaydı bulunamadı (ATEX 2014/34/AB).',
+        ];
+    }
 }

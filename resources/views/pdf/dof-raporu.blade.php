@@ -116,9 +116,9 @@
         @foreach ($ustMaddeler as $i => $m)
             <tr>
                 <td class="sira">{{ $i + 1 }}</td>
-                <td>{{ $m['tespit'] ?? '' }}</td>
+                <td>{{ $m['tespit'] ?? '' }}@if (filled($m['kok_neden'] ?? null))<br><span style="font-size:7.6px;color:#475569"><strong>Kök Neden:</strong> {{ $m['kok_neden'] }}</span>@endif@if (filled($m['dayanak'] ?? null))<br><span style="font-size:7.4px;color:#64748b"><em>Dayanak: {{ $m['dayanak'] }}</em></span>@endif</td>
                 <td class="oncelik-{{ $m['oncelik'] ?? 'orta' }}">{{ \App\Models\DofRaporu::oncelikEtiketi($m['oncelik'] ?? null) }}</td>
-                <td>{!! nl2br(e($m['oneri'] ?? '—')) !!}</td>
+                <td>{!! nl2br(e($m['oneri'] ?? '—')) !!}@if (filled($m['etkinlik_dogrulama'] ?? null))<br><span style="font-size:7.5px;color:#15803d"><strong>Etkinlik Doğrulama:</strong> {{ $m['etkinlik_dogrulama'] }}</span>@endif</td>
                 <td class="{{ blank($m['sorumlu'] ?? null) ? 'varsayilan' : '' }}">{{ \App\Models\DofRaporu::maddeSorumlusu($m) }}</td>
                 <td class="orta {{ blank($m['termin'] ?? null) ? 'varsayilan' : '' }}">{{ $rapor->maddeTermini($m) }}</td>
                 <td>{{ \App\Models\DofRaporu::durumEtiketi($m['durum'] ?? null) }}</td>
@@ -155,9 +155,9 @@
             @if ($sonMadde !== null)
                 <tr>
                     <td class="sira" style="width:4%">{{ $sonMaddeIndex + 1 }}</td>
-                    <td style="width:26%">{{ $sonMadde['tespit'] ?? '' }}</td>
+                    <td style="width:26%">{{ $sonMadde['tespit'] ?? '' }}@if (filled($sonMadde['kok_neden'] ?? null))<br><span style="font-size:7.6px;color:#475569"><strong>Kök Neden:</strong> {{ $sonMadde['kok_neden'] }}</span>@endif@if (filled($sonMadde['dayanak'] ?? null))<br><span style="font-size:7.4px;color:#64748b"><em>Dayanak: {{ $sonMadde['dayanak'] }}</em></span>@endif</td>
                     <td class="oncelik-{{ $sonMadde['oncelik'] ?? 'orta' }}" style="width:10%">{{ \App\Models\DofRaporu::oncelikEtiketi($sonMadde['oncelik'] ?? null) }}</td>
-                    <td style="width:22%">{!! nl2br(e($sonMadde['oneri'] ?? '—')) !!}</td>
+                    <td style="width:22%">{!! nl2br(e($sonMadde['oneri'] ?? '—')) !!}@if (filled($sonMadde['etkinlik_dogrulama'] ?? null))<br><span style="font-size:7.5px;color:#15803d"><strong>Etkinlik Doğrulama:</strong> {{ $sonMadde['etkinlik_dogrulama'] }}</span>@endif</td>
                     <td class="{{ blank($sonMadde['sorumlu'] ?? null) ? 'varsayilan' : '' }}" style="width:12%">{{ \App\Models\DofRaporu::maddeSorumlusu($sonMadde) }}</td>
                     <td class="orta {{ blank($sonMadde['termin'] ?? null) ? 'varsayilan' : '' }}" style="width:10%">{{ $rapor->maddeTermini($sonMadde) }}</td>
                     <td style="width:8%">{{ \App\Models\DofRaporu::durumEtiketi($sonMadde['durum'] ?? null) }}</td>
@@ -175,6 +175,9 @@
         </tbody>
     </table>
 
+    <p style="margin:6px 0 0;font-size:7.6px;color:#475569;text-align:center">
+        <strong>Yasal Dayanak &amp; Etkinlik Doğrulama:</strong> 6331 sayılı İSG Kanunu m.4 ve m.10 · ISO 45001 m.10.2 uyarınca düzeltici faaliyetlerin kapatılması, kök nedenin giderildiği ve etkinliğin sahada doğrulandığı kanıtlanarak tamamlanır.
+    </p>
     <table class="imza">
         <tr>
             <td>

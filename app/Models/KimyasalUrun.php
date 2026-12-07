@@ -99,4 +99,35 @@ class KimyasalUrun extends Model
         return collect($kodlar)->map(fn ($k) => strtolower(trim((string) $k)))
             ->filter(fn ($k) => preg_match('/^ghs0[1-9]$/', $k))->unique()->values()->all();
     }
+
+    /**
+     * KKDİK Yönetmeliği (23.06.2017 / 30105 RG) ve SEA Yönetmeliği kapsamında
+     * 16 bölümlü Türkçe GBF (Güvenlik Bilgi Formu / SDS) uyum özeti.
+     *
+     * @return array{gbf_var: bool, ghs_tanimli: bool, guncel: bool, eksik: array<int, string>}
+     */
+    public function kkdikUyumOzeti(): array
+    {
+        $gbfVar = $this->sdsVarMi();
+        $ghsTanimli = $this->ghsKodlari() !== [];
+        $guncel = $this->gozdenGecirmeDurumu() !== 'gecikmis';
+        $eksik = [];
+
+        if (! $gbfVar) {
+            $eksik[] = '16 bölümlü Türkçe GBF (SDS) dosyası eksik (KKDİK m.27)';
+        }
+        if (! $ghsTanimli) {
+            $eksik[] = 'GHS / SEA zararlılık piktogramları tanımlanmamış';
+        }
+        if (! $guncel) {
+            $eksik[] = 'GBF (SDS) gözden geçirme tarihi geçmiş';
+        }
+
+        return [
+            'gbf_var' => $gbfVar,
+            'ghs_tanimli' => $ghsTanimli,
+            'guncel' => $guncel,
+            'eksik' => $eksik,
+        ];
+    }
 }

@@ -137,15 +137,74 @@ class OlayKomuta360 extends Page
             ->all();
     }
 
-    /** Kullanıcının firmalarındaki tüm olaylar (zaman/bölüm filtresi öncesi). */
+    /**
+     * Kullanıcının firmalarındaki tüm olaylar (zaman/bölüm filtresi öncesi):
+     * [UX5] Olay Kayıtları ile birlikte İş Kazası Raporları da tek yönetici panosunda birleştirilir.
+     */
     private function tumOlaylar(): Collection
     {
-        return OlayKaydi::query()
-            ->whereIn('firma_id', Firma::query()->where('user_id', Filament::auth()->id())->select('id'))
+        $firmaSorgu = Firma::query()->where('user_id', Filament::auth()->id())->select('id');
+
+        $olaylar = OlayKaydi::query()
+            ->whereIn('firma_id', $firmaSorgu)
             ->when($this->firmaId, fn ($q) => $q->where('firma_id', $this->firmaId))
             ->with('firma')
             ->orderByDesc('olay_tarihi')
             ->get();
+
+        // OlayKaydi'nda zaten kayıtlı aynı firma + tarih + kişi iş kazalarını mükerrer sayma
+        $mevcutAnahtarlar = $olaylar
+            ->where('olay_tipi', 'is_kazasi')
+            ->map(fn (OlayKaydi $o) => $o->firma_id.'|'.$o->olay_tarihi?->toDateString().'|'.mb_strtolower(trim((string) $o->etkilenen_ad_soyad), 'UTF-8'))
+            ->flip()
+            ->all();
+
+        $kazalar = \App\Models\IsKazasiRaporu::query()
+            ->whereIn('firma_id', Firma::query()->where('user_id', Filament::auth()->id())->select('id'))
+            ->when($this->firmaId, fn ($q) => $q->where('firma_id', $this->firmaId))
+            ->with('firma')
+            ->orderByDesc('kaza_tarihi')
+            ->get()
+            ->reject(function (\App\Models\IsKazasiRaporu $k) use ($mevcutAnahtarlar): bool {
+                $anahtar = $k->firma_id.'|'.$k->kaza_tarihi?->toDateString().'|'.mb_strtolower(trim((string) $k->kazazede_ad_soyad), 'UTF-8');
+
+                return isset($mevcutAnahtarlar[$anahtar]);
+            })
+            ->map(function (\App\Models\IsKazasiRaporu $k): OlayKaydi {
+                $sonuc = match ($k->agirlik_derecesi) {
+                    'olumlu' => 'olum',
+                    'kalici_is_gormezlik' => 'kalici_hasar',
+                    'uzuv_kaybi', 'agir' => 'is_gunu_kaybi',
+                    'hafif' => (int) $k->kayip_gun_sayisi > 0 ? 'is_gunu_kaybi' : 'ilk_yardim',
+                    default => (int) $k->kayip_gun_sayisi > 0 ? 'is_gunu_kaybi' : 'tibbi_mudahale',
+                };
+                $ilkYaralanma = is_array($k->yaralanmalar ?? null) ? ($k->yaralanmalar[0]['bolge'] ?? null) : null;
+
+                $dto = new OlayKaydi;
+                $dto->forceFill([
+                    'id' => -1 * (int) $k->id,
+                    'firma_id' => $k->firma_id,
+                    'belge_no' => $k->belge_no,
+                    'olay_tipi' => 'is_kazasi',
+                    'olay_tarihi' => $k->kaza_tarihi,
+                    'bolum' => $k->kaza_yeri,
+                    'olay_yeri' => $k->kaza_yeri,
+                    'olay_ozeti' => $k->kaza_tanimi,
+                    'etkilenen_ad_soyad' => $k->kazazede_ad_soyad,
+                    'sonuc_turu' => $sonuc,
+                    'kayip_gun_sayisi' => (int) ($k->kayip_gun_sayisi ?? 0),
+                    'yaralanan_bolge' => $ilkYaralanma,
+                    'kok_neden_kategorileri' => $k->kok_neden_kategorileri ?? [],
+                    'durum' => $k->durum === 'tamamlandi' ? 'kapandi' : 'acik',
+                ]);
+                $dto->setRelation('firma', $k->firma);
+
+                return $dto;
+            });
+
+        return $olaylar->concat($kazalar)
+            ->sortByDesc(fn (OlayKaydi $o) => $o->olay_tarihi?->timestamp ?? 0)
+            ->values();
     }
 
     #[Computed]

@@ -32,7 +32,7 @@ class OrtamOlcumu extends Model
 
             $o->olcumler = collect($o->olcumler ?? [])->values()->map(function (array $m, int $i) use ($eskiListe): array {
                 $m = array_merge([
-                    'parametre' => '', 'grup' => null, 'bolge' => null,
+                    'parametre' => '', 'grup' => null, 'olcum_tipi' => 'ortam', 'bolge' => null,
                     'periyot_ay' => 24, 'olcum_tarihi' => null, 'sonraki_olcum_tarihi' => null,
                     'laboratuvar' => null, 'yetki_no' => null, 'rapor_no' => null,
                     'olculen_deger' => null, 'sinir_deger' => null, 'birim' => null,
@@ -97,6 +97,44 @@ class OrtamOlcumu extends Model
             $o > $s => 'asim',
             $o >= $s * (float) config('isg.ortam_olcum.sinir_yakin_orani', 0.8) => 'sinir',
             default => 'uygun',
+        };
+    }
+
+    /**
+     * Çalışanların Gürültü ile İlgili Risklerden Korunmalarına Dair Yönetmelik m.5:
+     * 3 kademeli yasal maruziyet eşiği (80 / 85 / 87 dB(A)).
+     *
+     * @return array{kod: string, etiket: string, aksiyon: string}|null
+     */
+    public static function gurultuEylemSeviyesi(mixed $olculen): ?array
+    {
+        $temiz = str_replace(',', '.', trim((string) $olculen));
+        if (! is_numeric($temiz)) {
+            return null;
+        }
+        $db = (float) $temiz;
+
+        return match (true) {
+            $db >= 87.0 => [
+                'kod' => 'sinir_asimi',
+                'etiket' => '≥ 87 dB(A) Maruziyet Sınır Değeri Aşıldı',
+                'aksiyon' => 'Gürültü Yön. m.5/1-a: KKD zayıflatması dahil asla aşılamaz; derhal teknik/mühendislik önlemleri ve iş organizasyonu uygulanmalıdır.',
+            ],
+            $db >= 85.0 => [
+                'kod' => 'en_yuksek_eylem',
+                'etiket' => '≥ 85 dB(A) En Yüksek Maruziyet Eylem Değeri',
+                'aksiyon' => 'Gürültü Yön. m.5/1-b: Kulak koruyucu KKD kullanımı ZORUNLU, gürültülü alan işaretlenmeli ve periyodik odyometri takibi yapılmalıdır.',
+            ],
+            $db >= 80.0 => [
+                'kod' => 'en_dusuk_eylem',
+                'etiket' => '≥ 80 dB(A) En Düşük Maruziyet Eylem Değeri',
+                'aksiyon' => 'Gürültü Yön. m.5/1-c: Çalışanların kullanımına hazır kulak koruyucu KKD bulundurulmalı ve bilgilendirme yapılmalıdır.',
+            ],
+            default => [
+                'kod' => 'uygun',
+                'etiket' => '< 80 dB(A) Eylem Değeri Altında',
+                'aksiyon' => 'Yasal gürültü eylem değerlerinin altındadır.',
+            ],
         };
     }
 

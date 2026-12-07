@@ -145,11 +145,15 @@ class PkdSicili extends Page
             ->orderBy('urun_adi')
             ->get()
             ->filter(function (\App\Models\KimyasalUrun $u): bool {
-                $ghs = (array) ($u->ghs ?? []);
+                $ghs = $u->ghsKodlari();
                 if (array_intersect($ghs, ['ghs01', 'ghs02', 'ghs03']) !== []) {
                     return true;
                 }
-                $hMetin = strtoupper(is_array($u->h_kodlari) ? implode(' ', $u->h_kodlari) : (string) ($u->h_kodlari ?? ''));
+                $ozetTehlike = $u->ozet['tehlikeler'] ?? '';
+                $hMetin = strtoupper(trim(
+                    (string) ($u->aciklama ?? '').' '
+                    .(is_array($ozetTehlike) ? implode(' ', $ozetTehlike) : (string) $ozetTehlike)
+                ));
 
                 return (bool) preg_match('/\bH2(?:0[0-5]|2[0-8]|4[0-2]|5[0-2]|6[01])\b/', $hMetin);
             })

@@ -168,17 +168,26 @@
     @endfor
 </table>
 
+@php
+    $tebellugEden = $denetim->santiye_sorumlusu ?: ($firma?->isveren_vekili ?: ($firma?->isveren_ad ?: 'İşveren / İşveren Vekili / Şantiye Sorumlusu'));
+@endphp
 <table class="alt">
     <tr>
-        <td style="width:58%">Genel Notlar: &nbsp; {{ $denetim->genel_notlar ?: '-' }}</td>
-        <td>
-            <div class="imza">
+        <td style="width:40%">Genel Notlar: &nbsp; {{ $denetim->genel_notlar ?: '-' }}</td>
+        <td style="width:30%">
+            <div class="imza" style="width:170px">
                 @if ($denetim->denetci_kase && ($imzali ?? true) && is_file(storage_path('app/public/'.$denetim->denetci_kase)))
                     <img src="{{ storage_path('app/public/'.$denetim->denetci_kase) }}">
                 @else
                     <div style="height:50px"></div>
                 @endif
-                <div class="cizgi">{{ $denetim->denetci_adi ?: ($firma?->igu?->ad_soyad ?: 'Denetçi') }} · Kaşe / İmza</div>
+                <div class="cizgi">{{ $denetim->denetci_adi ?: ($firma?->igu?->ad_soyad ?: 'Denetçi') }} · Denetçi (Kaşe / İmza)</div>
+            </div>
+        </td>
+        <td style="width:30%">
+            <div class="imza" style="width:170px">
+                <div style="height:50px"></div>
+                <div class="cizgi">{{ $tebellugEden }} · İşveren / Sorumlu Tebellüğ İmzası</div>
             </div>
         </td>
     </tr>

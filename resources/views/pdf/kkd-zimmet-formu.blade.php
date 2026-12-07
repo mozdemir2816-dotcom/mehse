@@ -88,7 +88,7 @@
                     <td class="no">{{ $i + 1 }}</td>
                     <td>{{ $satirlar[$i]['ad'] ?? '' }}</td>
                     <td>{{ $satirlar[$i]['marka_model'] ?? $satirlar[$i]['marka'] ?? '' }}</td>
-                    <td>{{ $satirlar[$i]['standart'] ?? '' }}</td>
+                    <td>{{ $satirlar[$i]['standart'] ?? '' }}@if (filled($satirlar[$i]['onaylanmis_kurulus_no'] ?? null)) · CE {{ $satirlar[$i]['onaylanmis_kurulus_no'] }}@endif</td>
                     <td>{{ $satirlar[$i]['donem'] ?? '' }}</td>
                     <td class="mik">{{ $satirlar[$i]['miktar'] ?? '' }}</td>
                 </tr>
@@ -114,7 +114,9 @@
         <p class="taahhut">
             Teslim edilen kişisel koruyucu donanımlar iş durumuna, kullanım ömrüne ve yıpranmasına bağlı olarak
             işveren tarafından ücretsiz olarak yenilenecektir; çalışan mevcut donanımın durumunu zamanında
-            bildirmekle yükümlüdür.
+            bildirmekle yükümlüdür. Kategori III hayati koruma donanımlarında (AB 2016/425 KKD Yönetmeliği —
+            yüksekte çalışma emniyet kemeri, solunum koruyucular vb.) CE işareti yanında 4 haneli Onaylanmış
+            Kuruluş numarası doğrulanmış ve uygulamalı kullanım eğitimi verilmiştir.
         </p>
 
         <p class="teslim-aldim">TÜM AÇIKLAMALARI OKUDUM, ANLADIM VE İŞ GÜVENLİĞİ MALZEMELERİMİ TESLİM ALDIM.</p>

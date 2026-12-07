@@ -121,7 +121,15 @@
     <p style="color:#888">Madde eklenmedi.</p>
 @endforelse
 
-<p style="margin-top:8px;font-size:8px;color:#475569">
+<table class="kunye" style="margin-top:10px;margin-bottom:6px;font-size:8.5px;page-break-inside:avoid">
+    <tr>
+        <td class="e" style="width:24%">3 Nüsha Dağılımı (İSG Hiz. Yön. m.7/4)</td>
+        <td>[ ] 1. Nüsha: İşveren / İşveren Vekili (Asıl)</td>
+        <td>[ ] 2. Nüsha: İGU / İşyeri Hekimi</td>
+        <td>[ ] 3. Nüsha: Onaylı Defter Koçanı</td>
+    </tr>
+</table>
+<p style="margin-top:4px;font-size:8px;color:#475569">
     <strong>Onaylı Defter Saklama Hükmü (İSG Hizmetleri Yön. m.7/3–5):</strong> Onaylı defterin her sayfası Çalışma ve İş Kurumu İl Müdürlükleri, Genel Müdürlük veya noterce mühürlenerek onaylanır. Defterin asıl sureti işverende, diğer suretleri iş güvenliği uzmanı ve işyeri hekimi tarafından muhafaza edilir.
 </p>
 
