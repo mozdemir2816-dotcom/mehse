@@ -223,17 +223,20 @@
                     }
                 }
             }"
-            style="display:flex;gap:.35rem;margin-bottom:.45rem;flex-wrap:wrap"
+            style="display:flex;gap:.3rem;margin-bottom:.4rem;flex-wrap:wrap"
         >
             <button type="button" x-on:click="sesliAc()" title="Mikrofonla sayfa aç (örn. Risk, Bulgu, Ziyaret, Profil)"
-                style="flex:1;padding:.32rem .5rem;border-radius:8px;border:1px solid rgb(148 163 184/.35);background:rgb(148 163 184/.1);color:inherit;font-size:.7rem;font-weight:700;cursor:pointer;white-space:nowrap">
+                class="mehse-sesli-btn"
+                style="flex:1 1 0;min-width:0;padding:.28rem .35rem;border-radius:8px;border:1px solid rgb(148 163 184/.35);background:rgb(148 163 184/.1);color:inherit;font-size:.68rem;font-weight:700;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
                 <span x-text="dinliyor ? 'Durdur' : 'Sesli Aç'"></span>
             </button>
             <button type="button" x-on:click="konumDegistir()" :disabled="konumYukleniyor"
                 title="{{ $canliKonumAktif && $canliKonumZaman ? 'Son paylaşım: '.$canliKonumZaman : 'OSGB yöneticisiyle canlı saha konumunu paylaş (isteğe bağlı)' }}"
-                :style="konumAktif ? 'border-color:#16a34a;background:#dcfce7;color:#166534' : 'border-color:rgb(148 163 184/.35);background:rgb(148 163 184/.1);color:inherit'"
-                style="flex:1;padding:.32rem .5rem;border-radius:8px;border:1px solid;font-size:.7rem;font-weight:700;cursor:pointer;white-space:nowrap">
-                <span x-text="konumYukleniyor ? 'Konum…' : (konumAktif ? '● Konum Açık' : '○ Konum Kapalı')"></span>
+                class="mehse-konum-btn"
+                :class="{ 'is-aktif': konumAktif }"
+                :style="konumAktif ? 'border-color:rgb(22 163 74 / .45);background:rgb(22 163 74 / .12);color:#15803d' : 'border-color:rgb(148 163 184/.35);background:rgb(148 163 184/.1);color:inherit'"
+                style="flex:1 1 0;min-width:0;padding:.28rem .35rem;border-radius:8px;border:1px solid;font-size:.68rem;font-weight:700;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
+                <span x-text="konumYukleniyor ? 'Konum…' : (konumAktif ? '● Konum' : '○ Konum')"></span>
             </button>
             <div x-show="durumMetni" x-text="durumMetni" :style="durumHata ? 'color:#fca5a5' : 'opacity:.85'" style="width:100%;font-size:.66rem;line-height:1.25"></div>
         </div>

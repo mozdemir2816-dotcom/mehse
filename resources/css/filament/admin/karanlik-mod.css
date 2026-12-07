@@ -1,10 +1,14 @@
 /* ==========================================================================
-   [UI4] KURUMSAL KARANLIK MOD KATMANI — <html class="dark">
+   [UI4] + [T1] + [H1] KURUMSAL KARANLIK MOD & GLOBAL KABUK KORUMASI
    Varsayılan görünüm Açık Mod (ThemeMode::Light) olarak kalır; kullanıcı
-   sağ üst profil menüsünden Koyu / Sistem moduna geçtiğinde tüm semantik
-   yüzey/metin token'ları ve eski sabit açık satır içi yüzeyler WCAG AA
-   kontrastıyla koyu slate-lacivert palete geçer.
+   Koyu / Sistem moduna geçtiğinde tüm yüzeyler, aktif menü, topbar arama,
+   ikonlar, logo ve alt profil kartı WCAG AA (≥4,5:1) kontrastla çalışır.
    ========================================================================== */
+
+/* [H1] Yüzen İSG Asistanı butonunun sayfa altı aksiyonlarla çakışmasını önle */
+.fi-main {
+    padding-bottom: 4.25rem;
+}
 
 html.dark,
 html.dark[data-mehse-tema="pano"],
@@ -19,8 +23,8 @@ html.dark[data-mehse-tema] {
     --saas-cizgi-acik: rgb(148 163 184 / .12);
     --saas-mavi: #60A5FA;
     --saas-mavi-koyu: #3B82F6;
-    --saas-mavi-acik: rgb(59 130 246 / .16);
-    --saas-mavi-kenar: rgb(96 165 250 / .35);
+    --saas-mavi-acik: rgb(59 130 246 / .18);
+    --saas-mavi-kenar: rgb(96 165 250 / .38);
     --saas-yesil: #34D399;
     --saas-sari: #FBBF24;
     --saas-kirmizi: #F87171;
@@ -45,7 +49,23 @@ html.dark[data-mehse-tema] {
     --warning-bg: rgb(245 158 11 / .15);
     --warning-text: #FCD34D;
     --warning-border: rgb(251 191 36 / .35);
+
+    /* Sidebar alt profil kartı koyu token'ları */
+    --mehse-sb-kart-bg: #111827;
+    --mehse-sb-kart-kenar: rgb(148 163 184 / .22);
+    --mehse-sb-metin: #F1F5F9;
+    --mehse-sb-soluk: #94A3B8;
+    --mehse-sb-ayar-hover: rgb(59 130 246 / .18);
     color-scheme: dark;
+}
+
+/* [T1] Koyu modda açık MEHSE logosunu göster */
+html.dark .mehse-marka-renkli {
+    display: none !important;
+}
+
+html.dark .mehse-marka-acik {
+    display: block !important;
 }
 
 /* Ana zemin, sidebar ve topbar */
@@ -54,40 +74,155 @@ html.dark .fi-body {
     color: var(--saas-metin) !important;
 }
 
+html.dark[data-mehse-tema] .fi-sidebar,
 html.dark .fi-sidebar {
     background: linear-gradient(180deg, #0F172A 0%, #0B1120 100%) !important;
     border-inline-end: 1px solid var(--border) !important;
 }
 
+html.dark[data-mehse-tema] .fi-sidebar-item-label,
+html.dark[data-mehse-tema] .fi-sidebar-group-label,
+html.dark[data-mehse-tema] .fi-sidebar-item-btn .fi-icon,
+html.dark[data-mehse-tema] .fi-sidebar-group-btn .fi-icon,
 html.dark .fi-sidebar-item-label,
-html.dark .fi-sidebar-group-label,
-html.dark .fi-sidebar-item-btn .fi-icon,
-html.dark .fi-sidebar-group-btn .fi-icon {
+html.dark .fi-sidebar-group-label {
     color: #CBD5E1 !important;
 }
 
+/* [T1] Aktif sidebar öğesi — tema-pano.css'in yüksek özgüllü açık kuralını net ezer */
+html.dark[data-mehse-tema] .fi-sidebar-item-active .fi-sidebar-item-btn,
 html.dark .fi-sidebar-item-active .fi-sidebar-item-btn {
-    background: rgb(59 130 246 / .18) !important;
+    background: rgb(59 130 246 / .22) !important;
+    box-shadow: inset 3px 0 0 #60A5FA !important;
 }
 
+html.dark[data-mehse-tema] .fi-sidebar-item-active .fi-sidebar-item-label,
+html.dark[data-mehse-tema] .fi-sidebar-item-active .fi-icon,
 html.dark .fi-sidebar-item-active .fi-sidebar-item-label,
 html.dark .fi-sidebar-item-active .fi-icon {
     color: #93C5FD !important;
+    font-weight: 600 !important;
 }
 
+html.dark[data-mehse-tema] .fi-sidebar-item-btn:hover,
+html.dark .fi-sidebar-item-btn:hover {
+    background: rgb(148 163 184 / .12) !important;
+}
+
+html.dark[data-mehse-tema] .fi-topbar,
+html.dark[data-mehse-tema] .fi-topbar > nav,
 html.dark .fi-topbar,
 html.dark .fi-topbar > nav {
     background: #0F172A !important;
     border-bottom: 1px solid var(--border) !important;
-    color: var(--saas-metin) !important;
+    color: #F1F5F9 !important;
 }
 
-/* Kartlar, bölümler, modallar ve açılır menüler */
+/* [T1] Topbar sağ ikonları (Notlarım, Bildirim, Log, Tema) — koyu zeminde parlak ve net */
+html.dark .fi-topbar .fi-topbar-item-btn,
+html.dark .fi-topbar .fi-icon-btn,
+html.dark .fi-topbar button:not(.fi-btn) {
+    color: #E2E8F0 !important;
+}
+
+html.dark .fi-topbar .fi-topbar-item-btn:hover,
+html.dark .fi-topbar .fi-icon-btn:hover {
+    background: rgb(148 163 184 / .15) !important;
+    color: #FFFFFF !important;
+}
+
+/* [T1] Topbar Global Arama (CTRL+K) — tek parça koyu yüzey, yamalı gri blok yok */
+html.dark .fi-global-search-field .fi-input-wrp,
+html.dark .fi-topbar .fi-input-wrp {
+    background: #1E293B !important;
+    border: 1px solid rgb(148 163 184 / .3) !important;
+    color: #F1F5F9 !important;
+    box-shadow: none !important;
+}
+
+html.dark .fi-global-search-field .fi-input-wrp-prefix,
+html.dark .fi-global-search-field .fi-input-wrp-suffix,
+html.dark .fi-global-search-field .fi-input-wrp-content-ctn,
+html.dark .fi-topbar .fi-input-wrp-prefix,
+html.dark .fi-topbar .fi-input-wrp-suffix {
+    background: transparent !important;
+    color: #94A3B8 !important;
+    border-color: rgb(148 163 184 / .2) !important;
+}
+
+html.dark .fi-global-search-field input,
+html.dark .fi-topbar .fi-input-wrp input {
+    background: transparent !important;
+    color: #F1F5F9 !important;
+}
+
+html.dark .fi-global-search-field input::placeholder {
+    color: #94A3B8 !important;
+}
+
+html.dark .fi-global-search-field kbd,
+html.dark .fi-topbar kbd {
+    background: #0F172A !important;
+    color: #CBD5E1 !important;
+    border: 1px solid rgb(148 163 184 / .3) !important;
+}
+
+/* [T1] Sidebar alt profil kartı ve Sesli Aç / Konum Açık kontrolleri */
+html.dark[data-mehse-tema] .mehse-sidebar-alt-kart,
+html.dark .mehse-sidebar-alt-kart {
+    background: #111827 !important;
+    border-color: rgb(148 163 184 / .22) !important;
+    color: #F1F5F9 !important;
+}
+
+html.dark .mehse-sidebar-alt-kisi strong {
+    color: #F8FAFC !important;
+}
+
+html.dark .mehse-sidebar-alt-kisi small,
+html.dark .mehse-sidebar-alt-ayar {
+    color: #94A3B8 !important;
+}
+
+html.dark .mehse-sidebar-alt-ayar:hover {
+    color: #F8FAFC !important;
+    background: rgb(59 130 246 / .2) !important;
+}
+
+html.dark .mehse-konum-btn.is-aktif {
+    background: rgb(22 163 74 / .2) !important;
+    border-color: rgb(52 211 153 / .45) !important;
+    color: #6EE7B7 !important;
+}
+
+html.dark .mehse-konum-btn:not(.is-aktif),
+html.dark .mehse-sesli-btn {
+    background: #1E293B !important;
+    border-color: rgb(148 163 184 / .28) !important;
+    color: #E2E8F0 !important;
+}
+
+/* [T1] Koyu modda nötr/gri butonlar (İşveren Uyum Karnesi vb.) parlak beyaz kalmasın */
+html.dark .fi-btn.fi-color-gray,
+html.dark .fi-btn[class*="fi-color-gray"] {
+    background: #1E293B !important;
+    color: #E2E8F0 !important;
+    border: 1px solid rgb(148 163 184 / .3) !important;
+    box-shadow: none !important;
+}
+
+html.dark .fi-btn.fi-color-gray:hover {
+    background: #334155 !important;
+    color: #FFFFFF !important;
+}
+
+/* Kartlar, bölümler, modallar, sekmeler ve açılır menüler */
 html.dark .fi-section,
 html.dark .fi-ta-ctn,
 html.dark .fi-wi-stats-overview-stat,
 html.dark .fi-modal-window,
-html.dark .fi-dropdown-panel {
+html.dark .fi-dropdown-panel,
+html.dark .fi-tabs {
     background: var(--panel-bg) !important;
     border-color: var(--border) !important;
     color: var(--saas-metin) !important;
@@ -148,12 +283,30 @@ html.dark textarea {
 html.dark .mehse-topbar-action {
     color: #E2E8F0 !important;
     border-color: rgb(148 163 184 / .28) !important;
-    background: rgb(30 41 59 / .75) !important;
+    background: rgb(30 41 59 / .85) !important;
 }
 
 html.dark .mehse-topbar-action:hover {
-    background: #1E293B !important;
+    background: #334155 !important;
     color: #FFFFFF !important;
+}
+
+/* Yüzen İSG Asistanı koyu mod desteği */
+html.dark .mehse-asistan-panel {
+    background: #111827 !important;
+    border-color: rgb(148 163 184 / .28) !important;
+    color: #F1F5F9 !important;
+}
+
+html.dark .mehse-asistan-hap {
+    background: #1E293B !important;
+    border-color: rgb(148 163 184 / .3) !important;
+    color: #E2E8F0 !important;
+}
+
+html.dark .mehse-asistan-hap:hover {
+    background: rgb(59 130 246 / .2) !important;
+    border-color: #60A5FA !important;
 }
 
 /* Eski sayfalardaki sabit açık satır içi yüzeyler için güvenli koyu mod koruması */

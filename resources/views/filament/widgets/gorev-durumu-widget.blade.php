@@ -27,9 +27,9 @@
                 <div style="display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:.4rem 1rem;margin-bottom:.6rem">
                     <div style="font-weight:700;font-size:.9rem">Portföy şeridi</div>
                     <div style="display:flex;flex-wrap:wrap;gap:.35rem 1rem;font-size:.8rem;color:var(--text-secondary)">
-                        <span style="display:inline-flex;align-items:center;gap:.35rem"><x-mehse-durum-isareti durum="gecikti" />{{ $sayac['gecikti'] ?? 0 }} firmada geciken iş</span>
-                        <span style="display:inline-flex;align-items:center;gap:.35rem"><x-mehse-durum-isareti durum="yaklasiyor" />{{ $sayac['yaklasiyor'] ?? 0 }} firmada yaklaşan iş</span>
-                        <span style="display:inline-flex;align-items:center;gap:.35rem"><x-mehse-durum-isareti durum="tamam" />{{ $sayac['tamam'] ?? 0 }} firmada süreler güncel</span>
+                        <span style="display:inline-flex;align-items:center;gap:.35rem"><x-mehse-durum-isareti durum="gecikti" />{{ $sayac['gecikti'] ?? 0 }} firmada geciken termin</span>
+                        <span style="display:inline-flex;align-items:center;gap:.35rem"><x-mehse-durum-isareti durum="yaklasiyor" />{{ $sayac['yaklasiyor'] ?? 0 }} firmada yaklaşan termin</span>
+                        <span style="display:inline-flex;align-items:center;gap:.35rem"><x-mehse-durum-isareti durum="tamam" />{{ $sayac['tamam'] ?? 0 }} firmada terminler güncel</span>
                     </div>
                 </div>
                 <div class="mehse-serit" role="group" aria-label="Firmalar, duruma göre">
@@ -80,24 +80,13 @@
             </div>
         </div>
 
-        {{-- Tek satır: arama (solda) · sayaç rozetleri · Yenile / Durum raporu (sağ uçta) --}}
-        <div style="display:flex;align-items:center;gap:.6rem .9rem;flex-wrap:wrap;margin-bottom:.8rem">
+        {{-- [H2] Tek satır arama + genel tamamlanma + dışa aktarım; tekrarlı sayaç hapları sekmelerle birleştirildi --}}
+        <div style="display:flex;align-items:center;gap:.6rem .9rem;flex-wrap:wrap;margin-bottom:.65rem">
             <input type="search" wire:model.live.debounce.400ms="arama" placeholder="Firma, görev veya modül ara…" aria-label="Görev ara"
-                   style="flex:1 1 220px;max-width:300px;padding:.45rem .7rem;border-radius:.5rem;border:1px solid rgb(107 114 128 / .35);background:transparent;font-size:.85rem">
-            <div style="display:flex;flex-wrap:wrap;gap:.35rem;flex:1 1 auto">
-                @foreach ([
-                    ['Günü geçen', $o['gecikmis'], 'rgb(185 28 28)'],
-                    ['Yaklaşan', $o['yaklasan'], 'rgb(180 83 9)'],
-                    ['Yapılmayan', $o['yapilmayan'], 'rgb(71 85 105)'],
-                    ['Yapılan', $o['yapilan'], 'rgb(21 128 61)'],
-                    ['Tamamlanma', '%'.$o['tamamlanma'], 'rgb(15 118 110)'],
-                ] as [$ad, $sayi, $renk])
-                    <span @if ($ad === 'Yaklaşan') title="Termini {{ $yaklasanGun }} gün içinde" @endif
-                          style="display:inline-flex;align-items:center;gap:.35rem;font-size:.75rem;padding:.25rem .65rem;border-radius:9999px;border:1px solid color-mix(in srgb, {{ $renk }} 35%, transparent);background:color-mix(in srgb, {{ $renk }} 8%, transparent);color:{{ $renk }}">
-                        {{ $ad }}: <strong style="font-size:.82rem">{{ $sayi }}</strong>
-                    </span>
-                @endforeach
-            </div>
+                   style="flex:1 1 220px;max-width:340px;padding:.45rem .7rem;border-radius:.5rem;border:1px solid rgb(107 114 128 / .35);background:transparent;font-size:.85rem">
+            <span style="display:inline-flex;align-items:center;gap:.35rem;font-size:.78rem;padding:.28rem .7rem;border-radius:9999px;border:1px solid rgb(15 118 110 / .3);background:rgb(15 118 110 / .08);color:rgb(15 118 110)">
+                Genel Tamamlanma: <strong style="font-size:.82rem">%{{ $o['tamamlanma'] }}</strong>
+            </span>
             <div style="display:flex;gap:.5rem;margin-left:auto">
                 <x-filament::button size="sm" color="gray" outlined icon="heroicon-o-arrow-path" wire:click="yenile">Yenile</x-filament::button>
                 <x-filament::button size="sm" color="gray" outlined icon="heroicon-o-arrow-down-tray" wire:click="durumRaporu">İndir / Durum raporu</x-filament::button>

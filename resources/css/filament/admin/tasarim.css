@@ -172,15 +172,15 @@ html[data-mehse-tema="kagit"] {
 .mehse-sidebar-alt {
     flex-shrink: 0;
     margin-top: auto;
-    padding: .6rem .75rem .9rem;
+    padding: .5rem .6rem .75rem;
     border-top: 1px solid var(--mehse-sb-kart-kenar);
 }
 
 .mehse-sidebar-alt-kart {
     display: flex;
     align-items: center;
-    gap: .6rem;
-    padding: .55rem .55rem .55rem .6rem;
+    gap: .35rem;
+    padding: .45rem .45rem .45rem .5rem;
     border: 1px solid var(--mehse-sb-kart-kenar);
     border-radius: 12px;
     background: var(--mehse-sb-kart-bg);
@@ -235,9 +235,9 @@ html[data-mehse-tema="saha"] .mehse-sidebar-alt-avatar { border-radius: 3px; }
     display: grid;
     flex-shrink: 0;
     place-items: center;
-    width: 2rem;
-    height: 2rem;
-    border-radius: 9px;
+    width: 1.65rem;
+    height: 1.65rem;
+    border-radius: 8px;
     color: var(--mehse-sb-soluk);
     transition: background-color .15s, color .15s, transform .3s;
 }
@@ -1622,22 +1622,36 @@ html .fi-simple-layout:has(.mehse-giris-tanitim) .fi-link {
 .mehse-saha-alt-sekmeler {
     display: flex;
     flex-wrap: wrap;
-    gap: .5rem;
-    margin: .25rem 0 .5rem;
+    gap: .4rem;
+    margin: .15rem 0 .35rem;
 }
 
 .mehse-saha-hap {
     display: inline-flex;
     align-items: center;
     min-height: 44px;
-    padding: 0 1rem;
+    padding: 0 .9rem;
     border: 1px solid rgb(100 116 139 / .3);
     border-radius: 9999px;
     color: inherit;
-    font-size: .85rem;
+    font-size: .82rem;
     font-weight: 600;
     text-decoration: none;
     transition: border-color .15s, background-color .15s, color .15s;
+}
+
+/* [H4] Masaüstünde çok katmanlı üst sekme bloğunu kompaktlaştır (mobil 44px dokunma hedefi korunur) */
+@media (min-width: 1024px) {
+    .mehse-saha-ana-sekmeler .fi-tabs-item {
+        min-height: 36px;
+        padding-block: .35rem;
+    }
+
+    .mehse-saha-hap {
+        min-height: 32px;
+        padding: 0 .75rem;
+        font-size: .78rem;
+    }
 }
 
 .mehse-saha-hap:hover {

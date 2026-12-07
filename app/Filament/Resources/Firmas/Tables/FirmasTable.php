@@ -37,7 +37,7 @@ class FirmasTable
             // Çöp Kutusu sekmesinde yalnız firma + silinme tarihi (Geri Al telefonda da görünsün).
             ->columns([
                 TextColumn::make('unvan')->label('Firma')->searchable()->sortable()->weight('bold')
-                    ->description(fn (Firma $r) => $r->kisa_ad ?: null)->limit(48)->wrap(),
+                    ->description(fn (Firma $r) => $r->kisa_ad ?: null)->limit(64)->wrap(),
                 TextColumn::make('nace_kodu')->hidden(fn ($livewire) => static::copSekmesi($livewire))->visibleFrom('md')->label('NACE')->searchable()->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('tehlike_sinifi')->hidden(fn ($livewire) => static::copSekmesi($livewire))->label('Tehlike sınıfı')->badge()
                     ->formatStateUsing(fn (Firma $r) => $r->tehlikeSinifiEtiketi())
@@ -52,7 +52,8 @@ class FirmasTable
                 TextColumn::make('telefon')->hidden(fn ($livewire) => static::copSekmesi($livewire))->visibleFrom('md')->label('Telefon')->searchable()->placeholder('—')->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('adres')->hidden(fn ($livewire) => static::copSekmesi($livewire))->visibleFrom('md')->label('Adres')->limit(40)->tooltip(fn (Firma $r) => $r->adres)->placeholder('—')
                     ->toggleable(isToggledHiddenByDefault: true),
-                TextColumn::make('il')->hidden(fn ($livewire) => static::copSekmesi($livewire))->visibleFrom('md')->label('İl')->searchable()->toggleable(),
+                TextColumn::make('il')->hidden(fn ($livewire) => static::copSekmesi($livewire))->visibleFrom('md')->label('İl')->searchable()->toggleable()
+                    ->formatStateUsing(fn (?string $state) => filled($state) ? mb_convert_case(mb_strtolower(str_replace(['I', 'İ'], ['ı', 'i'], trim($state)), 'UTF-8'), MB_CASE_TITLE, 'UTF-8') : null),
                 TextColumn::make('sozlesme_bitis')->hidden(fn ($livewire) => static::copSekmesi($livewire))->visibleFrom('md')->label('Sözleşme bitişi')->date('d.m.Y')->sortable()
                     ->placeholder('—')
                     ->color(fn (?Firma $r) => $r?->sozlesme_bitis?->isPast() ? 'danger' : null),
@@ -71,10 +72,13 @@ class FirmasTable
                         true: fn (Builder $query) => $query->whereRaw('(firmalar.aktif = 1 OR firmalar.deleted_at IS NOT NULL)'),
                         false: fn (Builder $query) => $query->whereRaw('(firmalar.aktif = 0 OR firmalar.deleted_at IS NOT NULL)'),
                     )
+                    // [H3] Varsayılan aktif görünümde ekstra "Aktif filtreler" satırı tablo üstünü gereksiz şişirmesin.
+                    ->indicateUsing(fn (array $data): array => ($data['value'] ?? null) === false || ($data['value'] ?? null) === '0' ? ['Firma görünümü: Pasif firmalar'] : [])
                     ->default(true),
             ])
             // Çöp Kutusu'ndaki firma açılmaz; aktif firmalar tek tıkla "Firma Anasayfası (Atölye)" kokpitini açar.
             ->recordUrl(fn (Firma $record) => $record->trashed() ? null : \App\Filament\Pages\FirmaAnasayfasi::getUrl(['firma' => $record->id]))
+            ->recordActionsColumnLabel('İşlemler')
             ->recordActions([
                 RestoreAction::make()->label('Geri Al')->button()->color('success')
                     ->successNotificationTitle('Firma tüm kayıtlarıyla geri alındı'),

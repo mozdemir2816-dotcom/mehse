@@ -94,7 +94,9 @@ trait KaydetSecenegi
         return Action::make('sadeceKaydet')
             ->label(fn () => $this->kayitNo ? 'Kaydet ('.$this->kayitNo.')' : 'Kaydet')
             ->icon('heroicon-o-check')
-            ->color('success')
+            // [T3][B5] Kurumsal mavi birincil CTA; firma seçilmeden sakin nötr çerçeveli görünür.
+            ->color(fn () => property_exists($this, 'firmaId') && blank($this->firmaId) ? 'gray' : 'primary')
+            ->outlined(fn () => property_exists($this, 'firmaId') && blank($this->firmaId))
             ->tooltip('Çıktı almadan kaydeder; tekrar kaydetmek ve sonra çıktı almak aynı belgeyi günceller.')
             ->action(function (): void {
                 $kayit = $this->kaydet();

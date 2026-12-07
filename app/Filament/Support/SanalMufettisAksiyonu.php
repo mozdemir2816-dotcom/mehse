@@ -20,11 +20,11 @@ class SanalMufettisAksiyonu
     public static function make(Closure $firmaSaglayici): Action
     {
         return Action::make('sanalMufettis')
-            ->label('⚖ Sanal Müfettiş (İPC Riski)')
+            ->label('Sanal Müfettiş (İPC Riski)')
             ->icon('heroicon-o-scale')
             ->color('danger')
             ->outlined()
-            ->modalHeading('⚖ Sanal Müfettiş — 6331 Sayılı Kanun İPC Risk Analizi')
+            ->modalHeading('Sanal Müfettiş — 6331 Sayılı Kanun İPC Risk Analizi')
             ->modalDescription('Seçili işyerinin mevcut İSG evrakları 6331 m.26 maddelerine göre taranır; 0–100 denetim skoru ve tahmini idari para cezası (TL) aralığı hesaplanır.')
             ->modalWidth('4xl')
             ->modalSubmitActionLabel('Sanal Müfettiş Raporunu PDF İndir')

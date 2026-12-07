@@ -120,7 +120,8 @@
                 .ycp-mini-btn { padding: .16rem .38rem; border-radius: .35rem; border: 1px solid rgb(100 116 139 / .45); background: #fff; font-size: .64rem; font-weight: 700; cursor: pointer; color: #334155; line-height: 1.2; }
                 .dark .ycp-mini-btn { background: rgb(39 39 42); color: #e2e8f0; border-color: rgb(148 163 184 / .35); }
                 .ycp-mini-btn:hover { background: rgb(37 99 235 / .1); border-color: #2563eb; color: #1d4ed8; }
-                .ycp-table-wrap { max-height: 70vh; overflow: auto; border-radius: .65rem; border: 1px solid rgb(148 163 184 / .3); }
+                /* [B6] İç dikey kaydırma kaldırıldı — yalnız yatay kaydırma + doğal sayfa akışı */
+                .ycp-table-wrap { overflow-x: auto; overflow-y: visible; border-radius: .65rem; border: 1px solid rgb(148 163 184 / .3); }
                 .ycp-table-wrap thead tr:first-child th { position: sticky; top: 0; z-index: 6; }
                 .ycp-table-wrap thead tr:nth-child(2) th { position: sticky; top: 24px; z-index: 6; }
             </style>
@@ -351,14 +352,22 @@
                                 <tr>
                                     <td style="{{ $td }};text-align:center;font-weight:700;color:#64748b">{{ $fi + 1 }}</td>
                                     <td style="{{ $td }}">
-                                        <div style="display:flex;align-items:center;justify-content:space-between;gap:.35rem;flex-wrap:wrap;margin-bottom:.18rem">
-                                            <div style="display:inline-flex;align-items:center;gap:.25rem;flex-wrap:wrap">
-                                                @if (filled($f['ana_konu'] ?? null))
-                                                    <span style="display:inline-block;font-size:.6rem;font-weight:800;letter-spacing:.03em;color:#1e40af;background:rgb(37 99 235 / .09);padding:.06rem .38rem;border-radius:9999px">{{ $f['ana_konu'] }}</span>
-                                                @endif
-                                                @if ($f['elle'] ?? false)
-                                                    <span style="display:inline-block;font-size:.58rem;font-weight:700;color:#b45309;background:rgb(217 119 6 / .12);padding:.04rem .34rem;border-radius:9999px">✎ Elle</span>
-                                                @endif
+                                        {{-- [H7] Kategori rozetleri üstte, 12A/3A/6A/1Y kısayolları sabit alt satırda — tutarlı satır ritmi --}}
+                                        <div style="display:flex;align-items:center;gap:.25rem;flex-wrap:wrap;margin-bottom:.16rem">
+                                            @if (filled($f['ana_konu'] ?? null))
+                                                <span style="display:inline-block;font-size:.6rem;font-weight:800;letter-spacing:.03em;color:#1e40af;background:rgb(37 99 235 / .09);padding:.06rem .38rem;border-radius:9999px">{{ $f['ana_konu'] }}</span>
+                                            @endif
+                                            @if ($f['elle'] ?? false)
+                                                <span style="display:inline-block;font-size:.58rem;font-weight:700;color:#b45309;background:rgb(217 119 6 / .12);padding:.04rem .34rem;border-radius:9999px">✎ Elle</span>
+                                            @endif
+                                        </div>
+                                        <button type="button" wire:click="faaliyetDuzenleAc({{ $fi }})" title="Satırı düzenlemek için tıklayın"
+                                            style="display:block;width:100%;text-align:left;background:none;border:none;padding:0;font-weight:600;line-height:1.3;cursor:pointer;color:inherit">
+                                            {{ $f['faaliyet'] ?? '' }}
+                                        </button>
+                                        <div style="display:flex;align-items:center;justify-content:space-between;gap:.35rem;flex-wrap:wrap;margin-top:.2rem">
+                                            <div style="font-size:.64rem;color:#64748b">
+                                                <strong>Periyot:</strong> {{ $f['frekans'] ?? '—' }} · <strong>Sorumlu:</strong> {{ $f['sorumlu'] ?? '—' }}
                                             </div>
                                             <div style="display:inline-flex;gap:.16rem;flex-wrap:nowrap">
                                                 <button type="button" class="ycp-mini-btn" wire:click="faaliyetPeriyotUygula({{ $fi }}, 'her_ay')" title="Tüm ayları P yap">12A</button>
@@ -366,13 +375,6 @@
                                                 <button type="button" class="ycp-mini-btn" wire:click="faaliyetPeriyotUygula({{ $fi }}, 'alti_ay')" title="6 ayda 1 (Mar/Eyl)">6A</button>
                                                 <button type="button" class="ycp-mini-btn" wire:click="faaliyetPeriyotUygula({{ $fi }}, 'yillik')" title="Yılda 1 (Haz)">1Y</button>
                                             </div>
-                                        </div>
-                                        <button type="button" wire:click="faaliyetDuzenleAc({{ $fi }})" title="Satırı düzenlemek için tıklayın"
-                                            style="display:block;width:100%;text-align:left;background:none;border:none;padding:0;font-weight:600;line-height:1.3;cursor:pointer;color:inherit">
-                                            {{ $f['faaliyet'] ?? '' }}
-                                        </button>
-                                        <div style="font-size:.64rem;color:#64748b;margin-top:.18rem">
-                                            <strong>Periyot:</strong> {{ $f['frekans'] ?? '—' }} · <strong>Sorumlu:</strong> {{ $f['sorumlu'] ?? '—' }}
                                         </div>
                                     </td>
                                     @foreach (($f['aylar'] ?? array_fill(0, 12, 'bos')) as $ai => $durum)
@@ -495,17 +497,17 @@
                     <x-filament::button size="sm" wire:click="faaliyetEkle">+ Ekle</x-filament::button>
                 </div>
 
-                {{-- ALT ÇIKTI ÇUBUĞU: PDF + EXCEL + WORD --}}
-                <div style="margin-top:.85rem;padding-bottom:3.5rem;display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap">
-                    <x-filament::button size="xs" color="gray" wire:click="varsayilanaSifirla" wire:confirm="Çalışma planı standart şablona sıfırlansın mı? İşaretlenen P/G'ler silinir.">Varsayılana Sıfırla</x-filament::button>
+                {{-- [B6] Sadeleştirilmiş kurumsal çıktı çubuğu (trafik lambası renkleri kaldırıldı) --}}
+                <div style="margin-top:.85rem;padding-bottom:1.25rem;display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap">
+                    <x-filament::button size="xs" color="gray" outlined wire:click="varsayilanaSifirla" wire:confirm="Çalışma planı standart şablona sıfırlansın mı? İşaretlenen P/G'ler silinir.">Varsayılana Sıfırla</x-filament::button>
                     <div style="display:flex;gap:.45rem;flex-wrap:wrap">
-                        <x-filament::button size="sm" color="danger" icon="heroicon-o-document-arrow-down" wire:click="mountAction('calismaPdf')">
+                        <x-filament::button size="sm" color="primary" icon="heroicon-o-document-arrow-down" wire:click="mountAction('calismaPdf')">
                             PDF İndir (A4 Yatay)
                         </x-filament::button>
-                        <x-filament::button size="sm" color="success" icon="heroicon-o-table-cells" wire:click="mountAction('calismaExcel')">
+                        <x-filament::button size="sm" color="gray" outlined icon="heroicon-o-table-cells" wire:click="mountAction('calismaExcel')">
                             Excel İndir (A4 Yatay)
                         </x-filament::button>
-                        <x-filament::button size="sm" color="info" icon="heroicon-o-document-text" wire:click="mountAction('calismaWord')">
+                        <x-filament::button size="sm" color="gray" outlined icon="heroicon-o-document-text" wire:click="mountAction('calismaWord')">
                             Word (.docx)
                         </x-filament::button>
                     </div>
@@ -1099,9 +1101,9 @@
                         <x-filament::button size="xs" color="gray" wire:click="varsayilanaSifirla">Varsayılana Sıfırla</x-filament::button>
                     </div>
                     <div style="display:flex;gap:.4rem;flex-wrap:wrap">
-                        <x-filament::button size="sm" color="danger" icon="heroicon-o-document-arrow-down" wire:click="mountAction('egitimPdf')">PDF İndir</x-filament::button>
-                        <x-filament::button size="sm" color="success" icon="heroicon-o-table-cells" wire:click="mountAction('egitimExcel')">Excel İndir</x-filament::button>
-                        <x-filament::button size="sm" color="info" icon="heroicon-o-document-text" wire:click="mountAction('egitimWord')">Word (.docx)</x-filament::button>
+                        <x-filament::button size="sm" color="primary" icon="heroicon-o-document-arrow-down" wire:click="mountAction('egitimPdf')">PDF İndir</x-filament::button>
+                        <x-filament::button size="sm" color="gray" outlined icon="heroicon-o-table-cells" wire:click="mountAction('egitimExcel')">Excel İndir</x-filament::button>
+                        <x-filament::button size="sm" color="gray" outlined icon="heroicon-o-document-text" wire:click="mountAction('egitimWord')">Word (.docx)</x-filament::button>
                     </div>
                 </div>
             </x-filament::section>
@@ -1309,16 +1311,16 @@
                 @endif
 
                 <div style="margin-top:.85rem;padding-top:.75rem;border-top:1px dashed rgb(148 163 184 / .35);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.5rem">
-                    <x-filament::button size="xs" color="gray" wire:click="varsayilanaSifirla" wire:confirm="Değerlendirme şablona sıfırlanıp sistem kayıtlarından yeniden doldurulsun mu? Elle yazdıklarınız silinir.">Şablona Sıfırla</x-filament::button>
+                    <x-filament::button size="xs" color="gray" outlined wire:click="varsayilanaSifirla" wire:confirm="Değerlendirme şablona sıfırlanıp sistem kayıtlarından yeniden doldurulsun mu? Elle yazdıklarınız silinir.">Şablona Sıfırla</x-filament::button>
                     <div style="display:flex;gap:.4rem;flex-wrap:wrap">
-                        <x-filament::button size="sm" color="danger" icon="heroicon-o-document-arrow-down" wire:click="mountAction('pdf')">PDF İndir</x-filament::button>
-                        <x-filament::button size="sm" color="success" icon="heroicon-o-table-cells" wire:click="mountAction('degerlendirmeExcel')">Excel İndir</x-filament::button>
-                        <x-filament::button size="sm" color="info" icon="heroicon-o-document-text" wire:click="mountAction('degerlendirmeWord')">Word (.docx)</x-filament::button>
+                        <x-filament::button size="sm" color="primary" icon="heroicon-o-document-arrow-down" wire:click="mountAction('pdf')">PDF İndir</x-filament::button>
+                        <x-filament::button size="sm" color="gray" outlined icon="heroicon-o-table-cells" wire:click="mountAction('degerlendirmeExcel')">Excel İndir</x-filament::button>
+                        <x-filament::button size="sm" color="gray" outlined icon="heroicon-o-document-text" wire:click="mountAction('degerlendirmeWord')">Word (.docx)</x-filament::button>
                     </div>
                 </div>
             </x-filament::section>
         @endif
-    @else
+    @elseif (! $firmaId)
         @include('filament.components.firma-sec-bos')
     @endif
 </x-filament-panels::page>

@@ -11,8 +11,13 @@
 
     {{-- 0. PORTFÖY GENELİ TAKİP --}}
     @php $ozet = $this->takipOzeti; @endphp
-    <x-filament::section icon="heroicon-o-clock" icon-color="warning" collapsible>
-        <x-slot name="heading">DÖF Takip (Tüm Firmalar)</x-slot>
+    <x-filament::section icon="heroicon-o-clock" icon-color="warning" collapsible :collapsed="$ozet['acik_madde'] === 0">
+        <x-slot name="heading">
+            DÖF Takip (Tüm Firmalar)
+            <span style="font-weight:500;font-size:.78rem;color:rgb(100 116 139);margin-left:.35rem">
+                — {{ $ozet['toplam_dof'] }} DÖF · {{ $ozet['acik_madde'] }} açık · %{{ $ozet['kapatma_orani'] }} kapatma
+            </span>
+        </x-slot>
 
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:.75rem;margin-bottom:1rem">
             <div style="{{ $kutu }};text-align:center">
@@ -78,7 +83,10 @@
                     </div>
                 </div>
             @empty
-                <p style="font-size:.82rem;color:rgb(107 114 128);text-align:center;padding:1rem">🎉 Açık DÖF maddesi bulunmuyor.</p>
+                <div style="display:flex;align-items:center;justify-content:center;gap:.45rem;font-size:.82rem;color:rgb(71 85 105);padding:.9rem">
+                    <x-filament::icon icon="heroicon-o-check-circle" style="width:1.1rem;height:1.1rem;color:#15803d;flex-shrink:0" />
+                    <span>Açık DÖF maddesi bulunmuyor.</span>
+                </div>
             @endforelse
         </div>
     </x-filament::section>

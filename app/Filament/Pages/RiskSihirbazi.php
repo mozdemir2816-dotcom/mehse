@@ -2003,7 +2003,7 @@ class RiskSihirbazi extends Page
                 ->color('gray')
                 ->visible(fn () => $this->firma !== null)
                 ->action(fn () => $this->firma ? FirmaRiskBildirimQrUretici::pdf($this->firma) : null),
-            SaglikGuvenlikPlaniUretici::filamentAction(fn () => $this->firma),
+            // [H4] Mükerrer mavi SGP butonu kaldırıldı (üstteki alt sekme şeridinde doğrudan mevcut).
         ];
     }
 }

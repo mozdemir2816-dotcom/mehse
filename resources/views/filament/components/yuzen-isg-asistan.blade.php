@@ -44,36 +44,42 @@
     <div
         x-show="acik"
         x-transition
-        style="width:min(calc(100vw - 2rem),23.5rem);background:#ffffff;color:#0f172a;border-radius:14px;border:1px solid #e2e8f0;box-shadow:0 20px 50px -12px rgb(15 23 42 / .24);margin-bottom:.65rem;overflow:hidden"
+        class="mehse-asistan-panel"
+        style="width:min(calc(100vw - 2rem),24rem);background:#ffffff;color:#0f172a;border-radius:14px;border:1px solid #e2e8f0;box-shadow:0 20px 50px -12px rgb(15 23 42 / .24);margin-bottom:.65rem;overflow:hidden"
         role="dialog" aria-label="İSG Mevzuat Asistanı"
     >
-        <div style="display:flex;align-items:center;justify-content:space-between;padding:.75rem .95rem;background:#2563eb;color:#ffffff">
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:.75rem .95rem;background:#1e3a8a;color:#ffffff">
             <div>
                 <div style="font-weight:700;font-size:.88rem">İSG Asistanı (Canlı Veri + Mevzuat)</div>
-                <div style="font-size:.7rem;opacity:.9">Portföy durumunuzu veya 6331 mevzuatını anında sorun</div>
+                <div style="font-size:.72rem;opacity:.9">Portföy durumunuzu veya 6331 mevzuatını anında sorun</div>
             </div>
             <button type="button" x-on:click="acik = false" aria-label="Kapat"
                 style="border:none;background:transparent;color:#fff;font-size:1.05rem;cursor:pointer;padding:.2rem .4rem">✕</button>
         </div>
 
-        <div style="padding:.8rem .9rem;display:flex;flex-direction:column;gap:.55rem;max-height:24rem;overflow-y:auto">
-            <div style="font-size:.68rem;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.03em">Canlı Portföy Sorguları</div>
-            <div style="display:flex;flex-wrap:wrap;gap:.3rem">
+        <div style="padding:.85rem .95rem;display:flex;flex-direction:column;gap:.6rem;max-height:25rem;overflow-y:auto">
+            <div style="font-size:.72rem;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.03em">Canlı Portföy Sorguları</div>
+            <div style="display:flex;flex-wrap:wrap;gap:.35rem">
                 @foreach (\App\Support\CanliPortfoyAsistani::HIZLI_SORGULAR as $hs)
+                    @php $temizEtiket = trim((string) preg_replace('/^[\p{So}\p{Cs}\x{FE0F}\s]+/u', '', $hs['etiket'])); @endphp
                     <button type="button"
+                        class="mehse-asistan-hap"
                         x-on:click="sorGonder(@js($hs['soru']))"
-                        style="font-size:.7rem;padding:.22rem .55rem;border-radius:999px;border:1px solid #86efac;background:#f0fdf4;color:#166534;cursor:pointer;text-align:left;font-weight:600">
-                        {{ $hs['etiket'] }}
+                        style="display:inline-flex;align-items:center;gap:.3rem;font-size:.74rem;padding:.28rem .6rem;border-radius:8px;border:1px solid #cbd5e1;background:#f8fafc;color:#1e293b;cursor:pointer;text-align:left;font-weight:600;line-height:1.3">
+                        <x-filament::icon icon="heroicon-o-bolt" style="width:.85rem;height:.85rem;color:#2563eb;flex-shrink:0" />
+                        <span>{{ $temizEtiket }}</span>
                     </button>
                 @endforeach
             </div>
-            <div style="font-size:.68rem;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.03em;margin-top:.15rem">Mevzuat Soruları</div>
-            <div style="display:flex;flex-wrap:wrap;gap:.3rem">
+            <div style="font-size:.72rem;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.03em;margin-top:.1rem">Mevzuat Soruları</div>
+            <div style="display:flex;flex-direction:column;gap:.32rem">
                 @foreach (array_slice(\App\Support\GeminiMevzuatDanismani::HAZIR_SORULAR, 0, 3) as $h)
                     <button type="button"
+                        class="mehse-asistan-hap"
                         x-on:click="sorGonder(@js($h['soru']))"
-                        style="font-size:.7rem;padding:.22rem .55rem;border-radius:999px;border:1px solid #bfdbfe;background:#eff6ff;color:#1d4ed8;cursor:pointer;text-align:left">
-                        {{ \Illuminate\Support\Str::limit($h['soru'], 44) }}
+                        style="display:flex;align-items:flex-start;gap:.38rem;font-size:.75rem;padding:.35rem .65rem;border-radius:8px;border:1px solid #bfdbfe;background:#eff6ff;color:#1e40af;cursor:pointer;text-align:left;line-height:1.35;white-space:normal">
+                        <x-filament::icon icon="heroicon-o-book-open" style="width:.85rem;height:.85rem;margin-top:.12rem;flex-shrink:0" />
+                        <span>{{ $h['soru'] }}</span>
                     </button>
                 @endforeach
             </div>

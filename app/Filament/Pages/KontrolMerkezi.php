@@ -244,41 +244,12 @@ class KontrolMerkezi extends Page
         $bosFormlar = FirmaEvrakPaketi::bosFormlar();
 
         return [
-            \App\Filament\Support\SanalMufettisAksiyonu::make(
-                fn () => $this->firmaId ? Firma::where('user_id', Filament::auth()->id())->find($this->firmaId) : null
-            ),
-
-            \App\Filament\Support\MufettisYetkilendirAksiyonu::make(
-                fn () => $this->firmaId ? Firma::where('user_id', Filament::auth()->id())->find($this->firmaId) : null
-            ),
-
-            Action::make('isverenUyumKarnesi')
-                ->label('İşveren Uyum Karnesi (PDF)')
-                ->icon('heroicon-o-document-chart-bar')
-                ->color('gray')
-                ->modalHeading('İşveren Salt-Okunur İSG Uyum Karnesi')
-                ->modalDescription('Seçili firmanın tüm yasal evrak durumunu, İSG-KATİP hizmet sürelerini ve ekip kontenjanlarını tek sayfalık yönetici karnesi (PDF) olarak indirin.')
-                ->modalSubmitActionLabel('Karneyi PDF İndir')
-                ->schema([
-                    Select::make('firma_id')
-                        ->label('Firma')
-                        ->options(fn () => $this->firmalar)
-                        ->default(fn () => $this->firmaId ?: array_key_first($this->firmalar))
-                        ->searchable()
-                        ->required(),
-                ])
-                ->action(function (array $data) {
-                    $firma = Firma::where('user_id', Filament::auth()->id())->findOrFail($data['firma_id']);
-
-                    return IsverenFirmaKarnesiUretici::pdf($firma);
-                }),
-
             Action::make('hizliEvrakPaketi')
                 ->label('Hızlı Evrak Paketi (ZIP)')
                 ->icon('heroicon-o-archive-box-arrow-down')
                 ->color('primary')
                 ->modalWidth('2xl')
-                ->modalHeading('📦 Hızlı Evrak Paketi — Tek Tıkla Toplu ZIP İndir')
+                ->modalHeading('Hızlı Evrak Paketi — Tek Tıkla Toplu ZIP İndir')
                 ->modalDescription('Firmayı seçin; kayıtlı İSG evraklarını ve firma ünvanı basılı boş formları işaretleyip tek bir ZIP dosyası olarak indirin.')
                 ->modalSubmitActionLabel('ZIP Olarak İndir')
                 ->schema([
@@ -327,6 +298,42 @@ class KontrolMerkezi extends Page
 
                     return FirmaEvrakPaketi::zip($firma, $data);
                 }),
+
+            \App\Filament\Support\SanalMufettisAksiyonu::make(
+                fn () => $this->firmaId ? Firma::where('user_id', Filament::auth()->id())->find($this->firmaId) : null
+            ),
+
+            // [B2] Tek satır başlık: Müfettiş Yetkilendirme ve İşveren Uyum Karnesi düzenli aksiyon grubunda.
+            \Filament\Actions\ActionGroup::make([
+                \App\Filament\Support\MufettisYetkilendirAksiyonu::make(
+                    fn () => $this->firmaId ? Firma::where('user_id', Filament::auth()->id())->find($this->firmaId) : null
+                ),
+                Action::make('isverenUyumKarnesi')
+                    ->label('İşveren Uyum Karnesi (PDF)')
+                    ->icon('heroicon-o-document-chart-bar')
+                    ->color('gray')
+                    ->modalHeading('İşveren Salt-Okunur İSG Uyum Karnesi')
+                    ->modalDescription('Seçili firmanın tüm yasal evrak durumunu, İSG-KATİP hizmet sürelerini ve ekip kontenjanlarını tek sayfalık yönetici karnesi (PDF) olarak indirin.')
+                    ->modalSubmitActionLabel('Karneyi PDF İndir')
+                    ->schema([
+                        Select::make('firma_id')
+                            ->label('Firma')
+                            ->options(fn () => $this->firmalar)
+                            ->default(fn () => $this->firmaId ?: array_key_first($this->firmalar))
+                            ->searchable()
+                            ->required(),
+                    ])
+                    ->action(function (array $data) {
+                        $firma = Firma::where('user_id', Filament::auth()->id())->findOrFail($data['firma_id']);
+
+                        return IsverenFirmaKarnesiUretici::pdf($firma);
+                    }),
+            ])
+                ->label('Denetim & Karne')
+                ->icon('heroicon-o-shield-check')
+                ->color('gray')
+                ->outlined()
+                ->button(),
         ];
     }
 

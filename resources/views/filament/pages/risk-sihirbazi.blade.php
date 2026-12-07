@@ -12,7 +12,7 @@
 
 <x-filament-panels::page>
     <style>
-        .rs-top-card { background: var(--fi-body-bg, #fff); border: 1px solid rgb(148 163 184 / .28); border-radius: .9rem; padding: .9rem 1.15rem; box-shadow: 0 1px 3px rgb(15 23 42 / .05); }
+        .rs-top-card { background: var(--fi-body-bg, #fff); border: 1px solid rgb(148 163 184 / .28); border-radius: .85rem; padding: .6rem .95rem; box-shadow: 0 1px 3px rgb(15 23 42 / .05); }
         .dark .rs-top-card, .dark .rs-surface { background: rgb(24 24 27 / .85); border-color: rgb(255 255 255 / .1); }
         .rs-surface { background: #fff; border: 1px solid rgb(148 163 184 / .28); border-radius: .85rem; padding: 1rem 1.1rem; box-shadow: 0 1px 2px rgb(15 23 42 / .04); }
         .rs-label { display: block; font-size: .72rem; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; color: rgb(100 116 139); margin-bottom: .3rem; }
@@ -46,7 +46,7 @@
 
     {{-- BİRLEŞİK ÜST BAŞLIK + 6 ADIMLI İLERLEME ÇUBUĞU --------------------- --}}
     <div class="rs-top-card">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:.75rem;flex-wrap:wrap;margin-bottom:.8rem">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex-wrap:wrap;margin-bottom:.45rem">
             <div style="display:flex;align-items:center;gap:.65rem">
                 <div style="width:2.2rem;height:2.2rem;border-radius:.6rem;background:rgb(37 99 235 / .12);color:#2563eb;display:flex;align-items:center;justify-content:center;flex-shrink:0">
                     <x-filament::icon icon="heroicon-o-shield-check" style="width:1.25rem;height:1.25rem"/>
@@ -98,19 +98,20 @@
             <div style="display:flex;flex-direction:column;gap:1.15rem">
                 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1rem">
                     <div x-data="{ firmaAra: '' }">
-                        <div style="display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin-bottom:.3rem">
-                            <label class="rs-label" style="margin:0">Firma Seçin <span class="mehse-hata">*</span></label>
+                        <label class="rs-label">Firma Seçin <span class="mehse-hata">*</span></label>
+                        {{-- [B4] Tekleşik aramalı firma seçici bloğu --}}
+                        <div style="display:flex;flex-direction:column;gap:.35rem">
                             @if (count($this->firmalar) > 8)
-                                <input type="search" x-model="firmaAra" placeholder="Firmalarda hızlı filtrele…"
-                                    style="font-size:.74rem;padding:.18rem .5rem;border-radius:.4rem;border:1px solid rgb(148 163 184 / .4);background:transparent;width:11.5rem">
+                                <input type="search" x-model="firmaAra" placeholder="Firma adıyla hızlı filtrele…" aria-label="Firmalarda hızlı filtrele"
+                                    class="rs-control" style="font-size:.8rem;padding:.38rem .65rem">
                             @endif
+                            <select wire:model.live="firmaId" class="rs-control">
+                                <option value="">— Firma seçin ({{ count($this->firmalar) }} aktif işyeri) —</option>
+                                @foreach ($this->firmalar as $id => $ad)
+                                    <option value="{{ $id }}" x-show="!firmaAra || @js(mb_strtolower(str_replace(['I','İ'], ['ı','i'], $ad))).includes(firmaAra.toLocaleLowerCase('tr'))">{{ $ad }}</option>
+                                @endforeach
+                            </select>
                         </div>
-                        <select wire:model.live="firmaId" class="rs-control">
-                            <option value="">— Firma seçin ({{ count($this->firmalar) }} aktif işyeri) —</option>
-                            @foreach ($this->firmalar as $id => $ad)
-                                <option value="{{ $id }}" x-show="!firmaAra || @js(mb_strtolower(str_replace(['I','İ'], ['ı','i'], $ad))).includes(firmaAra.toLocaleLowerCase('tr'))">{{ $ad }}</option>
-                            @endforeach
-                        </select>
                         @if (empty($this->firmalar))
                             <p style="margin-top:.35rem;font-size:.8rem;color:#b45309">
                                 Henüz firma yok — önce <a href="{{ \App\Filament\Resources\Firmas\FirmaResource::getUrl() }}" style="text-decoration:underline">Firmalar</a>'dan ekleyin.
