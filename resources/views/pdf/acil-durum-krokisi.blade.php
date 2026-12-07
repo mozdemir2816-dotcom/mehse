@@ -25,7 +25,7 @@
     $gorsel = $kroki->gorsel_yolu ? storage_path('app/public/'.$kroki->gorsel_yolu) : null;
     $gorsel = $gorsel && is_file($gorsel) ? $gorsel : null;
     $surum2 = ($kroki->antet['surum'] ?? 1) >= 2;
-    [$w, $h] = $surum2 ? [config('isg.kroki.genislik'), config('isg.kroki.yukseklik')] : [1000, 700];
+    [$w, $h] = $surum2 ? [\App\Support\IsgVerisi::al('kroki.genislik'), \App\Support\IsgVerisi::al('kroki.yukseklik')] : [1000, 700];
     $mehseLogo = \App\Support\MarkaLogosu::logoDataUri();
     $mehseSembol = \App\Support\MarkaLogosu::sembolDataUri();
     $belgeNo = $kroki->belgeNo();

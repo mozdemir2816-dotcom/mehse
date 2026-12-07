@@ -50,6 +50,6 @@ class CezaTebligTutanagi extends Model
 
     public function yaptirimEtiketi(): string
     {
-        return config('isg.ceza_teblig.yaptirimlar.'.$this->yaptirim.'.ad', $this->yaptirim) ?? '—';
+        return \App\Support\IsgVerisi::al('ceza_teblig.yaptirimlar.'.$this->yaptirim.'.ad', $this->yaptirim) ?? '—';
     }
 }

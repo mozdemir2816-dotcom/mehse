@@ -14,7 +14,7 @@ class TalimatKutuphanesi
     public static function hazirSablonlar(): array
     {
         // Ekipman talimatları sona eklenir — mevcut 'hazir' indeksleri değişmez.
-        return array_values([...config('isg.talimat.sablonlar', []), ...config('talimat_insaat', []), ...config('talimat_ekipman', [])]);
+        return array_values([...IsgVerisi::al('talimat.sablonlar', []), ...config('talimat_insaat', []), ...config('talimat_ekipman', [])]);
     }
 
     /** Şablondan firmaya kaydedilecek talimat alanları. */

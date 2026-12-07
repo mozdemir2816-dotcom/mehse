@@ -175,7 +175,7 @@ class AcilDurumKrokisiTest extends TestCase
         $html = view('pdf.acil-durum-krokisi', ['kroki' => $kroki->fresh(), 'firma' => $kroki->firma])->render();
         $this->assertStringContainsString('VİNÇ', $html);
         $this->assertStringContainsString('CNC-1', $html);
-        $this->assertSame('Makine & Ekipman', config('isg.kroki.kategoriler.makine'));
+        $this->assertSame('Makine & Ekipman', \App\Support\IsgVerisi::al('kroki.kategoriler.makine'));
     }
 
     public function test_kroki_yonetmelik_unsur_kontrolu(): void

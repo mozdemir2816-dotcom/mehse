@@ -63,8 +63,9 @@
     $gy = $rapor->gozetimYapanBilgisi();
     $isveren = $rapor->isverenAdi();
     $maddeler = array_values($rapor->maddeler ?? []);
-    $fotoYolu = fn (array $m) => \Illuminate\Support\Facades\Storage::disk('public')->path((string) ($m['foto_yolu'] ?? ''));
-    $fotoVar = fn (array $m) => filled($m['foto_yolu'] ?? null) && is_file($fotoYolu($m));
+    $fotoHamYolu = fn (array $m) => \Illuminate\Support\Facades\Storage::disk('public')->path((string) ($m['foto_yolu'] ?? ''));
+    $fotoVar = fn (array $m) => filled($m['foto_yolu'] ?? null) && is_file($fotoHamYolu($m));
+    $fotoYolu = fn (array $m) => \App\Support\PdfMedyaOptimize::yol($fotoHamYolu($m));
 @endphp
 
 @include('pdf.partials.mehse-antet-serit')

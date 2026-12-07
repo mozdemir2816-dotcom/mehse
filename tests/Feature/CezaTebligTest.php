@@ -47,8 +47,8 @@ class CezaTebligTest extends TestCase
     public function test_katalogdan_ihlal_toggle_edilir(): void
     {
         $firma = Firma::factory()->for($this->uzman)->create();
-        $ilkMadde = config('isg.ceza_teblig.ihlal_kategorileri.Kişisel Koruyucu Donanım.0.madde');
-        $ilkDayanak = config('isg.ceza_teblig.ihlal_kategorileri.Kişisel Koruyucu Donanım.0.dayanak');
+        $ilkMadde = \App\Support\IsgVerisi::al('ceza_teblig.ihlal_kategorileri.Kişisel Koruyucu Donanım.0.madde');
+        $ilkDayanak = \App\Support\IsgVerisi::al('ceza_teblig.ihlal_kategorileri.Kişisel Koruyucu Donanım.0.dayanak');
 
         $component = Livewire::test(CezaSayfasi::class)
             ->set('firmaId', $firma->id)
@@ -216,8 +216,8 @@ class CezaTebligTest extends TestCase
     public function test_ipc_katalogundan_ihlal_toggle_edilir(): void
     {
         $firma = Firma::factory()->for($this->uzman)->create();
-        $ilkBaslik = config('isg.ceza_teblig.ipc_maddeleri.0.baslik');
-        $ilkAciklama = config('isg.ceza_teblig.ipc_maddeleri.0.aciklama');
+        $ilkBaslik = \App\Support\IsgVerisi::al('ceza_teblig.ipc_maddeleri.0.baslik');
+        $ilkAciklama = \App\Support\IsgVerisi::al('ceza_teblig.ipc_maddeleri.0.aciklama');
 
         $component = Livewire::test(CezaSayfasi::class)
             ->set('firmaId', $firma->id)
@@ -249,7 +249,7 @@ class CezaTebligTest extends TestCase
             ->set('aktifSekme', 'ipc')
             ->set('tespitEdenKurum', 'Çalışma ve Sosyal Güvenlik Bakanlığı')
             ->set('mufettisAdi', 'X Y')
-            ->call('ihlalIpcToggle', config('isg.ceza_teblig.ipc_maddeleri.0.baslik'), config('isg.ceza_teblig.ipc_maddeleri.0.aciklama'))
+            ->call('ihlalIpcToggle', \App\Support\IsgVerisi::al('ceza_teblig.ipc_maddeleri.0.baslik'), \App\Support\IsgVerisi::al('ceza_teblig.ipc_maddeleri.0.aciklama'))
             ->set('cezaTutari', 2000)
             ->callAction('pdfIpc');
 

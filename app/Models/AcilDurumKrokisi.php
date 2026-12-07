@@ -84,7 +84,7 @@ class AcilDurumKrokisi extends Model
         $sayi = fn ($v, $min = -2000, $max = 4000) => round(max($min, min($max, (float) $v)), 1);
         $metin = fn ($v, $uz = 80) => mb_substr(trim(strip_tags((string) ($v ?? ''))), 0, $uz);
         $renk = fn ($v, $vars) => is_string($v) && preg_match('/^#[0-9a-fA-F]{6}$/', $v) ? $v : $vars;
-        $tipler = array_keys(config('isg.kroki.semboller', []));
+        $tipler = array_keys(\App\Support\IsgVerisi::al('kroki.semboller', []));
 
         $duvarlar = collect($veri['duvarlar'] ?? [])->take(800)->filter(fn ($d) => is_array($d))
             ->map(fn ($d) => ['x1' => $sayi($d['x1'] ?? 0), 'y1' => $sayi($d['y1'] ?? 0), 'x2' => $sayi($d['x2'] ?? 0), 'y2' => $sayi($d['y2'] ?? 0)])
@@ -288,7 +288,7 @@ class AcilDurumKrokisi extends Model
     /** Sembol tiplerinin adet dağılımı — lejant için. */
     public function lejant(): array
     {
-        $etiketler = config('isg.kroki.semboller');
+        $etiketler = \App\Support\IsgVerisi::al('kroki.semboller');
 
         return collect($this->semboller ?? [])
             ->groupBy('tip')

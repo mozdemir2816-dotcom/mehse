@@ -162,7 +162,7 @@ class TalimatSablonuExcelIceAktarici
     /** @return array<string, string> normalize(kategori adı) => config anahtarı */
     private static function kategoriHaritasi(): array
     {
-        return collect(config('isg.talimat.kategoriler'))
+        return collect(IsgVerisi::al('talimat.kategoriler'))
             ->mapWithKeys(fn ($ad, $anahtar) => [static::normalize($ad) => $anahtar])
             ->all();
     }

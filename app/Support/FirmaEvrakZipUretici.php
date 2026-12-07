@@ -151,6 +151,46 @@ class FirmaEvrakZipUretici
         }, $dosyaAdi);
     }
 
+    /**
+     * [M3] Kuyruk işi (FirmaEvrakPaketiHazirlaJob) için ZIP arşivini doğrudan hedef dosya yoluna yazar.
+     *
+     * @param  array<int, string>  $secilenAnahtarlar
+     * @return int Arşive eklenen PDF sayısı
+     */
+    public static function dosyayaYaz(Firma $firma, array $secilenAnahtarlar, string $hedefYol, bool $denetimDosyasi = false): int
+    {
+        $zip = new ZipArchive;
+        $zip->open($hedefYol, ZipArchive::CREATE | ZipArchive::OVERWRITE);
+
+        $anahtarlar = $secilenAnahtarlar;
+        if ($denetimDosyasi || empty($anahtarlar)) {
+            $anahtarlar = static::firmaSatirlari($firma)
+                ->when($denetimDosyasi, fn (Collection $c) => $c->reject(fn (array $s) => in_array(get_class($s['kayit']), self::SAGLIK_SINIFLARI, true)))
+                ->map(fn (array $s) => static::anahtar($s))
+                ->values()
+                ->all();
+        }
+
+        $dosyalar = static::icerikler($firma, $anahtarlar);
+        $manifestSatirlari = [
+            'MEHSE İSG — ARKA PLAN EVRAK PAKETİ DOĞRULAMA MANİFESTİ',
+            'Firma: '.$firma->unvan,
+            'Üretim Tarihi: '.now()->format('d.m.Y H:i'),
+            'Toplam Belge: '.count($dosyalar),
+            str_repeat('-', 72),
+        ];
+
+        foreach ($dosyalar as $ad => $icerik) {
+            $zip->addFromString($ad, $icerik);
+            $manifestSatirlari[] = strtoupper(hash('sha256', $icerik)).'  '.$ad;
+        }
+
+        $zip->addFromString('00_ICINDEKILER_SHA256.txt', implode("\r\n", $manifestSatirlari)."\r\n");
+        $zip->close();
+
+        return count($dosyalar);
+    }
+
     private static function streamToString(StreamedResponse $yanit): string
     {
         ob_start();

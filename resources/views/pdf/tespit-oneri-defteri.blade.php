@@ -57,8 +57,9 @@
         'dusuk' => ['Düşük Öncelik', '#6b7280'],
     ];
     $varsayilanOneri = \App\Models\TespitOneriDefteri::VARSAYILAN_ONERI;
-    $fotoYolu = fn (array $m) => \Illuminate\Support\Facades\Storage::disk('public')->path((string) ($m['foto_yolu'] ?? ''));
-    $fotoVar = fn (array $m) => filled($m['foto_yolu'] ?? null) && is_file($fotoYolu($m));
+    $fotoHamYolu = fn (array $m) => \Illuminate\Support\Facades\Storage::disk('public')->path((string) ($m['foto_yolu'] ?? ''));
+    $fotoVar = fn (array $m) => filled($m['foto_yolu'] ?? null) && is_file($fotoHamYolu($m));
+    $fotoYolu = fn (array $m) => \App\Support\PdfMedyaOptimize::yol($fotoHamYolu($m));
     $nace = trim(($firma?->nace_kodu ?? '').($firma?->nace_aciklama ? ' — '.$firma->nace_aciklama : ''));
 @endphp
 

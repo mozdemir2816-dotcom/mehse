@@ -49,7 +49,7 @@ class OzelEkipmanTipleri
                 'standart' => $t['standart'] ?: 'Üretici talimatı', 'deney' => $t['deney'] ?: 'Kullanım öncesi kontrol formu',
             ]);
             if (filled($t['kontrol_sorulari'])) {
-                config()->push('isg.haftalik_ekipman_kontrol.tipler', ['ad' => $t['ad'], 'sorular' => array_values($t['kontrol_sorulari'])]);
+                IsgVerisi::ekle('haftalik_ekipman_kontrol.tipler', ['ad' => $t['ad'], 'sorular' => array_values($t['kontrol_sorulari'])]);
             }
             config(['ekipman_katalogu.tipler.'.$t['ad'] => ['risk_kategorileri' => [], 'kontrol_formu' => filled($t['kontrol_sorulari']) ? $t['ad'] : null]]);
             if (! array_key_exists($t['anahtar'], config('ekipman_afis.tipler', []))) {

@@ -1,6 +1,6 @@
 {{-- Çekirdek kroki sembolü — 40x40 kutu, ($x,$y) merkez. Editör, SVG ve PDF çıktısı bu partial'ı paylaşır. --}}
 @php
-    $meta = config('isg.kroki.semboller.'.$tip, []);
+    $meta = \App\Support\IsgVerisi::al('kroki.semboller.'.$tip, []);
     $renk = $meta['renk'] ?? '#334155';
     $makine = ($meta['sekil'] ?? null) === 'makine';
     $ikonMetni = trim((string) ($meta['ikon'] ?? ''));

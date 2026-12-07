@@ -1024,7 +1024,7 @@ class SahaDenetimi extends Page
                     ->schema([
                         CheckboxList::make('tipIndeksleri')
                             ->label('Ekipman Tipleri')
-                            ->options(fn () => collect(config('isg.haftalik_ekipman_kontrol.tipler'))
+                            ->options(fn () => collect(\App\Support\IsgVerisi::al('haftalik_ekipman_kontrol.tipler'))
                                 ->mapWithKeys(fn (array $t, int $i) => [$i => $t['ad']]))
                             ->searchable()
                             ->bulkToggleable()

@@ -74,7 +74,7 @@ class Talimat extends Model
 
     public function kategoriEtiketi(): string
     {
-        return config('isg.talimat.kategoriler.'.$this->kategori, (string) $this->kategori);
+        return \App\Support\IsgVerisi::al('talimat.kategoriler.'.$this->kategori, (string) $this->kategori);
     }
 
     public function dosyaVarMi(): bool

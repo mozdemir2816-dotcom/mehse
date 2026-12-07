@@ -151,7 +151,7 @@ class TalimatOlustur extends Page
     #[Computed]
     public function kategoriler(): array
     {
-        return config('isg.talimat.kategoriler');
+        return \App\Support\IsgVerisi::al('talimat.kategoriler');
     }
 
     /** Hazır (config) şablonlar + uzmanın kendi arşivinden yüklediği şablonlar — birleşik kütüphane. */

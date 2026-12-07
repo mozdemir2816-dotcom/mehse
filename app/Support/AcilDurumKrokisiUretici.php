@@ -52,8 +52,8 @@ class AcilDurumKrokisiUretici
     {
         $b = self::SVG_BOYUTLAR[$boyut] ?? self::SVG_BOYUTLAR['A3'];
         $surum2 = ($kroki->antet['surum'] ?? 1) >= 2;
-        $cw = $surum2 ? (int) config('isg.kroki.genislik', 1400) : 1000;
-        $ch = $surum2 ? (int) config('isg.kroki.yukseklik', 990) : 700;
+        $cw = $surum2 ? (int) IsgVerisi::al('kroki.genislik', 1400) : 1000;
+        $ch = $surum2 ? (int) IsgVerisi::al('kroki.yukseklik', 990) : 700;
         $lejant = $kroki->lejant();
         $ustYukseklik = 72;
         $altYukseklik = max(90, 48 + (int) ceil(max(1, count($lejant)) / 4) * 24);

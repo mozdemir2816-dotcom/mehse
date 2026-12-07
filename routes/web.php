@@ -366,3 +366,18 @@ Route::get('/storage/{yol}', function (string $yol) {
 
     return response()->file($disk->path($temiz), $basliklar);
 })->where('yol', '.*')->middleware('auth:web,isyeri,calisan')->name('mehse.storage.dosya');
+
+// [M3] Arka planda kuyruk işi (FirmaEvrakPaketiHazirlaJob) ile üretilen ZIP paketlerinin süreli imzalı indirme ucu.
+Route::get('/mehse/paket-indir/{dosya}', function (Request $request, string $dosya) {
+    $user = $request->user();
+    abort_unless($user instanceof User && (int) $request->integer('uid') === (int) $user->id, 403);
+
+    $guvenliAd = basename($dosya);
+    $tamYol = storage_path('app/private/paketler'.DIRECTORY_SEPARATOR.$guvenliAd);
+    abort_unless(is_file($tamYol), 404);
+
+    return response()->download($tamYol, $guvenliAd, [
+        'Content-Type' => 'application/zip',
+        'X-Content-Type-Options' => 'nosniff',
+    ]);
+})->where('dosya', '[A-Za-z0-9._-]+\.zip')->middleware(['auth', 'signed'])->name('mehse.paket.indir');

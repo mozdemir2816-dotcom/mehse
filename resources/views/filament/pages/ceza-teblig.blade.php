@@ -342,7 +342,7 @@
 
             {{-- 2. İHLAL EDİLEN HÜKÜMLER --}}
             <x-filament::section icon="heroicon-o-x-circle" icon-color="warning">
-                <x-slot name="heading">2. İhlal Edilen Hükümler — 6331 m.26 Tam Katalog ({{ count($ihlallerIpc) }} seçili / {{ count(config('isg.ceza_teblig.ipc_maddeleri', [])) }} fıkra)</x-slot>
+                <x-slot name="heading">2. İhlal Edilen Hükümler — 6331 m.26 Tam Katalog ({{ count($ihlallerIpc) }} seçili / {{ count(\App\Support\IsgVerisi::al('ceza_teblig.ipc_maddeleri', [])) }} fıkra)</x-slot>
                 <x-slot name="description">6331 sayılı Kanun m.26 kapsamındaki tüm fıkralardan arayıp seçin; Word (.docx) Önleme Raporu veya PDF tebliği alın.</x-slot>
 
                 <div style="margin-bottom:.6rem">

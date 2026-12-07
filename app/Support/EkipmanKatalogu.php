@@ -398,7 +398,7 @@ class EkipmanKatalogu
      */
     public static function kontrolFormlari(): array
     {
-        return array_map([static::class, 'kontrolFormuNormal'], config('isg.haftalik_ekipman_kontrol.tipler', []));
+        return array_map([static::class, 'kontrolFormuNormal'], IsgVerisi::al('haftalik_ekipman_kontrol.tipler', []));
     }
 
     /** @return array<string, mixed> */
@@ -539,7 +539,7 @@ class EkipmanKatalogu
      */
     public static function kontrolFormuIndeksleri(Firma $firma): array
     {
-        $indeks = collect(config('isg.haftalik_ekipman_kontrol.tipler', []))
+        $indeks = collect(IsgVerisi::al('haftalik_ekipman_kontrol.tipler', []))
             ->mapWithKeys(fn (array $f, int $i) => [$f['ad'] => $i]);
 
         return static::ekipmanlar($firma)->pluck('tip')->filter()->unique()

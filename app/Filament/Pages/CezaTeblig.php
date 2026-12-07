@@ -213,13 +213,13 @@ class CezaTeblig extends Page
     #[Computed]
     public function ihlalKatalogu(): array
     {
-        return config('isg.ceza_teblig.ihlal_kategorileri');
+        return \App\Support\IsgVerisi::al('ceza_teblig.ihlal_kategorileri');
     }
 
     #[Computed]
     public function yaptirimlar(): array
     {
-        return config('isg.ceza_teblig.yaptirimlar');
+        return \App\Support\IsgVerisi::al('ceza_teblig.yaptirimlar');
     }
 
     /** @return Collection<int, CezaTebligTutanagiModel> */
@@ -232,7 +232,7 @@ class CezaTeblig extends Page
     #[Computed]
     public function ipcMaddeKatalogu(): array
     {
-        $tum = config('isg.ceza_teblig.ipc_maddeleri', []);
+        $tum = \App\Support\IsgVerisi::al('ceza_teblig.ipc_maddeleri', []);
         $q = mb_strtolower(trim($this->ipcArama), 'UTF-8');
 
         if ($q === '') {

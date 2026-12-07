@@ -33,6 +33,6 @@ class TalimatSablonu extends Model
 
     public function kategoriEtiketi(): string
     {
-        return config('isg.talimat.kategoriler.'.$this->kategori, (string) ($this->kategori ?: 'Genel İSG'));
+        return \App\Support\IsgVerisi::al('talimat.kategoriler.'.$this->kategori, (string) ($this->kategori ?: 'Genel İSG'));
     }
 }

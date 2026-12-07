@@ -72,7 +72,7 @@ class EkipmanKatalogTest extends TestCase
     public function test_katalog_tutarli_tip_form_ve_risk_kategorileri_var(): void
     {
         $tipler = collect(config('isg.periyodik_kontrol.tipler'))->flatten(1)->pluck('ad');
-        $formlar = collect(config('isg.haftalik_ekipman_kontrol.tipler'))->pluck('ad');
+        $formlar = collect(\App\Support\IsgVerisi::al('haftalik_ekipman_kontrol.tipler'))->pluck('ad');
         $riskKategorileri = array_keys(MakineRiskKutuphanesiSeeder::KATEGORILER);
 
         foreach (config('ekipman_katalogu.tipler') as $tip => $tanim) {
@@ -87,7 +87,7 @@ class EkipmanKatalogTest extends TestCase
         foreach (collect(config('ekipman_katalogu.kategori_ortak_riskleri'))->flatten() as $k) {
             $this->assertContains($k, $riskKategorileri);
         }
-        foreach (collect(config('isg.haftalik_ekipman_kontrol.tipler'))->where('taslak', true) as $form) {
+        foreach (collect(\App\Support\IsgVerisi::al('haftalik_ekipman_kontrol.tipler'))->where('taslak', true) as $form) {
             $this->assertCount(12, $form['sorular'], $form['ad']);
         }
     }
@@ -114,7 +114,7 @@ class EkipmanKatalogTest extends TestCase
     public function test_ekipman_degerlendirme_araci_ekipmanlari_katalogda_formlu_ve_gruplu_gelir(): void
     {
         $gruplar = config('isg.periyodik_kontrol.tipler');
-        $formlar = collect(config('isg.haftalik_ekipman_kontrol.tipler'))->keyBy('ad');
+        $formlar = collect(\App\Support\IsgVerisi::al('haftalik_ekipman_kontrol.tipler'))->keyBy('ad');
         $toplam = 0;
 
         foreach (self::YENI_EKIPMANLAR as $grup => $tipler) {
@@ -165,7 +165,7 @@ class EkipmanKatalogTest extends TestCase
         $this->assertSame('Kaldırma & İletme Araçları', IsEkipmani::where('ekipman_adi', 'Gondol-1')->sole()->kategori_adi);
 
         $adlar = collect(EkipmanKatalogu::kontrolFormuIndeksleri($this->firma))
-            ->map(fn ($i) => config('isg.haftalik_ekipman_kontrol.tipler')[$i]['ad'])->sort()->values()->all();
+            ->map(fn ($i) => \App\Support\IsgVerisi::al('haftalik_ekipman_kontrol.tipler')[$i]['ad'])->sort()->values()->all();
         $this->assertSame(['Gondol (Asılı Çalışma Platformu)', 'Hidrolik Pres', 'Traktör'], $adlar);
 
         Livewire::test(PeriyodikKontrolSayfasi::class)->set('firmaId', $this->firma->id)
@@ -322,7 +322,7 @@ class EkipmanKatalogTest extends TestCase
         $this->ekipman('kaldirma_iletme', 'Forklift / Akülü & Dizel İstifleyici');
 
         $adlar = collect(EkipmanKatalogu::kontrolFormuIndeksleri($this->firma))
-            ->map(fn ($i) => config('isg.haftalik_ekipman_kontrol.tipler')[$i]['ad'])->sort()->values()->all();
+            ->map(fn ($i) => \App\Support\IsgVerisi::al('haftalik_ekipman_kontrol.tipler')[$i]['ad'])->sort()->values()->all();
 
         $this->assertSame(['CNC Tezgâhı', 'Forklift', 'Torna Tezgâhı'], $adlar);
 

@@ -1,0 +1,105 @@
+<?php
+
+// [M4] config/isg.php monolitinden ayrıştırılan tembel yüklenen katalog (App\Support\IsgVerisi).
+return [
+    // Tuval boyutu (A4 yatay oranı). Eski (1000x700) krokiler açılışta ölçeklenir.
+    'genislik' => 1400,
+    'yukseklik' => 990,
+    // İşaret şekilleri ISO 7010 renk/biçim kurallarını izler (resmî piktogram
+    // sanatı değil): kaçış/ilk yardım yeşil kare, yangın kırmızı kare, uyarı
+    // sarı üçgen, yasak kırmızı halka + çapraz, emredici mavi daire.
+    'kategoriler' => [
+        'kacis' => 'Kaçış & İlk Yardım',
+        'yangin' => 'Yangın Ekipmanı',
+        'uyari' => 'Uyarı / İkaz',
+        'yasak' => 'Yasaklayıcı',
+        'emredici' => 'Emredici / KKD',
+        'yapi' => 'Kapı / Merdiven / Yapı',
+        'makine' => 'Makine & Ekipman',
+    ],
+    'semboller' => [
+        // Kaçış & ilk yardım
+        'cikis' => ['ad' => 'Acil Çıkış', 'renk' => '#15803d', 'kategori' => 'kacis', 'sekil' => 'kare', 'ikon' => '🏃'],
+        'cikis_sol' => ['ad' => 'Kaçış Yönü (sol)', 'renk' => '#15803d', 'kategori' => 'kacis', 'sekil' => 'kare', 'ikon' => '⬅'],
+        'cikis_sag' => ['ad' => 'Kaçış Yönü (sağ)', 'renk' => '#15803d', 'kategori' => 'kacis', 'sekil' => 'kare', 'ikon' => '➡'],
+        'toplanma' => ['ad' => 'Toplanma Alanı', 'renk' => '#15803d', 'kategori' => 'kacis', 'sekil' => 'kare', 'ikon' => '👪'],
+        'merdiven' => ['ad' => 'Tahliye Merdiveni', 'renk' => '#15803d', 'kategori' => 'kacis', 'sekil' => 'kare', 'ikon' => '🪜'],
+        'ilkyardim' => ['ad' => 'İlk Yardım', 'renk' => '#15803d', 'kategori' => 'kacis', 'sekil' => 'kare', 'ikon' => '✚'],
+        'sedye' => ['ad' => 'Acil Sedye', 'renk' => '#15803d', 'kategori' => 'kacis', 'sekil' => 'kare', 'ikon' => '🛏'],
+        'goz_dusu' => ['ad' => 'Göz Duşu', 'renk' => '#15803d', 'kategori' => 'kacis', 'sekil' => 'kare', 'ikon' => '👁'],
+        'acil_dus' => ['ad' => 'Acil Boy Duşu', 'renk' => '#15803d', 'kategori' => 'kacis', 'sekil' => 'kare', 'ikon' => '🚿'],
+        'aed' => ['ad' => 'OED (AED)', 'renk' => '#15803d', 'kategori' => 'kacis', 'sekil' => 'kare', 'ikon' => '❤'],
+        'acil_telefon' => ['ad' => 'Acil Telefon', 'renk' => '#15803d', 'kategori' => 'kacis', 'sekil' => 'kare', 'ikon' => '☎'],
+        'engelli' => ['ad' => 'Engelli Tahliye', 'renk' => '#15803d', 'kategori' => 'kacis', 'sekil' => 'kare', 'ikon' => '♿'],
+        'buradasiniz' => ['ad' => 'Buradasınız', 'renk' => '#dc2626', 'kategori' => 'kacis', 'sekil' => 'daire', 'ikon' => '📍'],
+        // Yangın
+        'sondurucu' => ['ad' => 'Yangın Söndürücü', 'renk' => '#dc2626', 'kategori' => 'yangin', 'sekil' => 'kare', 'ikon' => '🧯'],
+        'co2' => ['ad' => 'CO₂ Söndürücü', 'renk' => '#dc2626', 'kategori' => 'yangin', 'sekil' => 'kare', 'ikon' => 'CO₂'],
+        'kkt' => ['ad' => 'KKT Söndürücü', 'renk' => '#dc2626', 'kategori' => 'yangin', 'sekil' => 'kare', 'ikon' => 'KKT'],
+        'kopuk' => ['ad' => 'Köpüklü Söndürücü', 'renk' => '#dc2626', 'kategori' => 'yangin', 'sekil' => 'kare', 'ikon' => 'KÖP'],
+        'hidrant' => ['ad' => 'Yangın Dolabı', 'renk' => '#dc2626', 'kategori' => 'yangin', 'sekil' => 'kare', 'ikon' => '🌀'],
+        'dis_hidrant' => ['ad' => 'Hidrant', 'renk' => '#dc2626', 'kategori' => 'yangin', 'sekil' => 'kare', 'ikon' => '🚒'],
+        'alarm' => ['ad' => 'Yangın Alarm Butonu', 'renk' => '#dc2626', 'kategori' => 'yangin', 'sekil' => 'kare', 'ikon' => '🔔'],
+        'siren' => ['ad' => 'Siren & Flaşör', 'renk' => '#dc2626', 'kategori' => 'yangin', 'sekil' => 'kare', 'ikon' => '🚨'],
+        'sprinkler' => ['ad' => 'Sprinkler', 'renk' => '#dc2626', 'kategori' => 'yangin', 'sekil' => 'kare', 'ikon' => '💦'],
+        'yangin_kapisi' => ['ad' => 'Yangın Kapısı', 'renk' => '#dc2626', 'kategori' => 'yangin', 'sekil' => 'kare', 'ikon' => '🚪'],
+        'acil_lamba' => ['ad' => 'Acil Aydınlatma', 'renk' => '#dc2626', 'kategori' => 'yangin', 'sekil' => 'kare', 'ikon' => '💡'],
+        'kum' => ['ad' => 'Yangın Kovası / Kum', 'renk' => '#dc2626', 'kategori' => 'yangin', 'sekil' => 'kare', 'ikon' => '🪣'],
+        // Uyarı
+        'genel_tehlike' => ['ad' => 'Genel Tehlike', 'renk' => '#facc15', 'kategori' => 'uyari', 'sekil' => 'ucgen', 'ikon' => '!'],
+        'elektrik' => ['ad' => 'Elektrik Tehlikesi', 'renk' => '#facc15', 'kategori' => 'uyari', 'sekil' => 'ucgen', 'ikon' => '⚡'],
+        'parlayici' => ['ad' => 'Parlayıcı Madde', 'renk' => '#facc15', 'kategori' => 'uyari', 'sekil' => 'ucgen', 'ikon' => '🔥'],
+        'patlayici' => ['ad' => 'Patlayıcı Madde', 'renk' => '#facc15', 'kategori' => 'uyari', 'sekil' => 'ucgen', 'ikon' => '💥'],
+        'zehirli' => ['ad' => 'Zehirli Madde', 'renk' => '#facc15', 'kategori' => 'uyari', 'sekil' => 'ucgen', 'ikon' => '☠'],
+        'biyolojik' => ['ad' => 'Biyolojik Risk', 'renk' => '#facc15', 'kategori' => 'uyari', 'sekil' => 'ucgen', 'ikon' => '☣'],
+        'radyasyon' => ['ad' => 'Radyasyon', 'renk' => '#facc15', 'kategori' => 'uyari', 'sekil' => 'ucgen', 'ikon' => '☢'],
+        'forklift' => ['ad' => 'Forklift Dikkat', 'renk' => '#facc15', 'kategori' => 'uyari', 'sekil' => 'ucgen', 'ikon' => '🚜'],
+        'dusme' => ['ad' => 'Düşme Tehlikesi', 'renk' => '#facc15', 'kategori' => 'uyari', 'sekil' => 'ucgen', 'ikon' => '⤵'],
+        'asili_yuk' => ['ad' => 'Asılı Yük', 'renk' => '#facc15', 'kategori' => 'uyari', 'sekil' => 'ucgen', 'ikon' => '🏗'],
+        // Yasaklayıcı
+        'sigara' => ['ad' => 'Sigara İçilmez', 'renk' => '#dc2626', 'kategori' => 'yasak', 'sekil' => 'yasak', 'ikon' => '🚬'],
+        'acik_alev' => ['ad' => 'Açık Alev Yasak', 'renk' => '#dc2626', 'kategori' => 'yasak', 'sekil' => 'yasak', 'ikon' => '🔥'],
+        'yetkisiz' => ['ad' => 'Yetkisiz Giremez', 'renk' => '#dc2626', 'kategori' => 'yasak', 'sekil' => 'yasak', 'ikon' => '🚶'],
+        'forklift_giremez' => ['ad' => 'Forklift Giremez', 'renk' => '#dc2626', 'kategori' => 'yasak', 'sekil' => 'yasak', 'ikon' => '🚜'],
+        'su_yasak' => ['ad' => 'Su ile Söndürmeyin', 'renk' => '#dc2626', 'kategori' => 'yasak', 'sekil' => 'yasak', 'ikon' => '💧'],
+        'dokunma' => ['ad' => 'Dokunmayın', 'renk' => '#dc2626', 'kategori' => 'yasak', 'sekil' => 'yasak', 'ikon' => '✋'],
+        'icilmez' => ['ad' => 'İçilmez Su', 'renk' => '#dc2626', 'kategori' => 'yasak', 'sekil' => 'yasak', 'ikon' => '🚰'],
+        // Emredici
+        'baret' => ['ad' => 'Baret Kullan', 'renk' => '#1d4ed8', 'kategori' => 'emredici', 'sekil' => 'daire', 'ikon' => '⛑'],
+        'gozluk' => ['ad' => 'Gözlük Kullan', 'renk' => '#1d4ed8', 'kategori' => 'emredici', 'sekil' => 'daire', 'ikon' => '🥽'],
+        'eldiven' => ['ad' => 'Eldiven Kullan', 'renk' => '#1d4ed8', 'kategori' => 'emredici', 'sekil' => 'daire', 'ikon' => '🧤'],
+        'kulaklik' => ['ad' => 'Kulaklık Kullan', 'renk' => '#1d4ed8', 'kategori' => 'emredici', 'sekil' => 'daire', 'ikon' => '🎧'],
+        'maske' => ['ad' => 'Maske Kullan', 'renk' => '#1d4ed8', 'kategori' => 'emredici', 'sekil' => 'daire', 'ikon' => '😷'],
+        'ayakkabi' => ['ad' => 'İş Ayakkabısı', 'renk' => '#1d4ed8', 'kategori' => 'emredici', 'sekil' => 'daire', 'ikon' => '🥾'],
+        'yelek' => ['ad' => 'Reflektif Yelek', 'renk' => '#1d4ed8', 'kategori' => 'emredici', 'sekil' => 'daire', 'ikon' => '🦺'],
+        'emniyet_kemeri' => ['ad' => 'Emniyet Kemeri', 'renk' => '#1d4ed8', 'kategori' => 'emredici', 'sekil' => 'daire', 'ikon' => '🪢'],
+        // Yapı
+        'kapi' => ['ad' => 'Kapı', 'renk' => '#475569', 'kategori' => 'yapi', 'sekil' => 'kapi', 'ikon' => ''],
+        'cift_kapi' => ['ad' => 'Çift Kanatlı Kapı', 'renk' => '#475569', 'kategori' => 'yapi', 'sekil' => 'cift_kapi', 'ikon' => ''],
+        'merdiven_yapi' => ['ad' => 'Merdiven', 'renk' => '#475569', 'kategori' => 'yapi', 'sekil' => 'merdiven', 'ikon' => ''],
+        'asansor' => ['ad' => 'Asansör (yangında kullanmayın)', 'renk' => '#475569', 'kategori' => 'yapi', 'sekil' => 'kare', 'ikon' => '🛗'],
+        'elektrik_pano' => ['ad' => 'Elektrik Panosu', 'renk' => '#475569', 'kategori' => 'yapi', 'sekil' => 'kare', 'ikon' => '⚡'],
+        'gaz_vana' => ['ad' => 'Gaz Kesme Vanası', 'renk' => '#475569', 'kategori' => 'yapi', 'sekil' => 'kare', 'ikon' => '⛽'],
+        'oda' => ['ad' => 'Oda / Alan Etiketi', 'renk' => '#6b7280', 'kategori' => 'yapi', 'sekil' => 'kare', 'ikon' => 'A'],
+        // Makine & ekipman — kat planında taban izi (gri dikdörtgen + ad).
+        // Kroki işareti değil yerleşim öğesidir; kaçış yolunu daralttığı yerleri
+        // göstermek için. Etiket alanına makine no / adı yazılabilir.
+        'cnc' => ['ad' => 'CNC Tezgâhı', 'renk' => '#334155', 'kategori' => 'makine', 'sekil' => 'makine', 'ikon' => 'CNC'],
+        'torna' => ['ad' => 'Torna', 'renk' => '#334155', 'kategori' => 'makine', 'sekil' => 'makine', 'ikon' => 'TORNA'],
+        'freze' => ['ad' => 'Freze', 'renk' => '#334155', 'kategori' => 'makine', 'sekil' => 'makine', 'ikon' => 'FREZE'],
+        'matkap' => ['ad' => 'Sütunlu Matkap', 'renk' => '#334155', 'kategori' => 'makine', 'sekil' => 'makine', 'ikon' => 'MATKAP'],
+        'taslama' => ['ad' => 'Taşlama', 'renk' => '#334155', 'kategori' => 'makine', 'sekil' => 'makine', 'ikon' => 'TAŞLAMA'],
+        'testere' => ['ad' => 'Şerit Testere', 'renk' => '#334155', 'kategori' => 'makine', 'sekil' => 'makine', 'ikon' => 'TESTERE'],
+        'pres' => ['ad' => 'Pres', 'renk' => '#334155', 'kategori' => 'makine', 'sekil' => 'makine', 'ikon' => 'PRES'],
+        'abkant' => ['ad' => 'Abkant / Giyotin', 'renk' => '#334155', 'kategori' => 'makine', 'sekil' => 'makine', 'ikon' => 'ABKANT'],
+        'kaynak_makinesi' => ['ad' => 'Kaynak Makinesi', 'renk' => '#334155', 'kategori' => 'makine', 'sekil' => 'makine', 'ikon' => 'KAYNAK'],
+        'kompresor' => ['ad' => 'Kompresör', 'renk' => '#334155', 'kategori' => 'makine', 'sekil' => 'makine', 'ikon' => 'KOMPRESÖR'],
+        'vinc' => ['ad' => 'Köprülü / Gezer Vinç', 'renk' => '#334155', 'kategori' => 'makine', 'sekil' => 'makine', 'ikon' => 'VİNÇ'],
+        'forklift_park' => ['ad' => 'Forklift Park / Şarj', 'renk' => '#334155', 'kategori' => 'makine', 'sekil' => 'makine', 'ikon' => 'FORKLİFT'],
+        'jenerator' => ['ad' => 'Jeneratör', 'renk' => '#334155', 'kategori' => 'makine', 'sekil' => 'makine', 'ikon' => 'JENERATÖR'],
+        'kazan' => ['ad' => 'Kazan / Basınçlı Kap', 'renk' => '#334155', 'kategori' => 'makine', 'sekil' => 'makine', 'ikon' => 'KAZAN'],
+        'tezgah' => ['ad' => 'Çalışma Tezgâhı', 'renk' => '#334155', 'kategori' => 'makine', 'sekil' => 'makine', 'ikon' => 'TEZGAH'],
+        'raf' => ['ad' => 'Raf / İstif Alanı', 'renk' => '#334155', 'kategori' => 'makine', 'sekil' => 'makine', 'ikon' => 'RAF'],
+        'makine' => ['ad' => 'Diğer Makine', 'renk' => '#334155', 'kategori' => 'makine', 'sekil' => 'makine', 'ikon' => 'MAKİNE'],
+    ],
+];

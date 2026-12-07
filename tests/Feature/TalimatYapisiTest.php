@@ -45,7 +45,7 @@ class TalimatYapisiTest extends TestCase
         $this->assertCount(12, $insaat);
 
         // Genel şablonlar önde: eski 'hazir' indeksleri değişmez
-        $this->assertSame(config('isg.talimat.sablonlar.0.baslik'), TalimatKutuphanesi::hazirSablonlar()[0]['baslik']);
+        $this->assertSame(\App\Support\IsgVerisi::al('talimat.sablonlar.0.baslik'), TalimatKutuphanesi::hazirSablonlar()[0]['baslik']);
 
         $kalip = collect($insaat)->firstWhere('baslik', 'KALIP İŞLERİ GÜVENLİ ÇALIŞMA TALİMATI');
         $this->assertSame('İn_klp_tlmt', $kalip['dokuman_no']);

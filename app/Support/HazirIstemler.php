@@ -263,7 +263,7 @@ class HazirIstemler
 
     private static function talimat(?Firma $f, int $adet): string
     {
-        $kategoriler = implode(', ', array_values(config('isg.talimat.kategoriler', [])));
+        $kategoriler = implode(', ', array_values(IsgVerisi::al('talimat.kategoriler', [])));
         $kim = $f ? 'yukarıdaki işyerinde kullanılan' : 'ek bilgide yazan';
 
         return <<<METIN

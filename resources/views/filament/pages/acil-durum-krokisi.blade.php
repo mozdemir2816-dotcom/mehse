@@ -424,7 +424,7 @@
             };
         </script>
 
-        <div wire:ignore x-data="krokiEditoru(@js($this->editorVerisi()), @js(config('isg.kroki')))" x-init="baslat()" style="display:flex;flex-direction:column;gap:.6rem">
+        <div wire:ignore x-data="krokiEditoru(@js($this->editorVerisi()), @js(\App\Support\IsgVerisi::al('kroki')))" x-init="baslat()" style="display:flex;flex-direction:column;gap:.6rem">
             {{-- Araç çubuğu --}}
             <div style="{{ $kutu }};display:flex;flex-wrap:wrap;gap:.35rem;align-items:center;padding:.5rem .6rem">
                 <template x-for="a in [['secim','↖ Seç / Taşı'],['duvar','🧱 Duvar'],['oda','▭ Oda / Bölüm'],['yol','➜ Kaçış Yolu'],['metin','🔤 Metin']]" :key="a[0]">
@@ -474,7 +474,7 @@
 
                 {{-- Tuval --}}
                 <div x-ref="kap" style="{{ $kutu }};padding:0;overflow:auto;max-height:78vh;background:#f1f5f9">
-                    <svg x-ref="tuval" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {{ config('isg.kroki.genislik') }} {{ config('isg.kroki.yukseklik') }}"
+                    <svg x-ref="tuval" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {{ \App\Support\IsgVerisi::al('kroki.genislik') }} {{ \App\Support\IsgVerisi::al('kroki.yukseklik') }}"
                          :style="`width:${zoom * 100}%;height:auto;display:block;touch-action:none;cursor:${arac === 'secim' ? 'default' : 'crosshair'}`"
                          x-on:pointerdown="basla($event)" x-on:pointermove="hareket($event)" x-on:pointerup="bitir($event)" x-on:dblclick="cift()">
                         <g x-ref="cizim"></g>

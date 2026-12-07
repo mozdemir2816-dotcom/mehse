@@ -220,7 +220,7 @@ class Faz2IsgnetGelistirmeleriTest extends TestCase
 
     public function test_ipc_tam_katalog_arama_ve_word_onleme_raporu(): void
     {
-        $maddeler = config('isg.ceza_teblig.ipc_maddeleri');
+        $maddeler = \App\Support\IsgVerisi::al('ceza_teblig.ipc_maddeleri');
         $this->assertGreaterThanOrEqual(35, count($maddeler));
         $this->assertSame('Risk Değerlendirmesi Yaptırmama', $maddeler[0]['baslik']);
 
