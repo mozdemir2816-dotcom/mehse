@@ -34,6 +34,7 @@ class WhatsAppCloudChannel
             (string) $telefon,
             (string) $veri['message'],
             (array) ($veri['template_params'] ?? []),
+            array_key_exists('template_name', $veri) ? (string) $veri['template_name'] : null,
         );
     }
 }

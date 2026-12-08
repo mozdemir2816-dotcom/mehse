@@ -117,6 +117,7 @@ class RamakKalaTehlikeBildirimi extends Notification
         return [
             'to' => is_string($telefon) ? $telefon : null,
             'message' => $mesaj,
+            'template_name' => (string) config('services.whatsapp.ramak_kala_template_name', ''),
             'template_params' => [
                 $this->turEtiketi(),
                 $firmaAd,

@@ -553,4 +553,51 @@ class RamakKalaDofDonusumTest extends TestCase
         $this->assertSame(RamakKalaBildirimi::STATUS_CONVERTED_TO_DOF, $bildirim->fresh()->status);
         $this->assertSame($atananUzman->id, Teblig::sole()->sender_user_id);
     }
+
+    /** Meta Onaylı Şablon (isg_teblig_bildirimi): {{1}}=Alıcı, {{2}}=Firma, {{3}}=Onay Linki */
+    public function test_meta_onayli_whatsapp_sablonu_uc_parametre_ile_gonderilir(): void
+    {
+        config([
+            'services.whatsapp.enabled' => null, // WHATSAPP_ENABLED olmadan yalnızca ID+Token ile otomatik aktif
+            'services.whatsapp.api_version' => 'v21.0',
+            'services.whatsapp.phone_number_id' => '123456789012345',
+            'services.whatsapp.access_token' => 'EAA_kalici_test_token',
+            'services.whatsapp.base_url' => 'https://graph.facebook.com',
+            'services.whatsapp.template_name' => 'isg_teblig_bildirimi',
+            'services.whatsapp.template_lang' => 'tr',
+        ]);
+
+        Http::fake([
+            'https://graph.facebook.com/v21.0/123456789012345/messages' => Http::response([
+                'messaging_product' => 'whatsapp',
+                'messages' => [['id' => 'wamid.template001']],
+            ], 200),
+        ]);
+
+        $bildirim = $this->ornekQrBildirimGonder(fotolu: false);
+
+        $dof = RamakKalaDofDonusturucu::donustur($bildirim, $this->uzman, [
+            'termin' => now()->addDays(7)->toDateString(),
+            'oncelik' => 'yuksek',
+            'sorumlu' => 'İşletme Müdürü',
+            'teblig_olustur' => true,
+        ]);
+
+        $teblig = $dof->teblig;
+        $this->assertNotNull($teblig);
+
+        Http::assertSent(function ($req) use ($teblig): bool {
+            $params = data_get($req->data(), 'template.components.0.parameters', []);
+
+            return $req->hasHeader('Authorization', 'Bearer EAA_kalici_test_token')
+                && ($req['to'] ?? null) === '905424445566'
+                && ($req['type'] ?? null) === 'template'
+                && data_get($req->data(), 'template.name') === 'isg_teblig_bildirimi'
+                && data_get($req->data(), 'template.language.code') === 'tr'
+                && count($params) === 3
+                && ($params[0]['text'] ?? null) === 'Ali Yılmaz'
+                && ($params[1]['text'] ?? null) === 'Ege Makina İmalat A.Ş.'
+                && str_contains((string) ($params[2]['text'] ?? ''), '/isyeri/tebligler?teblig='.$teblig->id);
+        });
+    }
 }

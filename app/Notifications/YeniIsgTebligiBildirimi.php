@@ -97,30 +97,32 @@ class YeniIsgTebligiBildirimi extends Notification implements ShouldQueue
             ->salutation('MEHSE İSG Takip Sistemi');
     }
 
-    /** @return array{to: ?string, message: string, template_params: array<int, string>} */
+    /** @return array{to: ?string, message: string, template_name: string, template_params: array<int, string>} */
     public function toWhatsApp(object $notifiable): array
     {
         $teblig = $this->teblig->loadMissing('firma');
+        $aliciAd = trim((string) ($teblig->receiver_name ?: ($teblig->firma?->isveren_ad ?: $teblig->firma?->isveren_vekili))) ?: 'Yetkili';
         $firmaAd = $teblig->firma?->unvan ?: 'İşyeri';
         $termin = $teblig->due_date ? $teblig->due_date->format('d.m.Y') : 'Belirtilmedi';
         $onayLink = $this->onayLinki();
 
         $mesaj = "MEHSE İSG — Onayınızı Bekleyen Yeni İSG Tebliği\n"
+            ."Sayın {$aliciAd}, {$firmaAd} firması için onayınızı bekleyen yeni bir İSG tebliği bulunmaktadır.\n"
             ."Tebliğ No: {$teblig->teblig_no}\n"
-            ."İşyeri: {$firmaAd}\n"
             ."Kategori: {$teblig->kategoriEtiketi()}\n"
             .'Konu: '.Str::limit((string) $teblig->title, 180)."\n"
             ."Termin: {$termin}\n"
-            ."Doğrudan Onay Bağlantısı: {$onayLink}";
+            ."İncelemek ve onaylamak için: {$onayLink}";
 
+        // Meta onaylı şablon (isg_teblig_bildirimi):
+        // "Sayın {{1}}, {{2}} firması için onayınızı bekleyen yeni bir İSG tebliği bulunmaktadır. İncelemek için: {{3}}"
         return [
             'to' => $this->hedefTelefon($notifiable),
             'message' => $mesaj,
+            'template_name' => (string) config('services.whatsapp.template_name', ''),
             'template_params' => [
-                $teblig->teblig_no,
+                $aliciAd,
                 $firmaAd,
-                $teblig->kategoriEtiketi(),
-                Str::limit((string) $teblig->title, 120),
                 $onayLink,
             ],
         ];

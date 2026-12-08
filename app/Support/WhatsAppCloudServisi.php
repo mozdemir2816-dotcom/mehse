@@ -9,18 +9,22 @@ use Throwable;
 /**
  * Meta WhatsApp Cloud API İstemcisi.
  * Tüm anahtarlar .env dosyasından config('services.whatsapp.*') üzerinden okunur:
- *  - WHATSAPP_CLOUD_ENABLED=true
- *  - WHATSAPP_CLOUD_PHONE_NUMBER_ID=...
- *  - WHATSAPP_CLOUD_ACCESS_TOKEN=...
- *  - WHATSAPP_CLOUD_API_VERSION=v21.0
- *  - WHATSAPP_CLOUD_TEMPLATE_NAME= (opsiyonel; boşsa metin mesajı gider)
+ *  - WHATSAPP_API_VERSION=v21.0
+ *  - WHATSAPP_PHONE_NUMBER_ID=...
+ *  - WHATSAPP_ACCESS_TOKEN=... (Kalıcı System User Token)
+ *  - WHATSAPP_TEMPLATE_NAME=isg_teblig_bildirimi (Meta onaylı Utility şablonu)
+ *  - WHATSAPP_TEMPLATE_LANG=tr
  */
 class WhatsAppCloudServisi
 {
     public static function yapilandirilmisMi(): bool
     {
-        return (bool) config('services.whatsapp.enabled')
-            && filled(config('services.whatsapp.phone_number_id'))
+        $enabled = config('services.whatsapp.enabled');
+        if ($enabled === false || $enabled === 'false' || $enabled === 0 || $enabled === '0') {
+            return false;
+        }
+
+        return filled(config('services.whatsapp.phone_number_id'))
             && filled(config('services.whatsapp.access_token'));
     }
 
@@ -57,8 +61,12 @@ class WhatsAppCloudServisi
      * @param  array<int, string>  $sablonParametreleri
      * @return array{ok: bool, skipped?: bool, reason?: string, status?: int, message_id?: ?string}
      */
-    public static function gonder(?string $telefon, string $metin, array $sablonParametreleri = []): array
-    {
+    public static function gonder(
+        ?string $telefon,
+        string $metin,
+        array $sablonParametreleri = [],
+        ?string $sablonAdi = null,
+    ): array {
         if (! self::yapilandirilmisMi()) {
             return ['ok' => false, 'skipped' => true, 'reason' => 'not_configured'];
         }
@@ -72,7 +80,7 @@ class WhatsAppCloudServisi
         $version = trim((string) config('services.whatsapp.api_version', 'v21.0'), '/');
         $phoneId = trim((string) config('services.whatsapp.phone_number_id'));
         $token = (string) config('services.whatsapp.access_token');
-        $templateName = trim((string) config('services.whatsapp.template_name', ''));
+        $templateName = trim((string) ($sablonAdi !== null ? $sablonAdi : config('services.whatsapp.template_name', '')));
         $templateLang = trim((string) config('services.whatsapp.template_lang', 'tr'));
 
         $endpoint = "{$baseUrl}/{$version}/{$phoneId}/messages";
