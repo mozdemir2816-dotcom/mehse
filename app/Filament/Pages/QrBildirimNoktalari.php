@@ -13,6 +13,7 @@ use App\Support\WhatsAppCloudServisi;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
+use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -99,7 +100,7 @@ class QrBildirimNoktalari extends Page
 
                 return "Resmi DÖF'e Dönüştür".($r ? ' — '.$r->takip_no : '');
             })
-            ->modalDescription('Bildirimdeki firma, bölüm, açıklama ve fotoğraf yeni DÖF kaydına otomatik kopyalanacaktır. Yalnızca aşağıdaki 3 alanı belirleyin.')
+            ->modalDescription('Bildirimdeki firma, bölüm, açıklama ve fotoğraf yeni DÖF kaydına otomatik kopyalanacaktır. Aşağıdaki bilgileri belirleyip tek tıkla resmi DÖF ve işveren tebliğini oluşturun.')
             ->modalSubmitActionLabel("Resmi DÖF'ü Oluştur ve Aç")
             ->fillForm(function (array $arguments): array {
                 $r = $this->firmaBildirimi((int) ($arguments['id'] ?? 0));
@@ -108,6 +109,7 @@ class QrBildirimNoktalari extends Page
                     'termin' => now()->addDays(7)->toDateString(),
                     'oncelik' => $r?->aciliyet ?: 'yuksek',
                     'sorumlu' => $this->firma?->isveren_vekili ?: ($this->firma?->isveren_ad ?: ''),
+                    'teblig_olustur' => true,
                 ];
             })
             ->schema([
@@ -128,6 +130,10 @@ class QrBildirimNoktalari extends Page
                     ->placeholder('Örn: Üretim Müdürü / Saha Sorumlusu')
                     ->required()
                     ->maxLength(160),
+                Checkbox::make('teblig_olustur')
+                    ->label('İşverene resmi tebliğ oluştur ve bildir')
+                    ->helperText('İşaretliyse aynı işlem içinde SHA-256 kilitli işveren tebliği oluşturulur; sistem içi, e-posta ve WhatsApp bildirimi otomatik iletilir.')
+                    ->default(true),
             ])
             ->action(function (array $data, array $arguments) {
                 $bildirim = $this->firmaBildirimi((int) ($arguments['id'] ?? 0));
@@ -147,7 +153,8 @@ class QrBildirimNoktalari extends Page
                         'termin' => (string) $data['termin'],
                         'oncelik' => (string) $data['oncelik'],
                         'sorumlu' => (string) $data['sorumlu'],
-                    ]);
+                        'teblig_olustur' => (bool) ($data['teblig_olustur'] ?? true),
+                    ], request());
                 } catch (AuthorizationException) {
                     abort(403);
                 } catch (LogicException $e) {
@@ -158,8 +165,12 @@ class QrBildirimNoktalari extends Page
                 }
 
                 unset($this->gelenBildirimler);
+                $tebligNotu = $dof->teblig
+                    ? " · İşveren Tebliği gönderildi ({$dof->teblig->teblig_no})"
+                    : '';
+
                 Notification::make()
-                    ->title($bildirim->takip_no.' resmi DÖF kaydına dönüştürüldü ('.$dof->belge_no.')')
+                    ->title($bildirim->takip_no.' resmi DÖF kaydına dönüştürüldü ('.$dof->belge_no.')'.$tebligNotu)
                     ->success()
                     ->send();
 

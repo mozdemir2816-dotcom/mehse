@@ -70,6 +70,13 @@ class KurulumRamakKalaDof extends Command
             $this->info('saha_bulgulari.source_near_miss_id eklendi.');
         }
 
+        if (Schema::hasTable('tebligler') && ! Schema::hasColumn('tebligler', 'source_dof_id')) {
+            Schema::table('tebligler', function (Blueprint $table): void {
+                $table->unsignedBigInteger('source_dof_id')->nullable()->unique('tebligler_source_dof_unique');
+            });
+            $this->info('tebligler.source_dof_id eklendi.');
+        }
+
         return self::SUCCESS;
     }
 }

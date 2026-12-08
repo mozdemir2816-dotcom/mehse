@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * DÖF Oluştur (Çoklu DÖF) raporu — isgpratik 158.jpg.
@@ -42,6 +43,11 @@ class DofRaporu extends Model
     public function olusturan(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function teblig(): HasOne
+    {
+        return $this->hasOne(Teblig::class, 'source_dof_id');
     }
 
     public static function oncelikEtiketi(?string $anahtar): string

@@ -143,6 +143,39 @@
     <x-filament::section icon="heroicon-o-clipboard-document-check" icon-color="danger">
         <x-slot name="heading">1. Firma & Rapor Bilgileri</x-slot>
 
+        @if ($aktifTeblig = $this->aktifDofTebligi)
+            @php
+                $tebligRenk = match ($aktifTeblig->status) {
+                    'ACKNOWLEDGED' => ['bg' => '#DCFCE7', 'border' => '#86EFAC', 'text' => '#166534', 'badge' => 'success'],
+                    'DISPUTED' => ['bg' => '#FEE2E2', 'border' => '#FCA5A5', 'text' => '#991B1B', 'badge' => 'danger'],
+                    'VIEWED' => ['bg' => '#DBEAFE', 'border' => '#93C5FD', 'text' => '#1E40AF', 'badge' => 'info'],
+                    default => ['bg' => '#FEF3C7', 'border' => '#FCD34D', 'text' => '#92400E', 'badge' => 'warning'],
+                };
+            @endphp
+            <div style="margin-bottom:1rem;padding:.75rem 1rem;border-radius:.65rem;border:1px solid {{ $tebligRenk['border'] }};background:{{ $tebligRenk['bg'] }};display:flex;justify-content:space-between;align-items:center;gap:.75rem;flex-wrap:wrap">
+                <div style="display:flex;align-items:center;gap:.6rem;flex-wrap:wrap">
+                    <x-filament::badge :color="$tebligRenk['badge']">
+                        Resmi Tebliğ: {{ $aktifTeblig->kisaDurumEtiketi() }}
+                    </x-filament::badge>
+                    <span style="font-size:.82rem;font-weight:700;color:{{ $tebligRenk['text'] }}">
+                        {{ $aktifTeblig->teblig_no }} · {{ $aktifTeblig->kategoriEtiketi() }}
+                    </span>
+                    <span style="font-size:.76rem;color:#475569">
+                        @if ($aktifTeblig->status === 'ACKNOWLEDGED' && $aktifTeblig->acknowledged_at)
+                            Tebellüğ: {{ \App\Models\Teblig::trTarihSaat($aktifTeblig->acknowledged_at) }}
+                        @elseif ($aktifTeblig->sent_at)
+                            Gönderim: {{ \App\Models\Teblig::trTarihSaat($aktifTeblig->sent_at) }}
+                        @endif
+                        · Bu DÖF için işverene resmi tebliğ zaten iletilmiştir (mükerrer tebliğ koruması).
+                    </span>
+                </div>
+                <a href="{{ \App\Filament\Pages\IsverenTebligleri::getUrl(['firma' => $aktifTeblig->company_id]) }}"
+                    style="font-size:.78rem;font-weight:700;color:#1D4ED8;text-decoration:underline;white-space:nowrap">
+                    Tebliğ Kaydını Görüntüle →
+                </a>
+            </div>
+        @endif
+
         <div class="mehse-izgara">
             <div>
                 <label class="mehse-etiket">Firma Seçin <span class="mehse-hata">*</span></label>
@@ -400,7 +433,16 @@
                     </tr>
                     @foreach ($this->gecmisKayitlar as $k)
                         <tr>
-                            <td class="mehse-td">{{ $k->belge_no }}</td>
+                            <td class="mehse-td">
+                                <div>{{ $k->belge_no }}</div>
+                                @if ($k->relationLoaded('teblig') && $k->teblig)
+                                    <div style="margin-top:.2rem">
+                                        <x-filament::badge size="xs" :color="match ($k->teblig->status) { 'ACKNOWLEDGED' => 'success', 'DISPUTED' => 'danger', 'VIEWED' => 'info', default => 'warning' }">
+                                            Tebliğ: {{ $k->teblig->kisaDurumEtiketi() }} ({{ $k->teblig->teblig_no }})
+                                        </x-filament::badge>
+                                    </div>
+                                @endif
+                            </td>
                             <td class="mehse-td">{{ $k->alan_bolge ?: '—' }}</td>
                             <td class="mehse-td">{{ $k->rapor_tarihi?->format('d.m.Y') }}</td>
                             <td class="mehse-td">{{ count($k->maddeler ?? []) }}</td>

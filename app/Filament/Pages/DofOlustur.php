@@ -3,8 +3,10 @@
 namespace App\Filament\Pages;
 
 use App\Models\DofRaporu;
-use App\Models\OlayKaydi;
 use App\Models\Firma;
+use App\Models\OlayKaydi;
+use App\Models\Teblig;
+use Illuminate\Support\Facades\Schema;
 use App\Filament\Support\ImzaSecenegi;
 use App\Support\DofRaporuUretici;
 use App\Support\DofTabloOkuyucu;
@@ -206,11 +208,34 @@ class DofOlustur extends Page
         return GeminiOneriDanismani::aktifMi();
     }
 
+    /** Açık olan DÖF kaydına bağlı resmi İşveren Tebliği (mükerrer tebliğ koruması rozeti için). */
+    #[Computed]
+    public function aktifDofTebligi(): ?Teblig
+    {
+        $dofId = $this->kayitlar[DofRaporu::class] ?? null;
+        if (! $dofId || ! Schema::hasTable('tebligler') || ! Schema::hasColumn('tebligler', 'source_dof_id')) {
+            return null;
+        }
+
+        return Teblig::query()
+            ->where('source_dof_id', $dofId)
+            ->first();
+    }
+
     /** @return Collection<int, DofRaporu> */
     #[Computed]
     public function gecmisKayitlar(): Collection
     {
-        return $this->firma?->dofRaporlari()->latest()->get() ?? collect();
+        if (! $this->firma) {
+            return collect();
+        }
+
+        $sorgu = $this->firma->dofRaporlari()->latest();
+        if (Schema::hasTable('tebligler') && Schema::hasColumn('tebligler', 'source_dof_id')) {
+            $sorgu->with('teblig');
+        }
+
+        return $sorgu->get();
     }
 
     /*

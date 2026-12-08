@@ -47,6 +47,7 @@ class Teblig extends Model
         'due_date',
         'sent_at',
         'parent_teblig_id',
+        'source_dof_id',
     ];
 
     protected $guarded = ['id'];
@@ -120,6 +121,11 @@ class Teblig extends Model
         return $this->belongsTo(self::class, 'parent_teblig_id');
     }
 
+    public function kaynakDof(): BelongsTo
+    {
+        return $this->belongsTo(DofRaporu::class, 'source_dof_id');
+    }
+
     public function duzeltmeTebligleri(): HasMany
     {
         return $this->hasMany(self::class, 'parent_teblig_id');
@@ -153,6 +159,18 @@ class Teblig extends Model
     public function durumEtiketi(): string
     {
         return self::DURUMLAR[$this->status] ?? $this->status;
+    }
+
+    /** DÖF detay sayfasındaki mükerrer tebliğ rozeti için kısa durum etiketi. */
+    public function kisaDurumEtiketi(): string
+    {
+        return match ($this->status) {
+            'SENT' => 'Onay Bekliyor',
+            'VIEWED' => 'Görüntülendi (Onay Bekliyor)',
+            'ACKNOWLEDGED' => 'Tebellüğ Edildi',
+            'DISPUTED' => 'İtiraz / Şerh Düşüldü',
+            default => 'Taslak',
+        };
     }
 
     /**

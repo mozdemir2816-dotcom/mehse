@@ -161,14 +161,19 @@ class PublicRamakKalaBildirimController extends Controller
             'termin' => ['required', 'date'],
             'oncelik' => ['required', 'in:dusuk,orta,yuksek,kritik'],
             'sorumlu' => ['required', 'string', 'min:2', 'max:160'],
+            'teblig_olustur' => ['nullable', 'boolean'],
         ], [
             'termin.required' => 'Termin tarihi zorunludur.',
             'oncelik.required' => 'Öncelik / risk seviyesi zorunludur.',
             'sorumlu.required' => 'Sorumlu kişi bilgisi zorunludur.',
         ]);
 
+        $veri['teblig_olustur'] = $request->has('teblig_olustur')
+            ? $request->boolean('teblig_olustur')
+            : true;
+
         try {
-            $dof = RamakKalaDofDonusturucu::donustur($bildirim, $uzman, $veri);
+            $dof = RamakKalaDofDonusturucu::donustur($bildirim, $uzman, $veri, $request);
         } catch (AuthorizationException) {
             abort(403);
         } catch (LogicException $e) {
@@ -178,11 +183,16 @@ class PublicRamakKalaBildirimController extends Controller
             ], 409);
         }
 
+        $teblig = $dof->teblig;
+
         return response()->json([
             'dof_id' => $dof->id,
             'belge_no' => $dof->belge_no,
             'status' => $dof->status,
             'source_near_miss_id' => $dof->source_near_miss_id,
+            'teblig_id' => $teblig?->id,
+            'teblig_no' => $teblig?->teblig_no,
+            'teblig_status' => $teblig?->status,
             'redirect_url' => DofOlustur::getUrl(['firma' => $dof->firma_id, 'kayit' => $dof->id]),
         ], 201);
     }
