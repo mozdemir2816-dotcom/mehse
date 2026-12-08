@@ -70,18 +70,19 @@ class SidebarBesGrupTest extends TestCase
         $this->assertSame([
             '',
             '1. Firma ve Yasal Kimlik',
+            '2. Zorunlu Plan ve Dokümanlar',
+            '3. Saha Denetim ve DÖF',
             '4. Eğitim ve Sağlık',
             '5. Tebliğ ve Raporlama',
         ], $isyeriGruplari);
-        $this->assertNotContains('2. Zorunlu Plan ve Dokümanlar', $isyeriGruplari);
-        $this->assertNotContains('3. Saha Denetim ve DÖF', $isyeriGruplari);
+        $this->assertNotContains('Sistem', $isyeriGruplari);
 
         $isyeriLinkler = $nav
             ->flatMap(fn ($grup) => $grup->getItems())
             ->map(fn ($item) => ['etiket' => $item->getLabel(), 'url' => $item->getUrl()])
             ->values();
 
-        $this->assertCount(4, $isyeriLinkler);
+        $this->assertCount(8, $isyeriLinkler);
 
         foreach ($isyeriLinkler as $link) {
             $yanit = $this->get($link['url']);

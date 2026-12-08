@@ -518,7 +518,8 @@ class RamakKalaDofDonusumTest extends TestCase
         $this->postJson(route('mehse.ramak-kala.convert-to-dof', $bildirim), $payload)
             ->assertForbidden();
 
-        $this->get('/admin/qr-bildirim-noktalari')->assertRedirect();
+        // RoleMiddleware: işveren oturumu açıkken /admin/* URL'sine doğrudan erişimde 403 Forbidden döner
+        $this->get('/admin/qr-bildirim-noktalari')->assertForbidden();
 
         $yetkisizUzman = User::factory()->kisitli()->create([
             'name' => 'Yetkisiz Uzman',

@@ -8,6 +8,7 @@ use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Filament\Enums\ThemeMode;
 use Filament\FontProviders\GoogleFontProvider;
 use App\Http\Middleware\CheckTrialPeriod;
+use App\Http\Middleware\RoleMiddleware;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -279,6 +280,8 @@ class AdminPanelProvider extends PanelProvider
                 SubstituteBindings::class,
                 DisableBladeIconComponents::class,
                 DispatchServingFilamentEvent::class,
+                // İşveren/Çalışan oturumu açıkken /admin/* URL'sine doğrudan erişilirse 302 değil 403 Forbidden döner.
+                RoleMiddleware::class.':admin,uzman',
             ])
             ->authMiddleware([
                 Authenticate::class,

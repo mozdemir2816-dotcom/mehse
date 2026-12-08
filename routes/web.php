@@ -67,35 +67,46 @@ Route::prefix('ekipman/{anahtar}')->where(['anahtar' => '[A-Za-z0-9]{32}'])->con
 Route::get('/imza/{token}', [\App\Http\Controllers\CanliImzaController::class, 'goster'])
     ->where('token', '[A-Za-z0-9]{20,64}')->middleware('throttle:60,1')->name('canli-imza.form');
 
-// İşveren Tebliğ & Tebellüğ (Hukuki İspat) — IDOR korumalı uç noktalar ve özel ek indirme.
-Route::get('/mehse/teblig-ek/{ek}', [\App\Http\Controllers\TebligController::class, 'ekIndir'])
-    ->whereNumber('ek')->middleware('auth:web,isyeri')->name('mehse.teblig-ek');
-Route::get('/mehse/tebligler/{teblig}', [\App\Http\Controllers\TebligController::class, 'goruntule'])
-    ->whereNumber('teblig')->middleware('auth:web,isyeri')->name('mehse.teblig.goruntule');
-Route::post('/mehse/tebligler/{teblig}/gonder', [\App\Http\Controllers\TebligController::class, 'gonder'])
-    ->whereNumber('teblig')->middleware('auth:web')->name('mehse.teblig.gonder');
-Route::post('/mehse/tebligler/{teblig}/tebellug', [\App\Http\Controllers\TebligController::class, 'tebellugEt'])
-    ->whereNumber('teblig')->middleware('auth:isyeri')->name('mehse.teblig.tebellug');
-Route::get('/mehse/tebligler/{teblig}/pdf', [\App\Http\Controllers\TebligController::class, 'pdf'])
-    ->whereNumber('teblig')->middleware('auth:web,isyeri')->name('mehse.teblig.pdf');
+// İşveren Tebliğ & Tebellüğ (Hukuki İspat) — Rol Bazlı + IDOR korumalı uç noktalar.
+Route::middleware(['auth:web,isyeri', 'role:admin,uzman,isveren'])->group(function () {
+    Route::get('/mehse/teblig-ek/{ek}', [\App\Http\Controllers\TebligController::class, 'ekIndir'])
+        ->whereNumber('ek')->name('mehse.teblig-ek');
+    Route::get('/mehse/tebligler/{teblig}', [\App\Http\Controllers\TebligController::class, 'goruntule'])
+        ->whereNumber('teblig')->name('mehse.teblig.goruntule');
+    Route::get('/mehse/tebligler/{teblig}/pdf', [\App\Http\Controllers\TebligController::class, 'pdf'])
+        ->whereNumber('teblig')->name('mehse.teblig.pdf');
+});
+
+// Yalnızca İSG Uzmanı / Admin erişebilir (İşveren doğrudan URL çağırırsa 403 Forbidden).
+Route::middleware(['auth:web,isyeri', 'role:admin,uzman'])->group(function () {
+    Route::post('/mehse/tebligler/{teblig}/gonder', [\App\Http\Controllers\TebligController::class, 'gonder'])
+        ->whereNumber('teblig')->name('mehse.teblig.gonder');
+    Route::get('/mehse/canli-imza/{id}/pdf', [\App\Http\Controllers\CanliImzaController::class, 'pdf'])
+        ->whereNumber('id')->name('canli-imza.pdf');
+    Route::get('/mehse/qr-bildirim/{nokta}/svg', [\App\Http\Controllers\PublicRamakKalaBildirimController::class, 'svgIndir'])
+        ->whereNumber('nokta')->name('mehse.qr-bildirim.svg');
+    Route::get('/mehse/qr-bildirim/{nokta}/png', [\App\Http\Controllers\PublicRamakKalaBildirimController::class, 'pngIndir'])
+        ->whereNumber('nokta')->name('mehse.qr-bildirim.png');
+    Route::post('/mehse/ramak-kala/{bildirim}/convert-to-dof', [\App\Http\Controllers\PublicRamakKalaBildirimController::class, 'convertToDof'])
+        ->whereNumber('bildirim')->name('mehse.ramak-kala.convert-to-dof');
+});
+
+// Yalnızca İşveren (IsyeriHesabi) tebellüğ onayı verebilir (Uzman/Admin → 403 Forbidden).
+Route::middleware(['auth:web,isyeri', 'role:isveren'])->group(function () {
+    Route::post('/mehse/tebligler/{teblig}/tebellug', [\App\Http\Controllers\TebligController::class, 'tebellugEt'])
+        ->whereNumber('teblig')->name('mehse.teblig.tebellug');
+});
+
 Route::post('/imza/{token}', [\App\Http\Controllers\CanliImzaController::class, 'kaydet'])
     ->where('token', '[A-Za-z0-9]{20,64}')->middleware('throttle:20,1')->name('canli-imza.kaydet');
 Route::get('/imza-dogrula/{kod}', [\App\Http\Controllers\CanliImzaController::class, 'dogrula'])
     ->where('kod', '[A-Za-z0-9]{12,32}')->middleware('throttle:60,1')->name('canli-imza.dogrula');
-Route::get('/mehse/canli-imza/{id}/pdf', [\App\Http\Controllers\CanliImzaController::class, 'pdf'])
-    ->whereNumber('id')->middleware('auth')->name('canli-imza.pdf');
 
-// Public QR Kodlu Ramak Kala ve Tehlikeli Durum Bildirimi (/bildir/{token}) + İndirilebilir SVG/PNG QR.
+// Public QR Kodlu Ramak Kala ve Tehlikeli Durum Bildirimi (/bildir/{token}).
 Route::get('/bildir/{token}', [\App\Http\Controllers\PublicRamakKalaBildirimController::class, 'goster'])
     ->where('token', '[A-Za-z0-9]{12,40}')->middleware('throttle:60,1')->name('qr.bildir.goster');
 Route::post('/bildir/{token}', [\App\Http\Controllers\PublicRamakKalaBildirimController::class, 'kaydet'])
     ->where('token', '[A-Za-z0-9]{12,40}')->middleware('throttle:qr-bildirim')->name('qr.bildir.kaydet');
-Route::get('/mehse/qr-bildirim/{nokta}/svg', [\App\Http\Controllers\PublicRamakKalaBildirimController::class, 'svgIndir'])
-    ->whereNumber('nokta')->middleware('auth:web')->name('mehse.qr-bildirim.svg');
-Route::get('/mehse/qr-bildirim/{nokta}/png', [\App\Http\Controllers\PublicRamakKalaBildirimController::class, 'pngIndir'])
-    ->whereNumber('nokta')->middleware('auth:web')->name('mehse.qr-bildirim.png');
-Route::post('/mehse/ramak-kala/{bildirim}/convert-to-dof', [\App\Http\Controllers\PublicRamakKalaBildirimController::class, 'convertToDof'])
-    ->whereNumber('bildirim')->middleware('auth:web,isyeri')->name('mehse.ramak-kala.convert-to-dof');
 
 // Çalışanlar için giriş gerektirmeyen QR kod ile Saha Risk / Ramak Kala Bildirimi (C16).
 Route::get('/risk-bildir/{firma}/{imza}', [\App\Http\Controllers\QrRiskBildirimController::class, 'goster'])
@@ -149,14 +160,14 @@ Route::post('/mehse/konum-bildir', function (Request $request) {
         'aktif' => $aktif,
         'guncelleme' => $guncelleme,
     ]);
-})->middleware(['auth', 'throttle:30,1'])->name('mehse.konum.bildir');
+})->middleware(['auth:web,isyeri', 'role:admin,uzman', 'throttle:30,1'])->name('mehse.konum.bildir');
 
 // Sol bar "Aktif İşyeri Bağlamı" temizleme — tüm portföy görünümüne döner.
 Route::post('/mehse/aktif-firma/temizle', function () {
     \App\Support\KomutaFirma::sec(null);
 
     return response()->json(['ok' => true]);
-})->middleware(['auth', 'throttle:60,1'])->name('mehse.aktif-firma.temizle');
+})->middleware(['auth:web,isyeri', 'role:admin,uzman', 'throttle:60,1'])->name('mehse.aktif-firma.temizle');
 
 // Kök adres = herkese açık tanıtım sayfası (29.10.2026); üye olmayanlar teklif isteyebilir,
 // panel /admin'de. Teklif formu kayıt açar (TeklifTalebi), sahip hesap panelde görür.
@@ -212,112 +223,104 @@ Route::get('/paylasim/{tur}/{id}', \App\Http\Controllers\PaylasimPdfController::
 
 Route::post('/teklif-talebi', TeklifTalebiController::class)->middleware('throttle:5,60')->name('tanitim.teklif');
 
-// Yıllık Planlar tek sayfadan üç ayrı sayfaya bölündü (01.10.2026) — eski yer imleri.
-Route::redirect('/admin/yillik-planlar', '/admin/yillik-calisma-plani');
-
-// [UX3] Kısa/tahmin edilebilir modül adresleri doğrudan kalıcı yönlendirmeyle açılır (404 yerine 301).
-Route::redirect('/admin/is-izni', '/admin/is-izin-formu', 301);
-Route::redirect('/admin/sertifika-olustur', '/admin/sertifika', 301);
-
-// "Saha Hızlı İşlem" (iş izni kapatma, ramak kala) Ziyaret Modu'nun içine alındı
-// — saha kontrolleri 5. aşama, 08.10.2026. Eski bağlantı firma seçimiyle yönlenir.
-Route::get('/admin/saha-hizli-islem', fn (Request $request) => redirect('/admin/ziyaret'.($request->integer('firma') ? '?firma='.$request->integer('firma') : '')));
-
-// Profilim: uzmanın kaşe / imza görseli. Önizleme /storage bağlantısına (hosting'de eksik olabilir) ve APP_URL'e
-// bağlı kalmasın diye dosya doğrudan akıtılır; yalnız oturum açmış kullanıcı kendi görselini görür.
-Route::get('/mehse/ayar/uzman-gorsel/{tur}', function (Request $request, string $tur) {
-    abort_unless(in_array($tur, ['kase', 'imza'], true), 404);
-
-    $yol = $request->user()?->{$tur.'_gorseli'};
-    $disk = \Illuminate\Support\Facades\Storage::disk('public');
-    abort_unless($yol && $disk->exists($yol), 404);
-
-    return response()->file($disk->path($yol), ['Cache-Control' => 'private, max-age=300']);
-})->middleware('auth')->where('tur', 'kase|imza')->name('mehse.uzman-gorsel');
-
-// Topbar tema seçicisi (filament.components.tema-secici) seçimi hesaba kaydeder;
-// böylece tema her cihazda aynı gelir. Ayarlar sayfası aynı alanı yazar.
-Route::post('/mehse/ayar/tema', function (Request $request) {
-    $veri = $request->validate([
-        'tema' => ['required', Rule::in(array_keys(KullaniciAyarlari::TEMALAR))],
-    ], [
-        'tema.required' => 'Tema seçimi zorunludur.',
-        'tema.in' => 'Geçersiz tema seçimi.',
-    ]);
-
-    /** @var User $user */
-    $user = $request->user();
-    KullaniciAyarlari::kaydet($user, ['tema' => $veri['tema']]);
-
-    return response()->noContent();
-})->middleware('auth')->name('mehse.ayar.tema');
-
-// Saha Gözlem Raporu PDF'i — telefonda "PDF'i Paylaş" (Web Share API ile dosya olarak
-// WhatsApp'a gönderilir). Yalnız raporun sahibi uzman indirebilir.
-Route::get('/mehse/saha-gozlem/{rapor}/pdf', function (int $rapor, Request $request) {
-    $s = SahaAnalizi::query()
-        ->whereHas('firma', fn ($q) => $q->where('user_id', $request->user()->id))
-        ->findOrFail($rapor);
-
-    return SahaAnaliziUretici::pdf($s);
-})->middleware('auth')->name('mehse.saha-gozlem.pdf');
-
-// Üst bar "Hızlı Notlarım" çekmecesi (users.ayarlar['notlarim']).
-Route::middleware('auth')->prefix('/mehse/notlar')->group(function () {
-    Route::get('/', function (Request $request) {
-        /** @var User $user */
-        $user = $request->user();
-
-        return response()->json([
-            'notlar' => \App\Support\UzmanNotlari::liste($user),
-            'firmalar' => \App\Models\Firma::where('user_id', $user->id)->where('aktif', true)->orderBy('unvan')->get(['id', 'unvan']),
-        ]);
-    })->name('mehse.notlar.liste');
-
-    Route::post('/', function (Request $request) {
-        $veri = $request->validate([
-            'metin' => ['required', 'string', 'max:500'],
-            'etiket' => ['nullable', 'string', Rule::in(array_keys(\App\Support\UzmanNotlari::ETIKETLER))],
-            'firma_id' => ['nullable', 'integer'],
-        ]);
-
-        /** @var User $user */
-        $user = $request->user();
-
-        return response()->json([
-            'notlar' => \App\Support\UzmanNotlari::ekle($user, $veri['metin'], $veri['etiket'] ?? 'genel', $veri['firma_id'] ?? null),
-        ]);
-    })->name('mehse.notlar.ekle');
-
-    Route::post('/{id}/tamamla', function (string $id, Request $request) {
-        /** @var User $user */
-        $user = $request->user();
-
-        return response()->json(['notlar' => \App\Support\UzmanNotlari::tamamlaToggle($user, $id)]);
-    })->name('mehse.notlar.tamamla');
-
-    Route::delete('/{id}', function (string $id, Request $request) {
-        /** @var User $user */
-        $user = $request->user();
-
-        return response()->json(['notlar' => \App\Support\UzmanNotlari::sil($user, $id)]);
-    })->name('mehse.notlar.sil');
+// Yıllık Planlar tek sayfadan üç ayrı sayfaya bölündü (01.10.2026) — eski yer imleri (yalnızca Uzman/Admin).
+Route::middleware('role:admin,uzman')->group(function () {
+    Route::redirect('/admin/yillik-planlar', '/admin/yillik-calisma-plani');
+    Route::redirect('/admin/is-izni', '/admin/is-izin-formu', 301);
+    Route::redirect('/admin/sertifika-olustur', '/admin/sertifika', 301);
+    Route::get('/admin/saha-hizli-islem', fn (Request $request) => redirect('/admin/ziyaret'.($request->integer('firma') ? '?firma='.$request->integer('firma') : '')));
 });
 
-// Sağ alt yüzen İSG Asistanı — önce canlı portföy verisini (K3), değilse 6331 mevzuat danışmanını yanıtlar.
-Route::post('/mehse/mevzuat-sor', function (Request $request) {
-    $veri = $request->validate(['soru' => ['required', 'string', 'max:500']]);
-    $user = $request->user();
+// Profilim: uzmanın kaşe / imza görseli (yalnızca Uzman/Admin).
+Route::middleware(['auth:web,isyeri', 'role:admin,uzman'])->group(function () {
+    Route::get('/mehse/ayar/uzman-gorsel/{tur}', function (Request $request, string $tur) {
+        abort_unless(in_array($tur, ['kase', 'imza'], true), 404);
 
-    if ($user instanceof User) {
-        $canli = \App\Support\CanliPortfoyAsistani::sor($user, $veri['soru']);
-        if ($canli !== null) {
-            return response()->json($canli);
+        $yol = $request->user()?->{$tur.'_gorseli'};
+        $disk = \Illuminate\Support\Facades\Storage::disk('public');
+        abort_unless($yol && $disk->exists($yol), 404);
+
+        return response()->file($disk->path($yol), ['Cache-Control' => 'private, max-age=300']);
+    })->where('tur', 'kase|imza')->name('mehse.uzman-gorsel');
+
+    Route::post('/mehse/ayar/tema', function (Request $request) {
+        $veri = $request->validate([
+            'tema' => ['required', Rule::in(array_keys(KullaniciAyarlari::TEMALAR))],
+        ], [
+            'tema.required' => 'Tema seçimi zorunludur.',
+            'tema.in' => 'Geçersiz tema seçimi.',
+        ]);
+
+        /** @var User $user */
+        $user = $request->user();
+        KullaniciAyarlari::kaydet($user, ['tema' => $veri['tema']]);
+
+        return response()->noContent();
+    })->name('mehse.ayar.tema');
+
+    Route::get('/mehse/saha-gozlem/{rapor}/pdf', function (int $rapor, Request $request) {
+        $s = SahaAnalizi::query()
+            ->whereHas('firma', fn ($q) => $q->where('user_id', $request->user()->id))
+            ->findOrFail($rapor);
+
+        return SahaAnaliziUretici::pdf($s);
+    })->name('mehse.saha-gozlem.pdf');
+
+    Route::prefix('/mehse/notlar')->group(function () {
+        Route::get('/', function (Request $request) {
+            /** @var User $user */
+            $user = $request->user();
+
+            return response()->json([
+                'notlar' => \App\Support\UzmanNotlari::liste($user),
+                'firmalar' => \App\Models\Firma::where('user_id', $user->id)->where('aktif', true)->orderBy('unvan')->get(['id', 'unvan']),
+            ]);
+        })->name('mehse.notlar.liste');
+
+        Route::post('/', function (Request $request) {
+            $veri = $request->validate([
+                'metin' => ['required', 'string', 'max:500'],
+                'etiket' => ['nullable', 'string', Rule::in(array_keys(\App\Support\UzmanNotlari::ETIKETLER))],
+                'firma_id' => ['nullable', 'integer'],
+            ]);
+
+            /** @var User $user */
+            $user = $request->user();
+
+            return response()->json([
+                'notlar' => \App\Support\UzmanNotlari::ekle($user, $veri['metin'], $veri['etiket'] ?? 'genel', $veri['firma_id'] ?? null),
+            ]);
+        })->name('mehse.notlar.ekle');
+
+        Route::post('/{id}/tamamla', function (string $id, Request $request) {
+            /** @var User $user */
+            $user = $request->user();
+
+            return response()->json(['notlar' => \App\Support\UzmanNotlari::tamamlaToggle($user, $id)]);
+        })->name('mehse.notlar.tamamla');
+
+        Route::delete('/{id}', function (string $id, Request $request) {
+            /** @var User $user */
+            $user = $request->user();
+
+            return response()->json(['notlar' => \App\Support\UzmanNotlari::sil($user, $id)]);
+        })->name('mehse.notlar.sil');
+    });
+
+    Route::post('/mehse/mevzuat-sor', function (Request $request) {
+        $veri = $request->validate(['soru' => ['required', 'string', 'max:500']]);
+        $user = $request->user();
+
+        if ($user instanceof User) {
+            $canli = \App\Support\CanliPortfoyAsistani::sor($user, $veri['soru']);
+            if ($canli !== null) {
+                return response()->json($canli);
+            }
         }
-    }
 
-    return response()->json(\App\Support\GeminiMevzuatDanismani::sor($veri['soru']));
-})->middleware(['auth', 'throttle:30,1'])->name('mehse.mevzuat.sor');
+        return response()->json(\App\Support\GeminiMevzuatDanismani::sor($veri['soru']));
+    })->middleware('throttle:30,1')->name('mehse.mevzuat.sor');
+});
 
 // Paylaşımlı sunucuda public_html/storage sembolik bağlantısı eksik olduğunda public diskindeki
 // saha/DÖF fotoğrafları ve görsellerin 404 vermemesi için oturum + kiracı korumalı güvenli akış.
@@ -379,4 +382,4 @@ Route::get('/mehse/paket-indir/{dosya}', function (Request $request, string $dos
         'Content-Type' => 'application/zip',
         'X-Content-Type-Options' => 'nosniff',
     ]);
-})->where('dosya', '[A-Za-z0-9._-]+\.zip')->middleware(['auth', 'signed'])->name('mehse.paket.indir');
+})->where('dosya', '[A-Za-z0-9._-]+\.zip')->middleware(['auth:web,isyeri', 'role:admin,uzman', 'signed'])->name('mehse.paket.indir');

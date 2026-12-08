@@ -42,7 +42,7 @@ class IsyeriEvraklari extends Page
 
     public static function getNavigationLabel(): string
     {
-        return 'Evraklarım';
+        return 'Dashboard (Firma Özeti)';
     }
 
     #[Computed]

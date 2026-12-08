@@ -3,6 +3,7 @@
 namespace App\Providers\Filament;
 
 use App\Filament\Isyeri\Auth\IsyeriLogin;
+use App\Http\Middleware\RoleMiddleware;
 use Filament\Enums\ThemeMode;
 use Filament\FontProviders\GoogleFontProvider;
 use Filament\Http\Middleware\Authenticate;
@@ -93,6 +94,8 @@ class IsyeriPanelProvider extends PanelProvider
                 SubstituteBindings::class,
                 DisableBladeIconComponents::class,
                 DispatchServingFilamentEvent::class,
+                // Yalnızca İşveren (isyeri guard) oturumu erişebilir; uzman/admin doğrudan erişimde 403 alır.
+                RoleMiddleware::class.':isveren',
             ])
             ->authMiddleware([
                 Authenticate::class,
