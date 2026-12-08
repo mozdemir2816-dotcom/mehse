@@ -352,8 +352,8 @@
 
         @if ($this->bulgular->isNotEmpty())
             <div style="overflow-x:auto">
-                <table style="width:100%;border-collapse:collapse;font-size:.8rem;min-width:960px">
-                    <tr>@foreach ([$listeDurum === 'kapandi' ? 'Arşiv' : '', 'Bulgu', 'İşyeri / Bölüm', 'Uygunsuzluk', 'Risk / Durum', 'Sorumlu / Termin', $listeDurum === 'kapandi' ? 'Kapanış Kanıtı & Arşiv Bilgisi' : 'Kapatma (Fotoğraf Zorunlu)', ''] as $b)<th style="{{ $th }}">{{ $b }}</th>@endforeach</tr>
+                <table style="width:100%;border-collapse:collapse;font-size:.8rem;min-width:780px">
+                    <tr>@foreach ([$listeDurum === 'kapandi' ? 'Arşiv' : '', 'Bulgu', 'İşyeri / Bölüm', 'Uygunsuzluk', 'Risk / Durum', 'Sorumlu / Termin', $listeDurum === 'kapandi' ? 'Kapanış Kanıtı' : 'Kapatma', $listeDurum === 'kapandi' ? 'Çıktı' : ''] as $b)<th style="{{ $th }}">{{ $b }}</th>@endforeach</tr>
                     @foreach ($this->bulgular as $b)
                         @php $kapali = $b->kapaliMi(); @endphp
                         <tr wire:key="bulgu-{{ $b->id }}" style="{{ $kapali ? 'background:#F8FAFC' : '' }}">
@@ -366,7 +366,7 @@
                             </td>
                             <td style="{{ $td }};white-space:nowrap"><strong>{{ $b->bulgu_no }}</strong><div class="mehse-soluk">{{ $b->created_at?->format('d.m.Y') }}{{ match ($b->kaynak) { 'ai' => ' · AI', 'dosya' => ' · dosya', default => '' } }}@if (count($b->fotograflar ?? [])) · 📷 {{ count($b->fotograflar) }}@endif</div></td>
                             <td style="{{ $td }}">{{ $b->firma?->unvan }}<div class="mehse-soluk">{{ collect([$b->bolum, $b->gozlem_konumu])->filter()->implode(' · ') }}@if ($b->konumLinki()) · <a href="{{ $b->konumLinki() }}" target="_blank" style="color:rgb(37 99 235)">harita</a>@endif</div></td>
-                            <td style="{{ $td }};max-width:22rem">{{ \Illuminate\Support\Str::limit($b->uygunsuzluk, 110) }}@if ($b->kategori)<div class="mehse-soluk">{{ $b->kategori }}</div>@endif</td>
+                            <td style="{{ $td }};max-width:16rem">{{ \Illuminate\Support\Str::limit($b->uygunsuzluk, 110) }}@if ($b->kategori)<div class="mehse-soluk">{{ $b->kategori }}</div>@endif</td>
                             <td style="{{ $td }};white-space:nowrap">
                                 <span style="display:inline-block;color:#fff;background:{{ $b->oncelikRengi() }};border-radius:9999px;padding:.15rem .65rem;font-weight:700;font-size:.75rem">{{ $b->skor() }} · {{ $b->oncelikEtiketi() }}</span>
                                 @if ($b->kontrol_hiyerarsisi)
@@ -380,7 +380,7 @@
                                 @endif
                             </td>
                             <td style="{{ $td }};white-space:nowrap">{{ $b->sorumlu ?: '—' }}<div style="font-size:.75rem;color:{{ $b->terminGectiMi() ? '#dc2626' : 'rgb(107 114 128)' }}">{{ $b->termin?->format('d.m.Y') }}{{ $b->terminGectiMi() ? ' · geçti' : '' }}</div></td>
-                            <td style="{{ $td }};min-width:16rem">
+                            <td style="{{ $td }};min-width:10rem">
                                 @if (! $kapali)
                                     @if ($b->isverenOnayiBekliyorMu())
                                         <div style="background:#fffbeb;border:1px solid #fcd34d;border-radius:.45rem;padding:.4rem .55rem;margin-bottom:.35rem;font-size:.75rem">
