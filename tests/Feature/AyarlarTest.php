@@ -151,4 +151,20 @@ class AyarlarTest extends TestCase
             ->assertSee('Firma Ekle')
             ->assertSee('Evrak uyumu');
     }
+
+    public function test_eski_veya_bos_tema_degeri_ayarlar_kaydini_engellemez(): void
+    {
+        // Kaldırılmış eski tema kaydı ("modern") olan kullanıcı Ayarlar sayfasında hata almadan kaydeder.
+        KullaniciAyarlari::kaydet($this->uzman, ['tema' => 'modern']);
+
+        Livewire::test(Ayarlar::class)
+            ->assertOk()
+            ->fillForm(['tema' => null, 'yogunluk' => 'kompakt'])
+            ->call('kaydet')
+            ->assertHasNoFormErrors();
+
+        $ayar = $this->uzman->fresh()->ayarlar;
+        $this->assertSame('pano', $ayar['tema']);
+        $this->assertSame('kompakt', $ayar['yogunluk']);
+    }
 }

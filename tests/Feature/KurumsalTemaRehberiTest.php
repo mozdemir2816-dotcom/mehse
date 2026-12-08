@@ -77,5 +77,22 @@ class KurumsalTemaRehberiTest extends TestCase
             ->assertOk()
             ->assertSee('mehse-topbar-breadcrumb', false)
             ->assertSee('DÖF');
+
+        $firma = Firma::firstOrFail();
+        \App\Models\SahaDenetimi::create([
+            'firma_id' => $firma->id,
+            'denetim_tarihi' => now()->toDateString(),
+            'denetci_adi' => 'Mehmet Özdemir',
+            'cevaplar' => [
+                ['sonuc' => 'uygun'],
+                ['sonuc' => 'uygun_degil'],
+            ],
+            'uygunluk_yuzdesi' => 50,
+        ]);
+
+        foreach (['skor', 'firma360', 'uzman'] as $bolum) {
+            $this->get('/admin/firma-denetim-operasyon?firma='.$firma->id.'&bolum='.$bolum)
+                ->assertOk();
+        }
     }
 }

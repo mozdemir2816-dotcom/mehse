@@ -442,13 +442,15 @@ class IsyeriDurumu
             ->orderByDesc('denetim_tarihi')
             ->orderByDesc('id')
             ->take($adet)
-            ->get(['id', 'denetim_tarihi', 'denetleyen', 'cevaplar'])
+            ->get(['id', 'denetim_tarihi', 'denetci_adi', 'cevaplar', 'uygunluk_yuzdesi'])
             ->map(function (\App\Models\SahaDenetimi $d): array {
                 $cevaplar = collect($d->cevaplar ?? []);
                 $uygun = $cevaplar->where('sonuc', 'uygun')->count();
                 $uygunDegil = $cevaplar->where('sonuc', 'uygun_degil')->count();
                 $toplam = $uygun + $uygunDegil;
-                $skor = $toplam > 0 ? (int) round(($uygun / $toplam) * 100) : 100;
+                $skor = $toplam > 0
+                    ? (int) round(($uygun / $toplam) * 100)
+                    : ($d->uygunluk_yuzdesi !== null ? (int) round((float) $d->uygunluk_yuzdesi) : 100);
                 $renk = $skor >= 85 ? '#059669' : ($skor >= 60 ? '#d97706' : '#dc2626');
 
                 return [
@@ -457,7 +459,7 @@ class IsyeriDurumu
                     'skor' => $skor,
                     'uygun' => $uygun,
                     'uygun_degil' => $uygunDegil,
-                    'denetleyen' => (string) ($d->denetleyen ?: 'İSG Uzmanı'),
+                    'denetleyen' => (string) ($d->denetci_adi ?: 'İSG Uzmanı'),
                     'renk' => $renk,
                 ];
             })

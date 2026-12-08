@@ -216,6 +216,9 @@ Route::get('/mehse/ayar/uzman-gorsel/{tur}', function (Request $request, string 
 Route::post('/mehse/ayar/tema', function (Request $request) {
     $veri = $request->validate([
         'tema' => ['required', Rule::in(array_keys(KullaniciAyarlari::TEMALAR))],
+    ], [
+        'tema.required' => 'Tema seçimi zorunludur.',
+        'tema.in' => 'Geçersiz tema seçimi.',
     ]);
 
     /** @var User $user */

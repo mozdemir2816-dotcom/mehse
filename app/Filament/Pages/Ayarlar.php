@@ -57,7 +57,7 @@ class Ayarlar extends Page
         $tumKriterler = array_column(config('isg.kontrol_merkezi.kriterler', []), 'anahtar');
 
         $this->form->fill([
-            'tema' => $ayar['tema'],
+            'tema' => KullaniciAyarlari::tema($this->kullanici()),
             'yogunluk' => $ayar['yogunluk'],
             'yazi_boyutu' => $ayar['yazi_boyutu'],
             'ana_ekran' => $ayar['ana_ekran'],
@@ -91,21 +91,21 @@ class Ayarlar extends Page
                                 'acik_alan' => 'heroicon-o-sun',
                                 'kagit' => 'heroicon-o-book-open',
                             ])
+                            ->default(KullaniciAyarlari::VARSAYILAN_TEMA)
                             ->inline()
-                            ->required()
                             ->columnSpanFull(),
                         ToggleButtons::make('yogunluk')
                             ->label('Yoğunluk')
                             ->helperText('Kompakt: tablolarda ve menüde daha çok satır sığar.')
                             ->options(KullaniciAyarlari::YOGUNLUKLAR)
                             ->icons(['rahat' => 'heroicon-o-bars-3', 'kompakt' => 'heroicon-o-bars-4'])
-                            ->inline()
-                            ->required(),
+                            ->default('rahat')
+                            ->inline(),
                         ToggleButtons::make('yazi_boyutu')
                             ->label('Yazı boyutu')
                             ->options(KullaniciAyarlari::YAZI_BOYUTLARI)
-                            ->inline()
-                            ->required(),
+                            ->default('normal')
+                            ->inline(),
                     ]),
 
                 Section::make('Telefon ana ekranı')
@@ -116,8 +116,8 @@ class Ayarlar extends Page
                         ToggleButtons::make('ana_ekran')
                             ->label('Açılış ekranı')
                             ->options(KullaniciAyarlari::ANA_EKRANLAR)
+                            ->default('standart')
                             ->inline()
-                            ->required()
                             ->columnSpanFull(),
                         CheckboxList::make('saha_kisayollar')
                             ->label('Saha Ekranı kartları')
@@ -252,10 +252,12 @@ class Ayarlar extends Page
         $tumKriterler = array_column(config('isg.kontrol_merkezi.kriterler', []), 'anahtar');
 
         KullaniciAyarlari::kaydet($this->kullanici(), [
-            'tema' => $veri['tema'],
-            'yogunluk' => $veri['yogunluk'],
-            'yazi_boyutu' => $veri['yazi_boyutu'],
-            'ana_ekran' => $veri['ana_ekran'],
+            'tema' => (filled($veri['tema'] ?? null) && array_key_exists((string) $veri['tema'], KullaniciAyarlari::TEMALAR))
+                ? (string) $veri['tema']
+                : KullaniciAyarlari::tema($this->kullanici()),
+            'yogunluk' => filled($veri['yogunluk'] ?? null) ? (string) $veri['yogunluk'] : 'rahat',
+            'yazi_boyutu' => filled($veri['yazi_boyutu'] ?? null) ? (string) $veri['yazi_boyutu'] : 'normal',
+            'ana_ekran' => filled($veri['ana_ekran'] ?? null) ? (string) $veri['ana_ekran'] : 'standart',
             'saha_kisayollar' => array_map(
                 fn (string $anahtar) => in_array($anahtar, $veri['saha_kisayollar'] ?? [], true),
                 array_combine(array_keys(KullaniciAyarlari::SAHA_KISAYOLLARI), array_keys(KullaniciAyarlari::SAHA_KISAYOLLARI)),
