@@ -1,0 +1,60 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use LogicException;
+
+/**
+ * Değiştirilemez İspat Günlüğü (Append-Only Audit Log).
+ * Yalnızca INSERT izinlidir; UPDATE ve DELETE uygulama katmanında kesinlikle engellenmiştir.
+ */
+class TebligLogu extends Model
+{
+    protected $table = 'teblig_loglari';
+
+    public const UPDATED_AT = null;
+
+    public const OLAY_ETIKETLERI = [
+        'CREATED' => 'Taslak Oluşturuldu',
+        'SENT' => 'Gönderildi ve Kilitlendi (SHA-256)',
+        'EMAIL_DELIVERED' => 'E-posta Bildirimi İletildi',
+        'SMS_SENT' => 'SMS Bildirimi Gönderildi',
+        'VIEWED' => 'İşveren Tarafından Görüntülendi',
+        'OTP_SENT' => 'Tek Kullanımlık Doğrulama Kodu (OTP) Gönderildi',
+        'ACKNOWLEDGED' => 'Tebellüğ Edildi / Onaylandı',
+        'DISPUTED' => 'İtiraz / Şerh Kaydedildi',
+        'REMINDER_SENT' => 'Otomatik Hatırlatma Gönderildi',
+        'PDF_DOWNLOADED' => 'Tebliğ ve Tebellüğ Belgesi (PDF) İndirildi',
+        'CANCELLED' => 'İptal / Düzeltme Tebliği Yayınlandı',
+    ];
+
+    protected $guarded = ['id'];
+
+    protected $casts = [
+        'metadata' => 'array',
+        'created_at' => 'datetime',
+    ];
+
+    protected static function booted(): void
+    {
+        static::updating(function (): void {
+            throw new LogicException('teblig_loglari kayıtları değiştirilemez (append-only ispat günlüğü).');
+        });
+
+        static::deleting(function (): void {
+            throw new LogicException('teblig_loglari kayıtları silinemez (append-only ispat günlüğü).');
+        });
+    }
+
+    public function teblig(): BelongsTo
+    {
+        return $this->belongsTo(Teblig::class, 'teblig_id');
+    }
+
+    public function olayEtiketi(): string
+    {
+        return self::OLAY_ETIKETLERI[$this->event_type] ?? $this->event_type;
+    }
+}

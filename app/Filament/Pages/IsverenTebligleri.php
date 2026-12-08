@@ -1,0 +1,366 @@
+<?php
+
+namespace App\Filament\Pages;
+
+use App\Models\Firma;
+use App\Models\Teblig;
+use App\Models\User;
+use App\Support\KomutaFirma;
+use App\Support\TebligBelgesiUretici;
+use App\Support\TebligServisi;
+use BackedEnum;
+use Filament\Facades\Filament;
+use Filament\Notifications\Notification;
+use Filament\Pages\Page;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
+use Livewire\Attributes\Computed;
+use Livewire\Attributes\Url;
+use Livewire\WithFileUploads;
+use LogicException;
+use UnitEnum;
+
+/**
+ * İşveren Tebliğ & Tebellüğ (Hukuki İspat) Yönetim Ekranı — İSG Uzmanı / Hekim tarafı.
+ *
+ * Gönderilen tebliğler SHA-256 özetiyle kilitlenir, değiştirilemez ve silinemez;
+ * hatalı tebliğler için bağlı "İptal / Düzeltme Tebliği" yayınlanır.
+ */
+class IsverenTebligleri extends Page
+{
+    use WithFileUploads;
+
+    protected string $view = 'filament.pages.isveren-tebligleri';
+
+    protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-shield-check';
+
+    protected static string|UnitEnum|null $navigationGroup = 'Günlük Saha İşi';
+
+    protected static ?int $navigationSort = 4;
+
+    protected static ?string $slug = 'isveren-tebligleri';
+
+    protected static ?string $title = 'İşveren Tebliğleri (Hukuki İspat)';
+
+    protected static ?string $navigationLabel = 'İşveren Tebliğleri';
+
+    #[Url(as: 'firma')]
+    public ?int $firmaId = null;
+
+    public string $category = 'DOF_EKSIKLIK';
+
+    public string $tebligBaslik = '';
+
+    public string $tebligIcerik = '';
+
+    public ?string $dueDate = null;
+
+    public ?string $receiverName = null;
+
+    public ?string $receiverEmail = null;
+
+    public ?string $receiverPhone = null;
+
+    /** @var array<int, mixed> */
+    public array $yeniEkler = [];
+
+    public ?int $seciliTebligId = null;
+
+    public ?int $duzeltmeKaynakId = null;
+
+    public string $duzeltmeBaslik = '';
+
+    public string $duzeltmeIcerik = '';
+
+    public static function canAccess(): bool
+    {
+        $user = auth()->user();
+        if (! $user instanceof User || ! $user->aktif) {
+            return false;
+        }
+
+        return $user->sahipMi()
+            || $user->sayfaErisimiVarMi('isveren-tebligleri')
+            || $user->sayfaErisimiVarMi('on-bilgilendirmeler')
+            || $user->sayfaErisimiVarMi('tespit-oneri-defteri');
+    }
+
+    public function mount(): void
+    {
+        if ($firmaId = request()->integer('firma') ?: KomutaFirma::baslangic($this->firmalar)) {
+            $this->firmaId = $firmaId;
+            $this->firmaMuhatapDoldur();
+        }
+    }
+
+    public function updatedFirmaId(): void
+    {
+        KomutaFirma::sec($this->firmaId);
+        $this->seciliTebligId = null;
+        $this->firmaMuhatapDoldur();
+        unset($this->firma, $this->tebligler, $this->ozet, $this->seciliTeblig);
+    }
+
+    private function firmaMuhatapDoldur(): void
+    {
+        $f = $this->firma;
+        if (! $f) {
+            return;
+        }
+        $this->receiverName = $f->isveren_ad ?: $f->isveren_vekili;
+        $this->receiverEmail = $f->isyeriHesabi?->eposta ?: $f->eposta;
+        $this->receiverPhone = $f->telefon;
+    }
+
+    #[Computed]
+    public function tabloHazirMi(): bool
+    {
+        return Schema::hasTable('tebligler');
+    }
+
+    #[Computed]
+    public function firmalar(): array
+    {
+        return Firma::query()
+            ->orderBy('unvan')
+            ->secenekler()
+            ->all();
+    }
+
+    #[Computed]
+    public function firma(): ?Firma
+    {
+        return $this->firmaId
+            ? Firma::query()->with('isyeriHesabi')->find($this->firmaId)
+            : null;
+    }
+
+    /** @return Collection<int, Teblig> */
+    #[Computed]
+    public function tebligler(): Collection
+    {
+        if (! $this->tabloHazirMi || ! $this->firma) {
+            return collect();
+        }
+
+        return Teblig::query()
+            ->where('company_id', $this->firma->id)
+            ->with(['gonderen', 'ekler', 'loglar'])
+            ->latest('id')
+            ->get();
+    }
+
+    #[Computed]
+    public function ozet(): array
+    {
+        $liste = $this->tebligler;
+
+        return [
+            'toplam' => $liste->count(),
+            'taslak' => $liste->where('status', 'DRAFT')->count(),
+            'bekleyen' => $liste->whereIn('status', ['SENT', 'VIEWED'])->count(),
+            'onayli' => $liste->where('status', 'ACKNOWLEDGED')->count(),
+            'itirazli' => $liste->where('status', 'DISPUTED')->count(),
+        ];
+    }
+
+    #[Computed]
+    public function seciliTeblig(): ?Teblig
+    {
+        if (! $this->seciliTebligId || ! $this->firma) {
+            return null;
+        }
+
+        return Teblig::query()
+            ->where('company_id', $this->firma->id)
+            ->with(['firma.igu', 'gonderen', 'ekler', 'loglar', 'ustTeblig'])
+            ->find($this->seciliTebligId);
+    }
+
+    public function taslakKaydet(bool $hemenGonder = false): void
+    {
+        if (! $this->firma) {
+            Notification::make()->title('Önce bir firma seçin')->warning()->send();
+
+            return;
+        }
+
+        $this->validate([
+            'category' => ['required', 'in:'.implode(',', array_keys(Teblig::KATEGORILER))],
+            'tebligBaslik' => ['required', 'string', 'min:5', 'max:255'],
+            'tebligIcerik' => ['required', 'string', 'min:15'],
+            'dueDate' => ['nullable', 'date'],
+            'receiverEmail' => ['nullable', 'email', 'max:190'],
+            'yeniEkler.*' => ['file', 'max:10240', 'mimes:pdf,jpg,jpeg,png,webp,docx,xlsx'],
+        ], [
+            'tebligBaslik.required' => 'Tebliğ başlığı zorunludur.',
+            'tebligIcerik.required' => 'Tebliğ metni zorunludur.',
+            'yeniEkler.*.mimes' => 'Yalnızca PDF, JPG, PNG, WEBP, DOCX veya XLSX dosyaları eklenebilir.',
+            'yeniEkler.*.max' => 'Her ek dosya en fazla 10 MB olabilir.',
+        ]);
+
+        /** @var User $uzman */
+        $uzman = Filament::auth()->user();
+
+        try {
+            $teblig = TebligServisi::taslakOlustur($this->firma, $uzman, [
+                'category' => $this->category,
+                'title' => $this->tebligBaslik,
+                'content' => $this->tebligIcerik,
+                'due_date' => $this->dueDate,
+                'receiver_name' => $this->receiverName,
+                'receiver_email' => $this->receiverEmail,
+                'receiver_phone' => $this->receiverPhone,
+            ]);
+
+            foreach ($this->yeniEkler as $dosya) {
+                if ($dosya) {
+                    TebligServisi::ekEkle($teblig, $dosya);
+                }
+            }
+
+            if ($hemenGonder) {
+                $teblig = TebligServisi::gonder($teblig, $uzman);
+                Notification::make()
+                    ->title($teblig->teblig_no.' gönderildi ve SHA-256 ile kilitlendi')
+                    ->body('İçerik değiştirilemez ve silinemez; işverene eşzamanlı bildirim iletildi.')
+                    ->success()
+                    ->send();
+            } else {
+                Notification::make()
+                    ->title($teblig->teblig_no.' taslak olarak kaydedildi')
+                    ->body('Gönderilene kadar düzenleyebilir veya silebilirsiniz.')
+                    ->success()
+                    ->send();
+            }
+
+            $this->reset(['tebligBaslik', 'tebligIcerik', 'dueDate', 'yeniEkler']);
+            $this->seciliTebligId = $teblig->id;
+            unset($this->tebligler, $this->ozet, $this->seciliTeblig);
+        } catch (LogicException $e) {
+            Notification::make()->title('İşlem reddedildi')->body($e->getMessage())->danger()->send();
+        }
+    }
+
+    public function gonderVeKilitle(int $id): void
+    {
+        $teblig = $this->firmaTebligi($id);
+        if (! $teblig) {
+            return;
+        }
+
+        /** @var User $uzman */
+        $uzman = Filament::auth()->user();
+
+        try {
+            $teblig = TebligServisi::gonder($teblig, $uzman);
+            $this->seciliTebligId = $teblig->id;
+            unset($this->tebligler, $this->ozet, $this->seciliTeblig);
+
+            Notification::make()
+                ->title($teblig->teblig_no.' gönderildi ve kilitlendi')
+                ->body('SHA-256 özeti: '.substr((string) $teblig->content_hash, 0, 16).'…')
+                ->success()
+                ->send();
+        } catch (LogicException $e) {
+            Notification::make()->title($e->getMessage())->danger()->send();
+        }
+    }
+
+    public function taslakSil(int $id): void
+    {
+        $teblig = $this->firmaTebligi($id);
+        if (! $teblig) {
+            return;
+        }
+
+        try {
+            foreach ($teblig->ekler as $ek) {
+                Storage::disk('local')->delete($ek->file_path);
+            }
+            $teblig->delete();
+            if ($this->seciliTebligId === $id) {
+                $this->seciliTebligId = null;
+            }
+            unset($this->tebligler, $this->ozet, $this->seciliTeblig);
+            Notification::make()->title('Taslak tebliğ silindi')->success()->send();
+        } catch (LogicException $e) {
+            Notification::make()->title('Silme yasağı')->body($e->getMessage())->danger()->send();
+        }
+    }
+
+    public function detayAc(int $id): void
+    {
+        $this->seciliTebligId = ($this->seciliTebligId === $id) ? null : $id;
+        unset($this->seciliTeblig);
+    }
+
+    public function duzeltmeBaslat(int $id): void
+    {
+        $teblig = $this->firmaTebligi($id);
+        if (! $teblig || $teblig->taslakMi()) {
+            return;
+        }
+
+        $this->duzeltmeKaynakId = $teblig->id;
+        $this->duzeltmeBaslik = 'Düzeltme / İptal: '.$teblig->title;
+        $this->duzeltmeIcerik = '';
+    }
+
+    public function duzeltmeYayinla(): void
+    {
+        $orijinal = $this->duzeltmeKaynakId ? $this->firmaTebligi($this->duzeltmeKaynakId) : null;
+        if (! $orijinal) {
+            return;
+        }
+
+        $this->validate([
+            'duzeltmeBaslik' => ['required', 'string', 'min:5', 'max:255'],
+            'duzeltmeIcerik' => ['required', 'string', 'min:15'],
+        ]);
+
+        /** @var User $uzman */
+        $uzman = Filament::auth()->user();
+
+        try {
+            $yeni = TebligServisi::iptalDuzeltmeYayinla($orijinal, $uzman, $this->duzeltmeBaslik, $this->duzeltmeIcerik);
+            $this->reset(['duzeltmeKaynakId', 'duzeltmeBaslik', 'duzeltmeIcerik']);
+            $this->seciliTebligId = $yeni->id;
+            unset($this->tebligler, $this->ozet, $this->seciliTeblig);
+
+            Notification::make()
+                ->title($yeni->teblig_no.' İptal / Düzeltme Tebliği yayınlandı')
+                ->body($orijinal->teblig_no.' kaydı hukuki ispat için korundu ve CANCELLED olayı işlendi.')
+                ->success()
+                ->send();
+        } catch (LogicException $e) {
+            Notification::make()->title($e->getMessage())->danger()->send();
+        }
+    }
+
+    public function ispatPdfIndir(int $id)
+    {
+        $teblig = $this->firmaTebligi($id);
+        if (! $teblig) {
+            return null;
+        }
+
+        /** @var User $uzman */
+        $uzman = Filament::auth()->user();
+
+        return TebligBelgesiUretici::pdf($teblig, $uzman);
+    }
+
+    private function firmaTebligi(int $id): ?Teblig
+    {
+        if (! $this->firma) {
+            return null;
+        }
+
+        return Teblig::query()
+            ->where('company_id', $this->firma->id)
+            ->with('ekler')
+            ->find($id);
+    }
+}

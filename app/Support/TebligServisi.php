@@ -1,0 +1,466 @@
+<?php
+
+namespace App\Support;
+
+use App\Models\Firma;
+use App\Models\IsyeriHesabi;
+use App\Models\Teblig;
+use App\Models\TebligEki;
+use App\Models\TebligLogu;
+use App\Models\User;
+use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use LogicException;
+use Throwable;
+
+/**
+ * İşveren Tebliğ & Tebellüğ (Hukuki İspat) Yaşam Döngüsü Servisi.
+ *
+ * - Taslak oluşturma (DRAFT) & private diskte SHA-256'lı kanıt ekleri
+ * - Gönderme ve kilitleme (SENT): SHA-256 içerik+ek özeti, eşzamanlı e-posta/SMS bildirimi
+ * - Görüntüleme (VIEWED): Gerçek IP (Cloudflare/Proxy) + User-Agent + UTC zaman damgası
+ * - Tebellüğ (ACKNOWLEDGED): Onay kutusu + HAYATI_TEHLIKE için 6 haneli tek kullanımlık OTP
+ * - İtiraz (DISPUTED) ve İptal/Düzeltme Tebliği (silme yasağı yerine bağlı yeni tebliğ)
+ * - Otomatik hatırlatma (HAYATI_TEHLIKE 24 sa, diğerleri 3 gün → REMINDER_SENT)
+ */
+class TebligServisi
+{
+    public const IZINLI_UZANTILAR = ['pdf', 'jpg', 'jpeg', 'png', 'webp', 'docx', 'xlsx'];
+
+    public const IZINLI_MIMELER = [
+        'application/pdf',
+        'image/jpeg',
+        'image/png',
+        'image/webp',
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        'application/zip',
+    ];
+
+    /** @param array<string, mixed> $veri */
+    public static function taslakOlustur(Firma $firma, User $gonderen, array $veri, ?Request $request = null): Teblig
+    {
+        $hesap = $firma->isyeriHesabi;
+
+        $teblig = Teblig::create([
+            'company_id' => $firma->id,
+            'sender_user_id' => $gonderen->id,
+            'receiver_user_id' => $hesap?->id,
+            'receiver_name' => trim((string) ($veri['receiver_name'] ?? '')) ?: ($firma->isveren_ad ?: $firma->isveren_vekili),
+            'receiver_email' => trim((string) ($veri['receiver_email'] ?? '')) ?: ($hesap?->eposta ?: $firma->eposta),
+            'receiver_phone' => trim((string) ($veri['receiver_phone'] ?? '')) ?: $firma->telefon,
+            'category' => array_key_exists((string) ($veri['category'] ?? ''), Teblig::KATEGORILER)
+                ? (string) $veri['category']
+                : 'GENEL',
+            'title' => trim((string) $veri['title']),
+            'content' => trim((string) $veri['content']),
+            'due_date' => ($veri['due_date'] ?? null) ?: null,
+            'parent_teblig_id' => $veri['parent_teblig_id'] ?? null,
+            'status' => 'DRAFT',
+        ]);
+
+        self::logla($teblig, 'CREATED', $gonderen, [
+            'category' => $teblig->category,
+            'due_date' => $teblig->due_date?->toDateString(),
+        ], $request);
+
+        return $teblig;
+    }
+
+    /** Kanıt dosyasını public olmayan (local) diske SHA-256 hash ile kaydeder. */
+    public static function ekEkle(Teblig $teblig, UploadedFile $dosya): TebligEki
+    {
+        if (! $teblig->taslakMi()) {
+            throw new LogicException('Gönderilmiş bir tebliğe sonradan ek dosya eklenemez.');
+        }
+
+        $uzanti = strtolower($dosya->getClientOriginalExtension());
+        $mime = (string) ($dosya->getMimeType() ?: $dosya->getClientMimeType());
+
+        if (! in_array($uzanti, self::IZINLI_UZANTILAR, true) || ! in_array($mime, self::IZINLI_MIMELER, true)) {
+            throw new LogicException('Yalnızca PDF, JPG, PNG, WEBP, DOCX veya XLSX dosyaları eklenebilir.');
+        }
+
+        if ($dosya->getSize() > 10 * 1024 * 1024) {
+            throw new LogicException('Ek dosya boyutu en fazla 10 MB olabilir.');
+        }
+
+        $dizin = 'teblig-ekleri/'.$teblig->company_id.'/'.$teblig->id;
+        $guvenliAd = Str::uuid()->toString().'.'.$uzanti;
+        $yol = $dosya->storeAs($dizin, $guvenliAd, 'local');
+        $tamYol = Storage::disk('local')->path($yol);
+        $hash = hash_file('sha256', $tamYol);
+
+        return TebligEki::create([
+            'teblig_id' => $teblig->id,
+            'file_name' => mb_substr($dosya->getClientOriginalName(), 0, 250),
+            'file_path' => $yol,
+            'file_hash' => $hash,
+            'mime_type' => $mime,
+            'file_size' => (int) $dosya->getSize(),
+            'created_at' => now(),
+        ]);
+    }
+
+    /** Taslağı gönderir, SHA-256 özetiyle kilitler ve işverene eşzamanlı bildirim iletir. */
+    public static function gonder(Teblig $teblig, User $gonderen, ?Request $request = null): Teblig
+    {
+        if (! $teblig->taslakMi()) {
+            throw new LogicException('Bu tebliğ zaten gönderilmiş ve kilitlenmiştir.');
+        }
+
+        $simdi = now()->startOfSecond();
+        $hash = $teblig->icerikHashHesapla($simdi);
+
+        $teblig->forceFill([
+            'sent_at' => $simdi,
+            'content_hash' => $hash,
+            'status' => 'SENT',
+        ])->save();
+
+        self::logla($teblig, 'SENT', $gonderen, [
+            'content_hash' => $hash,
+            'attachment_count' => $teblig->ekler()->count(),
+        ], $request);
+
+        self::bildirimGonder($teblig, $request);
+
+        return $teblig->fresh(['ekler', 'loglar']);
+    }
+
+    /** İşveren tebliği açtığında VIEWED olayını gerçek IP ve User-Agent ile kaydeder. */
+    public static function goruntule(Teblig $teblig, User|IsyeriHesabi $aktor, ?Request $request = null): Teblig
+    {
+        if ($teblig->taslakMi()) {
+            return $teblig;
+        }
+
+        if ($teblig->status === 'SENT') {
+            $teblig->forceFill(['status' => 'VIEWED'])->save();
+        }
+
+        self::logla($teblig, 'VIEWED', $aktor, [
+            'status_after' => $teblig->status,
+        ], $request);
+
+        return $teblig->fresh();
+    }
+
+    /** Yüksek riskli (HAYATI_TEHLIKE) tebliğler için tek kullanımlık 6 haneli doğrulama kodu üretip gönderir. */
+    public static function otpGonder(Teblig $teblig, User|IsyeriHesabi $aktor, ?Request $request = null): string
+    {
+        if ($teblig->taslakMi() || in_array($teblig->status, ['ACKNOWLEDGED', 'DISPUTED'], true)) {
+            throw new LogicException('Bu tebliğ için doğrulama kodu üretilemez.');
+        }
+
+        $kod = (string) random_int(100000, 999999);
+        $sonGecerlilik = now()->addMinutes(15);
+
+        $teblig->forceFill([
+            'otp_code_hash' => Hash::make($kod),
+            'otp_expires_at' => $sonGecerlilik,
+        ])->save();
+
+        $kanallar = [];
+        $eposta = $teblig->receiver_email ?: ($teblig->firma?->isyeriHesabi?->eposta ?: $teblig->firma?->eposta);
+
+        if (filled($eposta)) {
+            try {
+                Mail::raw(
+                    "MEHSE İSG — Hayati Tehlike Tebliğ Onay Kodu\n\n"
+                    ."Tebliğ No: {$teblig->teblig_no}\n"
+                    ."Başlık: {$teblig->title}\n"
+                    ."Tek Kullanımlık Onay Kodunuz (15 dk geçerli): {$kod}\n\n"
+                    .'Bu kod yalnızca ilgili tebliği tebellüğ etmek için üretilmiştir.',
+                    fn ($m) => $m->to($eposta)->subject("MEHSE İSG Tebliğ Onay Kodu ({$teblig->teblig_no})"),
+                );
+                $kanallar[] = 'email';
+            } catch (Throwable) {
+                // E-posta başarısız olsa da SMS / test akışı devam eder.
+            }
+        }
+
+        if (filled($teblig->receiver_phone) && class_exists(SmsGonderici::class) && method_exists(SmsGonderici::class, 'gonder')) {
+            try {
+                SmsGonderici::gonder(
+                    $teblig->receiver_phone,
+                    "MEHSE ISG Teblig ({$teblig->teblig_no}) tek kullanimlik onay kodunuz: {$kod} (15 dk gecerli)",
+                );
+                $kanallar[] = 'sms';
+            } catch (Throwable) {
+                // Sessiz düşüş
+            }
+        }
+
+        self::logla($teblig, 'OTP_SENT', $aktor, [
+            'channels' => $kanallar,
+            'expires_at_utc' => $sonGecerlilik->toIso8601String(),
+        ], $request);
+
+        return $kod;
+    }
+
+    /** İşverenin tebliği hukuken tebellüğ etmesini tamamlar (HAYATI_TEHLIKE için OTP zorunlu). */
+    public static function tebellugEt(
+        Teblig $teblig,
+        User|IsyeriHesabi $aktor,
+        string $onaylayanAd,
+        bool $onayKutusu,
+        ?string $otpKodu = null,
+        ?Request $request = null,
+    ): Teblig {
+        if ($teblig->taslakMi()) {
+            throw new LogicException('Taslak durumundaki tebliğ onaylanamaz.');
+        }
+
+        if ($teblig->status === 'ACKNOWLEDGED') {
+            return $teblig;
+        }
+
+        if (! $onayKutusu) {
+            throw new LogicException('"Okudum, tebellüğ ettim ve yasal sorumlulukları anladım" kutucuğunu işaretlemelisiniz.');
+        }
+
+        $ad = trim($onaylayanAd);
+        if (mb_strlen($ad) < 3) {
+            throw new LogicException('Tebellüğ eden yetkili Ad Soyad bilgisi zorunludur.');
+        }
+
+        $otpDogrulandi = false;
+        if ($teblig->hayatiTehlikeMi()) {
+            $girilen = preg_replace('/\D/', '', (string) $otpKodu);
+            if ($girilen === '' || blank($teblig->otp_code_hash) || ! $teblig->otp_expires_at || $teblig->otp_expires_at->isPast()) {
+                throw new LogicException('Hayati tehlike tebliğleri için geçerli 6 haneli doğrulama kodu (OTP) zorunludur.');
+            }
+            if (! Hash::check($girilen, (string) $teblig->otp_code_hash)) {
+                throw new LogicException('Girilen doğrulama kodu (OTP) hatalıdır.');
+            }
+            $otpDogrulandi = true;
+        }
+
+        $simdi = now()->startOfSecond();
+        $teblig->forceFill([
+            'status' => 'ACKNOWLEDGED',
+            'acknowledged_at' => $simdi,
+            'acknowledged_by_name' => $ad,
+            'otp_code_hash' => null,
+            'otp_expires_at' => null,
+        ])->save();
+
+        self::logla($teblig, 'ACKNOWLEDGED', $aktor, [
+            'otp_verified' => $otpDogrulandi,
+            'acknowledged_by_name' => $ad,
+            'content_hash' => $teblig->content_hash,
+            'declaration' => 'Okudum, tebellüğ ettim ve yasal sorumlulukları anladım.',
+        ], $request);
+
+        return $teblig->fresh(['ekler', 'loglar']);
+    }
+
+    /** İşverenin itiraz / şerh kaydını düşer (orijinal tebliğ içeriği değişmez). */
+    public static function itirazEt(
+        Teblig $teblig,
+        User|IsyeriHesabi $aktor,
+        string $onaylayanAd,
+        string $gerekce,
+        ?Request $request = null,
+    ): Teblig {
+        if ($teblig->taslakMi()) {
+            throw new LogicException('Taslak tebliğe itiraz edilemez.');
+        }
+
+        $metin = trim($gerekce);
+        if (mb_strlen($metin) < 10) {
+            throw new LogicException('İtiraz / şerh gerekçesi en az 10 karakter olmalıdır.');
+        }
+
+        $teblig->forceFill([
+            'status' => 'DISPUTED',
+            'dispute_reason' => $metin,
+            'acknowledged_by_name' => trim($onaylayanAd) ?: $teblig->acknowledged_by_name,
+        ])->save();
+
+        self::logla($teblig, 'DISPUTED', $aktor, [
+            'actor_name' => trim($onaylayanAd),
+            'dispute_reason' => $metin,
+        ], $request);
+
+        return $teblig->fresh(['ekler', 'loglar']);
+    }
+
+    /**
+     * Silme yasağı gereği hatalı tebliğ silinmez; yerine bağlı "İptal / Düzeltme Tebliği" yayınlanır.
+     */
+    public static function iptalDuzeltmeYayinla(
+        Teblig $orijinal,
+        User $gonderen,
+        string $yeniBaslik,
+        string $yeniIcerik,
+        ?Request $request = null,
+    ): Teblig {
+        if ($orijinal->taslakMi()) {
+            throw new LogicException('Taslak tebliğ doğrudan düzenlenebilir veya silinebilir.');
+        }
+
+        $yeni = self::taslakOlustur($orijinal->firma, $gonderen, [
+            'category' => $orijinal->category,
+            'title' => $yeniBaslik,
+            'content' => "[{$orijinal->teblig_no} nolu tebliğe ilişkin İptal / Düzeltme Tebliğidir]\n\n".$yeniIcerik,
+            'due_date' => $orijinal->due_date?->toDateString(),
+            'receiver_name' => $orijinal->receiver_name,
+            'receiver_email' => $orijinal->receiver_email,
+            'receiver_phone' => $orijinal->receiver_phone,
+            'parent_teblig_id' => $orijinal->id,
+        ], $request);
+
+        $yeni = self::gonder($yeni, $gonderen, $request);
+
+        self::logla($orijinal, 'CANCELLED', $gonderen, [
+            'superseded_by_teblig_id' => $yeni->id,
+            'superseded_by_teblig_no' => $yeni->teblig_no,
+        ], $request);
+
+        return $yeni;
+    }
+
+    /**
+     * Cevapsız kalan tebliğlere otomatik hatırlatma gönderir ve REMINDER_SENT olarak loglar:
+     *  - HAYATI_TEHLIKE: 24 saat içinde onaylanmadıysa
+     *  - Diğer kategoriler: 3 gün (72 saat) içinde onaylanmadıysa
+     */
+    public static function hatirlatmalariCalistir(): int
+    {
+        $simdi = now();
+        $adaylar = Teblig::query()
+            ->with(['firma.isyeriHesabi'])
+            ->whereIn('status', ['SENT', 'VIEWED'])
+            ->whereNull('reminder_sent_at')
+            ->whereNotNull('sent_at')
+            ->get()
+            ->filter(function (Teblig $t) use ($simdi): bool {
+                $esik = $t->hayatiTehlikeMi()
+                    ? $simdi->copy()->subHours(24)
+                    : $simdi->copy()->subDays(3);
+
+                return $t->sent_at->lessThanOrEqualTo($esik);
+            });
+
+        $adet = 0;
+
+        foreach ($adaylar as $teblig) {
+            $kanallar = [];
+            $eposta = $teblig->receiver_email ?: ($teblig->firma?->isyeriHesabi?->eposta ?: $teblig->firma?->eposta);
+            $onayLink = url('/isyeri/tebligler?teblig='.$teblig->id);
+
+            if (filled($eposta)) {
+                try {
+                    Mail::raw(
+                        "MEHSE İSG — Onay Bekleyen Resmî Tebliğ Hatırlatması\n\n"
+                        ."Tebliğ No: {$teblig->teblig_no}\n"
+                        ."Kategori: {$teblig->kategoriEtiketi()}\n"
+                        ."Başlık: {$teblig->title}\n"
+                        .'Gönderim Tarihi: '.Teblig::trTarihSaat($teblig->sent_at)."\n\n"
+                        ."Bu tebliğ henüz tebellüğ edilmemiştir. İncelemek ve onaylamak için:\n{$onayLink}\n",
+                        fn ($m) => $m->to($eposta)->subject("HATIRLATMA — Onay Bekleyen İSG Tebliği ({$teblig->teblig_no})"),
+                    );
+                    $kanallar[] = 'email';
+                } catch (Throwable) {
+                    // Log kaydı yine de alınır
+                }
+            }
+
+            $teblig->forceFill(['reminder_sent_at' => $simdi])->save();
+
+            self::logla($teblig, 'REMINDER_SENT', null, [
+                'channels' => $kanallar,
+                'threshold' => $teblig->hayatiTehlikeMi() ? '24_hours' : '3_days',
+                'receiver_email' => $eposta,
+            ]);
+
+            $adet++;
+        }
+
+        return $adet;
+    }
+
+    /** Değiştirilemez ispat günlüğüne (teblig_loglari) yalnızca INSERT yapar. */
+    public static function logla(
+        Teblig $teblig,
+        string $olay,
+        User|IsyeriHesabi|null $aktor = null,
+        array $metadata = [],
+        ?Request $request = null,
+    ): TebligLogu {
+        $req = $request ?? (app()->runningInConsole() ? null : request());
+
+        [$actorType, $actorId, $actorName] = match (true) {
+            $aktor instanceof User => ['uzman', $aktor->id, $aktor->name],
+            $aktor instanceof IsyeriHesabi => ['isyeri', $aktor->id, $aktor->firma?->isveren_ad ?: $aktor->eposta],
+            default => ['sistem', null, 'MEHSE Otomatik Sistem'],
+        };
+
+        return TebligLogu::create([
+            'teblig_id' => $teblig->id,
+            'actor_user_id' => $actorId,
+            'actor_type' => $actorType,
+            'actor_name' => $actorName,
+            'event_type' => $olay,
+            'ip_address' => $req ? GercekIp::al($req) : null,
+            'user_agent' => $req ? mb_substr((string) $req->userAgent(), 0, 500) : 'CLI / Scheduler',
+            'metadata' => $metadata ?: null,
+            'created_at' => now(),
+        ]);
+    }
+
+    private static function bildirimGonder(Teblig $teblig, ?Request $request = null): void
+    {
+        $eposta = $teblig->receiver_email ?: ($teblig->firma?->isyeriHesabi?->eposta ?: $teblig->firma?->eposta);
+        $onayLink = url('/isyeri/tebligler?teblig='.$teblig->id);
+
+        if (filled($eposta)) {
+            try {
+                Mail::raw(
+                    "MEHSE İSG — Yeni Resmî İşveren Tebliği\n\n"
+                    ."Tebliğ No: {$teblig->teblig_no}\n"
+                    ."Firma: {$teblig->firma?->unvan}\n"
+                    ."Kategori: {$teblig->kategoriEtiketi()}\n"
+                    ."Başlık: {$teblig->title}\n"
+                    .'Gönderim Zamanı: '.Teblig::trTarihSaat($teblig->sent_at)."\n"
+                    ."İçerik SHA-256 Özeti: {$teblig->content_hash}\n\n"
+                    ."Tebliği görüntülemek ve tebellüğ etmek için:\n{$onayLink}\n",
+                    fn ($m) => $m->to($eposta)->subject("Resmî İSG Tebliği: {$teblig->title} ({$teblig->teblig_no})"),
+                );
+
+                self::logla($teblig, 'EMAIL_DELIVERED', null, [
+                    'to' => $eposta,
+                    'approval_url' => $onayLink,
+                ], $request);
+            } catch (Throwable $e) {
+                self::logla($teblig, 'EMAIL_DELIVERED', null, [
+                    'to' => $eposta,
+                    'delivered' => false,
+                    'error' => mb_substr($e->getMessage(), 0, 200),
+                ], $request);
+            }
+        }
+
+        if (filled($teblig->receiver_phone) && class_exists(SmsGonderici::class) && method_exists(SmsGonderici::class, 'gonder')) {
+            try {
+                $smsSonuc = SmsGonderici::gonder(
+                    $teblig->receiver_phone,
+                    "MEHSE ISG Resmi Teblig ({$teblig->teblig_no}): ".mb_substr($teblig->title, 0, 70)." Onay: {$onayLink}",
+                );
+                self::logla($teblig, 'SMS_SENT', null, [
+                    'to' => $teblig->receiver_phone,
+                    'result' => is_array($smsSonuc) ? $smsSonuc : ['ok' => (bool) $smsSonuc],
+                ], $request);
+            } catch (Throwable) {
+                // SMS sağlayıcısı kapalıysa sessiz geç
+            }
+        }
+    }
+}

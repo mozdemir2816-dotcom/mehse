@@ -43,3 +43,7 @@ Schedule::call(fn () => Artisan::call('risk:repair-library-all-fields', ['--zama
 // Günlük veritabanı yedeği (Hizmet Sözleşmesi md.5): storage/app/private/yedekler, 30 gün saklanır.
 Schedule::call(fn () => Artisan::call('mehse:yedekle'))
     ->name('mehse:yedekle')->dailyAt('03:00')->timezone('Europe/Istanbul');
+
+// Cevapsız işveren tebliğlerine otomatik hatırlatma (Hayati tehlike 24 sa, diğerleri 3 gün → REMINDER_SENT).
+Schedule::call(fn () => Artisan::call('teblig:hatirlat'))
+    ->name('teblig:hatirlat')->hourly()->withoutOverlapping(15);
