@@ -266,6 +266,13 @@ class FirmaCalisanlari extends Page
             return;
         }
 
+        $this->validate([
+            'excelDosyasi' => ['file', 'mimes:xlsx,xls,csv,txt', 'max:15360'],
+        ], [
+            'excelDosyasi.mimes' => 'Yalnızca .xlsx, .xls veya .csv dosyaları yüklenebilir.',
+            'excelDosyasi.max' => 'Excel dosyası en fazla 15 MB olabilir.',
+        ]);
+
         $sonuc = CalisanExcelIceAktarici::iceAktar($this->excelDosyasi->getRealPath(), $this->firma->id, $this->eksikleriPasifeAl);
         $this->topluHatalar = $sonuc['hatalar'];
         $this->topluOzet = "{$sonuc['basarili']} çalışan eklendi/güncellendi"

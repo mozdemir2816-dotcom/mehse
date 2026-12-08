@@ -1,0 +1,215 @@
+<?php
+
+namespace App\Support;
+
+use App\Models\Calisan;
+use App\Models\IsgProfesyoneli;
+use App\Models\IsyeriHesabi;
+use App\Models\User;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+
+/**
+ * [G1] /storage/{yol} için Varsayılan-Reddet (Default-Deny Allowlist) Çoklu-Kiracı Erişim Denetleyicisi.
+ *
+ * - IsyeriHesabi (işveren) guard'ını doğru tip ve firma_id ile tanır.
+ * - Calisan (çalışan portalı) guard'ının şirket arşivi, taşeron, PKD, imza ve idari evraklara erişimini engeller.
+ * - Gerçek imza/kaşe sütunlarını (imza_gorseli, kase_gorseli, isveren_imza_gorseli, isveren_kase_gorseli) doğrular.
+ * - Tanımlı olmayan klasörleri varsayılan olarak 403 ile reddeder.
+ */
+class StorageErisimDenetleyici
+{
+    /** Oturum açmış tüm kullanıcılara (ortak eğitim/afiş varlıkları) açık salt-okunur klasörler. */
+    private const ORTAK_KLASORLER = [
+        'egitim-materyal/',
+        'egitim-icerik/',
+        'hazir-afis/',
+        'tabela/',
+        'canli-egitim/',
+    ];
+
+    public static function erisebilirMi(string $temizYol, ?User $webUser, ?IsyeriHesabi $isyeriHesap, ?Calisan $calisan): bool
+    {
+        // Sistem sahibi (OSGB yöneticisi) tüm dosyalara erişebilir.
+        if ($webUser instanceof User && $webUser->sahipMi()) {
+            return true;
+        }
+
+        // Oturumsuz erişim reddedilir (route middleware'e ek savunma derinliği).
+        if (! $webUser && ! $isyeriHesap && ! $calisan) {
+            return false;
+        }
+
+        foreach (self::ORTAK_KLASORLER as $onEk) {
+            if (str_starts_with($temizYol, $onEk)) {
+                return true;
+            }
+        }
+
+        $erisimliFirmalar = self::erisimliFirmaIdleri($webUser, $isyeriHesap);
+
+        // 1. Firma ID önekli klasörler
+        if (preg_match('#^(arsiv|sds|taseron|pkd|periyodik-kontrol|teblig-ekleri)/(\d+)/#', $temizYol, $m)) {
+            $klasor = $m[1];
+            $firmaId = (int) $m[2];
+
+            if ($klasor === 'sds') {
+                if ($calisan instanceof Calisan && (int) $calisan->firma_id === $firmaId) {
+                    return true;
+                }
+
+                return $erisimliFirmalar->contains($firmaId);
+            }
+
+            // arsiv, taseron, pkd, periyodik-kontrol, teblig-ekleri → çalışan portalına kapalı!
+            return $erisimliFirmalar->contains($firmaId);
+        }
+
+        // 2. Kullanıcı ID önekli klasörler (yalnız sahibi olan User)
+        if (preg_match('#^(arsiv/gecici|toolbox-konusmalari|afis)/(\d+)/#', $temizYol, $m)) {
+            return $webUser instanceof User && (int) $webUser->id === (int) $m[2];
+        }
+
+        // 3. Uzman / İSG Profesyoneli imza & kaşe görselleri (gerçek sütunlar: imza_gorseli, kase_gorseli)
+        if (preg_match('#^(uzman-imza|uzman-kase|isg-profesyonel-imza|isg-profesyonel-kase)/#', $temizYol)) {
+            if (! $webUser instanceof User) {
+                return false;
+            }
+
+            if ($webUser->imza_gorseli === $temizYol || $webUser->kase_gorseli === $temizYol) {
+                return true;
+            }
+
+            return IsgProfesyoneli::query()
+                ->where('user_id', $webUser->id)
+                ->where(fn ($q) => $q->where('imza_gorseli', $temizYol)->orWhere('kase_gorseli', $temizYol))
+                ->exists();
+        }
+
+        // 4. Firma logosu, işveren imza/kaşe ve İSG-KATİP dosyaları
+        if (preg_match('#^(firma-logo|isveren-imza|isveren-kase|isg-katip)/#', $temizYol)) {
+            if ($erisimliFirmalar->isEmpty()) {
+                return false;
+            }
+
+            return DB::table('firmalar')
+                ->whereIn('id', $erisimliFirmalar->all())
+                ->where(function ($q) use ($temizYol): void {
+                    $q->where('logo', $temizYol)
+                        ->orWhere('isveren_imza_gorseli', $temizYol)
+                        ->orWhere('isveren_kase_gorseli', $temizYol);
+                })
+                ->exists();
+        }
+
+        // 5. Saha Bulguları & DÖF kanıt fotoğrafları
+        if (preg_match('#^(saha-bulgu-foto|saha-bulgulari|dof-kanit|isveren-dof-kanit)/#', $temizYol)) {
+            $firmalar = $erisimliFirmalar;
+            if ($firmalar->isEmpty() && $calisan instanceof Calisan) {
+                $firmalar = collect([(int) $calisan->firma_id]);
+            }
+
+            if ($firmalar->isEmpty()) {
+                return false;
+            }
+
+            $eslesen = DB::table('saha_bulgulari')
+                ->whereIn('firma_id', $firmalar->all())
+                ->where(function ($q) use ($temizYol): void {
+                    $q->where('kapanis_kaniti_dosya', $temizYol)
+                        ->orWhere('isveren_kapanis_dosya', $temizYol)
+                        ->orWhere('fotograflar', 'like', '%'.addcslashes($temizYol, '%_\\').'%');
+                })
+                ->exists();
+
+            if ($eslesen) {
+                return true;
+            }
+
+            // DÖF raporu içindeki kapatma_foto JSON alanını da kontrol et (yalnız User/IsyeriHesabi).
+            if ($erisimliFirmalar->isNotEmpty() && Schema::hasTable('dof_raporlari')) {
+                return DB::table('dof_raporlari')
+                    ->whereIn('firma_id', $erisimliFirmalar->all())
+                    ->where('maddeler', 'like', '%'.addcslashes($temizYol, '%_\\').'%')
+                    ->exists();
+            }
+
+            return false;
+        }
+
+        // 6. DÖF, Tespit-Öneri Defteri, Ceza Tebliğ, İş Kazası, Tatbikat, Risk Ekip İmza, Canlı İmza, Taşeron Başvuru
+        if (preg_match('#^(dof-foto|onayli-defter|ceza-teblig-foto|is-kazasi-foto|risk-ekip-imza|tatbikat-foto|canli-imzalar|taseron-basvuru|saha-ziyaret-kanit)/#', $temizYol, $m)) {
+            if ($erisimliFirmalar->isEmpty()) {
+                return false;
+            }
+
+            return self::kiraciTabloEslesmesi($m[1], $temizYol, $erisimliFirmalar->all());
+        }
+
+        // Varsayılan-reddet: bilinmeyen klasör veya korumasız yol reddedilir.
+        return false;
+    }
+
+    /** @return Collection<int, int> */
+    private static function erisimliFirmaIdleri(?User $webUser, ?IsyeriHesabi $isyeriHesap): Collection
+    {
+        $idler = collect();
+
+        if ($webUser instanceof User) {
+            $idler = $idler->merge($webUser->erisilebilirFirmaIdleri());
+        }
+
+        if ($isyeriHesap instanceof IsyeriHesabi && $isyeriHesap->firma_id) {
+            $idler->push((int) $isyeriHesap->firma_id);
+        }
+
+        return $idler->map(static fn ($id) => (int) $id)->unique()->values();
+    }
+
+    /** @param array<int, int> $firmaIdler */
+    private static function kiraciTabloEslesmesi(string $klasor, string $yol, array $firmaIdler): bool
+    {
+        $like = '%'.addcslashes($yol, '%_\\').'%';
+
+        return match ($klasor) {
+            'dof-foto' => Schema::hasTable('dof_raporlari') && DB::table('dof_raporlari')
+                ->whereIn('firma_id', $firmaIdler)
+                ->where('maddeler', 'like', $like)
+                ->exists(),
+            'onayli-defter' => Schema::hasTable('tespit_oneri_defterleri') && DB::table('tespit_oneri_defterleri')
+                ->whereIn('firma_id', $firmaIdler)
+                ->where('maddeler', 'like', $like)
+                ->exists(),
+            'ceza-teblig-foto' => Schema::hasTable('ceza_teblig_tutanaklari') && DB::table('ceza_teblig_tutanaklari')
+                ->whereIn('firma_id', $firmaIdler)
+                ->where('fotograflar', 'like', $like)
+                ->exists(),
+            'tatbikat-foto' => Schema::hasTable('tatbikat_tutanaklari') && DB::table('tatbikat_tutanaklari')
+                ->whereIn('firma_id', $firmaIdler)
+                ->where('fotograflar', 'like', $like)
+                ->exists(),
+            'is-kazasi-foto' => Schema::hasTable('olay_kayitlari') && DB::table('olay_kayitlari')
+                ->whereIn('firma_id', $firmaIdler)
+                ->where('fotograflar', 'like', $like)
+                ->exists(),
+            'risk-ekip-imza' => Schema::hasTable('risk_degerlendirmeleri') && DB::table('risk_degerlendirmeleri')
+                ->whereIn('firma_id', $firmaIdler)
+                ->where('ekip_uyeleri', 'like', $like)
+                ->exists(),
+            'canli-imzalar' => Schema::hasTable('canli_imzalar') && DB::table('canli_imzalar')
+                ->whereIn('firma_id', $firmaIdler)
+                ->where('imza_gorseli', $yol)
+                ->exists(),
+            'taseron-basvuru' => Schema::hasTable('taseron_basvurulari') && DB::table('taseron_basvurulari')
+                ->whereIn('firma_id', $firmaIdler)
+                ->where('evraklar', 'like', $like)
+                ->exists(),
+            'saha-ziyaret-kanit' => Schema::hasTable('saha_ziyaret_kanitlari') && DB::table('saha_ziyaret_kanitlari')
+                ->whereIn('firma_id', $firmaIdler)
+                ->where('foto_yolu', $yol)
+                ->exists(),
+            default => false,
+        };
+    }
+}

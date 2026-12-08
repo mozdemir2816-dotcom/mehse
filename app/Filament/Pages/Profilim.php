@@ -187,13 +187,20 @@ class Profilim extends Page
                         ->label('Ünvan / Sınıf')
                         ->options(config('isg.uzman_unvanlari'))
                         ->native(false)
-                        ->required(),
+                        ->disabled(fn (): bool => ! $this->kullanici->sahipMi())
+                        ->helperText(fn (): ?string => $this->kullanici->sahipMi() ? null : 'Ünvan değişikliği KVKK tıbbi veri yetkisi nedeniyle yalnızca sistem yöneticisi tarafından yapılır.')
+                        ->required(fn (): bool => $this->kullanici->sahipMi()),
                     TextInput::make('telefon')->label('Telefon')->tel(),
                     TextInput::make('sertifika_no')->label('Sertifika No'),
                     DatePicker::make('sertifika_gecerlilik')->label('Sertifika Geçerlilik'),
                 ])
                 ->action(function (array $data): void {
-                    Filament::auth()->user()->forceFill($data)->save();
+                    $user = Filament::auth()->user();
+                    // [G2] Self-service ünvan yükseltme (isyeri_hekimi/dsp) engeli.
+                    if (! $user->sahipMi()) {
+                        unset($data['unvan']);
+                    }
+                    $user->forceFill($data)->save();
                     unset($this->kullanici);
                     Notification::make()->title('Ünvan bilgileri güncellendi')->success()->send();
                 });
@@ -901,6 +908,11 @@ class Profilim extends Page
                     Notification::make()->title('Kaynak bulunamadı')->danger()->send();
 
                     return;
+                }
+
+                // [G2] KVKK m.6: Tıbbi belge indirmede sunucu tarafı hekim/DSP yetki doğrulaması.
+                if (in_array($kaynak['model'], \App\Support\FirmaEvrakZipUretici::SAGLIK_SINIFLARI, true)) {
+                    abort_unless(Filament::auth()->user()?->tibbiVeriGorebilirMi(), 403, 'Tıbbi belgelere yalnızca İşyeri Hekimi veya DSP erişebilir.');
                 }
 
                 $kayit = $kaynak['model']::query()

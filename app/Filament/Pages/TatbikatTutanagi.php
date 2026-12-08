@@ -901,9 +901,7 @@ class TatbikatTutanagi extends Page
                 ->all()
             : [];
 
-        $yeniKaydedilenFotolar = collect($this->yeniFotograflar)
-            ->map(fn ($f) => $f->store('tatbikat-foto', 'public'))
-            ->all();
+        $yeniKaydedilenFotolar = \App\Support\GuvenliFoto::cokluYukle($this->yeniFotograflar, 'tatbikat-foto');
 
         $t->fill([
             'firma_id' => $this->firma->id,

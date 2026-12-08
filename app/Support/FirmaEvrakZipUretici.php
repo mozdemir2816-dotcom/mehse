@@ -249,13 +249,28 @@ class FirmaEvrakZipUretici
         $satirlar = collect(RaporKayitlari::hepsi($firma->user_id))
             ->filter(fn (array $s) => $s['kayit']->firma_id === $firma->id);
 
-        // KVKK m.6: Hekim/DSP yetkisi olmayan oturum kullanıcısına tıbbi belgeler açılmaz.
-        $oturum = auth()->user();
-        if ($oturum instanceof \App\Models\User && ! $oturum->tibbiVeriGorebilirMi()) {
+        // [G2] KVKK m.6 & 6331 m.15/5 (varsayılan-reddet):
+        // İşveren (IsyeriHesabi), çalışan (Calisan) ve hekim/DSP olmayan kullanıcılar tıbbi belgelere erişemez.
+        if (! self::tibbiVeriYetkiliMi()) {
             $satirlar = $satirlar->reject(fn (array $s) => in_array(get_class($s['kayit']), self::SAGLIK_SINIFLARI, true));
         }
 
         return $satirlar;
+    }
+
+    public static function tibbiVeriYetkiliMi(): bool
+    {
+        if (auth('isyeri')->check() || auth('calisan')->check()) {
+            return false;
+        }
+
+        $webUser = auth('web')->user();
+        if ($webUser instanceof \App\Models\User) {
+            return $webUser->tibbiVeriGorebilirMi();
+        }
+
+        // Konsol/test bağlamında oturumsuz doğrudan çağrılar haricinde varsayılan-reddet.
+        return app()->runningInConsole() && ! auth()->check();
     }
 
     private static function anahtar(array $satir): string

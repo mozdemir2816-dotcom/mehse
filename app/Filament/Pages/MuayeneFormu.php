@@ -481,6 +481,7 @@ class MuayeneFormu extends Page
                         ->inline(),
                 ])
                 ->action(function (array $data) {
+                    abort_unless(Filament::auth()->user()?->tibbiVeriGorebilirMi(), 403);
                     $idler = array_values((array) ($data['kayit_idler'] ?? []));
                     $formlar = $this->firma->muayeneFormlari()->whereIn('id', $idler)->orderBy('calisan_ad_soyad')->get();
 
@@ -523,6 +524,7 @@ class MuayeneFormu extends Page
 
     public function gecmisPdf(int $id)
     {
+        abort_unless(Filament::auth()->user()?->tibbiVeriGorebilirMi(), 403);
         $m = $this->firma?->muayeneFormlari()->find($id);
 
         return $m ? MuayeneFormuUretici::pdf($m) : null;

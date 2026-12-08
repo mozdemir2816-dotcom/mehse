@@ -30,6 +30,11 @@ class EkipmanRiskYukle extends Page
 
     protected static ?string $title = 'Risk Analizi Yükle';
 
+    public static function canAccess(array $parameters = []): bool
+    {
+        return (bool) auth()->user()?->sahipMi();
+    }
+
     /** Dosyaların yöntemi (EkipmanRiskKutuphanesi::YONTEMLER). */
     public string $yontem = 'fine_kinney';
 
@@ -51,6 +56,7 @@ class EkipmanRiskYukle extends Page
 
     public function updatedDosyalar(): void
     {
+        abort_unless(auth()->user()?->sahipMi(), 403);
         $this->validate([
             'yontem' => 'required|in:'.implode(',', array_keys(EkipmanRiskKutuphanesi::YONTEMLER)),
             'dosyalar.*' => 'file|mimes:xlsx,xls|max:20480',
@@ -111,6 +117,7 @@ class EkipmanRiskYukle extends Page
 
     public function kaydet(): void
     {
+        abort_unless(auth()->user()?->sahipMi(), 403);
         $this->validate([
             'onizleme' => 'required|array|min:1',
             'onizleme.*.kategori_adi' => 'required|string|max:200',

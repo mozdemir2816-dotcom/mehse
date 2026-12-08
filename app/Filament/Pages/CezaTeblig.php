@@ -482,7 +482,7 @@ class CezaTeblig extends Page
             'imza_durumu' => $this->imzaDurumu,
             'fotograflar' => [
                 ...$this->sahaFotograflari,
-                ...collect($this->yeniFotograflar)->map(fn ($f) => $f->store('ceza-teblig-foto', 'public'))->all(),
+                ...\App\Support\GuvenliFoto::cokluYukle($this->yeniFotograflar, 'ceza-teblig-foto'),
             ],
         ]);
         $t->save();

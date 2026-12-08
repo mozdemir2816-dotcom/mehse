@@ -332,52 +332,20 @@ Route::get('/storage/{yol}', function (string $yol) {
     $uzanti = strtolower(pathinfo($temiz, PATHINFO_EXTENSION));
     abort_unless(in_array($uzanti, ['jpg', 'jpeg', 'png', 'webp', 'gif', 'svg', 'pdf'], true), 404);
 
-    // Kiracı (multi-tenant) sahiplik doğrulaması: hassas firma/kullanıcı klasörleri yalnız yetkili hesaba açılır.
+    // [G1] Varsayılan-reddet (default-deny) çoklu-kiracı sahiplik doğrulaması.
     $webUser = auth('web')->user();
-    $isyeriFirma = auth('isyeri')->user();
+    $isyeriHesap = auth('isyeri')->user();
     $calisan = auth('calisan')->user();
-    $sahip = $webUser instanceof User && $webUser->sahipMi();
 
-    $firmaErisimliMi = function (int $firmaId) use ($webUser, $isyeriFirma, $calisan, $sahip): bool {
-        if ($sahip) {
-            return true;
-        }
-        if ($webUser instanceof User) {
-            return $webUser->erisilebilirFirmaIdleri()->map(fn ($id) => (int) $id)->contains($firmaId);
-        }
-        if ($isyeriFirma instanceof \App\Models\Firma) {
-            return (int) $isyeriFirma->id === $firmaId;
-        }
-        if ($calisan instanceof \App\Models\Calisan) {
-            return (int) $calisan->firma_id === $firmaId;
-        }
-
-        return false;
-    };
-
-    if (! $sahip) {
-        // Firma ID bazlı klasörler: arsiv/{firmaId}/..., sds/{firmaId}/..., taseron/{firmaId}/..., pkd/{firmaId}/..., periyodik-kontrol/{firmaId}/...
-        if (preg_match('#^(arsiv|sds|taseron|pkd|periyodik-kontrol)/(\d+)/#', $temiz, $m)) {
-            abort_unless($firmaErisimliMi((int) $m[2]), 403);
-        }
-
-        // Kullanıcı ID bazlı klasörler: arsiv/gecici/{userId}/..., toolbox-konusmalari/{userId}/..., afis/{userId}/...
-        if (preg_match('#^(arsiv/gecici|toolbox-konusmalari|afis)/(\d+)/#', $temiz, $m)) {
-            abort_unless($webUser instanceof User && (int) $webUser->id === (int) $m[2], 403);
-        }
-
-        // Yalnız yetkili panel kullanıcılarına (çalışan/işyeri portalına kapalı) özel hassas klasörler
-        if (preg_match('#^(uzman-imza|isveren-imza|taseron-basvuru|canli-imzalar|isg-katip)/#', $temiz)) {
-            abort_unless($webUser instanceof User, 403);
-
-            if (str_starts_with($temiz, 'uzman-imza/') && $webUser->imza_yolu !== $temiz && $webUser->kase_yolu !== $temiz) {
-                $profSahip = \App\Models\IsgProfesyoneli::where('user_id', $webUser->id)
-                    ->where(fn ($q) => $q->where('imza_yolu', $temiz)->orWhere('kase_yolu', $temiz))
-                    ->exists();
-                abort_unless($profSahip, 403);
-            }
-        }
-    }
+    abort_unless(
+        \App\Support\StorageErisimDenetleyici::erisebilirMi(
+            $temiz,
+            $webUser instanceof User ? $webUser : null,
+            $isyeriHesap instanceof \App\Models\IsyeriHesabi ? $isyeriHesap : null,
+            $calisan instanceof \App\Models\Calisan ? $calisan : null,
+        ),
+        403,
+    );
 
     $disk = \Illuminate\Support\Facades\Storage::disk('public');
     abort_unless($disk->exists($temiz), 404);

@@ -613,6 +613,13 @@ class FirmaEkipmanlari extends Page
             return;
         }
 
+        $this->validate([
+            'excelDosyasi' => ['file', 'mimes:xlsx,xls,csv,txt', 'max:15360'],
+        ], [
+            'excelDosyasi.mimes' => 'Yalnızca .xlsx, .xls veya .csv dosyaları yüklenebilir.',
+            'excelDosyasi.max' => 'Excel dosyası en fazla 15 MB olabilir.',
+        ]);
+
         $sonuc = EkipmanExcelIceAktarici::iceAktar($this->excelDosyasi->getRealPath(), $this->firma);
 
         $this->excelDosyasi = null;

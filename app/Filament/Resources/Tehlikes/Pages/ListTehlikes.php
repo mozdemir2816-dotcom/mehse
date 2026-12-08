@@ -31,6 +31,7 @@ class ListTehlikes extends ListRecords
             Action::make('excelYukle')
                 ->label('Toplu Kütüphane Yükle')
                 ->icon('heroicon-o-arrow-up-tray')
+                ->visible(fn (): bool => (bool) auth()->user()?->sahipMi())
                 ->modalDescription('İlk satır başlık kabul edilir. "Kategori" mevcut değilse otomatik oluşturulur — böylece "Kazı Çalışmaları", "Cam Üretimi" gibi yeni iş/sektör kategorilerini de bu yolla ekleyebilirsiniz. Aynı kategoride aynı tehlike metni tekrar yüklenirse üzerine güncellenir.')
                 ->modalSubmitActionLabel('Yükle')
                 ->schema([
@@ -51,6 +52,7 @@ class ListTehlikes extends ListRecords
                         ->default(false),
                 ])
                 ->action(function (array $data): void {
+                    abort_unless(auth()->user()?->sahipMi(), 403);
                     $yol = Storage::disk('local')->path($data['dosya']);
 
                     try {
@@ -121,6 +123,7 @@ class ListTehlikes extends ListRecords
             Action::make('fineKinneyYukle')
                 ->label('Fine-Kinney Aktar')
                 ->icon('heroicon-o-table-cells')
+                ->visible(fn (): bool => (bool) auth()->user()?->sahipMi())
                 ->modalDescription('Sektörel bir Fine-Kinney risk analizi Excel\'i (ör. "İnşaat İSG Risk Analizi ve Fine-Kinney Programı"). Başlık satırı ve sütunlar otomatik bulunur; "Faaliyet Alanı / Ana Kategori" değeri kütüphane kategorisi olur, Olasılık / Frekans / Şiddet de yüklenir. Risk Sihirbazı → Manuel Seçim\'de kategoriye göre süzüp ilgili maddeleri seçersiniz. Aynı kategoride aynı tehlike tekrar yüklenirse güncellenir.')
                 ->modalSubmitActionLabel('Yükle')
                 ->schema([
@@ -136,6 +139,7 @@ class ListTehlikes extends ListRecords
                         ->helperText('Olasılık, Frekans ve Şiddet sütunları bulunan risk tablosu. Büyük dosyalarda yükleme birkaç dakika sürebilir.'),
                 ])
                 ->action(function (array $data): void {
+                    abort_unless(auth()->user()?->sahipMi(), 403);
                     $yol = Storage::disk('local')->path($data['dosya']);
 
                     try {
@@ -183,6 +187,7 @@ class ListTehlikes extends ListRecords
                 Action::make('eksikExcelYukle')
                     ->label('Eksikleri doldurulmuş Excel\'i yükle')
                     ->icon('heroicon-o-arrow-up-on-square')
+                    ->visible(fn (): bool => (bool) auth()->user()?->sahipMi())
                     ->modalDescription('Yalnız boş alanlar doldurulur; dolu alanlar değişmez. Puanlar Fine-Kinney ölçeğindeki en yakın değere çekilir, termin risk düzeyinden hesaplanır.')
                     ->modalSubmitActionLabel('Yükle')
                     ->schema([
@@ -191,6 +196,7 @@ class ListTehlikes extends ListRecords
                             ->required(),
                     ])
                     ->action(function (array $data): void {
+                        abort_unless(auth()->user()?->sahipMi(), 403);
                         try {
                             $s = \App\Support\KutuphaneEksikExcel::yukle(Storage::disk('local')->path($data['dosya']));
                         } catch (Throwable $e) {
@@ -210,6 +216,7 @@ class ListTehlikes extends ListRecords
                 Action::make('ekipmanRiskYukle')
                     ->label('Ekipman Risk Analizi Yükle (Excel)')
                     ->icon('heroicon-o-wrench-screwdriver')
+                    ->visible(fn (): bool => (bool) auth()->user()?->sahipMi())
                     ->url(fn () => EkipmanRiskYukle::getUrl()),
             ])
                 ->label('İçe / Dışa Aktar')

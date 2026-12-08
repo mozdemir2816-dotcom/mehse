@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Casts\KvkkSifreliDizi;
+use App\Casts\KvkkSifreliMetin;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -20,9 +22,11 @@ class MuayeneFormu extends Model
         'ise_giris_tarihi' => 'date',
         'muayene_tarihi' => 'date',
         'onerilen_kontrol_tarihi' => 'date',
-        'sistemik_muayene' => 'array',
-        'tetkikler' => 'array',
-        'ek2' => 'array',
+        'ozgecmis' => KvkkSifreliMetin::class,
+        'soygecmis' => KvkkSifreliMetin::class,
+        'sistemik_muayene' => KvkkSifreliDizi::class,
+        'tetkikler' => KvkkSifreliDizi::class,
+        'ek2' => KvkkSifreliDizi::class,
     ];
 
     /** EK-2 3.3 Özgeçmiş soruları (referans şablondaki metinler, sırası değişmez). */

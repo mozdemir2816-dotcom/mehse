@@ -65,6 +65,7 @@ class TehlikesTable
                     ->label('Grubu Toplu Sil')
                     ->icon('heroicon-o-trash')
                     ->color('danger')
+                    ->visible(fn (): bool => (bool) auth()->user()?->sahipMi())
                     ->modalHeading('Kategori / bölüm maddelerini toplu sil')
                     ->modalDescription('Seçilen kategorideki (ve bölümdeki) tüm kütüphane maddeleri silinir. Daha önce oluşturulmuş risk değerlendirmeleri etkilenmez. Geri alınamaz.')
                     ->modalSubmitActionLabel('Sil')
@@ -87,6 +88,7 @@ class TehlikesTable
                             ->visible(fn ($get) => filled($get('kategori')) && blank($get('bolum'))),
                     ])
                     ->action(function (array $data): void {
+                        abort_unless(auth()->user()?->sahipMi(), 403, 'Global risk kütüphanesini yalnızca sistem sahibi silebilir.');
                         $sorgu = Tehlike::where('tehlike_kategorisi_id', $data['kategori']);
                         if (filled($data['bolum'] ?? null)) {
                             $sorgu->where('bolum', $data['bolum']);

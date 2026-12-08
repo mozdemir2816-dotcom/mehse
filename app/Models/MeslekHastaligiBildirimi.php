@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\KvkkSifreliMetin;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
@@ -25,6 +26,7 @@ class MeslekHastaligiBildirimi extends Model
         'sgk_bildirim_tarihi' => 'date',
         'sgk_bildirimi_yapildi' => 'boolean',
         'meslekte_kazanma_gucu_kaybi_yuzde' => 'decimal:2',
+        'notlar' => KvkkSifreliMetin::class,
     ];
 
     protected static function booted(): void

@@ -48,7 +48,8 @@ class CalisanDosyasiUretici
     {
         $calisanlar = CalisanListesiUretici::calisanlar($firma, $gorunum, $sube);
         $egitimler = static::egitimler($firma, $calisanlar);
-        $saglik = static::saglik($firma, $calisanlar);
+        $tibbiYetkili = FirmaEvrakZipUretici::tibbiVeriYetkiliMi();
+        $saglik = $tibbiYetkili ? static::saglik($firma, $calisanlar) : collect();
 
         // Personel sayfası Excel Rapor'un kendisi — sonra diğer sayfalar eklenir.
         $kitap = CalisanListesiUretici::excelKitabi($firma, $gorunum, $sube);
@@ -63,12 +64,15 @@ class CalisanDosyasiUretici
                 $e['tarih']?->format('d.m.Y'), $e['bilgi'], $e['gecerlilik']?->format('d.m.Y'), $e['durum'],
             ])->all());
 
-        static::tabloSayfasi($kitap->createSheet(), 'Sağlık',
-            ['Ad Soyad', 'T.C. Kimlik No', 'Kan Grubu', 'Kaynak', 'Muayene / Tetkik', 'Tarih', 'Sonraki / Kontrol', 'Sonuç', 'Hekim / Rapor No', 'Not'],
-            $saglik->map(fn (array $s) => [
-                $s['calisan']->ad_soyad, $s['calisan']->tc, $s['calisan']->kan_grubu, $s['kaynak'], $s['tur'],
-                $s['tarih']?->format('d.m.Y'), $s['sonraki']?->format('d.m.Y'), $s['sonuc'], $s['hekim'], $s['not'],
-            ])->all());
+        // [G2] KVKK m.6: Sağlık sekmesi yalnızca tıbbi veri yetkisi olan (Sahip / İşyeri Hekimi / DSP) kullanıcılara eklenir.
+        if ($tibbiYetkili) {
+            static::tabloSayfasi($kitap->createSheet(), 'Sağlık',
+                ['Ad Soyad', 'T.C. Kimlik No', 'Kan Grubu', 'Kaynak', 'Muayene / Tetkik', 'Tarih', 'Sonraki / Kontrol', 'Sonuç', 'Hekim / Rapor No', 'Not'],
+                $saglik->map(fn (array $s) => [
+                    $s['calisan']->ad_soyad, $s['calisan']->tc, $s['calisan']->kan_grubu, $s['kaynak'], $s['tur'],
+                    $s['tarih']?->format('d.m.Y'), $s['sonraki']?->format('d.m.Y'), $s['sonuc'], $s['hekim'], $s['not'],
+                ])->all());
+        }
 
         $kitap->setActiveSheetIndex(0);
 

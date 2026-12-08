@@ -133,7 +133,7 @@ class Egitimlerim extends Page
                     ->label('Düzeltme Fotoğrafı / Belge')
                     ->disk('public')
                     ->directory('dof-kanit')
-                    ->acceptedFileTypes(['image/*', 'application/pdf'])
+                    ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp', 'application/pdf'])
                     ->maxSize(10240),
             ])
             ->action(function (array $data, array $arguments): void {

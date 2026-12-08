@@ -225,6 +225,7 @@ class IseDonusBelgesi extends Page
 
     public function gecmisPdf(int $id)
     {
+        abort_unless(Filament::auth()->user()?->tibbiVeriGorebilirMi(), 403);
         $b = $this->firma?->iseDonusBelgeleri()->find($id);
 
         return $b ? IseDonusBelgesiUretici::pdf($b) : null;

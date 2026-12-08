@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\KvkkSifreliMetin;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -17,6 +18,9 @@ class RevirKaydi extends Model
     protected $casts = [
         'tarih' => 'datetime',
         'istirahat_gun' => 'integer',
+        'bulgu_tani' => KvkkSifreliMetin::class,
+        'yapilan_islem' => KvkkSifreliMetin::class,
+        'notlar' => KvkkSifreliMetin::class,
     ];
 
     public const SONUCLAR = [

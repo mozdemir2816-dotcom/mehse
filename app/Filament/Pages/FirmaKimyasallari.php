@@ -596,6 +596,12 @@ class FirmaKimyasallari extends Page
         $sdsYol = $u->sds_dosya_yolu;
         $sdsAd = $u->sds_dosya_adi;
         if ($this->cekmeceSdsDosya) {
+            $this->validate([
+                'cekmeceSdsDosya' => ['file', 'mimes:pdf', 'max:15360'],
+            ], [
+                'cekmeceSdsDosya.mimes' => 'GBF / SDS dosyası yalnızca PDF formatında olabilir.',
+                'cekmeceSdsDosya.max' => 'GBF / SDS dosyası en fazla 15 MB olabilir.',
+            ]);
             $sdsYol = $this->cekmeceSdsDosya->store('sds/'.$this->firma->id, 'public');
             $sdsAd = $this->cekmeceSdsDosya->getClientOriginalName();
             $this->cekmeceSdsDosya = null;

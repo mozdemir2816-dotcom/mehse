@@ -155,7 +155,7 @@ class IsyeriEvraklari extends Page
                     ->label('Kapanış Kanıtı (Fotoğraf / PDF)')
                     ->disk('public')
                     ->directory('dof-kanit')
-                    ->acceptedFileTypes(['image/*', 'application/pdf'])
+                    ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp', 'application/pdf'])
                     ->maxSize(10240),
             ])
             ->action(function (array $data, array $arguments): void {

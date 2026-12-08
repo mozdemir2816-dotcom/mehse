@@ -269,6 +269,7 @@ class SaglikGozetimi extends Page
 
     public function revirSil(int $id): void
     {
+        abort_unless(Filament::auth()->user()?->tibbiVeriGorebilirMi(), 403);
         if (! $this->firma) {
             return;
         }
@@ -278,6 +279,7 @@ class SaglikGozetimi extends Page
 
     public function protokolDefteriPdf()
     {
+        abort_unless(Filament::auth()->user()?->tibbiVeriGorebilirMi(), 403);
         if (! $this->firma) {
             return null;
         }
