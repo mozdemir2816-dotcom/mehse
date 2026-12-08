@@ -124,9 +124,14 @@
                                 <td style="padding:10px 12px">{{ $t->durumEtiketi() }}</td>
                                 <td style="padding:10px 12px;font-size:12.5px;color:#475569">{{ \App\Models\Teblig::trTarihSaat($t->sent_at) }}</td>
                                 <td style="padding:10px 12px;white-space:nowrap">
-                                    <x-filament::button size="xs" color="primary" wire:click="goruntule({{ $t->id }})">
-                                        {{ in_array($t->status, ['SENT', 'VIEWED'], true) ? 'İncele & Onayla' : 'Görüntüle' }}
-                                    </x-filament::button>
+                                    <div style="display:flex;gap:6px;flex-wrap:wrap">
+                                        <x-filament::button size="xs" color="primary" wire:click="goruntule({{ $t->id }})">
+                                            {{ in_array($t->status, ['SENT', 'VIEWED'], true) ? 'İncele & Onayla' : 'Görüntüle' }}
+                                        </x-filament::button>
+                                        <x-filament::button size="xs" color="gray" outlined icon="heroicon-o-document-arrow-down" wire:click="ispatPdfIndir({{ $t->id }})">
+                                            PDF İndir
+                                        </x-filament::button>
+                                    </div>
                                 </td>
                             </tr>
                         @endforeach

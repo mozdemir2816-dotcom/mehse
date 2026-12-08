@@ -376,5 +376,15 @@ class IsverenTebligHukukiIspatTest extends TestCase
         $this->assertSame('195.44.55.66', $ackLog->ip_address);
         $this->assertNotEmpty($ackLog->metadata['acknowledged_at_utc'] ?? null);
         $this->assertStringEndsWith('+00:00', (string) $ackLog->metadata['acknowledged_at_utc']);
+
+        // 6. Onay anında A4 PDF otomatik üretilip sunucuda (private local disk) saklanır ve PDF İndir rotası bunu sunar
+        $arsivYolu = TebligBelgesiUretici::arsivYolu($teblig);
+        Storage::disk('local')->assertExists($arsivYolu);
+        $this->assertStringStartsWith('%PDF-', (string) Storage::disk('local')->get($arsivYolu));
+        $this->assertTrue($teblig->loglar()->where('event_type', 'PDF_ARCHIVED')->exists());
+
+        $pdfYanit = $this->get(route('mehse.teblig.pdf', $teblig));
+        $pdfYanit->assertOk();
+        $this->assertStringContainsString('application/pdf', (string) $pdfYanit->headers->get('Content-Type'));
     }
 }

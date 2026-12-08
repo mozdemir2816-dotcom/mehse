@@ -291,6 +291,18 @@ class TebligServisi
             'declaration' => 'Okudum, tebellüğ ettim ve yasal sorumlulukları anladım.',
         ], $request);
 
+        // İşveren onayladığı anda A4 "Tebliğ ve Tebellüğ Belgesi" PDF'ini otomatik üretip sunucuda sakla.
+        try {
+            $arsiv = TebligBelgesiUretici::uretVeSakla($teblig->fresh(['firma.igu', 'firma.isyeriHekimi', 'firma.isyeriHesabi', 'gonderen', 'ekler', 'loglar']));
+            self::logla($teblig, 'PDF_ARCHIVED', null, [
+                'pdf_path' => $arsiv['path'],
+                'pdf_sha256' => $arsiv['sha256'],
+                'file_size' => $arsiv['size'],
+            ], $request);
+        } catch (Throwable) {
+            // PDF üretim hatası tebellüğ işlemini geri almaz; ilk indirmede yeniden üretilir.
+        }
+
         return $teblig->fresh(['ekler', 'loglar']);
     }
 

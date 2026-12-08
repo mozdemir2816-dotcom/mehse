@@ -26,6 +26,7 @@ class TebligLogu extends Model
         'ACKNOWLEDGED' => 'Tebellüğ Edildi / Onaylandı',
         'DISPUTED' => 'İtiraz / Şerh Kaydedildi',
         'REMINDER_SENT' => 'Otomatik Hatırlatma Gönderildi',
+        'PDF_ARCHIVED' => 'Tebliğ ve Tebellüğ Belgesi (PDF) Sunucuda Arşivlendi',
         'PDF_DOWNLOADED' => 'Tebliğ ve Tebellüğ Belgesi (PDF) İndirildi',
         'CANCELLED' => 'İptal / Düzeltme Tebliği Yayınlandı',
     ];

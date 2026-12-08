@@ -188,7 +188,7 @@
                                                     <x-filament::button size="xs" color="danger" outlined wire:click="taslakSil({{ $t->id }})" wire:confirm="Taslak silinsin mi?">Sil</x-filament::button>
                                                 @else
                                                     <x-filament::button size="xs" color="gray" wire:click="detayAc({{ $t->id }})">İspat Günlüğü ({{ $t->loglar->count() }})</x-filament::button>
-                                                    <x-filament::button size="xs" color="primary" wire:click="ispatPdfIndir({{ $t->id }})">İspat PDF</x-filament::button>
+                                                    <x-filament::button size="xs" color="primary" icon="heroicon-o-document-arrow-down" wire:click="ispatPdfIndir({{ $t->id }})">PDF İndir</x-filament::button>
                                                     <x-filament::button size="xs" color="gray" wire:click="duzeltmeBaslat({{ $t->id }})">İptal / Düzeltme</x-filament::button>
                                                 @endif
                                             </div>
