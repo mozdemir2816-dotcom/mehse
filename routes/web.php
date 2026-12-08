@@ -85,6 +85,16 @@ Route::get('/imza-dogrula/{kod}', [\App\Http\Controllers\CanliImzaController::cl
 Route::get('/mehse/canli-imza/{id}/pdf', [\App\Http\Controllers\CanliImzaController::class, 'pdf'])
     ->whereNumber('id')->middleware('auth')->name('canli-imza.pdf');
 
+// Public QR Kodlu Ramak Kala ve Tehlikeli Durum Bildirimi (/bildir/{token}) + İndirilebilir SVG/PNG QR.
+Route::get('/bildir/{token}', [\App\Http\Controllers\PublicRamakKalaBildirimController::class, 'goster'])
+    ->where('token', '[A-Za-z0-9]{12,40}')->middleware('throttle:60,1')->name('qr.bildir.goster');
+Route::post('/bildir/{token}', [\App\Http\Controllers\PublicRamakKalaBildirimController::class, 'kaydet'])
+    ->where('token', '[A-Za-z0-9]{12,40}')->middleware('throttle:qr-bildirim')->name('qr.bildir.kaydet');
+Route::get('/mehse/qr-bildirim/{nokta}/svg', [\App\Http\Controllers\PublicRamakKalaBildirimController::class, 'svgIndir'])
+    ->whereNumber('nokta')->middleware('auth:web')->name('mehse.qr-bildirim.svg');
+Route::get('/mehse/qr-bildirim/{nokta}/png', [\App\Http\Controllers\PublicRamakKalaBildirimController::class, 'pngIndir'])
+    ->whereNumber('nokta')->middleware('auth:web')->name('mehse.qr-bildirim.png');
+
 // Çalışanlar için giriş gerektirmeyen QR kod ile Saha Risk / Ramak Kala Bildirimi (C16).
 Route::get('/risk-bildir/{firma}/{imza}', [\App\Http\Controllers\QrRiskBildirimController::class, 'goster'])
     ->whereNumber('firma')->where('imza', '[a-f0-9]{20}')->middleware('throttle:60,1')->name('risk.bildir');

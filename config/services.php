@@ -49,4 +49,15 @@ return [
         'chat_id' => env('TELEGRAM_CHAT_ID'),
     ],
 
+    // Meta WhatsApp Cloud API (App\Support\WhatsAppCloudServisi): QR Ramak Kala / Tehlikeli Durum anlık mesajı.
+    'whatsapp' => [
+        'enabled' => (bool) env('WHATSAPP_CLOUD_ENABLED', false),
+        'api_version' => env('WHATSAPP_CLOUD_API_VERSION', 'v21.0'),
+        'phone_number_id' => env('WHATSAPP_CLOUD_PHONE_NUMBER_ID'),
+        'access_token' => env('WHATSAPP_CLOUD_ACCESS_TOKEN'),
+        'base_url' => env('WHATSAPP_CLOUD_BASE_URL', 'https://graph.facebook.com'),
+        'template_name' => env('WHATSAPP_CLOUD_TEMPLATE_NAME'),
+        'template_lang' => env('WHATSAPP_CLOUD_TEMPLATE_LANG', 'tr'),
+    ],
+
 ];

@@ -9,6 +9,7 @@ use Illuminate\Auth\Authenticatable;
 use Illuminate\Contracts\Auth\Authenticatable as AuthenticatableContract;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Str;
 
 /**
@@ -18,7 +19,7 @@ use Illuminate\Support\Str;
  */
 class IsyeriHesabi extends Model implements AuthenticatableContract, FilamentUser, HasName
 {
-    use Authenticatable;
+    use Authenticatable, Notifiable;
 
     protected $table = 'isyeri_hesaplari';
 
@@ -36,6 +37,16 @@ class IsyeriHesabi extends Model implements AuthenticatableContract, FilamentUse
     public function firma(): BelongsTo
     {
         return $this->belongsTo(Firma::class);
+    }
+
+    public function routeNotificationForMail(): ?string
+    {
+        return $this->firma?->eposta ?: $this->eposta;
+    }
+
+    public function routeNotificationForWhatsApp(): ?string
+    {
+        return $this->firma?->telefon;
     }
 
     /** Firmanın hesabını getirir, yoksa yeni e-posta + şifre ile oluşturur. */

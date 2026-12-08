@@ -9,6 +9,7 @@ use App\Models\EgitimOlayi;
 use App\Models\Firma;
 use App\Models\IsgProfesyoneli;
 use App\Support\BagliKayitGuncelleyici;
+use App\Support\GercekIp;
 use App\Support\MobilGorunum;
 use App\Support\OfficeMimeTahmincisi;
 use App\Support\OzelEkipmanTipleri;
@@ -17,7 +18,10 @@ use Filament\Actions\EditAction;
 use Filament\Pages\BasePage;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
@@ -40,6 +44,21 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Schema::defaultStringLength(191);
+
+        // Public QR Ramak Kala / Tehlikeli Durum bildirimi spam koruması (Cloudflare gerçek IP bazlı).
+        RateLimiter::for('qr-bildirim', function (Request $request): array {
+            $ip = GercekIp::al($request) ?: (string) $request->ip();
+            $token = (string) $request->route('token', '');
+
+            return [
+                Limit::perMinute(5)->by($ip.'|'.$token)->response(function () {
+                    return back()->withErrors([
+                        'aciklama' => 'Çok fazla bildirim denemesi yapıldı. Lütfen 1 dakika sonra tekrar deneyin.',
+                    ])->setStatusCode(429);
+                }),
+                Limit::perHour(20)->by($ip),
+            ];
+        });
 
         // PDF'lerde yazı tipleri yalnız kullanılan karakterlerle (alt küme) gömülür: dosya ~15 kat küçülür, üretim ve indirme hızlanır
         // (boş eğitim formu 860 KB → çok daha küçük; 16 formluk Evrakları İndir ZIP'inin zaman aşımı riski azalır).

@@ -42,6 +42,11 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
         return $this->aktif;
     }
 
+    public function routeNotificationForWhatsApp(): ?string
+    {
+        return $this->telefon;
+    }
+
     public function firmalar(): HasMany
     {
         return $this->hasMany(Firma::class);
