@@ -54,8 +54,9 @@ class KurumsalTemaRehberiTest extends TestCase
         $this->assertStringContainsString('font-size: 18px !important', $panoCss);
         $this->assertStringContainsString('font-size: 14px', $panoCss);
 
-        // Koyu lacivert sidebar aktif şerit + 60px topbar + Heroicons 1.75 stroke
-        $this->assertStringContainsString('inset 3px 0 0 #3B82F6', $panoCss);
+        // Ferah açık slate sidebar (#F4F7FA) + aktif şerit + 60px topbar + Heroicons 1.75 stroke
+        $this->assertStringContainsString('#F4F7FA', $panoCss);
+        $this->assertStringContainsString('inset 3px 0 0 #1D4ED8', $panoCss);
         $this->assertStringContainsString('min-height: 60px !important', $panoCss);
         $this->assertStringContainsString('stroke-width: 1.75', $panoCss);
     }

@@ -96,6 +96,26 @@ html.dark .fi-sidebar {
     border-inline-end: 1px solid var(--border) !important;
 }
 
+html.dark[data-mehse-tema] .fi-sidebar .mehse-sidebar-alt {
+    background: transparent !important;
+    border-top-color: rgb(148 163 184 / .2) !important;
+    color: #E2E8F0 !important;
+}
+
+html.dark[data-mehse-tema] .fi-sidebar .mehse-sidebar-alt > div[x-show="goster"] {
+    background: rgb(255 255 255 / .08) !important;
+    border-color: rgb(255 255 255 / .14) !important;
+    color: #F1F5F9 !important;
+}
+
+html.dark[data-mehse-tema] .fi-sidebar .mehse-marka-renkli {
+    display: none !important;
+}
+
+html.dark[data-mehse-tema] .fi-sidebar .mehse-marka-acik {
+    display: block !important;
+}
+
 html.dark[data-mehse-tema] .fi-sidebar-item-label,
 html.dark[data-mehse-tema] .fi-sidebar-group-label,
 html.dark[data-mehse-tema] .fi-sidebar-item-btn .fi-icon,

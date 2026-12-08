@@ -41,8 +41,8 @@ html[data-mehse-tema="pano"] {
     --primary: #1D4ED8;
     --bg: #F8FAFC;
     --panel-bg: #FFFFFF;
-    --sidebar-from: #0F2A44;
-    --sidebar-to: #0F2A44;
+    --sidebar-from: #F4F7FA;
+    --sidebar-to: #F4F7FA;
     --text-heading: #0F172A;
     --text-secondary: #475569;
     --text-label: #94A3B8;
@@ -91,14 +91,14 @@ html[data-mehse-tema="pano"] {
     --primary-900: #0F2A44;
     --primary-950: #091B2E;
 
-    /* Sidebar alt kartı (#0F2A44 koyu kurumsal lacivert yüzeyle uyumlu) */
-    --mehse-sb-kart-bg: rgba(255, 255, 255, 0.08);
-    --mehse-sb-kart-kenar: rgba(255, 255, 255, 0.14);
-    --mehse-sb-metin: #FFFFFF;
-    --mehse-sb-soluk: #CBD5E1;
+    /* Sidebar alt kartı (ferah açık kurumsal slate #F4F7FA yüzeyle uyumlu) */
+    --mehse-sb-kart-bg: #FFFFFF;
+    --mehse-sb-kart-kenar: #E2E8F0;
+    --mehse-sb-metin: #0F172A;
+    --mehse-sb-soluk: #475569;
     --mehse-sb-avatar-bg: #1D4ED8;
     --mehse-sb-avatar-metin: #FFFFFF;
-    --mehse-sb-ayar-hover: rgba(255, 255, 255, 0.14);
+    --mehse-sb-ayar-hover: #E2E8F0;
 
     /* Karşılama bandı (HosGeldinWidget): temiz nötr kurumsal kart */
     --mehse-hero-bg: linear-gradient(135deg, #FFFFFF 0%, #F8FAFC 68%, #EFF6FF 100%);
@@ -161,38 +161,38 @@ html[data-mehse-tema="pano"] {
         color: #0F172A !important;
     }
 
-    /* ---- Sol Menü (Sidebar): Koyu Kurumsal #0F2A44, Pasif #CBD5E1, Aktif #FFFFFF + 3px #3B82F6 ---- */
+    /* ---- Sol Menü (Sidebar): Ferah Açık Kurumsal Slate (#F4F7FA), Göz Yormayan Zemin ---- */
     .fi-sidebar {
-        background: #0F2A44 !important;
-        border-inline-end: 1px solid rgba(255, 255, 255, 0.08) !important;
-        box-shadow: 1px 0 0 rgba(15, 23, 42, 0.08);
-        color: #CBD5E1;
+        background: #F4F7FA !important;
+        border-inline-end: 1px solid #E2E8F0 !important;
+        box-shadow: 1px 0 0 rgba(15, 23, 42, 0.03);
+        color: #334155;
     }
 
     .fi-sidebar-header {
-        background: #0F2A44 !important;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important;
+        background: #FFFFFF !important;
+        border-bottom: 1px solid #E2E8F0 !important;
         min-height: 60px;
     }
 
-    /* Koyu lacivert sidebar içinde beyaz+turkuaz logo göster */
+    /* Açık sidebar içinde renkli MEHSE logosunu göster */
     .fi-sidebar .mehse-marka-renkli {
-        display: none !important;
+        display: block !important;
     }
 
     .fi-sidebar .mehse-marka-acik {
-        display: block !important;
+        display: none !important;
     }
 
     .fi-sidebar-nav {
         row-gap: .4rem;
         padding: .85rem .65rem;
         scrollbar-width: thin;
-        scrollbar-color: rgba(203, 213, 225, 0.3) transparent;
+        scrollbar-color: #CBD5E1 transparent;
     }
 
     .fi-sidebar-group-label {
-        color: #94A3B8 !important;
+        color: #64748B !important;
         font-size: 11.5px;
         font-weight: 600;
         letter-spacing: .04em;
@@ -200,7 +200,7 @@ html[data-mehse-tema="pano"] {
     }
 
     .fi-sidebar-item-label {
-        color: #CBD5E1 !important;
+        color: #334155 !important;
         font-size: 13.5px;
         font-weight: 500;
     }
@@ -209,7 +209,7 @@ html[data-mehse-tema="pano"] {
     .fi-sidebar-group-dropdown-trigger-btn .fi-icon,
     .fi-sidebar-item-btn > .fi-icon,
     .fi-sidebar-database-notifications-btn > .fi-icon {
-        color: #CBD5E1 !important;
+        color: #64748B !important;
         transition: color .15s ease;
     }
 
@@ -223,41 +223,44 @@ html[data-mehse-tema="pano"] {
     .fi-sidebar-group-btn:hover,
     .fi-sidebar-item-btn:hover,
     .fi-sidebar-database-notifications-btn:hover {
-        background: rgba(255, 255, 255, 0.08) !important;
+        background: #E8EFF7 !important;
     }
 
-    .fi-sidebar-item-btn:hover .fi-sidebar-item-label,
+    .fi-sidebar-item-btn:hover .fi-sidebar-item-label {
+        color: #0F172A !important;
+    }
+
     .fi-sidebar-item-btn:hover > .fi-icon {
-        color: #FFFFFF !important;
+        color: #1D4ED8 !important;
     }
 
     .fi-sidebar-item.fi-active > .fi-sidebar-item-btn,
     .fi-sidebar-item-active > .fi-sidebar-item-btn {
-        background: rgba(255, 255, 255, 0.12) !important;
-        box-shadow: inset 3px 0 0 #3B82F6 !important;
+        background: #EFF6FF !important;
+        box-shadow: inset 3px 0 0 #1D4ED8 !important;
     }
 
     .fi-sidebar-item.fi-active > .fi-sidebar-item-btn .fi-sidebar-item-label,
     .fi-sidebar-item-active > .fi-sidebar-item-btn .fi-sidebar-item-label {
-        color: #FFFFFF !important;
+        color: #1D4ED8 !important;
         font-weight: 600;
     }
 
     .fi-sidebar-item.fi-active > .fi-sidebar-item-btn > .fi-icon,
     .fi-sidebar-item-active > .fi-sidebar-item-btn > .fi-icon {
-        color: #FFFFFF !important;
+        color: #1D4ED8 !important;
     }
 
     .fi-sidebar .fi-badge {
-        background: rgba(255, 255, 255, 0.14) !important;
-        color: #FFFFFF !important;
-        border-color: rgba(255, 255, 255, 0.2) !important;
+        background: #DBEAFE !important;
+        color: #1E40AF !important;
+        border-color: #93C5FD !important;
     }
 
     .mehse-menu-arama input {
-        background: rgba(255, 255, 255, 0.08) !important;
-        border: 1px solid rgba(255, 255, 255, 0.16) !important;
-        color: #FFFFFF !important;
+        background: #FFFFFF !important;
+        border: 1px solid #CBD5E1 !important;
+        color: #0F172A !important;
         border-radius: 8px !important;
         font-size: 13px;
     }
@@ -267,33 +270,42 @@ html[data-mehse-tema="pano"] {
     }
 
     .mehse-menu-arama input:focus {
-        background: rgba(255, 255, 255, 0.12) !important;
-        border-color: #3B82F6 !important;
-        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25) !important;
+        background: #FFFFFF !important;
+        border-color: #1D4ED8 !important;
+        box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.15) !important;
     }
 
-    /* Koyu lacivert sidebar içi alt araçlar (Sesli Aç / Konum / Aktif İşyeri) */
+    /* Açık sidebar içi alt araçlar (Sesli Aç / Konum / Aktif İşyeri) */
     .fi-sidebar .mehse-sidebar-alt {
-        color: #E2E8F0;
+        color: #0F172A;
+        background: #F4F7FA;
+        border-top: 1px solid #E2E8F0;
+    }
+
+    .fi-sidebar .mehse-sidebar-alt > div[x-show="goster"] {
+        background: #FFFFFF !important;
+        border-color: #E2E8F0 !important;
+        color: #0F172A !important;
     }
 
     .fi-sidebar .mehse-sesli-btn,
     .fi-sidebar .mehse-konum-btn:not(.is-aktif) {
-        background: rgba(255, 255, 255, 0.08) !important;
-        border-color: rgba(255, 255, 255, 0.16) !important;
-        color: #E2E8F0 !important;
+        background: #FFFFFF !important;
+        border-color: #CBD5E1 !important;
+        color: #334155 !important;
     }
 
     .fi-sidebar .mehse-sesli-btn:hover,
     .fi-sidebar .mehse-konum-btn:hover {
-        background: rgba(255, 255, 255, 0.14) !important;
-        color: #FFFFFF !important;
+        background: #EFF6FF !important;
+        border-color: #93C5FD !important;
+        color: #1D4ED8 !important;
     }
 
     .fi-sidebar .mehse-konum-btn.is-aktif {
-        background: rgba(22, 163, 74, 0.24) !important;
-        border-color: rgba(134, 239, 172, 0.45) !important;
-        color: #DCFCE7 !important;
+        background: #DCFCE7 !important;
+        border-color: #86EFAC !important;
+        color: #166534 !important;
     }
 
     /* ---- Üst Çubuk (Topbar): #FFFFFF, 60px yükseklik, 1px solid #E2E8F0, Breadcrumb ---- */
