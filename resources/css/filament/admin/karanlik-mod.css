@@ -269,6 +269,18 @@ html.dark[data-mehse-tema] .fi-tabs-item.fi-active .fi-icon {
     color: #93C5FD !important;
 }
 
+html.dark[data-mehse-tema] .fi-fo-toggle-buttons .fi-fo-toggle-buttons-input:not(:checked) + .fi-btn {
+    background: #1E293B !important;
+    color: #CBD5E1 !important;
+    border: 1px solid rgb(148 163 184 / .32) !important;
+}
+
+html.dark[data-mehse-tema] .fi-fo-toggle-buttons .fi-fo-toggle-buttons-input:checked + .fi-btn {
+    background: #1D4ED8 !important;
+    color: #FFFFFF !important;
+    border: 1px solid #3B82F6 !important;
+}
+
 html.dark[data-mehse-tema] .fi-btn.fi-color-gray:hover,
 html.dark .fi-btn.fi-color-gray:hover,
 html.dark .fi-dropdown-trigger > .fi-btn.fi-color-gray:hover {
