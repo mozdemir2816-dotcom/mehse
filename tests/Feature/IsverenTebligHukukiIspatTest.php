@@ -284,4 +284,97 @@ class IsverenTebligHukukiIspatTest extends TestCase
         $this->get('/isyeri/tebligler')->assertOk()->assertSee($teblig->teblig_no);
         $this->get(route('mehse.teblig-ek', $ek))->assertOk();
     }
+
+    public function test_controller_ve_servis_idor_korumasi_cf_ip_utc_ve_duzenleme_engeli(): void
+    {
+        $teblig = TebligServisi::taslakOlustur($this->firma, $this->uzman, [
+            'category' => 'DOF_EKSIKLIK',
+            'title' => 'Yüksekte Çalışma Yaşam Hattı Eksikliği',
+            'content' => 'Çatı bakım alanında yatay yaşam hattı ve paraşüt tipi emniyet kemeri kullanımı sağlanmalıdır.',
+            'due_date' => now()->addDays(7)->toDateString(),
+        ]);
+
+        // 1. Atanmamış İSG uzmanı gönderemez veya görüntüleyemez (IDOR → 403)
+        $atanmamisUzman = User::factory()->kisitli()->create();
+        $this->actingAs($atanmamisUzman, 'web');
+        $this->postJson(route('mehse.teblig.gonder', $teblig))->assertForbidden();
+        $this->getJson(route('mehse.teblig.goruntule', $teblig))->assertForbidden();
+        $this->get(route('mehse.teblig.pdf', $teblig))->assertForbidden();
+
+        // 2. Yetkili İSG uzmanı gönderir → SENT + SHA-256 + düzenleme engeli
+        $this->actingAs($this->uzman, 'web');
+        $this->withServerVariables(['HTTP_CF_CONNECTING_IP' => '185.10.20.30'])
+            ->postJson(route('mehse.teblig.gonder', $teblig))
+            ->assertOk()
+            ->assertJsonPath('status', 'SENT');
+
+        $teblig->refresh();
+        $this->assertSame(64, strlen((string) $teblig->content_hash));
+        $this->assertTrue($teblig->butunlukDogrula());
+        $sentLog = $teblig->loglar()->where('event_type', 'SENT')->firstOrFail();
+        $this->assertSame('185.10.20.30', $sentLog->ip_address);
+        $this->assertNotEmpty($sentLog->metadata['sent_at_utc'] ?? null);
+
+        // Gönderilmiş kaydı düzenleme denemesi engellenir
+        try {
+            $teblig->update(['title' => 'Değiştirilmeye Çalışılan Başlık']);
+            $this->fail('Gönderilmiş tebliğ düzenlenebildi!');
+        } catch (LogicException $e) {
+            $this->assertStringContainsString('değiştirilemez', $e->getMessage());
+        }
+
+        // 3. Firmaya atanmış (kullanici_firmalar) başka bir uzman tebliği görebilir
+        \Illuminate\Support\Facades\DB::table('kullanici_firmalar')->insert([
+            'user_id' => $atanmamisUzman->id,
+            'firma_id' => $this->firma->id,
+        ]);
+        $this->actingAs($atanmamisUzman, 'web');
+        $this->getJson(route('mehse.teblig.goruntule', $teblig))
+            ->assertOk()
+            ->assertJsonPath('teblig_no', $teblig->teblig_no);
+
+        // 4. Başka bir firmanın işvereni bu kayda erişemez veya onaylayamaz (IDOR → 403)
+        $baskaFirma = Firma::factory()->for($this->uzman)->create(['unvan' => 'Başka Firma Ltd.']);
+        $baskaIsyeri = IsyeriHesabi::firmaIcin($baskaFirma);
+        auth('web')->logout();
+        $this->actingAs($baskaIsyeri, 'isyeri');
+        $this->getJson(route('mehse.teblig.goruntule', $teblig))->assertForbidden();
+        $this->postJson(route('mehse.teblig.tebellug', $teblig), [
+            'onaylayan_ad' => 'Yetkisiz Kişi',
+            'onay_kutusu' => true,
+        ])->assertForbidden();
+
+        // Servis katmanında da doğrudan çağrıda AuthorizationException fırlatır
+        try {
+            TebligServisi::tebellugEt($teblig, $baskaIsyeri, 'Yetkisiz Kişi', true);
+            $this->fail('Servis katmanı yetkisiz işvereni engellemedi!');
+        } catch (\Illuminate\Auth\Access\AuthorizationException $e) {
+            $this->assertNotEmpty($e->getMessage());
+        }
+
+        // 5. İlgili firmanın yetkili işvereni tebliği açar (CF-Connecting-IP → VIEWED) ve tebellüğ eder (XFF → ACKNOWLEDGED + UTC)
+        $this->actingAs($this->isyeriHesap, 'isyeri');
+        $this->withServerVariables(['HTTP_CF_CONNECTING_IP' => '185.77.88.99'])
+            ->getJson(route('mehse.teblig.goruntule', $teblig))
+            ->assertOk()
+            ->assertJsonPath('status', 'VIEWED');
+
+        $viewedLog = $teblig->loglar()->where('event_type', 'VIEWED')->latest('id')->firstOrFail();
+        $this->assertSame('185.77.88.99', $viewedLog->ip_address);
+        $this->assertNotEmpty($viewedLog->metadata['viewed_at_utc'] ?? null);
+
+        $this->withServerVariables([
+            'REMOTE_ADDR' => '10.0.0.1',
+            'HTTP_X_FORWARDED_FOR' => '195.44.55.66, 10.0.0.1',
+        ])->postJson(route('mehse.teblig.tebellug', $teblig), [
+            'onaylayan_ad' => 'Ali Veli',
+            'onay_kutusu' => true,
+        ])->assertOk()
+            ->assertJsonPath('status', 'ACKNOWLEDGED');
+
+        $ackLog = $teblig->loglar()->where('event_type', 'ACKNOWLEDGED')->firstOrFail();
+        $this->assertSame('195.44.55.66', $ackLog->ip_address);
+        $this->assertNotEmpty($ackLog->metadata['acknowledged_at_utc'] ?? null);
+        $this->assertStringEndsWith('+00:00', (string) $ackLog->metadata['acknowledged_at_utc']);
+    }
 }

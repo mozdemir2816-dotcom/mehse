@@ -67,37 +67,17 @@ Route::prefix('ekipman/{anahtar}')->where(['anahtar' => '[A-Za-z0-9]{32}'])->con
 Route::get('/imza/{token}', [\App\Http\Controllers\CanliImzaController::class, 'goster'])
     ->where('token', '[A-Za-z0-9]{20,64}')->middleware('throttle:60,1')->name('canli-imza.form');
 
-// İşveren Tebliğ Kanıt Ekleri: public olmayan (local) diskten yalnızca yetkili kiracı/işverene sunulur.
-Route::get('/mehse/teblig-ek/{ek}', function (\App\Models\TebligEki $ek) {
-    $teblig = $ek->teblig;
-    abort_unless($teblig, 404);
-
-    $webUser = auth('web')->user();
-    $isyeriHesap = auth('isyeri')->user();
-    $yetkili = false;
-
-    if ($webUser instanceof User) {
-        $yetkili = \Illuminate\Support\Facades\DB::table('firmalar')
-            ->where('id', $teblig->company_id)
-            ->where('user_id', $webUser->id)
-            ->exists()
-            || \Illuminate\Support\Facades\DB::table('kullanici_firmalar')
-                ->where('user_id', $webUser->id)
-                ->where('firma_id', $teblig->company_id)
-                ->exists();
-    } elseif ($isyeriHesap instanceof \App\Models\IsyeriHesabi) {
-        $yetkili = (int) $isyeriHesap->firma_id === (int) $teblig->company_id && ! $teblig->taslakMi();
-    }
-
-    abort_unless($yetkili, 403);
-    abort_unless(\Illuminate\Support\Facades\Storage::disk('local')->exists($ek->file_path), 404);
-
-    return \Illuminate\Support\Facades\Storage::disk('local')->download(
-        $ek->file_path,
-        $ek->file_name,
-        ['X-Content-Type-Options' => 'nosniff'],
-    );
-})->whereNumber('ek')->middleware('auth:web,isyeri')->name('mehse.teblig-ek');
+// İşveren Tebliğ & Tebellüğ (Hukuki İspat) — IDOR korumalı uç noktalar ve özel ek indirme.
+Route::get('/mehse/teblig-ek/{ek}', [\App\Http\Controllers\TebligController::class, 'ekIndir'])
+    ->whereNumber('ek')->middleware('auth:web,isyeri')->name('mehse.teblig-ek');
+Route::get('/mehse/tebligler/{teblig}', [\App\Http\Controllers\TebligController::class, 'goruntule'])
+    ->whereNumber('teblig')->middleware('auth:web,isyeri')->name('mehse.teblig.goruntule');
+Route::post('/mehse/tebligler/{teblig}/gonder', [\App\Http\Controllers\TebligController::class, 'gonder'])
+    ->whereNumber('teblig')->middleware('auth:web')->name('mehse.teblig.gonder');
+Route::post('/mehse/tebligler/{teblig}/tebellug', [\App\Http\Controllers\TebligController::class, 'tebellugEt'])
+    ->whereNumber('teblig')->middleware('auth:isyeri')->name('mehse.teblig.tebellug');
+Route::get('/mehse/tebligler/{teblig}/pdf', [\App\Http\Controllers\TebligController::class, 'pdf'])
+    ->whereNumber('teblig')->middleware('auth:web,isyeri')->name('mehse.teblig.pdf');
 Route::post('/imza/{token}', [\App\Http\Controllers\CanliImzaController::class, 'kaydet'])
     ->where('token', '[A-Za-z0-9]{20,64}')->middleware('throttle:20,1')->name('canli-imza.kaydet');
 Route::get('/imza-dogrula/{kod}', [\App\Http\Controllers\CanliImzaController::class, 'dogrula'])

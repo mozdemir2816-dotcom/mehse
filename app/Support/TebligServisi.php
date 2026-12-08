@@ -8,6 +8,8 @@ use App\Models\Teblig;
 use App\Models\TebligEki;
 use App\Models\TebligLogu;
 use App\Models\User;
+use App\Policies\TebligPolicy;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
@@ -41,9 +43,29 @@ class TebligServisi
         'application/zip',
     ];
 
+    /** Çok kiracılı (multi-tenant) IDOR doğrulaması — yetkisiz erişimde AuthorizationException fırlatır. */
+    public static function yetkiDogrula(Teblig $teblig, User|IsyeriHesabi $aktor, string $eylem = 'view'): void
+    {
+        $policy = new TebligPolicy;
+        $yetkili = match ($eylem) {
+            'send' => $policy->send($aktor, $teblig),
+            'acknowledge' => $policy->acknowledge($aktor, $teblig),
+            'dispute' => $policy->dispute($aktor, $teblig),
+            default => $policy->view($aktor, $teblig),
+        };
+
+        if (! $yetkili) {
+            throw new AuthorizationException('Bu tebliğ kaydına erişim veya işlem yetkiniz bulunmamaktadır.');
+        }
+    }
+
     /** @param array<string, mixed> $veri */
     public static function taslakOlustur(Firma $firma, User $gonderen, array $veri, ?Request $request = null): Teblig
     {
+        if (! (new TebligPolicy)->uzmanFirmaYetkiliMi($gonderen, (int) $firma->id)) {
+            throw new AuthorizationException('Bu firma adına tebliğ oluşturma yetkiniz bulunmamaktadır.');
+        }
+
         $hesap = $firma->isyeriHesabi;
 
         $teblig = Teblig::create([
@@ -109,6 +131,8 @@ class TebligServisi
     /** Taslağı gönderir, SHA-256 özetiyle kilitler ve işverene eşzamanlı bildirim iletir. */
     public static function gonder(Teblig $teblig, User $gonderen, ?Request $request = null): Teblig
     {
+        self::yetkiDogrula($teblig, $gonderen, 'send');
+
         if (! $teblig->taslakMi()) {
             throw new LogicException('Bu tebliğ zaten gönderilmiş ve kilitlenmiştir.');
         }
@@ -124,6 +148,7 @@ class TebligServisi
 
         self::logla($teblig, 'SENT', $gonderen, [
             'content_hash' => $hash,
+            'sent_at_utc' => $simdi->copy()->utc()->toIso8601String(),
             'attachment_count' => $teblig->ekler()->count(),
         ], $request);
 
@@ -135,6 +160,8 @@ class TebligServisi
     /** İşveren tebliği açtığında VIEWED olayını gerçek IP ve User-Agent ile kaydeder. */
     public static function goruntule(Teblig $teblig, User|IsyeriHesabi $aktor, ?Request $request = null): Teblig
     {
+        self::yetkiDogrula($teblig, $aktor, 'view');
+
         if ($teblig->taslakMi()) {
             return $teblig;
         }
@@ -145,6 +172,7 @@ class TebligServisi
 
         self::logla($teblig, 'VIEWED', $aktor, [
             'status_after' => $teblig->status,
+            'viewed_at_utc' => now()->utc()->toIso8601String(),
         ], $request);
 
         return $teblig->fresh();
@@ -153,6 +181,8 @@ class TebligServisi
     /** Yüksek riskli (HAYATI_TEHLIKE) tebliğler için tek kullanımlık 6 haneli doğrulama kodu üretip gönderir. */
     public static function otpGonder(Teblig $teblig, User|IsyeriHesabi $aktor, ?Request $request = null): string
     {
+        self::yetkiDogrula($teblig, $aktor, 'view');
+
         if ($teblig->taslakMi() || in_array($teblig->status, ['ACKNOWLEDGED', 'DISPUTED'], true)) {
             throw new LogicException('Bu tebliğ için doğrulama kodu üretilemez.');
         }
@@ -213,6 +243,8 @@ class TebligServisi
         ?string $otpKodu = null,
         ?Request $request = null,
     ): Teblig {
+        self::yetkiDogrula($teblig, $aktor, $aktor instanceof IsyeriHesabi ? 'acknowledge' : 'view');
+
         if ($teblig->taslakMi()) {
             throw new LogicException('Taslak durumundaki tebliğ onaylanamaz.');
         }
@@ -254,6 +286,7 @@ class TebligServisi
         self::logla($teblig, 'ACKNOWLEDGED', $aktor, [
             'otp_verified' => $otpDogrulandi,
             'acknowledged_by_name' => $ad,
+            'acknowledged_at_utc' => $simdi->copy()->utc()->toIso8601String(),
             'content_hash' => $teblig->content_hash,
             'declaration' => 'Okudum, tebellüğ ettim ve yasal sorumlulukları anladım.',
         ], $request);
@@ -269,6 +302,8 @@ class TebligServisi
         string $gerekce,
         ?Request $request = null,
     ): Teblig {
+        self::yetkiDogrula($teblig, $aktor, $aktor instanceof IsyeriHesabi ? 'dispute' : 'view');
+
         if ($teblig->taslakMi()) {
             throw new LogicException('Taslak tebliğe itiraz edilemez.');
         }
@@ -302,6 +337,8 @@ class TebligServisi
         string $yeniIcerik,
         ?Request $request = null,
     ): Teblig {
+        self::yetkiDogrula($orijinal, $gonderen, 'send');
+
         if ($orijinal->taslakMi()) {
             throw new LogicException('Taslak tebliğ doğrudan düzenlenebilir veya silinebilir.');
         }
