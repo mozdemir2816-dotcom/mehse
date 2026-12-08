@@ -231,8 +231,10 @@ html.dark .mehse-sesli-btn {
 /* [T1][UI1] Koyu modda nötr/gri, çerçeveli butonlar ve ActionGroup (Denetim & Karne, İptal vb.) parlak beyaz kalmasın */
 html.dark[data-mehse-tema] .fi-btn.fi-color-gray,
 html.dark[data-mehse-tema] .fi-btn.fi-outlined.fi-color-gray,
-html.dark[data-mehse-tema] .fi-dropdown-trigger > .fi-btn.fi-color-gray,
+html.dark[data-mehse-tema] .fi-dropdown-trigger > .fi-btn,
+html.dark[data-mehse-tema] .fi-dropdown-trigger > button.fi-btn,
 html.dark[data-mehse-tema] .fi-modal-footer-actions .fi-btn.fi-color-gray,
+html.dark[data-mehse-tema] .fi-btn:not(.fi-color-primary):not(.fi-color-danger):not(.fi-color-success):not(.fi-color-warning):not(.fi-color-info),
 html.dark .fi-btn.fi-color-gray,
 html.dark .fi-btn[class*="fi-color-gray"],
 html.dark .fi-btn.fi-outlined.fi-color-gray,
@@ -244,6 +246,27 @@ html.dark .fi-ac .fi-btn.fi-color-gray {
     color: #F1F5F9 !important;
     border: 1px solid rgb(148 163 184 / .35) !important;
     box-shadow: none !important;
+}
+
+html.dark[data-mehse-tema] .fi-btn.fi-color-danger.fi-outlined {
+    background: rgba(220, 38, 38, 0.2) !important;
+    color: #FCA5A5 !important;
+    border: 1px solid rgba(248, 113, 113, 0.45) !important;
+}
+
+html.dark[data-mehse-tema] .fi-btn.fi-color-danger.fi-outlined:hover {
+    background: rgba(220, 38, 38, 0.3) !important;
+    color: #FECACA !important;
+}
+
+html.dark[data-mehse-tema] .fi-tabs-item.fi-active {
+    background: rgba(59, 130, 246, 0.22) !important;
+    box-shadow: inset 0 0 0 1px rgba(96, 165, 250, 0.45) !important;
+}
+
+html.dark[data-mehse-tema] .fi-tabs-item.fi-active .fi-tabs-item-label,
+html.dark[data-mehse-tema] .fi-tabs-item.fi-active .fi-icon {
+    color: #93C5FD !important;
 }
 
 html.dark[data-mehse-tema] .fi-btn.fi-color-gray:hover,
