@@ -122,4 +122,12 @@ class IsyeriDofler extends Page
 
         return DofRaporuUretici::pdf($rapor);
     }
+
+    /** Firmaya ait tüm Tespit & Öneri + DÖF kayıtlarını tek A4 PDF olarak indirir. */
+    public function topluPdfIndir(): StreamedResponse
+    {
+        return \App\Support\TopluTespitDofUretici::pdf($this->firma, [
+            'durum' => $this->sekme === 'kapali' ? 'kapali' : 'tumu',
+        ]);
+    }
 }

@@ -518,6 +518,8 @@ class TespitOneriDefteri extends Page
                 ->visible(fn () => $this->defter() !== null),
 
             ActionGroup::make([
+                \App\Support\TopluTespitDofUretici::filamentAction(fn (): ?Firma => $this->firma),
+
                 Action::make('iskurHayatiTehlikePdf')
                     ->label('6331 m.8/2 İŞKUR Bildirimi (PDF)')
                     ->icon('heroicon-o-exclamation-triangle')

@@ -75,6 +75,27 @@ Route::middleware(['auth:web,isyeri', 'role:admin,uzman,isveren'])->group(functi
         ->whereNumber('teblig')->name('mehse.teblig.goruntule');
     Route::get('/mehse/tebligler/{teblig}/pdf', [\App\Http\Controllers\TebligController::class, 'pdf'])
         ->whereNumber('teblig')->name('mehse.teblig.pdf');
+
+    // Firmaya Toplu Tespit, Öneri ve DÖF İletim Raporu (PDF) — Çoklu-kiracı IDOR korumalı.
+    Route::get('/mehse/firma/{firma}/toplu-tespit-dof-pdf', function (Request $request, int $firma) {
+        $f = \App\Models\Firma::query()->withoutGlobalScopes()->findOrFail($firma);
+
+        $web = auth('web')->user();
+        $isyeri = auth('isyeri')->user();
+
+        $yetkili = ($web instanceof User && $web->aktif && ($web->sahipMi() || \App\Support\RamakKalaDofDonusturucu::uzmanYetkiliMi($web, $f->id)))
+            || ($isyeri instanceof \App\Models\IsyeriHesabi && $isyeri->aktif && (int) $isyeri->firma_id === (int) $f->id);
+
+        abort_unless($yetkili, 403);
+
+        return \App\Support\TopluTespitDofUretici::pdf($f, [
+            'durum' => (string) $request->query('durum', 'tumu'),
+            'tespitleri_dahil_et' => $request->boolean('tespitler', true),
+            'dofleri_dahil_et' => $request->boolean('dofler', true),
+            'bulgulari_dahil_et' => $request->boolean('bulgular', true),
+            'fotograflari_dahil_et' => $request->boolean('fotograflar', true),
+        ]);
+    })->whereNumber('firma')->name('mehse.firma.toplu-tespit-dof.pdf');
 });
 
 // Yalnızca İSG Uzmanı / Admin erişebilir (İşveren doğrudan URL çağırırsa 403 Forbidden).

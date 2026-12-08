@@ -903,6 +903,8 @@ class DofOlustur extends Page
                 ->dropdownWidth(\Filament\Support\Enums\Width::Small),
 
             ActionGroup::make([
+                \App\Support\TopluTespitDofUretici::filamentAction(fn (): ?Firma => $this->firma),
+
                 Action::make('word')
                     ->label('Word (.docx) İndir')
                     ->icon('heroicon-o-document-text')

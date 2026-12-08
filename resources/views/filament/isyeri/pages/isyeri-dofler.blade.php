@@ -3,17 +3,22 @@
         <strong>{{ $this->firma->unvan }}</strong> — Salt okunur DÖF ve termin takip ekranı. DÖF oluşturma ve kapatma işlemleri yalnızca yetkili İSG uzmanınız tarafından gerçekleştirilir.
     </div>
 
-    <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:.85rem">
-        <button type="button" wire:click="sekmeSec('acik')"
-            style="display:inline-flex;align-items:center;gap:.45rem;padding:.45rem .9rem;border-radius:.55rem;font-size:.82rem;font-weight:700;cursor:pointer;border:1px solid {{ $sekme === 'acik' ? '#1D4ED8' : '#CBD5E1' }};background:{{ $sekme === 'acik' ? '#EFF6FF' : '#FFFFFF' }};color:{{ $sekme === 'acik' ? '#1D4ED8' : '#475569' }}">
-            <span>Açık DÖF'ler</span>
-            <span style="padding:.06rem .45rem;border-radius:9999px;font-size:.72rem;background:{{ $sekme === 'acik' ? '#1D4ED8' : '#E2E8F0' }};color:{{ $sekme === 'acik' ? '#FFFFFF' : '#334155' }}">{{ $this->acikMaddeler->count() }}</span>
-        </button>
-        <button type="button" wire:click="sekmeSec('kapali')"
-            style="display:inline-flex;align-items:center;gap:.45rem;padding:.45rem .9rem;border-radius:.55rem;font-size:.82rem;font-weight:700;cursor:pointer;border:1px solid {{ $sekme === 'kapali' ? '#15803D' : '#CBD5E1' }};background:{{ $sekme === 'kapali' ? '#DCFCE7' : '#FFFFFF' }};color:{{ $sekme === 'kapali' ? '#166534' : '#475569' }}">
-            <span>Kapatılanlar (Arşiv)</span>
-            <span style="padding:.06rem .45rem;border-radius:9999px;font-size:.72rem;background:{{ $sekme === 'kapali' ? '#15803D' : '#E2E8F0' }};color:{{ $sekme === 'kapali' ? '#FFFFFF' : '#334155' }}">{{ $this->kapaliMaddeler->count() }}</span>
-        </button>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap;margin-bottom:.85rem">
+        <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+            <button type="button" wire:click="sekmeSec('acik')"
+                style="display:inline-flex;align-items:center;gap:.45rem;padding:.45rem .9rem;border-radius:.55rem;font-size:.82rem;font-weight:700;cursor:pointer;border:1px solid {{ $sekme === 'acik' ? '#1D4ED8' : '#CBD5E1' }};background:{{ $sekme === 'acik' ? '#EFF6FF' : '#FFFFFF' }};color:{{ $sekme === 'acik' ? '#1D4ED8' : '#475569' }}">
+                <span>Açık DÖF'ler</span>
+                <span style="padding:.06rem .45rem;border-radius:9999px;font-size:.72rem;background:{{ $sekme === 'acik' ? '#1D4ED8' : '#E2E8F0' }};color:{{ $sekme === 'acik' ? '#FFFFFF' : '#334155' }}">{{ $this->acikMaddeler->count() }}</span>
+            </button>
+            <button type="button" wire:click="sekmeSec('kapali')"
+                style="display:inline-flex;align-items:center;gap:.45rem;padding:.45rem .9rem;border-radius:.55rem;font-size:.82rem;font-weight:700;cursor:pointer;border:1px solid {{ $sekme === 'kapali' ? '#15803D' : '#CBD5E1' }};background:{{ $sekme === 'kapali' ? '#DCFCE7' : '#FFFFFF' }};color:{{ $sekme === 'kapali' ? '#166534' : '#475569' }}">
+                <span>Kapatılanlar (Arşiv)</span>
+                <span style="padding:.06rem .45rem;border-radius:9999px;font-size:.72rem;background:{{ $sekme === 'kapali' ? '#15803D' : '#E2E8F0' }};color:{{ $sekme === 'kapali' ? '#FFFFFF' : '#334155' }}">{{ $this->kapaliMaddeler->count() }}</span>
+            </button>
+        </div>
+        <x-filament::button size="sm" color="primary" icon="heroicon-o-document-arrow-down" wire:click="topluPdfIndir">
+            Toplu Tespit &amp; DÖF PDF İndir
+        </x-filament::button>
     </div>
 
     @php $liste = $sekme === 'acik' ? $this->acikMaddeler : $this->kapaliMaddeler; @endphp

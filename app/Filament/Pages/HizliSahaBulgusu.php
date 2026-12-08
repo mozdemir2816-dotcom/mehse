@@ -960,6 +960,10 @@ class HizliSahaBulgusu extends Page
     protected function getHeaderActions(): array
     {
         return [
+            \App\Support\TopluTespitDofUretici::filamentAction(
+                fn (): ?Firma => $this->firmaId ? Firma::query()->find($this->firmaId) : null,
+            ),
+
             Action::make('qrRiskPosteri')
                 ->label('QR Risk Bildirim Posteri (PDF)')
                 ->icon('heroicon-o-qr-code')
