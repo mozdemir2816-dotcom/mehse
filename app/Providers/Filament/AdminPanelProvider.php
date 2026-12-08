@@ -47,9 +47,19 @@ class AdminPanelProvider extends PanelProvider
      * Aynı işi yapan sayfalar App\Support\SayfaAileleri'nde gruplanır; menüde
      * yalnız ailenin ana sayfası durur, diğerleri sekme şeridinden açılır.
      */
+    /**
+     * 6331 İSG İş Akışı — 5 Ana Grup + Sabit Üst Özet + Sistem (08.12.2026).
+     * Eski grup adları yalnızca gizli alt sayfalar için geriye dönük uyumluluk amacıyla tutulur;
+     * Filament boş grupları otomatik gizler.
+     */
     private const NavGrupSirasi = [
-        // 08.11.2026 sade menü: üstte Ana Sayfa + Kontrol Merkezi, altında 4 grup. Aşağıdaki eski gruplarda
-        // yalnız menüde gizli (merkez sekmelerinden açılan) sayfalar kalır — boş grup menüde görünmez.
+        '1. Firma ve Yasal Kimlik',
+        '2. Zorunlu Plan ve Dokümanlar',
+        '3. Saha Denetim ve DÖF',
+        '4. Eğitim ve Sağlık',
+        '5. Tebliğ ve Raporlama',
+        'Sistem',
+        // Eski grup adları (yalnızca gizli alt sayfalar — menüde görünmez)
         'Günlük Saha İşi',
         'Merkezler',
         'Firmalar & Çalışanlar',
@@ -65,8 +75,13 @@ class AdminPanelProvider extends PanelProvider
         'Ayarlar ve Kütüphaneler',
     ];
 
-    /** Kapalı başlayan gruplar — günlük işte kullanılmayan ayar/kütüphane sayfaları. */
-    private const KapaliGruplar = ['Ayarlar ve Kütüphaneler'];
+    /** Varsayılan kapalı başlayan gruplar — aktif sayfanın grubu otomatik açılır. */
+    private const KapaliGruplar = [
+        '2. Zorunlu Plan ve Dokümanlar',
+        '4. Eğitim ve Sağlık',
+        'Sistem',
+        'Ayarlar ve Kütüphaneler',
+    ];
 
     /**
      * @return array<NavigationGroup>
@@ -122,9 +137,8 @@ class AdminPanelProvider extends PanelProvider
             // [UI4] Kontrollü karanlık mod etkin: varsayılan Açık Mod (ThemeMode::Light) korunur;
             // karanlik-mod.css tüm yüzey ve eski satır içi renkleri koyu temaya uyarlar.
             ->darkMode(true)
-            // 200px → 240px (2026-09-30): Türkçe menü adları ("Periyodik Kontrol &
-            // Ölçüm", "İş Kazaları & Olaylar") 200px'te iki satıra kırılıyordu.
-            ->sidebarWidth('240px')
+            // 240px → 260px (08.12.2026): 5 ana 6331 grup başlığı ve sayı rozetleri tek satırda temiz sığsın.
+            ->sidebarWidth('260px')
             ->colors([
                 'primary' => Color::Blue,
             ])

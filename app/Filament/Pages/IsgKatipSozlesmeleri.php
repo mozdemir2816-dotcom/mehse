@@ -36,9 +36,9 @@ class IsgKatipSozlesmeleri extends Page
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-document-chart-bar';
 
-    protected static string|UnitEnum|null $navigationGroup = 'Firmalar & Çalışanlar';
+    protected static string|UnitEnum|null $navigationGroup = '1. Firma ve Yasal Kimlik';
 
-    protected static ?int $navigationSort = 5;
+    protected static ?int $navigationSort = 4;
 
     /** O7 (23.11.2026): menüde görünen İSG-KATİP girişi bu (çalışan özellik); Robot sekme olarak açılır. */
     protected static bool $shouldRegisterNavigation = true;

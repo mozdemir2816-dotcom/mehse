@@ -35,15 +35,45 @@ class IsverenTebligleri extends Page
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-shield-check';
 
-    protected static string|UnitEnum|null $navigationGroup = 'Günlük Saha İşi';
+    protected static string|UnitEnum|null $navigationGroup = '5. Tebliğ ve Raporlama';
 
-    protected static ?int $navigationSort = 4;
+    protected static ?int $navigationSort = 1;
 
     protected static ?string $slug = 'isveren-tebligleri';
 
     protected static ?string $title = 'İşveren Tebliğleri (Hukuki İspat)';
 
-    protected static ?string $navigationLabel = 'İşveren Tebliğleri';
+    protected static ?string $navigationLabel = 'İşveren Tebliğ Kutusu';
+
+    /** Onay bekleyen (SENT / VIEWED) resmi işveren tebliğleri için kırmızı sayı rozeti. */
+    public static function getNavigationBadge(): ?string
+    {
+        if (! Schema::hasTable('tebligler')) {
+            return null;
+        }
+
+        $firmaIdleri = Firma::query()->pluck('id');
+        if ($firmaIdleri->isEmpty()) {
+            return null;
+        }
+
+        $bekleyen = Teblig::query()
+            ->whereIn('company_id', $firmaIdleri)
+            ->whereIn('status', ['SENT', 'VIEWED'])
+            ->count();
+
+        return $bekleyen > 0 ? (string) $bekleyen : null;
+    }
+
+    public static function getNavigationBadgeColor(): ?string
+    {
+        return 'danger';
+    }
+
+    public static function getNavigationBadgeTooltip(): ?string
+    {
+        return 'İşveren onayı (tebellüğ) bekleyen resmi tebliğ sayısı';
+    }
 
     #[Url(as: 'firma')]
     public ?int $firmaId = null;

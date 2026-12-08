@@ -26,9 +26,11 @@ class CalisanResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedUsers;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Firmalar & Çalışanlar';
+    protected static string|UnitEnum|null $navigationGroup = '1. Firma ve Yasal Kimlik';
 
     protected static ?int $navigationSort = 2;
+
+    protected static ?string $navigationLabel = 'Çalışan Listesi';
 
     protected static ?string $modelLabel = 'Çalışan';
 

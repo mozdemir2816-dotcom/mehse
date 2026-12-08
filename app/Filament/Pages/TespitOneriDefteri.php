@@ -43,18 +43,17 @@ class TespitOneriDefteri extends Page
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-book-open';
 
-    protected static string|UnitEnum|null $navigationGroup = 'Genel';
+    protected static string|UnitEnum|null $navigationGroup = '5. Tebliğ ve Raporlama';
 
-    /** Menüde gizli — ana sayfasının sekme şeridinden açılır (App\Support\SayfaAileleri). */
-    protected static bool $shouldRegisterNavigation = false;
+    protected static bool $shouldRegisterNavigation = true;
 
-    protected static ?int $navigationSort = 99;
+    protected static ?int $navigationSort = 2;
 
     protected static ?string $slug = 'tespit-oneri-defteri';
 
     protected static ?string $title = 'Tespit ve Öneri Defteri';
 
-    protected static ?string $navigationLabel = 'Tespit Öneri Defteri';
+    protected static ?string $navigationLabel = 'Tespit & Öneri Kayıtları';
 
     #[Url(as: 'firma')]
     public ?int $firmaId = null;

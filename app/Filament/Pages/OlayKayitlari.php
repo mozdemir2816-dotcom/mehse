@@ -40,18 +40,17 @@ class OlayKayitlari extends Page
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-bell-alert';
 
-    protected static string|UnitEnum|null $navigationGroup = 'Sağlık & Olaylar';
+    protected static string|UnitEnum|null $navigationGroup = '5. Tebliğ ve Raporlama';
 
-    /** Menüde gizli — Sağlık & Olay Merkezi sekme şeridinden açılır (App\Support\SayfaAileleri). */
-    protected static bool $shouldRegisterNavigation = false;
+    protected static bool $shouldRegisterNavigation = true;
 
-    protected static ?int $navigationSort = 2;
+    protected static ?int $navigationSort = 3;
 
     protected static ?string $slug = 'olay-kayitlari';
 
     protected static ?string $title = 'Olay Kayıtları / Ramak Kala';
 
-    protected static ?string $navigationLabel = 'Olaylar (Kaza / Ramak Kala)';
+    protected static ?string $navigationLabel = 'Kaza / Ramak Kala Arşivi';
 
     #[Url(as: 'firma')]
     public ?int $firmaId = null;

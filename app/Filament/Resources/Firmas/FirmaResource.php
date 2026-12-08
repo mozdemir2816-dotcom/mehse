@@ -39,9 +39,11 @@ class FirmaResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBuildingOffice2;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Firmalar & Çalışanlar';
+    protected static string|UnitEnum|null $navigationGroup = '1. Firma ve Yasal Kimlik';
 
     protected static ?int $navigationSort = 1;
+
+    protected static ?string $navigationLabel = 'Firma Bilgileri';
 
     protected static ?string $modelLabel = 'Firma';
 

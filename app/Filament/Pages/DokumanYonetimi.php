@@ -67,15 +67,15 @@ class DokumanYonetimi extends Page
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-folder-open';
 
-    protected static string|UnitEnum|null $navigationGroup = 'Günlük Saha İşi';
+    protected static string|UnitEnum|null $navigationGroup = '5. Tebliğ ve Raporlama';
 
-    protected static ?int $navigationSort = 6;
+    protected static ?int $navigationSort = 4;
 
     protected static ?string $slug = 'dokuman-yonetimi';
 
     protected static ?string $title = 'Arşiv';
 
-    protected static ?string $navigationLabel = 'Arşiv';
+    protected static ?string $navigationLabel = 'Denetim Klasörü (PDF)';
 
     public const SEKMELER = ['kategoriler' => 'Kategoriler', 'takip' => 'Takip Listesi', 'uyum' => 'Uyum Tablosu', 'liste' => 'Tüm Belgeler'];
 

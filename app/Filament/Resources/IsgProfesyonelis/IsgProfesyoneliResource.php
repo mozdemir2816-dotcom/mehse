@@ -41,9 +41,9 @@ class IsgProfesyoneliResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedIdentification;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Firmalar & Çalışanlar';
+    protected static string|UnitEnum|null $navigationGroup = '1. Firma ve Yasal Kimlik';
 
-    protected static ?int $navigationSort = 3;
+    protected static ?int $navigationSort = 5;
 
     protected static ?string $modelLabel = 'İSG Profesyoneli';
 

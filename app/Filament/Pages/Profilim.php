@@ -53,9 +53,9 @@ class Profilim extends Page
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-user-circle';
 
-    protected static string|UnitEnum|null $navigationGroup = 'Hesap & Yönetim';
+    protected static string|UnitEnum|null $navigationGroup = 'Sistem';
 
-    protected static ?int $navigationSort = 4;
+    protected static ?int $navigationSort = 3;
 
     /** Profilim, Hesap & Yönetim altında doğrudan görünür. */
     public static function shouldRegisterNavigation(): bool

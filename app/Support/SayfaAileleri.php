@@ -398,9 +398,12 @@ class SayfaAileleri
             }
 
             return collect($uyeler)
+                // Kendi görünür yan menü girişi olan alt sayfalar yalnızca kendi grubunu vurgulasın (çift vurgu önleme).
+                ->filter(fn (array $u) => $u[0] === $anaSinif || ! $u[0]::shouldRegisterNavigation())
                 ->map(fn (array $u) => is_subclass_of($u[0], Resource::class)
                     ? $u[0]::getRouteBaseName().'.*'
                     : $u[0]::getRouteName())
+                ->values()
                 ->all();
         }
 

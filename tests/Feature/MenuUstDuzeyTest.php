@@ -24,16 +24,25 @@ class MenuUstDuzeyTest extends TestCase
 
         $menu = collect(Filament::getNavigation());
 
-        // 08.11.2026 sade menü: Ana Sayfa + Kontrol Merkezi üstte, altında 4 grup.
+        // 08.12.2026 6331 5 ana grup + sabit üst özet + sistem menüsü.
         $gorunen = $menu->filter(fn ($g) => $g->getItems()->isNotEmpty())
             ->mapWithKeys(fn ($g) => [(string) $g->getLabel() => $g->getItems()->map(fn ($i) => $i->getLabel())->values()->all()])->all();
-        $this->assertSame(['', 'Günlük Saha İşi', 'Merkezler', 'Firmalar & Çalışanlar', 'Hesap & Yönetim'], array_keys($gorunen));
+        $this->assertSame([
+            '',
+            '1. Firma ve Yasal Kimlik',
+            '2. Zorunlu Plan ve Dokümanlar',
+            '3. Saha Denetim ve DÖF',
+            '4. Eğitim ve Sağlık',
+            '5. Tebliğ ve Raporlama',
+            'Sistem',
+        ], array_keys($gorunen));
         $this->assertSame(['Ana Sayfa', 'Kontrol Merkezi'], $gorunen['']);
-        $this->assertSame(['Saha', 'Ziyaret Planlama', 'İş İzni & Yazışmalar', 'KKD', 'Ekipman & Ölçüm', 'Arşiv'], $gorunen['Günlük Saha İşi']);
-        $this->assertSame(['Risk Yönetimi', 'Eğitim & Sınav', 'Yıllık Planlar',
-            'Sağlık & Kaza', 'Acil Durum & Yangın', 'İSG Kurulu'], $gorunen['Merkezler']);
-        $this->assertSame(['Firmalar', 'Çalışanlar', 'İSG Profesyonelleri', 'Dış Paydaş', 'İSG-KATİP Sözleşmeleri'], $gorunen['Firmalar & Çalışanlar']);
-        $this->assertSame(['Pazarlama & Talepler', 'OSGB Cari & Tahsilat', 'Abonelik & Fatura', 'Profil & Kaşe/İmza', 'Araçlar', 'Ayarlar'], $gorunen['Hesap & Yönetim']);
+        $this->assertSame(['Firma Bilgileri', 'Çalışan Listesi', 'Kurul & Temsilci Atamaları', 'İSG-KATİP Sözleşmeleri', 'İSG Profesyonelleri', 'Dış Paydaş'], $gorunen['1. Firma ve Yasal Kimlik']);
+        $this->assertSame(['Risk Değerlendirmesi', 'ADEP (Acil Durum Planı)', 'Acil Durum Ekipleri', 'Yıllık Çalışma & Eğitim Planları'], $gorunen['2. Zorunlu Plan ve Dokümanlar']);
+        $this->assertSame(['Saha Gözlem & DÖF', 'QR Ramak Kala Bildirimleri', 'Ekipman Periyodik Kontrolleri', 'İş İzinleri', 'Ziyaret Planlama', 'KKD & Zimmet Takibi'], $gorunen['3. Saha Denetim ve DÖF']);
+        $this->assertSame(['İSG Eğitimleri & Sınavlar', 'İşe Giriş & Periyodik Muayeneler'], $gorunen['4. Eğitim ve Sağlık']);
+        $this->assertSame(['İşveren Tebliğ Kutusu', 'Tespit & Öneri Kayıtları', 'Kaza / Ramak Kala Arşivi', 'Denetim Klasörü (PDF)'], $gorunen['5. Tebliğ ve Raporlama']);
+        $this->assertSame(['Ayarlar', 'Kullanıcı Yönetimi', 'Profil & Kaşe/İmza', 'Abonelik & Fatura', 'OSGB Cari & Tahsilat', 'Pazarlama & Talepler', 'Araçlar'], $gorunen['Sistem']);
 
         $this->assertTrue(HizliSahaBulgusu::shouldRegisterNavigation());
         $this->assertFalse(SahaEkrani::shouldRegisterNavigation());

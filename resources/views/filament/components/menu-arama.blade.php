@@ -94,16 +94,14 @@
                     const temiz = sidebar.collapsedGroups.filter((g) => daraltilabilir.includes(g));
                     if (temiz.length !== sidebar.collapsedGroups.length) sidebar.collapsedGroups = temiz;
 
-                    // Çoklu grup açık kalabilir: başlangıçta geçerli sayfanın grubu ile ilk grup ("Günlük Saha İşi")
-                    // açık gelir; kullanıcı istediği grupları aynı anda açık tutabilir.
-                    if (daraltilabilir.length > 1 && !sidebar.__mehseBaslatildi) {
-                        sidebar.__mehseBaslatildi = true;
-                        const aktif = [...document.querySelectorAll('.fi-sidebar-group')]
-                            .find((g) => g.classList.contains('fi-active'))?.dataset.groupLabel;
-                        if (aktif && sidebar.groupIsCollapsed(aktif)) {
-                            sidebar.collapsedGroups = sidebar.collapsedGroups.filter((g) => g !== aktif);
-                        }
+                    // Aktif sayfa hangi gruptaysa o grup her zaman otomatik açık kalır (6331 5-grup akordeon kuralı).
+                    const aktifGrup = [...document.querySelectorAll('.fi-sidebar-group')]
+                        .find((g) => g.classList.contains('fi-active') || g.querySelector('.fi-sidebar-item.fi-active'));
+                    const aktif = aktifGrup?.dataset.groupLabel;
+                    if (aktif && sidebar.groupIsCollapsed(aktif)) {
+                        sidebar.collapsedGroups = sidebar.collapsedGroups.filter((g) => g !== aktif);
                     }
+                    sidebar.__mehseBaslatildi = true;
                 }
             },
             filtrele() {
@@ -256,4 +254,9 @@
     }
     .mehse-menu-arama-ek a:hover, .mehse-menu-arama-ek a:focus-visible { background: color-mix(in srgb, currentColor 13%, transparent); }
     .mehse-menu-arama-ek small { font-size: .75rem; opacity: .65; }
+    /* Mobil off-canvas taşma koruması + aktif menü vurgusu (08.12.2026) */
+    @media (max-width: 1023px) {
+        .fi-sidebar { max-width: min(86vw, 280px) !important; overflow-x: hidden !important; }
+        .fi-sidebar-nav { overflow-x: hidden !important; }
+    }
 </style>

@@ -66,7 +66,7 @@ class RiskSihirbazi extends Page
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedSparkles;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Merkezler';
+    protected static string|UnitEnum|null $navigationGroup = '2. Zorunlu Plan ve Dokümanlar';
 
     protected static ?int $navigationSort = 1;
 
@@ -74,7 +74,7 @@ class RiskSihirbazi extends Page
 
     protected static ?string $title = 'Risk Değerlendirme';
 
-    protected static ?string $navigationLabel = 'Risk Yönetimi';
+    protected static ?string $navigationLabel = 'Risk Değerlendirmesi';
 
     public const ADIMLAR = [
         1 => 'Firma Bilgileri',

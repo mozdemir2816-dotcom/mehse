@@ -32,15 +32,15 @@ class SaglikGozetimi extends Page
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-heart';
 
-    protected static string|UnitEnum|null $navigationGroup = 'Merkezler';
+    protected static string|UnitEnum|null $navigationGroup = '4. Eğitim ve Sağlık';
 
-    protected static ?int $navigationSort = 4;
+    protected static ?int $navigationSort = 2;
 
     protected static ?string $slug = 'saglik-gozetimi';
 
     protected static ?string $title = 'Sağlık Gözetimi Takibi';
 
-    protected static ?string $navigationLabel = 'Sağlık & Kaza';
+    protected static ?string $navigationLabel = 'İşe Giriş & Periyodik Muayeneler';
 
     #[Url(as: 'firma')]
     public ?int $firmaId = null;

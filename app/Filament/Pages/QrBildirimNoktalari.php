@@ -38,15 +38,45 @@ class QrBildirimNoktalari extends Page
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-qr-code';
 
-    protected static string|UnitEnum|null $navigationGroup = 'Günlük Saha İşi';
+    protected static string|UnitEnum|null $navigationGroup = '3. Saha Denetim ve DÖF';
 
-    protected static ?int $navigationSort = 5;
+    protected static ?int $navigationSort = 2;
 
     protected static ?string $slug = 'qr-bildirim-noktalari';
 
     protected static ?string $title = 'QR Ramak Kala & Tehlike Bildirimi';
 
-    protected static ?string $navigationLabel = 'QR Ramak Kala';
+    protected static ?string $navigationLabel = 'QR Ramak Kala Bildirimleri';
+
+    /** Yeni (henüz DÖF'e dönüştürülmemiş / incelenmemiş) QR Ramak Kala bildirim sayısı rozeti. */
+    public static function getNavigationBadge(): ?string
+    {
+        if (! Schema::hasTable('ramak_kala_bildirimleri')) {
+            return null;
+        }
+
+        $firmaIdleri = Firma::query()->pluck('id');
+        if ($firmaIdleri->isEmpty()) {
+            return null;
+        }
+
+        $sayi = RamakKalaBildirimi::query()
+            ->whereIn('company_id', $firmaIdleri)
+            ->where('status', RamakKalaBildirimi::STATUS_NEW)
+            ->count();
+
+        return $sayi > 0 ? (string) $sayi : null;
+    }
+
+    public static function getNavigationBadgeColor(): ?string
+    {
+        return 'warning';
+    }
+
+    public static function getNavigationBadgeTooltip(): ?string
+    {
+        return 'Yeni QR Ramak Kala / Tehlikeli Durum bildirimi';
+    }
 
     #[Url(as: 'firma')]
     public ?int $firmaId = null;

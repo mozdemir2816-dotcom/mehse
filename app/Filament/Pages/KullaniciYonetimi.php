@@ -26,16 +26,17 @@ class KullaniciYonetimi extends Page
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-key';
 
-    protected static string|UnitEnum|null $navigationGroup = 'Ayarlar ve Kütüphaneler';
+    protected static string|UnitEnum|null $navigationGroup = 'Sistem';
 
-    /** Menüde gizli — Sistem & Ayarlar Merkezi sekme şeridinden açılır (App\Support\SayfaAileleri). */
-    protected static bool $shouldRegisterNavigation = false;
+    protected static bool $shouldRegisterNavigation = true;
 
-    protected static ?int $navigationSort = 3;
+    protected static ?int $navigationSort = 2;
 
     protected static ?string $slug = 'kullanici-yonetimi';
 
     protected static ?string $title = 'Kullanıcı Yetkileri';
+
+    protected static ?string $navigationLabel = 'Kullanıcı Yönetimi';
 
     public ?int $acikKullaniciId = null;
 

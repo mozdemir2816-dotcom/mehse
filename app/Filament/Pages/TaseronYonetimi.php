@@ -44,9 +44,9 @@ class TaseronYonetimi extends Page
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-building-office';
 
     /** Sidebar ekrana sığsın diye Genel grubunda (31.10.2026 kullanıcı isteği). */
-    protected static string|UnitEnum|null $navigationGroup = 'Firmalar & Çalışanlar';
+    protected static string|UnitEnum|null $navigationGroup = '1. Firma ve Yasal Kimlik';
 
-    protected static ?int $navigationSort = 4;
+    protected static ?int $navigationSort = 6;
 
     protected static ?string $slug = 'taseron-yonetimi';
 

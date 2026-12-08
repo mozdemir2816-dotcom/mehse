@@ -45,15 +45,15 @@ class KkdTakip extends Page
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-archive-box';
 
-    protected static string|UnitEnum|null $navigationGroup = 'Günlük Saha İşi';
+    protected static string|UnitEnum|null $navigationGroup = '3. Saha Denetim ve DÖF';
 
-    protected static ?int $navigationSort = 4;
+    protected static ?int $navigationSort = 6;
 
     protected static ?string $slug = 'kkd-takip';
 
     protected static ?string $title = 'KKD Takip';
 
-    protected static ?string $navigationLabel = 'KKD';
+    protected static ?string $navigationLabel = 'KKD & Zimmet Takibi';
 
     #[Url(as: 'firma')]
     public ?int $firmaId = null;

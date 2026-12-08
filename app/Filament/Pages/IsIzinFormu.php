@@ -40,15 +40,15 @@ class IsIzinFormu extends Page
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-key';
 
-    protected static string|UnitEnum|null $navigationGroup = 'Günlük Saha İşi';
+    protected static string|UnitEnum|null $navigationGroup = '3. Saha Denetim ve DÖF';
 
-    protected static ?int $navigationSort = 3;
+    protected static ?int $navigationSort = 4;
 
     protected static ?string $slug = 'is-izin-formu';
 
     protected static ?string $title = 'İş İzin Formu (PTW)';
 
-    protected static ?string $navigationLabel = 'İş İzni & Yazışmalar';
+    protected static ?string $navigationLabel = 'İş İzinleri';
 
     #[Url(as: 'firma')]
     public ?int $firmaId = null;

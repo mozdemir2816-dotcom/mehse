@@ -99,6 +99,12 @@ class NavigasyonTest extends TestCase
 
         $this->assertSame(
             [
+                '1. Firma ve Yasal Kimlik',
+                '2. Zorunlu Plan ve Dokümanlar',
+                '3. Saha Denetim ve DÖF',
+                '4. Eğitim ve Sağlık',
+                '5. Tebliğ ve Raporlama',
+                'Sistem',
                 'Günlük Saha İşi', 'Merkezler', 'Firmalar & Çalışanlar', 'Hesap & Yönetim',
                 'Genel', 'Risk & Tehlike Yönetimi', 'Acil Durum & Yangın',
                 'Eğitimler', 'Sağlık & Olaylar', 'Belgeler & Yazışmalar', 'Saha Dışı Kayıtlar',

@@ -22,6 +22,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Livewire\Attributes\Computed;
+use UnitEnum;
 
 /**
  * İşyeri paneli — Online Eğitim (13.11.2026): işveren kendi çalışanlarını İSG uzmanının hazırladığı
@@ -36,6 +37,10 @@ class OnlineEgitim extends Page implements HasTable
     protected string $view = 'filament.isyeri.pages.online-egitim';
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-academic-cap';
+
+    protected static string|UnitEnum|null $navigationGroup = '4. Eğitim ve Sağlık';
+
+    protected static ?string $navigationLabel = 'İSG Eğitimleri & Sınavlar';
 
     protected static ?string $title = 'Online Eğitim';
 

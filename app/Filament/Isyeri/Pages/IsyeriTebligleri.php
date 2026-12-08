@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\Schema;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Url;
 use LogicException;
+use UnitEnum;
 
 /**
  * İşveren (/isyeri) Resmî Tebliğ & Tebellüğ Ekranı.
@@ -28,7 +29,9 @@ class IsyeriTebligleri extends Page
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-shield-check';
 
-    protected static ?string $navigationLabel = 'Resmî Tebliğler';
+    protected static string|UnitEnum|null $navigationGroup = '5. Tebliğ ve Raporlama';
+
+    protected static ?string $navigationLabel = 'İşveren Tebliğ Kutusu';
 
     protected static ?string $title = 'Resmî İSG Tebliğleri & Tebellüğ';
 

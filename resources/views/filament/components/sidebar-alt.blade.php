@@ -270,6 +270,18 @@
             >
                 <x-filament::icon icon="heroicon-o-cog-6-tooth" class="mehse-sidebar-alt-ayar-ikon" />
             </a>
+            <form method="POST" action="{{ filament()->getLogoutUrl() }}" style="margin:0;display:inline-flex">
+                @csrf
+                <button
+                    type="submit"
+                    class="mehse-sidebar-alt-ayar"
+                    title="Güvenli Çıkış"
+                    aria-label="Çıkış"
+                    style="border:none;cursor:pointer"
+                >
+                    <x-filament::icon icon="heroicon-o-arrow-right-on-rectangle" class="mehse-sidebar-alt-ayar-ikon" />
+                </button>
+            </form>
         </div>
     </div>
 @endif

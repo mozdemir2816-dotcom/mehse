@@ -63,15 +63,15 @@ class EgitimKatilim extends Page
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-academic-cap';
 
-    protected static string|UnitEnum|null $navigationGroup = 'Merkezler';
+    protected static string|UnitEnum|null $navigationGroup = '4. Eğitim ve Sağlık';
 
-    protected static ?int $navigationSort = 2;
+    protected static ?int $navigationSort = 1;
 
     protected static ?string $slug = 'egitim-katilim';
 
     protected static ?string $title = 'Eğitim Katılım Formu';
 
-    protected static ?string $navigationLabel = 'Eğitim & Sınav';
+    protected static ?string $navigationLabel = 'İSG Eğitimleri & Sınavlar';
 
     #[Url(as: 'firma')]
     public ?int $firmaId = null;

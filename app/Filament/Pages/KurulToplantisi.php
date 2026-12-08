@@ -63,15 +63,15 @@ class KurulToplantisi extends Page
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-users';
 
     /** Sol menüde kendi girişi (30.10.2026): Belge merkezinden ayrıldı, İş İzin Formu'nun hemen altında. */
-    protected static string|UnitEnum|null $navigationGroup = 'Merkezler';
+    protected static string|UnitEnum|null $navigationGroup = '1. Firma ve Yasal Kimlik';
 
-    protected static ?int $navigationSort = 6;
+    protected static ?int $navigationSort = 3;
 
     protected static ?string $slug = 'kurul-toplantisi';
 
     protected static ?string $title = 'İSG Kurulu';
 
-    protected static ?string $navigationLabel = 'İSG Kurulu';
+    protected static ?string $navigationLabel = 'Kurul & Temsilci Atamaları';
 
     #[Url(as: 'firma')]
     public ?int $firmaId = null;

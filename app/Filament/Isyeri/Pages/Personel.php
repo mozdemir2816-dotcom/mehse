@@ -20,6 +20,7 @@ use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Livewire\Attributes\Computed;
+use UnitEnum;
 
 /**
  * İşyeri paneli — Personel (13.11.2026): işveren kendi firmasına çalışan ekler, bilgilerini
@@ -34,6 +35,10 @@ class Personel extends Page implements HasTable
     protected string $view = 'filament.isyeri.pages.personel';
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-users';
+
+    protected static string|UnitEnum|null $navigationGroup = '1. Firma ve Yasal Kimlik';
+
+    protected static ?string $navigationLabel = 'Çalışan Listesi';
 
     protected static ?string $title = 'Personel';
 

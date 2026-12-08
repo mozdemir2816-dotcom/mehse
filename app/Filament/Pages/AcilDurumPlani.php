@@ -49,15 +49,15 @@ class AcilDurumPlani extends Page
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-exclamation-triangle';
 
-    protected static string|UnitEnum|null $navigationGroup = 'Merkezler';
+    protected static string|UnitEnum|null $navigationGroup = '2. Zorunlu Plan ve Dokümanlar';
 
-    protected static ?int $navigationSort = 5;
+    protected static ?int $navigationSort = 2;
 
     protected static ?string $slug = 'acil-durum-plani';
 
     protected static ?string $title = 'Acil Durum Eylem Planı';
 
-    protected static ?string $navigationLabel = 'Acil Durum & Yangın';
+    protected static ?string $navigationLabel = 'ADEP (Acil Durum Planı)';
 
     #[Url(as: 'firma')]
     public ?int $firmaId = null;

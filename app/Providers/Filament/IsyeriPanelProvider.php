@@ -9,6 +9,7 @@ use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
+use Filament\Navigation\NavigationGroup;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
@@ -42,7 +43,16 @@ class IsyeriPanelProvider extends PanelProvider
             ->defaultThemeMode(ThemeMode::Light)
             // Karanlık mod kapalı (08.11.2026): sayfalardaki elle yazılmış renkler karanlık temaya uymuyordu.
             ->darkMode(false)
-            ->topNavigation()
+            // İşveren paneli: aynı 6331 grup hiyerarşisiyle daraltılabilir yan menü (mobilde off-canvas hamburger).
+            // İşverenin yetkili olmadığı boş grup başlıkları Filament tarafından otomatik gizlenir.
+            ->sidebarWidth('250px')
+            ->navigationGroups([
+                NavigationGroup::make('1. Firma ve Yasal Kimlik')->collapsible(),
+                NavigationGroup::make('2. Zorunlu Plan ve Dokümanlar')->collapsible(),
+                NavigationGroup::make('3. Saha Denetim ve DÖF')->collapsible(),
+                NavigationGroup::make('4. Eğitim ve Sağlık')->collapsible(),
+                NavigationGroup::make('5. Tebliğ ve Raporlama')->collapsible(),
+            ])
             // Pano teması (13.11.2026): admin paneliyle aynı dil; mavi ölçek tema-pano.css'te ezilir.
             ->colors([
                 'primary' => Color::Blue,

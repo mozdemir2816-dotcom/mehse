@@ -63,16 +63,16 @@ class PeriyodikKontrol extends Page
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-wrench-screwdriver';
 
-    protected static string|UnitEnum|null $navigationGroup = 'Günlük Saha İşi';
+    protected static string|UnitEnum|null $navigationGroup = '3. Saha Denetim ve DÖF';
 
-    protected static ?int $navigationSort = 5;
+    protected static ?int $navigationSort = 3;
 
     protected static ?string $slug = 'periyodik-kontrol';
 
     protected static ?string $title = 'Ekipman & Periyodik Kontrol Motoru';
 
     /** Menüde "Ekipman & Ölçüm" tek girişi; Ortam Ölçümleri sekme şeridinden açılır (App\Support\SayfaAileleri, 'ekipman'). */
-    protected static ?string $navigationLabel = 'Ekipman & Ölçüm';
+    protected static ?string $navigationLabel = 'Ekipman Periyodik Kontrolleri';
 
     #[Url(as: 'firma')]
     public ?int $firmaId = null;

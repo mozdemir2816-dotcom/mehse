@@ -43,12 +43,11 @@ class AcilDurumEkipleri extends Page
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-user-group';
 
-    protected static string|UnitEnum|null $navigationGroup = 'Acil Durum & Yangın';
+    protected static string|UnitEnum|null $navigationGroup = '2. Zorunlu Plan ve Dokümanlar';
 
-    /** Menüde gizli — ana sayfasının sekme şeridinden açılır (App\Support\SayfaAileleri). */
-    protected static bool $shouldRegisterNavigation = false;
+    protected static bool $shouldRegisterNavigation = true;
 
-    protected static ?int $navigationSort = 91;
+    protected static ?int $navigationSort = 3;
 
     protected static ?string $slug = 'acil-durum-ekipleri';
 
