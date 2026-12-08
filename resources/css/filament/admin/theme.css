@@ -14,6 +14,8 @@
 @import './karanlik-mod.css';
 /* Telefon düzeni — her temada; en sonda ki tema kurallarını dar ekranda ezsin. */
 @import './mobil.css';
+/* A4 Yazdırma (Print CSS) — dikey/yatay @page, kurumsal antet, imza bloğu, renk koruma. */
+@import './print.css';
 
 @source '../../../../app/Filament';
 @source '../../../../resources/views/filament';

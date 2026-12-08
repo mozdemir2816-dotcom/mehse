@@ -1,0 +1,202 @@
+/* ==========================================================================
+   İSG RAPORLARI — A4 YAZDIRMA (PRINT CSS) STANDARDI
+   - Varsayılan: Dikey A4 (12mm 10mm) — DÖF, ADEP, Eğitim, Zimmet, Kontrol Listeleri
+   - Yatay A4 (.print-landscape): 10mm — Risk Değerlendirmesi, Ekipman Envanteri, Yıllık Planlar
+   - Filigran ve İngilizce arayüz metni yok; renkler print-color-adjust: exact ile korunur.
+   ========================================================================== */
+
+/* Ekranda gizli; yalnızca baskı önizleme / yazdırma anında görünür */
+.print-only {
+    display: none;
+}
+
+@media print {
+    /* 1. Sayfa Boyutu ve Kenar Boşlukları */
+    @page {
+        size: A4 portrait;
+        margin: 12mm 10mm;
+    }
+
+    @page landscape-page {
+        size: A4 landscape;
+        margin: 10mm;
+    }
+
+    .print-landscape {
+        page: landscape-page;
+    }
+
+    /* 2. Temel Sıfırlama ve Renk Koruma */
+    * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+        box-shadow: none !important;
+    }
+
+    html,
+    body,
+    .fi-body {
+        background: #FFFFFF !important;
+        color: #0F172A !important;
+        font-size: 9.5pt !important;
+        line-height: 1.4 !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+
+    /* 3. Görünürlük Kontrolleri (Arayüz kromu gizlenir, resmi antet/imza açılır) */
+    .no-print,
+    nav,
+    aside,
+    header.app-header,
+    footer.app-footer,
+    .btn-group,
+    .fi-sidebar,
+    .fi-sidebar-close-overlay,
+    .fi-topbar,
+    .fi-topbar-ctn,
+    .fi-header-actions-ctn,
+    .fi-ta-header-toolbar,
+    .fi-ta-filters,
+    .fi-ta-filters-above-content-ctn,
+    .fi-pagination,
+    .fi-no,
+    .fi-mobil-alt-nav,
+    .mehse-yuzen-asistan,
+    .mehse-asistan-panel,
+    .mehse-sayfa-sekmeleri,
+    .mehse-saha-alt-sekmeler,
+    .mehse-nasil-kullanilir,
+    .mehse-pwa-bant,
+    .idm-yazdirma {
+        display: none !important;
+    }
+
+    .print-only {
+        display: block !important;
+    }
+
+    /* 4. Ana İçerik Tam Genişlik */
+    main,
+    .fi-main,
+    .fi-main-ctn,
+    .fi-page,
+    .content-wrapper,
+    .container,
+    .card,
+    .fi-section,
+    .fi-ta-ctn {
+        width: 100% !important;
+        max-width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        border: none !important;
+        background: #FFFFFF !important;
+    }
+
+    .fi-ta-content-ctn {
+        overflow: visible !important;
+    }
+
+    /* 5. Kurumsal 3 Sütunlu Resmi Antet (%20 / %55 / %25) */
+    .kurumsal-antet {
+        width: 100% !important;
+        border-collapse: collapse !important;
+        table-layout: fixed !important;
+        border: 1px solid #0F172A !important;
+        margin-bottom: 6mm !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+    }
+
+    .kurumsal-antet td {
+        border: 1px solid #0F172A !important;
+        padding: 5px 8px !important;
+        vertical-align: middle !important;
+        color: #0F172A !important;
+    }
+
+    .kurumsal-antet-sol {
+        width: 20% !important;
+        text-align: center !important;
+    }
+
+    .kurumsal-antet-orta {
+        width: 55% !important;
+        text-align: center !important;
+    }
+
+    .kurumsal-antet-sag {
+        width: 25% !important;
+        font-size: 7.5pt !important;
+        line-height: 1.35 !important;
+    }
+
+    /* 6. Tablo ve Sayfa Bölünme Koruması */
+    table {
+        width: 100% !important;
+        border-collapse: collapse !important;
+        font-size: 8.5pt !important;
+    }
+
+    thead {
+        display: table-header-group !important;
+    }
+
+    tfoot {
+        display: table-footer-group !important;
+    }
+
+    tr,
+    .dof-card,
+    .signature-block,
+    .keep-together {
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+    }
+
+    th,
+    td {
+        border: 1px solid #94A3B8 !important;
+        padding: 5px 6px !important;
+        vertical-align: top !important;
+    }
+
+    .page-break-before {
+        break-before: page !important;
+        page-break-before: always !important;
+    }
+
+    /* 7. Rapor İçi Fotoğraflar (DÖF / Saha Kanıtları) */
+    .dof-photo {
+        max-height: 75mm !important;
+        width: auto !important;
+        max-width: 100% !important;
+        object-fit: cover !important;
+        border: 1px solid #CBD5E1 !important;
+    }
+
+    /* 8. Resmi İmza Bloğu (3'lü Yapı — Sayfa Bölünmez) */
+    .signature-block {
+        margin-top: 14mm !important;
+        display: table !important;
+        width: 100% !important;
+        table-layout: fixed !important;
+        border: 1px solid #0F172A !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+    }
+
+    .signature-cell {
+        display: table-cell !important;
+        width: 33.33% !important;
+        padding: 8px 10px 28px 10px !important;
+        border-right: 1px solid #0F172A !important;
+        vertical-align: top !important;
+    }
+
+    .signature-cell:last-child {
+        border-right: none !important;
+    }
+}

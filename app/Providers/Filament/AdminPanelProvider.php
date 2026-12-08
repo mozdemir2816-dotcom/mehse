@@ -232,6 +232,15 @@ class AdminPanelProvider extends PanelProvider
                 PanelsRenderHook::PAGE_START,
                 fn (array $scopes) => view('filament.components.sayfa-sekmeleri', ['scopes' => $scopes]),
             )
+            // Tarayıcı A4 yazdırma (Ctrl+P): yalnızca baskıda (.print-only) 3 sütunlu antet ve 3 sütunlu imza bloğu.
+            ->renderHook(
+                PanelsRenderHook::PAGE_START,
+                fn () => view('filament.components.print-antet'),
+            )
+            ->renderHook(
+                PanelsRenderHook::PAGE_END,
+                fn () => view('filament.components.print-imza'),
+            )
             // Ana modüllerin sağ üstünde "❓ Nasıl Kullanılır?" 3 adımlı görsel rehber — App\Support\SayfaRehberi.
             ->renderHook(
                 PanelsRenderHook::PAGE_HEADER_ACTIONS_AFTER,

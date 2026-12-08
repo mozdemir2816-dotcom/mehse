@@ -7,8 +7,8 @@
        genişlikleri (table-layout: fixed), tüm hücreler üste hizalı, tablo başlığı her sayfada tekrar,
        tek temiz imza bloğu (kaşe görseli basılmaz — görseldeki küçük yazı okunmuyor ve metinle mükerrerdi). */
     @page { margin: 16px 26px 18px 26px; }
-    * { font-family: DejaVu Sans, sans-serif; }
-    body { margin: 0; color: #111; font-size: 10px; }
+    * { font-family: DejaVu Sans, sans-serif; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    body { margin: 0; color: #0F172A; font-size: 10px; }
 
     .baslik { width: 100%; text-align: center; border-bottom: 3px double #111; padding-bottom: 6px; margin: 0 0 7px; }
     .baslik h1 { font-size: 15px; margin: 0 0 2px; letter-spacing: .2px; }
@@ -30,10 +30,10 @@
     table.maddeler td.varsayilan { color: #555; font-style: italic; }
     table.maddeler td.foto { text-align: center; color: #888; font-size: 7.5px; }
     table.maddeler img.satir-foto { width: 100%; max-height: 48px; }
-    .oncelik-kritik { color: #b91c1c; font-weight: bold; }
-    .oncelik-yuksek { color: #dc2626; }
-    .oncelik-orta { color: #d97706; }
-    .oncelik-dusuk { color: #16a34a; }
+    .oncelik-kritik { color: #991B1B; background: #FEE2E2; font-weight: bold; }
+    .oncelik-yuksek { color: #9A3412; background: #FFEDD5; font-weight: bold; }
+    .oncelik-orta { color: #854D0E; background: #FEF9C3; font-weight: bold; }
+    .oncelik-dusuk { color: #166534; background: #DCFCE7; font-weight: bold; }
 
     /* Son madde + imza bloğu birlikte tutulur — imza hiçbir zaman tek başına yeni sayfaya düşmez */
     .son-blok { page-break-inside: avoid; }
