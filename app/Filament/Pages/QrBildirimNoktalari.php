@@ -4,19 +4,27 @@ namespace App\Filament\Pages;
 
 use App\Models\Firma;
 use App\Models\QrBildirimNoktasi;
+use App\Models\RamakKalaBildirimi;
 use App\Models\User;
 use App\Support\KomutaFirma;
 use App\Support\QrBildirimKoduUretici;
+use App\Support\RamakKalaDofDonusturucu;
 use App\Support\WhatsAppCloudServisi;
 use BackedEnum;
+use Filament\Actions\Action;
 use Filament\Facades\Filament;
+use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Url;
+use LogicException;
 use UnitEnum;
 
 /**
@@ -63,7 +71,111 @@ class QrBildirimNoktalari extends Page
     public function updatedFirmaId(): void
     {
         KomutaFirma::sec($this->firmaId);
-        unset($this->firma, $this->noktalar);
+        unset($this->firma, $this->noktalar, $this->gelenBildirimler);
+    }
+
+    /** @return Collection<int, RamakKalaBildirimi> */
+    #[Computed]
+    public function gelenBildirimler(): Collection
+    {
+        if (! $this->firma || ! Schema::hasTable('ramak_kala_bildirimleri')) {
+            return collect();
+        }
+
+        return RamakKalaBildirimi::query()
+            ->where('company_id', $this->firma->id)
+            ->with(['dof', 'qrNoktasi', 'donusturen'])
+            ->latest('id')
+            ->get();
+    }
+
+    /** Yalnızca henüz dönüştürülmemiş QR Ramak Kala / Tehlikeli Durum kayıtlarını tek tıkla Resmi DÖF'e dönüştürür. */
+    public function dofeDonusturAction(): Action
+    {
+        return Action::make('dofeDonustur')
+            ->label("Resmi DÖF'e Dönüştür")
+            ->modalHeading(function (array $arguments): string {
+                $r = $this->firmaBildirimi((int) ($arguments['id'] ?? 0));
+
+                return "Resmi DÖF'e Dönüştür".($r ? ' — '.$r->takip_no : '');
+            })
+            ->modalDescription('Bildirimdeki firma, bölüm, açıklama ve fotoğraf yeni DÖF kaydına otomatik kopyalanacaktır. Yalnızca aşağıdaki 3 alanı belirleyin.')
+            ->modalSubmitActionLabel("Resmi DÖF'ü Oluştur ve Aç")
+            ->fillForm(function (array $arguments): array {
+                $r = $this->firmaBildirimi((int) ($arguments['id'] ?? 0));
+
+                return [
+                    'termin' => now()->addDays(7)->toDateString(),
+                    'oncelik' => $r?->aciliyet ?: 'yuksek',
+                    'sorumlu' => $this->firma?->isveren_vekili ?: ($this->firma?->isveren_ad ?: ''),
+                ];
+            })
+            ->schema([
+                DatePicker::make('termin')
+                    ->label('Termin Tarihi')
+                    ->required(),
+                Select::make('oncelik')
+                    ->label('Öncelik / Risk Seviyesi')
+                    ->options(config('isg.dof.oncelikler', [
+                        'dusuk' => 'Düşük',
+                        'orta' => 'Orta',
+                        'yuksek' => 'Yüksek',
+                        'kritik' => 'Kritik',
+                    ]))
+                    ->required(),
+                TextInput::make('sorumlu')
+                    ->label('Sorumlu Kişi')
+                    ->placeholder('Örn: Üretim Müdürü / Saha Sorumlusu')
+                    ->required()
+                    ->maxLength(160),
+            ])
+            ->action(function (array $data, array $arguments) {
+                $bildirim = $this->firmaBildirimi((int) ($arguments['id'] ?? 0));
+                if (! $bildirim) {
+                    Notification::make()->title('Bildirim kaydı bulunamadı')->danger()->send();
+
+                    return null;
+                }
+
+                $uzman = Filament::auth()->user();
+                if (! $uzman instanceof User) {
+                    abort(403);
+                }
+
+                try {
+                    $dof = RamakKalaDofDonusturucu::donustur($bildirim, $uzman, [
+                        'termin' => (string) $data['termin'],
+                        'oncelik' => (string) $data['oncelik'],
+                        'sorumlu' => (string) $data['sorumlu'],
+                    ]);
+                } catch (AuthorizationException) {
+                    abort(403);
+                } catch (LogicException $e) {
+                    unset($this->gelenBildirimler);
+                    Notification::make()->title('Zaten dönüştürüldü')->body($e->getMessage())->warning()->send();
+
+                    return null;
+                }
+
+                unset($this->gelenBildirimler);
+                Notification::make()
+                    ->title($bildirim->takip_no.' resmi DÖF kaydına dönüştürüldü ('.$dof->belge_no.')')
+                    ->success()
+                    ->send();
+
+                return $this->redirect(DofOlustur::getUrl(['firma' => $dof->firma_id, 'kayit' => $dof->id]));
+            });
+    }
+
+    private function firmaBildirimi(int $id): ?RamakKalaBildirimi
+    {
+        if (! $this->firma || ! Schema::hasTable('ramak_kala_bildirimleri')) {
+            return null;
+        }
+
+        return RamakKalaBildirimi::query()
+            ->where('company_id', $this->firma->id)
+            ->find($id);
     }
 
     #[Computed]

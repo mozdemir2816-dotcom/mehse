@@ -135,6 +135,28 @@ class DofOlustur extends Page
             $this->firmaId = $firmaId;
             $this->updatedFirmaId();
         }
+
+        // ?kayit= verilmişse (ör. Ramak Kala → Resmi DÖF dönüşümü sonrası) doğrudan ilgili DÖF kaydını yükle.
+        if ($kayitId = request()->integer('kayit')) {
+            $dof = DofRaporu::query()
+                ->whereHas('firma')
+                ->when($this->firmaId, fn ($q) => $q->where('firma_id', $this->firmaId))
+                ->find($kayitId);
+
+            if ($dof) {
+                $this->firmaId = $dof->firma_id;
+                $this->alanBolge = $dof->alan_bolge;
+                $this->gozetimTarihAraligi = $dof->gozetim_tarih_araligi;
+                $this->raporTarihi = $dof->rapor_tarihi?->toDateString() ?? now()->toDateString();
+                $this->gozetimYapan = $dof->gozetim_yapan;
+                $this->gozetimYapanSertifikaNo = $dof->gozetim_yapan_sertifika_no;
+                $this->sorumluKisi = $dof->sorumlu_kisi;
+                $this->isverenVekiliAdi = $dof->isveren_vekili_adi;
+                $this->maddeler = array_values($dof->maddeler ?? []);
+                $this->kayitHatirla($dof);
+                unset($this->firma, $this->gecmisKayitlar);
+            }
+        }
     }
 
     /*

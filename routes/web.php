@@ -94,6 +94,8 @@ Route::get('/mehse/qr-bildirim/{nokta}/svg', [\App\Http\Controllers\PublicRamakK
     ->whereNumber('nokta')->middleware('auth:web')->name('mehse.qr-bildirim.svg');
 Route::get('/mehse/qr-bildirim/{nokta}/png', [\App\Http\Controllers\PublicRamakKalaBildirimController::class, 'pngIndir'])
     ->whereNumber('nokta')->middleware('auth:web')->name('mehse.qr-bildirim.png');
+Route::post('/mehse/ramak-kala/{bildirim}/convert-to-dof', [\App\Http\Controllers\PublicRamakKalaBildirimController::class, 'convertToDof'])
+    ->whereNumber('bildirim')->middleware('auth:web,isyeri')->name('mehse.ramak-kala.convert-to-dof');
 
 // Çalışanlar için giriş gerektirmeyen QR kod ile Saha Risk / Ramak Kala Bildirimi (C16).
 Route::get('/risk-bildir/{firma}/{imza}', [\App\Http\Controllers\QrRiskBildirimController::class, 'goster'])

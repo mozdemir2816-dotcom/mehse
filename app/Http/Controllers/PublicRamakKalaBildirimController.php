@@ -2,17 +2,25 @@
 
 namespace App\Http\Controllers;
 
+use App\Filament\Pages\DofOlustur;
 use App\Models\QrBildirimNoktasi;
+use App\Models\RamakKalaBildirimi;
 use App\Models\SahaBulgusu;
 use App\Models\User;
+use App\Support\GercekIp;
 use App\Support\QrBildirimKoduUretici;
 use App\Support\RamakKalaBildirimServisi;
+use App\Support\RamakKalaDofDonusturucu;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
+use LogicException;
 
 /**
  * Giriş gerektirmeyen (public) QR Kodlu Ramak Kala ve Tehlikeli Durum Bildirim Denetleyicisi.
@@ -100,6 +108,30 @@ class PublicRamakKalaBildirimController extends Controller
             'kaydeden' => $anonim ? 'QR Anonim Çalışan' : ($bildirenAd ?: 'QR Çalışan'),
         ]);
 
+        // Ayrı Ramak Kala / Tehlikeli Durum arşiv kaydı (Resmi DÖF'e dönüştürme izlenebilirliği için)
+        if (Schema::hasTable('ramak_kala_bildirimleri')) {
+            $rk = RamakKalaBildirimi::create([
+                'company_id' => $firma->id,
+                'qr_noktasi_id' => $nokta->id,
+                'bolum' => $nokta->bolum,
+                'konum' => $nokta->aciklama,
+                'bildirim_turu' => $bildirimTuru,
+                'aciliyet' => $aciliyet,
+                'aciklama' => trim((string) $veri['aciklama']),
+                'foto_yolu' => $fotolar[0] ?? null,
+                'anonim' => $anonim,
+                'bildiren_ad' => $bildirenAd,
+                'bildiren_telefon' => $bildirenTel,
+                'ip_adresi' => GercekIp::al($request),
+                'status' => RamakKalaBildirimi::STATUS_NEW,
+                'saha_bulgusu_id' => $bulgu->id,
+            ]);
+
+            if (Schema::hasColumn('saha_bulgulari', 'source_near_miss_id')) {
+                $bulgu->forceFill(['source_near_miss_id' => $rk->id])->saveQuietly();
+            }
+        }
+
         $nokta->forceFill([
             'bildirim_sayisi' => $nokta->bildirim_sayisi + 1,
             'son_bildirim_at' => now(),
@@ -111,6 +143,48 @@ class PublicRamakKalaBildirimController extends Controller
             ->route('qr.bildir.goster', ['token' => $nokta->token])
             ->with('basarili', 'Bildiriminiz işveren ve İSG uzmanına anında iletildi. Takip No: '.$bulgu->bulgu_no)
             ->with('takip_no', $bulgu->bulgu_no);
+    }
+
+    /**
+     * Yalnızca ilgili firmanın yetkili İSG uzmanının erişebileceği Resmi DÖF'e Dönüştürme uç noktası.
+     * İşveren (IsyeriHesabi) veya atanmamış uzman erişiminde HTTP 403 Forbidden döner.
+     */
+    public function convertToDof(Request $request, RamakKalaBildirimi $bildirim): JsonResponse
+    {
+        // İşveren guard'ı (isyeri) açıkça 403 ile reddedilir; yalnızca yetkili İSG uzmanı (web User) geçer.
+        $uzman = auth('web')->user();
+        if (! $uzman instanceof User || ! RamakKalaDofDonusturucu::uzmanYetkiliMi($uzman, (int) $bildirim->company_id)) {
+            abort(403, 'Bu bildirimi resmi DÖF kaydına yalnızca ilgili firmanın yetkili İSG uzmanı dönüştürebilir.');
+        }
+
+        $veri = $request->validate([
+            'termin' => ['required', 'date'],
+            'oncelik' => ['required', 'in:dusuk,orta,yuksek,kritik'],
+            'sorumlu' => ['required', 'string', 'min:2', 'max:160'],
+        ], [
+            'termin.required' => 'Termin tarihi zorunludur.',
+            'oncelik.required' => 'Öncelik / risk seviyesi zorunludur.',
+            'sorumlu.required' => 'Sorumlu kişi bilgisi zorunludur.',
+        ]);
+
+        try {
+            $dof = RamakKalaDofDonusturucu::donustur($bildirim, $uzman, $veri);
+        } catch (AuthorizationException) {
+            abort(403);
+        } catch (LogicException $e) {
+            return response()->json([
+                'message' => $e->getMessage(),
+                'dof_id' => $bildirim->fresh()?->dof_id,
+            ], 409);
+        }
+
+        return response()->json([
+            'dof_id' => $dof->id,
+            'belge_no' => $dof->belge_no,
+            'status' => $dof->status,
+            'source_near_miss_id' => $dof->source_near_miss_id,
+            'redirect_url' => DofOlustur::getUrl(['firma' => $dof->firma_id, 'kayit' => $dof->id]),
+        ], 201);
     }
 
     public function svgIndir(QrBildirimNoktasi $nokta): Response

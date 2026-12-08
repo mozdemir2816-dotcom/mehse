@@ -121,6 +121,54 @@
                     </div>
                 @endif
             </x-filament::section>
+
+            {{-- GELEN QR RAMAK KALA & TEHLİKELİ DURUM BİLDİRİMLERİ — TEK TIK RESMİ DÖF DÖNÜŞÜMÜ --}}
+            <x-filament::section icon="heroicon-o-inbox-arrow-down" icon-color="warning">
+                <x-slot name="heading">Gelen QR Ramak Kala &amp; Tehlikeli Durum Bildirimleri ({{ $this->gelenBildirimler->count() }})</x-slot>
+                <x-slot name="description">Çalışanların QR kodla gönderdiği bildirimleri inceleyip tek tıkla resmi DÖF kaydına dönüştürebilirsiniz; dönüştürülen kayıtlar orijinal fotoğrafıyla arşivde kalır ve ilgili DÖF'e bağlanır.</x-slot>
+
+                @if ($this->gelenBildirimler->isEmpty())
+                    <p style="font-size:13.5px;color:#64748B">Bu firma için QR kod üzerinden gelen bildirim henüz bulunmuyor.</p>
+                @else
+                    <div style="display:flex;flex-direction:column;gap:12px">
+                        @foreach ($this->gelenBildirimler as $r)
+                            @php $donustu = $r->donusturulduMu(); @endphp
+                            <div wire:key="rk-bildirim-{{ $r->id }}" style="border:1px solid #E2E8F0;border-left:4px solid {{ $donustu ? '#15803D' : ($r->bildirim_turu === 'tehlikeli_durum' ? '#DC2626' : '#D97706') }};border-radius:10px;padding:14px 16px;background:{{ $donustu ? '#F8FAFC' : '#FFFFFF' }};display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap">
+                                @if ($r->foto_yolu)
+                                    <a href="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($r->foto_yolu) }}" target="_blank" style="flex-shrink:0">
+                                        <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($r->foto_yolu) }}" alt="Bildirim fotoğrafı" style="width:84px;height:84px;object-fit:cover;border-radius:8px;border:1px solid #CBD5E1;display:block">
+                                    </a>
+                                @endif
+                                <div style="flex:1;min-width:240px">
+                                    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px">
+                                        <span class="mehse-mono" style="font-weight:700;font-size:13px;color:#0F172A">{{ $r->takip_no }}</span>
+                                        <span class="mehse-badge {{ $r->bildirim_turu === 'tehlikeli_durum' ? 'mehse-badge-kritik' : 'mehse-badge-orta' }}">{{ $r->turEtiketi() }}</span>
+                                        <span class="mehse-badge {{ $donustu ? 'mehse-badge-dusuk' : 'mehse-badge-bilgi' }}">{{ $r->durumEtiketi() }}</span>
+                                        <span style="font-size:12px;color:#64748B">{{ $r->created_at?->copy()->timezone('Europe/Istanbul')->format('d.m.Y H:i') }}</span>
+                                    </div>
+                                    <div style="font-size:13px;font-weight:600;color:#334155;margin-bottom:4px">
+                                        📍 {{ $r->bolum }}@if ($r->konum) · {{ $r->konum }}@endif
+                                        <span style="font-weight:400;color:#64748B"> — {{ $r->anonim ? 'Anonim Bildirim' : ($r->bildiren_ad ?: 'Belirtilmedi') }}</span>
+                                    </div>
+                                    <div style="font-size:13.5px;color:#0F172A;line-height:1.5;white-space:pre-wrap">{{ $r->aciklama }}</div>
+                                </div>
+                                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                                    @if (! $donustu)
+                                        <x-filament::button size="sm" color="primary" icon="heroicon-o-arrow-right-circle" wire:click="mountAction('dofeDonustur', { id: {{ $r->id }} })">
+                                            Resmi DÖF'e Dönüştür
+                                        </x-filament::button>
+                                    @elseif ($r->dof)
+                                        <a href="{{ \App\Filament\Pages\DofOlustur::getUrl(['firma' => $r->company_id, 'kayit' => $r->dof_id]) }}"
+                                            style="display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:8px;background:#DCFCE7;border:1px solid #86EFAC;color:#166534;font-size:13px;font-weight:700;text-decoration:none">
+                                            ✓ İlgili DÖF'ü Görüntüle (#{{ $r->dof->belge_no }})
+                                        </a>
+                                    @endif
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                @endif
+            </x-filament::section>
         @endif
     @endif
 </x-filament-panels::page>

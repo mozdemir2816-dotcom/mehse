@@ -34,6 +34,16 @@ class DofRaporu extends Model
         return $this->belongsTo(Firma::class);
     }
 
+    public function sourceNearMiss(): BelongsTo
+    {
+        return $this->belongsTo(RamakKalaBildirimi::class, 'source_near_miss_id');
+    }
+
+    public function olusturan(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
     public static function oncelikEtiketi(?string $anahtar): string
     {
         return config('isg.dof.oncelikler.'.$anahtar, $anahtar ?? '—');
