@@ -310,30 +310,60 @@
         </x-filament::section>
     @endif
 
-    {{-- LİSTE --}}
+    {{-- LİSTE: AÇIK KAYITLAR VE KAPATILANLAR (ARŞİV) SEKMELERİ --}}
     <x-filament::section icon="heroicon-o-queue-list" icon-color="gray">
-        <x-slot name="heading">Saha Bulguları {{ $firmaId ? '' : '— tüm işyerleri' }} ({{ $this->bulguToplamSayisi }})</x-slot>
+        <x-slot name="heading">Saha Gözlem &amp; DÖF Kayıtları {{ $firmaId ? '' : '— tüm işyerleri' }} ({{ $this->bulguToplamSayisi }})</x-slot>
         <x-slot name="afterHeader">
             <div style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap">
-                @if (count($secili))
+                @if ($listeDurum !== 'kapandi' && count($secili))
                     <x-filament::button size="sm" color="warning" icon="heroicon-o-arrow-right" wire:click="dofeAktar">Seçilenleri DÖF'e Aktar ({{ count($secili) }})</x-filament::button>
                 @endif
-                <select wire:model.live="listeDurum" style="padding:.35rem .6rem;border-radius:.4rem;border:1px solid rgb(107 114 128 / .35);background:transparent;font-size:.8rem">
-                    <option value="acik">Açık + devam eden</option>
-                    <option value="ertelendi">Ertelenen</option>
-                    <option value="kapandi">Kapanan</option>
-                    <option value="">Tümü</option>
-                </select>
             </div>
         </x-slot>
+
+        {{-- Sekme Çubuğu: Açık Kayıtlar / Ertelenenler / Kapatılanlar (Arşiv) --}}
+        <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:1rem;padding-bottom:.75rem;border-bottom:1px solid #E2E8F0">
+            <button type="button" wire:click="sekmeSec('acik')"
+                style="display:inline-flex;align-items:center;gap:.45rem;padding:.5rem .95rem;border-radius:.6rem;font-size:.82rem;font-weight:700;cursor:pointer;border:1px solid {{ $listeDurum === 'acik' ? '#1D4ED8' : '#CBD5E1' }};background:{{ $listeDurum === 'acik' ? '#EFF6FF' : '#FFFFFF' }};color:{{ $listeDurum === 'acik' ? '#1D4ED8' : '#475569' }}">
+                <span>Açık Kayıtlar</span>
+                <span style="padding:.08rem .48rem;border-radius:9999px;font-size:.72rem;background:{{ $listeDurum === 'acik' ? '#1D4ED8' : '#E2E8F0' }};color:{{ $listeDurum === 'acik' ? '#FFFFFF' : '#334155' }}">{{ $o['acik'] }}</span>
+            </button>
+
+            @if (($o['ertelenen'] ?? 0) > 0 || $listeDurum === 'ertelendi')
+                <button type="button" wire:click="sekmeSec('ertelendi')"
+                    style="display:inline-flex;align-items:center;gap:.45rem;padding:.5rem .95rem;border-radius:.6rem;font-size:.82rem;font-weight:700;cursor:pointer;border:1px solid {{ $listeDurum === 'ertelendi' ? '#D97706' : '#CBD5E1' }};background:{{ $listeDurum === 'ertelendi' ? '#FFFBEB' : '#FFFFFF' }};color:{{ $listeDurum === 'ertelendi' ? '#B45309' : '#475569' }}">
+                    <span>Ertelenen</span>
+                    <span style="padding:.08rem .48rem;border-radius:9999px;font-size:.72rem;background:{{ $listeDurum === 'ertelendi' ? '#D97706' : '#E2E8F0' }};color:{{ $listeDurum === 'ertelendi' ? '#FFFFFF' : '#334155' }}">{{ $o['ertelenen'] ?? 0 }}</span>
+                </button>
+            @endif
+
+            <button type="button" wire:click="sekmeSec('kapandi')"
+                style="display:inline-flex;align-items:center;gap:.45rem;padding:.5rem .95rem;border-radius:.6rem;font-size:.82rem;font-weight:700;cursor:pointer;border:1px solid {{ $listeDurum === 'kapandi' ? '#15803D' : '#CBD5E1' }};background:{{ $listeDurum === 'kapandi' ? '#DCFCE7' : '#FFFFFF' }};color:{{ $listeDurum === 'kapandi' ? '#166534' : '#475569' }}">
+                <span>Kapatılanlar (Arşiv)</span>
+                <span style="padding:.08rem .48rem;border-radius:9999px;font-size:.72rem;background:{{ $listeDurum === 'kapandi' ? '#15803D' : '#E2E8F0' }};color:{{ $listeDurum === 'kapandi' ? '#FFFFFF' : '#334155' }}">{{ $o['kapandi'] }}</span>
+            </button>
+        </div>
+
+        @if ($listeDurum === 'kapandi')
+            <div style="margin-bottom:.85rem;padding:.65rem .9rem;border-radius:.6rem;border:1px solid #86EFAC;background:#F0FDF4;color:#166534;font-size:.79rem;line-height:1.45">
+                <strong>Kalıcı Arşiv (Salt Okunur):</strong> Kapatıldı (CLOSED) durumuna geçen kayıtlar kapanış zamanı, kapatan yetkili ve kapanış fotoğrafıyla birlikte kilitlenir; düzenlenemez, yeniden açılamaz ve silinemez. Her kayıt için dilediğiniz zaman <strong>PDF İndir</strong> alabilirsiniz.
+            </div>
+        @endif
 
         @if ($this->bulgular->isNotEmpty())
             <div style="overflow-x:auto">
                 <table style="width:100%;border-collapse:collapse;font-size:.8rem;min-width:960px">
-                    <tr>@foreach (['', 'Bulgu', 'İşyeri / Bölüm', 'Uygunsuzluk', 'Risk / Durum', 'Sorumlu / Termin', 'Kapatma', ''] as $b)<th style="{{ $th }}">{{ $b }}</th>@endforeach</tr>
+                    <tr>@foreach ([$listeDurum === 'kapandi' ? 'Arşiv' : '', 'Bulgu', 'İşyeri / Bölüm', 'Uygunsuzluk', 'Risk / Durum', 'Sorumlu / Termin', $listeDurum === 'kapandi' ? 'Kapanış Kanıtı & Arşiv Bilgisi' : 'Kapatma (Fotoğraf Zorunlu)', ''] as $b)<th style="{{ $th }}">{{ $b }}</th>@endforeach</tr>
                     @foreach ($this->bulgular as $b)
-                        <tr wire:key="bulgu-{{ $b->id }}">
-                            <td style="{{ $td }}"><input type="checkbox" wire:model.live="secili" value="{{ $b->id }}" title="DÖF'e aktarmak için seç" style="width:1.1rem;height:1.1rem"></td>
+                        @php $kapali = $b->kapaliMi(); @endphp
+                        <tr wire:key="bulgu-{{ $b->id }}" style="{{ $kapali ? 'background:#F8FAFC' : '' }}">
+                            <td style="{{ $td }}">
+                                @if (! $kapali)
+                                    <input type="checkbox" wire:model.live="secili" value="{{ $b->id }}" title="DÖF'e aktarmak için seç" style="width:1.1rem;height:1.1rem">
+                                @else
+                                    <span title="Kilitli Arşiv Kaydı (Düzenlenemez / Silinemez)" style="display:inline-flex;align-items:center;padding:.12rem .45rem;border-radius:9999px;background:#DCFCE7;color:#166534;font-size:.7rem;font-weight:700;white-space:nowrap">🔒 Kilitli</span>
+                                @endif
+                            </td>
                             <td style="{{ $td }};white-space:nowrap"><strong>{{ $b->bulgu_no }}</strong><div class="mehse-soluk">{{ $b->created_at?->format('d.m.Y') }}{{ match ($b->kaynak) { 'ai' => ' · AI', 'dosya' => ' · dosya', default => '' } }}@if (count($b->fotograflar ?? [])) · 📷 {{ count($b->fotograflar) }}@endif</div></td>
                             <td style="{{ $td }}">{{ $b->firma?->unvan }}<div class="mehse-soluk">{{ collect([$b->bolum, $b->gozlem_konumu])->filter()->implode(' · ') }}@if ($b->konumLinki()) · <a href="{{ $b->konumLinki() }}" target="_blank" style="color:rgb(37 99 235)">harita</a>@endif</div></td>
                             <td style="{{ $td }};max-width:22rem">{{ \Illuminate\Support\Str::limit($b->uygunsuzluk, 110) }}@if ($b->kategori)<div class="mehse-soluk">{{ $b->kategori }}</div>@endif</td>
@@ -346,12 +376,12 @@
                                     <div style="margin-top:.22rem"><span style="display:inline-block;font-size:.7rem;font-weight:700;padding:.05rem .45rem;border-radius:9999px;background:#fef3c7;color:#92400e;border:1px solid #f59e0b">📩 İşveren Kanıtı Onay Bekliyor</span></div>
                                 @endif
                                 @if ($b->durum !== 'acik')
-                                    <div style="margin-top:.25rem"><span style="display:inline-block;font-size:.75rem;font-weight:700;padding:.05rem .5rem;border-radius:9999px;{{ $b->durum === 'kapandi' ? 'background:rgb(22 163 74 / .12);color:#15803d' : 'background:rgb(217 119 6 / .14);color:#b45309' }}">{{ \App\Models\SahaBulgusu::DURUMLAR[$b->durum] ?? $b->durum }}</span></div>
+                                    <div style="margin-top:.25rem"><span style="display:inline-block;font-size:.75rem;font-weight:700;padding:.05rem .5rem;border-radius:9999px;{{ $kapali ? 'background:rgb(22 163 74 / .14);color:#15803d' : 'background:rgb(217 119 6 / .14);color:#b45309' }}">{{ $kapali ? 'Kapatıldı (CLOSED)' : (\App\Models\SahaBulgusu::DURUMLAR[$b->durum] ?? $b->durum) }}</span></div>
                                 @endif
                             </td>
                             <td style="{{ $td }};white-space:nowrap">{{ $b->sorumlu ?: '—' }}<div style="font-size:.75rem;color:{{ $b->terminGectiMi() ? '#dc2626' : 'rgb(107 114 128)' }}">{{ $b->termin?->format('d.m.Y') }}{{ $b->terminGectiMi() ? ' · geçti' : '' }}</div></td>
                             <td style="{{ $td }};min-width:16rem">
-                                @if ($b->durum !== 'kapandi')
+                                @if (! $kapali)
                                     @if ($b->isverenOnayiBekliyorMu())
                                         <div style="background:#fffbeb;border:1px solid #fcd34d;border-radius:.45rem;padding:.4rem .55rem;margin-bottom:.35rem;font-size:.75rem">
                                             <strong>{{ $b->isveren_kapanis_gonderen ?: 'İşveren' }}</strong> ({{ $b->isveren_kapanis_talebi_at?->format('d.m H:i') }}): {{ \Illuminate\Support\Str::limit((string) $b->isveren_kapanis_notu, 90) }}
@@ -369,33 +399,43 @@
                                             ↩ Son ret ({{ $sonRet['tarih'] ?? '' }}): {{ \Illuminate\Support\Str::limit((string) ($sonRet['neden'] ?? ''), 70) }}
                                         </div>
                                     @endif
-                                    <div style="display:flex;gap:.35rem;align-items:center">
-                                        <input type="text" wire:model="kapatNotlari.{{ $b->id }}" wire:keydown.enter="hizliKapat({{ $b->id }})" placeholder="Kapatma notu…" aria-label="Kapatma notu"
-                                            style="flex:1;min-width:0;min-height:2.5rem;padding:.35rem .6rem;border-radius:.5rem;border:1px solid rgb(107 114 128 / .35);background:transparent;font-size:.8rem">
-                                        <x-filament::button size="sm" color="success" wire:click="hizliKapat({{ $b->id }})" style="min-height:2.5rem">Kapat</x-filament::button>
+                                    <div style="display:flex;gap:.4rem;align-items:center;flex-wrap:wrap">
+                                        <x-filament::button size="sm" color="success" icon="heroicon-o-camera" wire:click="mountAction('kapat', { id: {{ $b->id }} })">
+                                            Fotoğraflı Kapat
+                                        </x-filament::button>
                                     </div>
                                 @else
-                                    <span class="mehse-soluk">
-                                        {{ $b->kapanis_tarihi?->format('d.m.Y') }}
-                                        @if ($b->artikRiskSkoru()) · <strong>Artık: {{ $b->artikRiskSkoru() }}</strong>@endif
-                                        @if ($b->etkinlik_puani) · ★ {{ $b->etkinlik_puani }}/5 @endif
-                                        @if ($b->kapanis_kaniti_dosya) · <a href="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($b->kapanis_kaniti_dosya) }}" target="_blank" style="color:#2563eb;text-decoration:underline">Kanıt</a>@endif
-                                        @if ($b->kapanis_notu) · {{ \Illuminate\Support\Str::limit($b->kapanis_notu, 55) }}@endif
-                                    </span>
+                                    <div style="font-size:.76rem;line-height:1.45;color:#334155">
+                                        <div><strong>Kapanış:</strong> {{ ($b->closed_at ?? $b->kapanis_tarihi)?->copy()->timezone('Europe/Istanbul')->format('d.m.Y H:i') ?? '—' }}</div>
+                                        @if ($b->closed_by_name || $b->closedBy?->name)
+                                            <div><strong>Kapatan:</strong> {{ $b->closed_by_name ?: $b->closedBy?->name }}</div>
+                                        @endif
+                                        @if ($b->artikRiskSkoru() || $b->etkinlik_puani)
+                                            <div>
+                                                @if ($b->artikRiskSkoru())Artık Risk: <strong>{{ $b->artikRiskSkoru() }}</strong>@endif
+                                                @if ($b->etkinlik_puani) · Etkinlik: <strong>{{ $b->etkinlik_puani }}/5</strong>@endif
+                                            </div>
+                                        @endif
+                                        @if ($b->kapanis_kaniti_dosya)
+                                            <div style="margin-top:.25rem">
+                                                <a href="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($b->kapanis_kaniti_dosya) }}" target="_blank" style="color:#1D4ED8;font-weight:600;text-decoration:underline">📷 Kapanış Fotoğrafını Gör</a>
+                                            </div>
+                                        @endif
+                                        @if ($b->kapanis_notu)
+                                            <div class="mehse-soluk" style="margin-top:.15rem">{{ \Illuminate\Support\Str::limit($b->kapanis_notu, 70) }}</div>
+                                        @endif
+                                    </div>
                                 @endif
                             </td>
                             <td style="{{ $td }};text-align:right;white-space:nowrap">
-                                @if ($b->durum !== 'kapandi')
+                                @if (! $kapali)
                                     <x-filament::button size="xs" color="success" outlined wire:click="whatsappHatirlat({{ $b->id }})" title="İşverene WhatsApp hatırlatması">📲 WhatsApp</x-filament::button>
-                                @endif
-                                {{-- Diğer işlemler tek `···` menüsünde (eskiden satır başına 6 renkli düğme) --}}
-                                <x-filament::dropdown placement="bottom-end">
-                                    <x-slot name="trigger">
-                                        <x-filament::icon-button icon="heroicon-m-ellipsis-horizontal" label="Diğer işlemler" color="gray" size="lg" />
-                                    </x-slot>
-                                    <x-filament::dropdown.list>
-                                        <x-filament::dropdown.list.item icon="heroicon-m-document-arrow-down" wire:click="pdf({{ $b->id }})">Tutanak Al</x-filament::dropdown.list.item>
-                                        @if ($b->durum !== 'kapandi')
+                                    <x-filament::dropdown placement="bottom-end">
+                                        <x-slot name="trigger">
+                                            <x-filament::icon-button icon="heroicon-m-ellipsis-horizontal" label="Diğer işlemler" color="gray" size="lg" />
+                                        </x-slot>
+                                        <x-filament::dropdown.list>
+                                            <x-filament::dropdown.list.item icon="heroicon-m-document-arrow-down" wire:click="pdf({{ $b->id }})">PDF İndir (Tutanak)</x-filament::dropdown.list.item>
                                             <x-filament::dropdown.list.item icon="heroicon-m-arrow-right" wire:click="dofeAktar({{ $b->id }})">DÖF'e Aktar</x-filament::dropdown.list.item>
                                             @if ($b->durum === 'acik')
                                                 <x-filament::dropdown.list.item icon="heroicon-m-play" wire:click="durumDegistir({{ $b->id }}, 'devam_ediyor')">Devam ediyor</x-filament::dropdown.list.item>
@@ -403,13 +443,16 @@
                                             @else
                                                 <x-filament::dropdown.list.item icon="heroicon-m-arrow-uturn-left" wire:click="yenidenAc({{ $b->id }})">Açığa al</x-filament::dropdown.list.item>
                                             @endif
-                                            <x-filament::dropdown.list.item icon="heroicon-m-check-circle" wire:click="mountAction('kapat', { id: {{ $b->id }} })">Tarihli kapat…</x-filament::dropdown.list.item>
-                                        @else
-                                            <x-filament::dropdown.list.item icon="heroicon-m-arrow-uturn-left" wire:click="yenidenAc({{ $b->id }})">Yeniden aç</x-filament::dropdown.list.item>
-                                        @endif
-                                        <x-filament::dropdown.list.item icon="heroicon-m-trash" color="danger" wire:click="sil({{ $b->id }})" wire:confirm="Bulgu ve fotoğrafları silinsin mi?">Sil</x-filament::dropdown.list.item>
-                                    </x-filament::dropdown.list>
-                                </x-filament::dropdown>
+                                            <x-filament::dropdown.list.item icon="heroicon-m-check-circle" wire:click="mountAction('kapat', { id: {{ $b->id }} })">Fotoğraflı Kapat…</x-filament::dropdown.list.item>
+                                            <x-filament::dropdown.list.item icon="heroicon-m-trash" color="danger" wire:click="sil({{ $b->id }})" wire:confirm="Açık bulgu ve fotoğrafları silinsin mi?">Sil</x-filament::dropdown.list.item>
+                                        </x-filament::dropdown.list>
+                                    </x-filament::dropdown>
+                                @else
+                                    {{-- Kapatılmış (CLOSED) kayıtlar kalıcı arşivdir: yalnızca PDF indirilebilir, düzenleme/silme kapalıdır. --}}
+                                    <x-filament::button size="xs" color="primary" icon="heroicon-o-document-arrow-down" wire:click="pdf({{ $b->id }})">
+                                        PDF İndir
+                                    </x-filament::button>
+                                @endif
                             </td>
                         </tr>
                     @endforeach

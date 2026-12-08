@@ -199,7 +199,7 @@ class DofOlusturTest extends TestCase
         }
     }
 
-    public function test_durum_guncellenir(): void
+    public function test_durum_guncellenir_ve_kapali_madde_kilitlenir(): void
     {
         $firma = Firma::factory()->for($this->uzman)->create();
 
@@ -209,7 +209,24 @@ class DofOlusturTest extends TestCase
             ->call('maddeEkle')
             ->call('durumGuncelle', 0, 'tamamlandi');
 
+        // Kapanış fotoğrafı olmadan tamamlandı yapılamaz
+        $this->assertSame('acik', $component->get('maddeler')[0]['durum']);
+
+        // Kapanış fotoğrafı eklendiğinde tamamlandı yapılır ve closed_at + closed_by dolar
+        $maddeler = $component->get('maddeler');
+        $maddeler[0]['kapatma_foto'] = 'dof-kanit/kanit.jpg';
+        $component->set('maddeler', $maddeler)->call('durumGuncelle', 0, 'tamamlandi');
+
+        $son = $component->get('maddeler')[0];
+        $this->assertSame('tamamlandi', $son['durum']);
+        $this->assertNotEmpty($son['closed_at'] ?? null);
+        $this->assertSame($this->uzman->id, $son['closed_by'] ?? null);
+
+        // Kapatıldıktan sonra tekrar açılamaz ve silinemez
+        $component->call('durumGuncelle', 0, 'acik');
         $this->assertSame('tamamlandi', $component->get('maddeler')[0]['durum']);
+        $component->call('maddeSil', 0);
+        $this->assertCount(1, $component->get('maddeler'));
     }
 
     public function test_ai_onerisi_gecerli_yanit_maddeye_yazilir(): void
@@ -317,21 +334,38 @@ class DofOlusturTest extends TestCase
         $this->assertEquals(33, $ozet['kapatma_orani']);
     }
 
-    public function test_madde_kapat_durumu_tamamlandi_yapar_ve_not_ekler(): void
+    public function test_madde_kapat_durumu_tamamlandi_yapar_fotograf_ve_arsiv_sekmesi_calisir(): void
     {
+        Storage::fake('public');
         $firma = Firma::factory()->for($this->uzman)->create();
         $rapor = DofRaporu::create(['firma_id' => $firma->id, 'maddeler' => [
             ['tespit' => 'Test tespit', 'oncelik' => 'orta', 'durum' => 'acik'],
         ]]);
 
-        Livewire::test(DofSayfasi::class)
-            ->set("kapatmaNotlari.{$rapor->id}-0", 'Düzeltildi, kontrol edildi.')
+        $sayfa = Livewire::test(DofSayfasi::class)
+            ->set("kapatmaNotlari.{$rapor->id}-0", 'Düzeltildi, kontrol edildi.');
+
+        // Kapanış fotoğrafı olmadan kapanmaz
+        $sayfa->call('maddeKapat', $rapor->id, 0);
+        $this->assertSame('acik', $rapor->fresh()->maddeler[0]['durum']);
+
+        // Kapanış fotoğrafıyla kapanır ve closed_at + closed_by kaydedilir
+        $sayfa->set("kapatmaFotolari.{$rapor->id}-0", UploadedFile::fake()->image('dof-kapanis.jpg'))
             ->call('maddeKapat', $rapor->id, 0);
 
         $rapor->refresh();
         $this->assertSame('tamamlandi', $rapor->maddeler[0]['durum']);
         $this->assertSame('Düzeltildi, kontrol edildi.', $rapor->maddeler[0]['kapatma_notu']);
         $this->assertNotNull($rapor->maddeler[0]['kapatma_tarihi']);
+        $this->assertNotNull($rapor->maddeler[0]['closed_at']);
+        $this->assertSame($this->uzman->id, $rapor->maddeler[0]['closed_by']);
+        $this->assertNotEmpty($rapor->maddeler[0]['kapatma_foto']);
+
+        // Kapatılanlar (Arşiv) sekmesinde görünür ve PDF İndir sunar
+        $sayfa->call('takipSekmeSec', 'kapali')
+            ->assertSee('Kapatılanlar (Arşiv)')
+            ->assertSee('Test tespit')
+            ->assertSee('PDF İndir');
     }
 
     public function test_baska_uzmanin_dof_raporunu_kapatamaz(): void

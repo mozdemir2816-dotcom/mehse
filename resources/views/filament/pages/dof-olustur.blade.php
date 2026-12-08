@@ -49,6 +49,20 @@
             </div>
         @endif
 
+        {{-- Sekmeler: Açık Kayıtlar / Kapatılanlar (Arşiv) --}}
+        <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:.85rem;padding-bottom:.65rem;border-bottom:1px solid #E2E8F0">
+            <button type="button" wire:click="takipSekmeSec('acik')"
+                style="display:inline-flex;align-items:center;gap:.45rem;padding:.45rem .9rem;border-radius:.55rem;font-size:.82rem;font-weight:700;cursor:pointer;border:1px solid {{ $takipSekme === 'acik' ? '#1D4ED8' : '#CBD5E1' }};background:{{ $takipSekme === 'acik' ? '#EFF6FF' : '#FFFFFF' }};color:{{ $takipSekme === 'acik' ? '#1D4ED8' : '#475569' }}">
+                <span>Açık Kayıtlar</span>
+                <span style="padding:.06rem .45rem;border-radius:9999px;font-size:.72rem;background:{{ $takipSekme === 'acik' ? '#1D4ED8' : '#E2E8F0' }};color:{{ $takipSekme === 'acik' ? '#FFFFFF' : '#334155' }}">{{ $ozet['acik_madde'] }}</span>
+            </button>
+            <button type="button" wire:click="takipSekmeSec('kapali')"
+                style="display:inline-flex;align-items:center;gap:.45rem;padding:.45rem .9rem;border-radius:.55rem;font-size:.82rem;font-weight:700;cursor:pointer;border:1px solid {{ $takipSekme === 'kapali' ? '#15803D' : '#CBD5E1' }};background:{{ $takipSekme === 'kapali' ? '#DCFCE7' : '#FFFFFF' }};color:{{ $takipSekme === 'kapali' ? '#166534' : '#475569' }}">
+                <span>Kapatılanlar (Arşiv)</span>
+                <span style="padding:.06rem .45rem;border-radius:9999px;font-size:.72rem;background:{{ $takipSekme === 'kapali' ? '#15803D' : '#E2E8F0' }};color:{{ $takipSekme === 'kapali' ? '#FFFFFF' : '#334155' }}">{{ $ozet['kapanmis_madde'] }}</span>
+            </button>
+        </div>
+
         <div style="display:flex;gap:.75rem;flex-wrap:wrap;margin-bottom:.75rem">
             <input type="text" wire:model.live.debounce.300ms="takipArama" placeholder="Madde, firma veya belge no ara..."
                 style="flex:1;min-width:200px;padding:.5rem .75rem;border-radius:.5rem;border:1px solid rgb(107 114 128 / .35);background:transparent;font-size:.82rem">
@@ -61,34 +75,68 @@
             </select>
         </div>
 
-        <div style="display:flex;flex-direction:column;gap:.5rem;max-height:400px;overflow-y:auto">
-            @forelse ($this->acikMaddelerFiltreli as $m)
-                <div style="{{ $kutu }};display:flex;justify-content:space-between;align-items:start;gap:1rem;flex-wrap:wrap">
-                    <div style="flex:1;min-width:220px">
-                        <div class="mehse-soluk">{{ $m['firma'] }} · {{ $m['belge_no'] }}</div>
-                        <div style="font-weight:600;font-size:.85rem">{{ $m['tespit'] }}</div>
-                        <div style="margin-top:.3rem">
-                            <x-filament::badge :color="match ($m['oncelik']) { 'kritik' => 'danger', 'yuksek' => 'warning', 'orta' => 'gray', default => 'success' }">
-                                {{ config('isg.dof.oncelikler.'.$m['oncelik']) }}
-                            </x-filament::badge>
-                            @if ($m['termin'] ?? null)
-                                <span style="font-size:.75rem;color:rgb(107 114 128);margin-left:.4rem">Termin: {{ preg_match('/^\d{4}-\d{2}-\d{2}/', (string) $m['termin']) ? \Illuminate\Support\Carbon::parse($m['termin'])->format('d.m.Y') : $m['termin'] }}</span>
-                            @endif
+        @if ($takipSekme === 'acik')
+            <div style="display:flex;flex-direction:column;gap:.5rem;max-height:420px;overflow-y:auto">
+                @forelse ($this->acikMaddelerFiltreli as $m)
+                    <div style="{{ $kutu }};display:flex;justify-content:space-between;align-items:start;gap:1rem;flex-wrap:wrap">
+                        <div style="flex:1;min-width:220px">
+                            <div class="mehse-soluk">{{ $m['firma'] }} · {{ $m['belge_no'] }}</div>
+                            <div style="font-weight:600;font-size:.85rem">{{ $m['tespit'] }}</div>
+                            <div style="margin-top:.3rem">
+                                <x-filament::badge :color="match ($m['oncelik']) { 'kritik' => 'danger', 'yuksek' => 'warning', 'orta' => 'gray', default => 'success' }">
+                                    {{ config('isg.dof.oncelikler.'.$m['oncelik']) }}
+                                </x-filament::badge>
+                                @if ($m['termin'] ?? null)
+                                    <span style="font-size:.75rem;color:rgb(107 114 128);margin-left:.4rem">Termin: {{ preg_match('/^\d{4}-\d{2}-\d{2}/', (string) $m['termin']) ? \Illuminate\Support\Carbon::parse($m['termin'])->format('d.m.Y') : $m['termin'] }}</span>
+                                @endif
+                            </div>
+                        </div>
+                        <div style="display:flex;gap:.4rem;align-items:center;flex-wrap:wrap">
+                            <input type="file" accept="image/*" wire:model="kapatmaFotolari.{{ $m['anahtar'] }}" title="Kapanış fotoğrafı (zorunlu)"
+                                style="max-width:170px;font-size:.72rem">
+                            <input type="text" wire:model="kapatmaNotlari.{{ $m['anahtar'] }}" placeholder="Kapatma notu"
+                                style="width:160px;padding:.35rem .5rem;border-radius:.4rem;border:1px solid rgb(107 114 128 / .3);background:transparent;font-size:.75rem">
+                            <x-filament::button size="xs" color="success" wire:click="maddeKapat({{ $m['rapor_id'] }}, {{ $m['madde_index'] }})">Fotoğraflı Kapat</x-filament::button>
                         </div>
                     </div>
-                    <div style="display:flex;gap:.4rem;align-items:center;flex-wrap:wrap">
-                        <input type="text" wire:model="kapatmaNotlari.{{ $m['anahtar'] }}" placeholder="Kapatma notu (opsiyonel)"
-                            style="width:180px;padding:.35rem .5rem;border-radius:.4rem;border:1px solid rgb(107 114 128 / .3);background:transparent;font-size:.75rem">
-                        <x-filament::button size="xs" color="success" wire:click="maddeKapat({{ $m['rapor_id'] }}, {{ $m['madde_index'] }})">Kapat</x-filament::button>
+                @empty
+                    <div style="display:flex;align-items:center;justify-content:center;gap:.45rem;font-size:.82rem;color:rgb(71 85 105);padding:.9rem">
+                        <x-filament::icon icon="heroicon-o-check-circle" style="width:1.1rem;height:1.1rem;color:#15803d;flex-shrink:0" />
+                        <span>Açık DÖF maddesi bulunmuyor.</span>
                     </div>
-                </div>
-            @empty
-                <div style="display:flex;align-items:center;justify-content:center;gap:.45rem;font-size:.82rem;color:rgb(71 85 105);padding:.9rem">
-                    <x-filament::icon icon="heroicon-o-check-circle" style="width:1.1rem;height:1.1rem;color:#15803d;flex-shrink:0" />
-                    <span>Açık DÖF maddesi bulunmuyor.</span>
-                </div>
-            @endforelse
-        </div>
+                @endforelse
+            </div>
+        @else
+            <div style="display:flex;flex-direction:column;gap:.5rem;max-height:420px;overflow-y:auto">
+                @forelse ($this->kapanmisMaddelerFiltreli as $m)
+                    <div style="{{ $kutu }};background:#F8FAFC;display:flex;justify-content:space-between;align-items:start;gap:1rem;flex-wrap:wrap">
+                        <div style="flex:1;min-width:220px">
+                            <div class="mehse-soluk">{{ $m['firma'] }} · {{ $m['belge_no'] }} · <strong style="color:#166534">🔒 Kilitli Arşiv (CLOSED)</strong></div>
+                            <div style="font-weight:600;font-size:.85rem">{{ $m['tespit'] }}</div>
+                            <div style="margin-top:.3rem;font-size:.75rem;color:#475569">
+                                @if ($m['closed_at'] ?? ($m['kapatma_tarihi'] ?? null))
+                                    <strong>Kapanış:</strong> {{ \Illuminate\Support\Carbon::parse($m['closed_at'] ?? $m['kapatma_tarihi'])->timezone('Europe/Istanbul')->format('d.m.Y H:i') }}
+                                @endif
+                                @if ($m['closed_by_name'] ?? null)
+                                    · <strong>Kapatan:</strong> {{ $m['closed_by_name'] }}
+                                @endif
+                                @if ($m['kapatma_foto'] ?? null)
+                                    · <a href="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($m['kapatma_foto']) }}" target="_blank" style="color:#1D4ED8;font-weight:600;text-decoration:underline">📷 Kapanış Fotoğrafı</a>
+                                @endif
+                                @if ($m['kapatma_notu'] ?? null)
+                                    <div>{{ $m['kapatma_notu'] }}</div>
+                                @endif
+                            </div>
+                        </div>
+                        <div style="display:flex;gap:.4rem;align-items:center">
+                            <x-filament::button size="xs" color="primary" icon="heroicon-o-document-arrow-down" wire:click="raporPdfIndir({{ $m['rapor_id'] }})">PDF İndir</x-filament::button>
+                        </div>
+                    </div>
+                @empty
+                    <div style="font-size:.82rem;color:rgb(71 85 105);padding:.9rem;text-align:center">Henüz kapatılmış arşiv kaydı bulunmuyor.</div>
+                @endforelse
+            </div>
+        @endif
     </x-filament::section>
 
     {{-- 1. FİRMA & RAPOR BİLGİLERİ --}}

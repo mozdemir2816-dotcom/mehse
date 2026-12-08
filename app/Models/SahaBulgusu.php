@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Storage;
+use LogicException;
 
 /**
  * Saha bulgusu — saha kontrollerinin ORTAK kaydı ("tek bulgu, çok çıktı",
@@ -79,6 +80,8 @@ class SahaBulgusu extends Model
         'boylam' => 'float',
         'termin' => 'date',
         'kapanis_tarihi' => 'date',
+        'closed_at' => 'datetime',
+        'closed_by' => 'integer',
         'isveren_kapanis_talebi_at' => 'datetime',
         'isveren_ret_gecmisi' => 'array',
         'fotograflar' => 'array',
@@ -88,6 +91,40 @@ class SahaBulgusu extends Model
     {
         static::creating(function (SahaBulgusu $b): void {
             $b->bulgu_no ??= \App\Support\BelgeNumarasi::sonraki(static::class, 'bulgu_no', 'SB-'.now()->format('Y').'-', 4);
+        });
+
+        // Kural 1 & 2: CLOSED/kapandi geçişinde closed_at, closed_by ve kapanış fotoğrafı zorunlu;
+        // bir kez kapatılan kayıt artık hiçbir şekilde güncellenemez.
+        static::updating(function (SahaBulgusu $b): void {
+            if ($b->orijinalKapaliMi()) {
+                throw new LogicException('Kapatılmış (CLOSED) saha gözlem / DÖF kayıtları düzenlenemez veya yeniden açılamaz.');
+            }
+        });
+
+        static::saving(function (SahaBulgusu $b): void {
+            if (strtolower((string) $b->durum) === 'closed') {
+                $b->durum = 'kapandi';
+            }
+
+            if ($b->durum === 'kapandi' && (! $b->exists || ! $b->orijinalKapaliMi())) {
+                if (blank($b->closed_at)) {
+                    throw new LogicException('Kayıt Kapatıldı (CLOSED) durumuna geçirilirken kapanış zamanı (closed_at) zorunludur.');
+                }
+
+                if (blank($b->closed_by)) {
+                    throw new LogicException('Kayıt Kapatıldı (CLOSED) durumuna geçirilirken kapatan kullanıcı (closed_by) zorunludur.');
+                }
+
+                if (blank($b->kapanis_kaniti_dosya)) {
+                    throw new LogicException('Kayıt Kapatıldı (CLOSED) durumuna geçirilirken kapanış fotoğrafı zorunludur.');
+                }
+
+                $b->kapanis_tarihi ??= $b->closed_at->toDateString();
+
+                if (blank($b->closed_by_name)) {
+                    $b->closed_by_name = User::query()->whereKey($b->closed_by)->value('name');
+                }
+            }
         });
 
         static::created(function (SahaBulgusu $b): void {
@@ -114,6 +151,10 @@ class SahaBulgusu extends Model
         });
 
         static::deleting(function (SahaBulgusu $b): void {
+            if ($b->orijinalKapaliMi() || $b->kapaliMi()) {
+                throw new LogicException('Kapatılmış (CLOSED) saha gözlem / DÖF kayıtları silinemez; kalıcı arşivde saklanır.');
+            }
+
             \App\Support\DenetimKaydedici::kaydet('Saha Bulguları / DÖF', 'sildi', ($b->bulgu_no ?: 'Bulgu').' silindi', $b->firma_id, static::class, $b->id);
             foreach ($b->fotograflar ?? [] as $yol) {
                 if (Storage::disk('public')->exists($yol)) {
@@ -121,6 +162,21 @@ class SahaBulgusu extends Model
                 }
             }
         });
+    }
+
+    public function closedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'closed_by');
+    }
+
+    public function kapaliMi(): bool
+    {
+        return in_array(strtolower((string) $this->durum), ['kapandi', 'closed'], true);
+    }
+
+    public function orijinalKapaliMi(): bool
+    {
+        return in_array(strtolower((string) $this->getOriginal('durum')), ['kapandi', 'closed'], true);
     }
 
     public function kontrolHiyerarsisiEtiketi(bool $kisa = true): ?string

@@ -197,12 +197,24 @@ class DofOlustur extends Page
     |--------------------------------------------------------------------------
     */
 
+    public string $takipSekme = 'acik';
+
     public string $takipArama = '';
 
     public string $takipOncelikFiltre = '';
 
     /** @var array<string, string> "raporId-maddeIndex" => kapatma notu taslağı */
     public array $kapatmaNotlari = [];
+
+    /** @var array<string, mixed> "raporId-maddeIndex" => kapanış fotoğrafı yüklemesi */
+    public array $kapatmaFotolari = [];
+
+    public function takipSekmeSec(string $sekme): void
+    {
+        if (in_array($sekme, ['acik', 'kapali'], true)) {
+            $this->takipSekme = $sekme;
+        }
+    }
 
     /** Kullanıcının tüm firmalarındaki tüm DÖF maddeleri, firma bilgisiyle birlikte düz liste. */
     #[Computed]
@@ -256,7 +268,32 @@ class DofOlustur extends Page
             ->values();
     }
 
-    /** Portföydeki (kaydedilmiş) bir DÖF maddesini "Tamamlandı" yapıp kapatma notu ekler. */
+    /** @return Collection<int, array> arama/filtre uygulanmış kapatılan (arşiv) maddeler */
+    #[Computed]
+    public function kapanmisMaddelerFiltreli(): Collection
+    {
+        $terim = mb_strtolower(trim($this->takipArama));
+
+        return $this->tumMaddeler
+            ->where('durum', 'tamamlandi')
+            ->when($this->takipOncelikFiltre !== '', fn ($q) => $q->where('oncelik', $this->takipOncelikFiltre))
+            ->when($terim !== '', fn ($q) => $q->filter(
+                fn (array $m) => str_contains(mb_strtolower($m['tespit'] ?? ''), $terim)
+                    || str_contains(mb_strtolower($m['firma'] ?? ''), $terim)
+                    || str_contains(mb_strtolower($m['belge_no'] ?? ''), $terim),
+            ))
+            ->values();
+    }
+
+    /** Arşivdeki veya aktif listedeki DÖF raporunu PDF olarak indirir. */
+    public function raporPdfIndir(int $raporId)
+    {
+        $rapor = DofRaporu::query()->whereHas('firma')->find($raporId);
+
+        return $rapor ? DofRaporuUretici::pdf($rapor) : null;
+    }
+
+    /** Portföydeki (kaydedilmiş) bir DÖF maddesini "Kapatıldı (CLOSED)" yapıp closed_at, closed_by ve kapanış fotoğrafını kaydeder. */
     public function maddeKapat(int $raporId, int $maddeIndex): void
     {
         $rapor = DofRaporu::query()
@@ -268,15 +305,51 @@ class DofOlustur extends Page
         }
 
         $maddeler = $rapor->maddeler;
+        if (($maddeler[$maddeIndex]['durum'] ?? 'acik') === 'tamamlandi') {
+            abort(403, 'Kapatılmış (CLOSED) DÖF maddesi düzenlenemez.');
+        }
+
+        $anahtar = $raporId.'-'.$maddeIndex;
+        $foto = $this->kapatmaFotolari[$anahtar] ?? null;
+        $kapatmaFotoYolu = $maddeler[$maddeIndex]['kapatma_foto'] ?? null;
+
+        if ($foto) {
+            $this->validate([
+                "kapatmaFotolari.{$anahtar}" => ['image', 'max:10240'],
+            ], [
+                "kapatmaFotolari.{$anahtar}.image" => 'Kapanış kanıtı geçerli bir fotoğraf olmalıdır.',
+            ]);
+            $kapatmaFotoYolu = $foto->store('dof-kanit', 'public');
+        }
+
+        if (blank($kapatmaFotoYolu)) {
+            Notification::make()
+                ->title('Kapanış fotoğrafı zorunludur')
+                ->body('DÖF maddesi kapatılırken giderildiğini gösteren kapanış fotoğrafı yüklenmelidir.')
+                ->danger()
+                ->send();
+
+            return;
+        }
+
+        $simdi = now();
         $maddeler[$maddeIndex]['durum'] = 'tamamlandi';
-        $maddeler[$maddeIndex]['kapatma_notu'] = $this->kapatmaNotlari[$raporId.'-'.$maddeIndex] ?? null;
-        $maddeler[$maddeIndex]['kapatma_tarihi'] = now()->toDateString();
+        $maddeler[$maddeIndex]['kapatma_notu'] = $this->kapatmaNotlari[$anahtar] ?? null;
+        $maddeler[$maddeIndex]['kapatma_tarihi'] = $simdi->toDateString();
+        $maddeler[$maddeIndex]['closed_at'] = $simdi->toIso8601String();
+        $maddeler[$maddeIndex]['closed_by'] = Filament::auth()->id();
+        $maddeler[$maddeIndex]['closed_by_name'] = Filament::auth()->user()?->name;
+        $maddeler[$maddeIndex]['kapatma_foto'] = $kapatmaFotoYolu;
         $rapor->update(['maddeler' => $maddeler]);
 
-        unset($this->kapatmaNotlari[$raporId.'-'.$maddeIndex], $this->tumMaddeler, $this->takipOzeti, $this->acikMaddelerFiltreli);
+        unset($this->kapatmaNotlari[$anahtar], $this->kapatmaFotolari[$anahtar], $this->tumMaddeler, $this->takipOzeti, $this->acikMaddelerFiltreli, $this->kapanmisMaddelerFiltreli);
         unset($this->gecmisKayitlar);
 
-        Notification::make()->title('Madde kapatıldı')->success()->send();
+        Notification::make()
+            ->title('DÖF maddesi kilitlenerek kapatıldı')
+            ->body('Kayıt Kapatılanlar (Arşiv) sekmesine taşındı; düzenlenemez ve silinemez.')
+            ->success()
+            ->send();
     }
 
     /*
@@ -590,6 +663,16 @@ class DofOlustur extends Page
 
     public function maddeSil(int $index): void
     {
+        if (isset($this->maddeler[$index]) && ($this->maddeler[$index]['durum'] ?? 'acik') === 'tamamlandi') {
+            Notification::make()
+                ->title('Kapatılmış (CLOSED) DÖF maddesi silinemez')
+                ->body('Kapatılan kayıtlar kalıcı arşivde saklanır.')
+                ->danger()
+                ->send();
+
+            return;
+        }
+
         unset($this->maddeler[$index]);
         $this->maddeler = array_values($this->maddeler);
         $this->maddeFotolari = [];
@@ -601,16 +684,26 @@ class DofOlustur extends Page
             return;
         }
 
+        if (($this->maddeler[$index]['durum'] ?? 'acik') === 'tamamlandi') {
+            Notification::make()
+                ->title('Kapatılmış (CLOSED) DÖF maddesi değiştirilemez')
+                ->body('Kapatılan kayıtlar yeniden açılamaz veya düzenlenemez.')
+                ->danger()
+                ->send();
+
+            return;
+        }
+
         if ($durum === 'tamamlandi') {
             $madde = $this->maddeler[$index];
             $not = trim((string) ($kapatmaNotu ?? ($madde['kapatma_notu'] ?? '')));
             // foto_yolu uygunsuzluğun tespit fotoğrafıdır; giderildiğinin kanıtı sayılmaz.
             $fotoVar = filled($madde['kapatma_foto'] ?? null);
 
-            if (in_array($madde['oncelik'] ?? 'orta', ['yuksek', 'kritik'], true) && ! $fotoVar && $not === '') {
+            if (! $fotoVar) {
                 Notification::make()
-                    ->title('Yüksek / Kritik DÖF maddesi kanıtsız kapatılamaz')
-                    ->body('Maddeye fotoğraf kanıtı ekleyin veya kapatma açıklaması girin.')
+                    ->title('Kapanış fotoğrafı zorunludur')
+                    ->body('DÖF maddesi Kapatıldı (CLOSED) durumuna geçerken kapanış fotoğrafı eklenmelidir.')
                     ->danger()
                     ->send();
 
@@ -620,7 +713,11 @@ class DofOlustur extends Page
             if ($not !== '') {
                 $this->maddeler[$index]['kapatma_notu'] = $not;
             }
-            $this->maddeler[$index]['kapatma_tarihi'] ??= now()->toDateString();
+            $simdi = now();
+            $this->maddeler[$index]['kapatma_tarihi'] ??= $simdi->toDateString();
+            $this->maddeler[$index]['closed_at'] = $simdi->toIso8601String();
+            $this->maddeler[$index]['closed_by'] = Filament::auth()->id();
+            $this->maddeler[$index]['closed_by_name'] = Filament::auth()->user()?->name;
         }
 
         $this->maddeler[$index]['durum'] = $durum;

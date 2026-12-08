@@ -61,19 +61,34 @@
     <table>
         <tr><td class="k">Aksiyon</td><td colspan="3">{{ $b->aksiyon ?: '—' }}</td></tr>
         <tr><td class="k">Sorumlu</td><td>{{ $b->sorumlu ?: '—' }}</td><td class="k">Termin</td><td>{{ $b->termin?->format('d.m.Y') ?? '—' }}</td></tr>
+        @php $kapZaman = ($b->closed_at ?? $b->kapanis_tarihi)?->copy()->timezone('Europe/Istanbul')->format('d.m.Y H:i'); @endphp
         <tr>
-            <td class="k">Durum</td><td>{{ config('isg.saha_bulgu.durumlar.'.$b->durum) }}</td>
-            <td class="k">Kapanış</td><td>{{ $b->kapanis_tarihi?->format('d.m.Y') ?? '—' }}{{ filled($b->kapanis_notu) ? ' — '.$b->kapanis_notu : '' }}</td>
+            <td class="k">Durum</td><td>{{ $b->kapaliMi() ? 'Kapatıldı (CLOSED — Kilitli Arşiv)' : config('isg.saha_bulgu.durumlar.'.$b->durum, $b->durum) }}</td>
+            <td class="k">Kapanış Zamanı</td><td>{{ $kapZaman ? $kapZaman.' (TRT)' : '—' }}</td>
         </tr>
+        @if ($b->kapaliMi())
+            <tr>
+                <td class="k">Kapatan Yetkili</td><td>{{ $b->closed_by_name ?: ($b->closedBy?->name ?: '—') }}</td>
+                <td class="k">Artık Risk / Etkinlik</td><td>{{ $b->artikRiskSkoru() ? 'Artık Risk: '.$b->artikRiskSkoru() : '—' }}{{ $b->etkinlik_puani ? ' · Etkinlik: '.$b->etkinlik_puani.'/5' : '' }}</td>
+            </tr>
+            @if (filled($b->kapanis_notu))
+                <tr><td class="k">Kapanış Doğrulama Notu</td><td colspan="3">{{ $b->kapanis_notu }}</td></tr>
+            @endif
+        @endif
     </table>
 
     @if (filled($b->fotograflar))
-        <h2>5. FOTOĞRAF KANITI</h2>
+        <h2>5. TESPİT FOTOĞRAF KANITI</h2>
         @foreach ($b->fotograflar as $foto)
             @if (is_file(storage_path('app/public/'.$foto)))
                 <div class="foto"><img src="{{ storage_path('app/public/'.$foto) }}"></div>
             @endif
         @endforeach
+    @endif
+
+    @if (filled($b->kapanis_kaniti_dosya) && is_file(storage_path('app/public/'.$b->kapanis_kaniti_dosya)))
+        <h2>6. KAPANIŞ KANIT FOTOĞRAFI (DÜZELTME SONRASI)</h2>
+        <div class="foto"><img src="{{ storage_path('app/public/'.$b->kapanis_kaniti_dosya) }}"></div>
     @endif
 
     <table class="imza">

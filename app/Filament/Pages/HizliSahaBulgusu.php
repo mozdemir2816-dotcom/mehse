@@ -218,7 +218,7 @@ class HizliSahaBulgusu extends Page
         unset($this->bulgular);
     }
 
-    /** @return array{toplam: int, acik: int, kritik: int, gecikmis: int, kapandi: int, basari: int} */
+    /** @return array{toplam: int, acik: int, ertelenen: int, kritik: int, gecikmis: int, kapandi: int, basari: int} */
     #[Computed]
     public function ozet(): array
     {
@@ -227,11 +227,13 @@ class HizliSahaBulgusu extends Page
             ->when($this->firmaId, fn ($q) => $q->where('firma_id', $this->firmaId))
             ->get();
         $acik = $hepsi->filter->acikMi();
+        $ertelenen = $hepsi->where('durum', 'ertelendi')->count();
         $kapandi = $hepsi->where('durum', 'kapandi')->count();
 
         return [
             'toplam' => $hepsi->count(),
             'acik' => $acik->count(),
+            'ertelenen' => $ertelenen,
             'kritik' => $acik->filter(fn (SahaBulgusu $b) => $b->oncelikAnahtari() === 'kritik')->count(),
             'gecikmis' => $acik->filter->terminGectiMi()->count(),
             'kapandi' => $kapandi,
@@ -243,9 +245,28 @@ class HizliSahaBulgusu extends Page
     /** Listedeki hızlı kapatma notları (bulgu id => not). */
     public array $kapatNotlari = [];
 
-    /** Satırdaki "Kapatma notu" + Kapat: not zorunlu, kapanış tarihi bugün. Ayrıntılı kapatma modalı menüde kalır. */
+    /** Listedeki hızlı kapatma fotoğrafları (bulgu id => UploadedFile). */
+    public array $kapatFotolari = [];
+
+    /** Sekme değişimi: Açık Kayıtlar ('acik'), Ertelenen ('ertelendi'), Kapatılanlar Arşiv ('kapandi'). */
+    public function sekmeSec(string $sekme): void
+    {
+        if (! in_array($sekme, ['acik', 'ertelendi', 'kapandi'], true)) {
+            return;
+        }
+
+        $this->listeDurum = $sekme;
+        $this->listeLimit = 25;
+        $this->secili = [];
+        $this->yenile();
+    }
+
+    /** Satırdan hızlı kapatma: not + kapanış fotoğrafı + closed_at + closed_by zorunludur. */
     public function hizliKapat(int $id): void
     {
+        $b = $this->bulgu($id);
+        abort_if($b->kapaliMi(), 403, 'Kapatılmış (CLOSED) kayıt düzenlenemez.');
+
         $not = trim((string) ($this->kapatNotlari[$id] ?? ''));
 
         if (mb_strlen($not) < 3) {
@@ -254,11 +275,49 @@ class HizliSahaBulgusu extends Page
             return;
         }
 
-        $this->bulgu($id)->update(['durum' => 'kapandi', 'kapanis_tarihi' => now()->toDateString(), 'kapanis_notu' => $not]);
-        unset($this->kapatNotlari[$id]);
+        $fotoDosya = $this->kapatFotolari[$id] ?? null;
+        $kanitYolu = null;
+
+        if ($fotoDosya) {
+            $this->validate([
+                "kapatFotolari.{$id}" => ['image', 'max:10240'],
+            ], [
+                "kapatFotolari.{$id}.image" => 'Kapanış kanıtı geçerli bir fotoğraf dosyası olmalıdır.',
+            ]);
+            $kanitYolu = $fotoDosya->store('dof-kanit', 'public');
+        } elseif (filled($b->isveren_kapanis_dosya)) {
+            $kanitYolu = $b->isveren_kapanis_dosya;
+        }
+
+        if (blank($kanitYolu)) {
+            Notification::make()
+                ->title('Kapanış fotoğrafı zorunludur')
+                ->body('Kayıt kapatılırken giderildiğini gösteren kapanış fotoğrafı yüklenmelidir.')
+                ->danger()
+                ->send();
+
+            return;
+        }
+
+        $simdi = now();
+        $b->update([
+            'durum' => 'kapandi',
+            'kapanis_tarihi' => $simdi->toDateString(),
+            'closed_at' => $simdi,
+            'closed_by' => Filament::auth()->id(),
+            'closed_by_name' => Filament::auth()->user()?->name,
+            'kapanis_kaniti_dosya' => $kanitYolu,
+            'kapanis_notu' => $not,
+        ]);
+
+        unset($this->kapatNotlari[$id], $this->kapatFotolari[$id]);
         $this->yenile();
 
-        Notification::make()->title('Bulgu kapatıldı')->success()->send();
+        Notification::make()
+            ->title('Bulgu kalıcı olarak kapatıldı ve arşive alındı')
+            ->body('Kapatılan kayıt kilitlenmiştir; Kapatılanlar (Arşiv) sekmesinden PDF alınabilir.')
+            ->success()
+            ->send();
     }
 
     public function updated(string $alan): void
@@ -597,7 +656,7 @@ class HizliSahaBulgusu extends Page
                     'kapanis_notu' => $b->isveren_kapanis_notu ?: $b->kapanis_notu,
                 ];
             })
-            ->schema([
+            ->schema(fn (array $arguments): array => [
                 DatePicker::make('kapanis_tarihi')->label('Kapanış tarihi')->required(),
                 Select::make('kontrol_hiyerarsisi')
                     ->label('Kontrol Hiyerarşisi (ISO 45001)')
@@ -622,23 +681,25 @@ class HizliSahaBulgusu extends Page
                     ])
                     ->required(),
                 FileUpload::make('kapanis_kaniti_dosya')
-                    ->label('Kapanış Kanıtı (Fotoğraf / Belge)')
-                    ->helperText('Yüksek ve Kritik öncelikli bulgularda kapanış fotoğrafı/belgesi veya en az 15 karakter detaylı doğrulama açıklaması zorunludur.')
+                    ->label('Kapanış Fotoğrafı (Zorunlu)')
+                    ->helperText('Kayıt Kapatıldı (CLOSED) durumuna geçerken giderildiğini gösteren kapanış fotoğrafı zorunludur. Kapatılan kayıt kilitlenir; düzenlenemez ve silinemez.')
                     ->disk('public')
                     ->directory('dof-kanit')
-                    ->acceptedFileTypes(['image/*', 'application/pdf'])
+                    ->image()
+                    ->required(blank($this->bulgu((int) ($arguments['id'] ?? 0))->isveren_kapanis_dosya))
                     ->maxSize(10240),
                 Textarea::make('kapanis_notu')->label('Yapılan düzeltme ve doğrulama notu')->rows(3)->required(),
             ])
             ->action(function (array $data, array $arguments): void {
-                $b = $this->bulgu($arguments['id']);
-                $kanit = $data['kapanis_kaniti_dosya'] ?? $b->isveren_kapanis_dosya;
-                $not = trim((string) ($data['kapanis_notu'] ?? ''));
+                $b = $this->bulgu((int) $arguments['id']);
+                abort_if($b->kapaliMi(), 403, 'Kapatılmış (CLOSED) kayıt tekrar kapatılamaz veya düzenlenemez.');
 
-                if (in_array($b->oncelikAnahtari(), ['yuksek', 'kritik'], true) && blank($kanit) && mb_strlen($not) < 15) {
+                $kanit = $data['kapanis_kaniti_dosya'] ?? $b->isveren_kapanis_dosya;
+
+                if (blank($kanit)) {
                     Notification::make()
-                        ->title('Yüksek / Kritik bulgu kanıtsız kapatılamaz')
-                        ->body('Kapanış fotoğrafı/belgesi yükleyin veya yapılan düzeltmeyi en az 15 karakterle açıklayın.')
+                        ->title('Kapanış fotoğrafı zorunludur')
+                        ->body('Kayıt kapatılırken kapanış fotoğrafı yüklenmelidir.')
                         ->danger()
                         ->send();
 
@@ -648,13 +709,16 @@ class HizliSahaBulgusu extends Page
                 $b->update([
                     ...$data,
                     'kapanis_kaniti_dosya' => $kanit,
+                    'closed_at' => now(),
+                    'closed_by' => Filament::auth()->id(),
+                    'closed_by_name' => Filament::auth()->user()?->name,
                     'durum' => 'kapandi',
                 ]);
                 $this->yenile();
 
                 Notification::make()
-                    ->title('DÖF doğrulandı ve kapatıldı')
-                    ->body('Artık risk: '.$b->fresh()->artikRiskSkoru().' · Etkinlik: '.$data['etkinlik_puani'].'/5')
+                    ->title('DÖF doğrulandı, kilitlendi ve arşive alındı')
+                    ->body('Artık risk: '.$b->fresh()->artikRiskSkoru().' · Etkinlik: '.$data['etkinlik_puani'].'/5 · Kapatılan kayıt düzenlenemez ve silinemez.')
                     ->success()
                     ->send();
             });
@@ -672,6 +736,7 @@ class HizliSahaBulgusu extends Page
             ->modalSubmitActionLabel('Reddet ve Bildir')
             ->action(function (array $data, array $arguments): void {
                 $b = $this->bulgu((int) ($arguments['id'] ?? 0));
+                abort_if($b->kapaliMi(), 403, 'Kapatılmış (CLOSED) kayıt değiştirilemez.');
                 $gecmis = (array) ($b->isveren_ret_gecmisi ?? []);
                 $gecmis[] = [
                     'tarih' => now()->format('d.m.Y H:i'),
@@ -691,6 +756,7 @@ class HizliSahaBulgusu extends Page
     public function isverenKanitReddet(int $id, string $neden = 'Kanıt yetersiz, ek fotoğraf/belge gerekli.'): void
     {
         $b = $this->bulgu($id);
+        abort_if($b->kapaliMi(), 403, 'Kapatılmış (CLOSED) kayıt değiştirilemez.');
         $gecmis = (array) ($b->isveren_ret_gecmisi ?? []);
         $gecmis[] = [
             'tarih' => now()->format('d.m.Y H:i'),
@@ -760,17 +826,23 @@ class HizliSahaBulgusu extends Page
         ];
     }
 
-    /** Açık / devam ediyor / ertelendi arası geçiş (kapatma ayrı aksiyonla, not ister). */
+    /** Açık / devam ediyor / ertelendi arası geçiş (kapatılmış CLOSED kayıtlar değiştirilemez). */
     public function durumDegistir(int $id, string $durum): void
     {
         abort_unless(in_array($durum, ['acik', 'devam_ediyor', 'ertelendi'], true), 422);
 
-        $this->bulgu($id)->update(['durum' => $durum, 'kapanis_tarihi' => null]);
+        $b = $this->bulgu($id);
+        abort_if($b->kapaliMi(), 403, 'Kapatılmış (CLOSED) kayıt düzenlenemez veya yeniden açılamaz.');
+
+        $b->update(['durum' => $durum, 'kapanis_tarihi' => null]);
         $this->yenile();
     }
 
     public function yenidenAc(int $id): void
     {
+        $b = $this->bulgu($id);
+        abort_if($b->kapaliMi(), 403, 'Kapatılmış (CLOSED) kayıt yeniden açılamaz.');
+
         $this->durumDegistir($id, 'acik');
     }
 
@@ -816,7 +888,10 @@ class HizliSahaBulgusu extends Page
 
     public function sil(int $id): void
     {
-        $this->bulgu($id)->delete();
+        $b = $this->bulgu($id);
+        abort_if($b->kapaliMi(), 403, 'Kapatılmış (CLOSED) kayıt silinemez; kalıcı arşivde saklanır.');
+
+        $b->delete();
         $this->secili = array_values(array_diff($this->secili, [$id, (string) $id]));
         $this->yenile();
     }

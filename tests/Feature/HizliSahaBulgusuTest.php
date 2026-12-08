@@ -153,33 +153,71 @@ class HizliSahaBulgusuTest extends TestCase
             ->assertHasErrors(['isaretliFoto']);
     }
 
-    public function test_kapat_yeniden_ac_dofe_aktar_ve_ozet(): void
+    public function test_kapat_arsivle_kilit_dofe_aktar_ve_ozet(): void
     {
+        Storage::fake('public');
+
         $a = SahaBulgusu::create(['firma_id' => $this->firma->id, 'uygunsuzluk' => 'Kablo açıkta', 'olasilik' => 4, 'siddet' => 4, 'termin' => now()->subDay(), 'aksiyon' => 'Kanal içine alınacak', 'fotograflar' => ['saha-bulgu-foto/a.jpg']]);
-        SahaBulgusu::create(['firma_id' => $this->firma->id, 'uygunsuzluk' => 'Etiket eksik', 'olasilik' => 2, 'siddet' => 2]);
+        $b = SahaBulgusu::create(['firma_id' => $this->firma->id, 'uygunsuzluk' => 'Etiket eksik', 'olasilik' => 2, 'siddet' => 2]);
         SahaBulgusu::create(['firma_id' => Firma::factory()->for(User::factory())->create()->id, 'uygunsuzluk' => 'X']);
 
         $sayfa = Livewire::test(HizliSahaBulgusu::class);
-        $this->assertSame(['toplam' => 2, 'acik' => 2, 'kritik' => 1, 'gecikmis' => 1, 'kapandi' => 0, 'basari' => 0], $sayfa->instance()->ozet);
+        $this->assertSame(['toplam' => 2, 'acik' => 2, 'ertelenen' => 0, 'kritik' => 1, 'gecikmis' => 1, 'kapandi' => 0, 'basari' => 0], $sayfa->instance()->ozet);
 
-        $sayfa->callAction('kapat', ['kapanis_tarihi' => now()->toDateString(), 'kapanis_notu' => 'Kablo kanala alındı'], ['id' => $a->id])
-            ->assertHasNoActionErrors();
-        $this->assertSame('kapandi', $a->fresh()->durum);
-        $this->assertCount(1, $sayfa->instance()->bulgular);
-        $this->assertSame(50, $sayfa->instance()->ozet['basari']); // 1 kapalı / 2 toplam
-
-        $sayfa->call('yenidenAc', $a->id);
-        $this->assertSame('acik', $a->fresh()->durum);
-
+        // Açık kayıt DÖF'e aktarılabilir
         $sayfa->call('dofeAktar', $a->id)->assertRedirect(DofOlustur::getUrl());
         $aktarim = session('dof_aktarim');
         $this->assertSame('kritik', $aktarim['maddeler'][0]['oncelik']);
         $this->assertSame('Kanal içine alınacak', $aktarim['maddeler'][0]['oneri']);
         $this->assertSame('saha-bulgu-foto/a.jpg', $aktarim['maddeler'][0]['foto_yolu']);
+
+        // Kapanış fotoğrafı olmadan kapatılamaz
+        $sayfa = Livewire::test(HizliSahaBulgusu::class);
+        $sayfa->callAction('kapat', [
+            'kapanis_tarihi' => now()->toDateString(),
+            'kapanis_notu' => 'Kablo kanala alındı',
+        ], ['id' => $a->id])->assertHasActionErrors(['kapanis_kaniti_dosya']);
+        $this->assertSame('acik', $a->fresh()->durum);
+
+        // Kapanış fotoğrafıyla kapatılınca closed_at + closed_by dolar ve Kapatılanlar (Arşiv) sekmesine geçer
+        $sayfa = Livewire::test(HizliSahaBulgusu::class);
+        $sayfa->callAction('kapat', [
+            'kapanis_tarihi' => now()->toDateString(),
+            'kapanis_kaniti_dosya' => UploadedFile::fake()->image('kapanis.jpg'),
+            'kapanis_notu' => 'Kablo kanala alındı',
+        ], ['id' => $a->id])->assertHasNoActionErrors();
+
+        $a->refresh();
+        $this->assertSame('kapandi', $a->durum);
+        $this->assertNotNull($a->closed_at);
+        $this->assertSame($this->uzman->id, $a->closed_by);
+        $this->assertNotEmpty($a->kapanis_kaniti_dosya);
+        $this->assertCount(1, $sayfa->instance()->bulgular); // Açık Kayıtlar sekmesinde yalnızca $b kaldı
+        $this->assertSame(50, $sayfa->instance()->ozet['basari']); // 1 kapalı / 2 toplam
+
+        // CLOSED kayıt yeniden açılamaz, değiştirilemez ve silinemez (backend + model kilidi)
+        Livewire::test(HizliSahaBulgusu::class)->call('yenidenAc', $a->id)->assertForbidden();
+        Livewire::test(HizliSahaBulgusu::class)->call('durumDegistir', $a->id, 'acik')->assertForbidden();
+        Livewire::test(HizliSahaBulgusu::class)->call('sil', $a->id)->assertForbidden();
+        $this->assertSame('kapandi', $a->fresh()->durum);
+
+        // Kapatılanlar (Arşiv) sekmesinde kalıcı görünür ve PDF indirilebilir; Sil/Yeniden aç gösterilmez
+        Livewire::test(HizliSahaBulgusu::class)
+            ->call('sekmeSec', 'kapandi')
+            ->assertSee($a->bulgu_no)
+            ->assertSee('Kapatılanlar (Arşiv)')
+            ->assertSee('PDF İndir')
+            ->assertDontSee('Yeniden aç')
+            ->assertDontSee('Açık bulgu ve fotoğrafları silinsin mi?');
+
+        $pdf = SahaBulgusuUretici::pdf($a->fresh());
+        $this->assertNotNull($pdf);
+        $this->assertNotNull($b);
     }
 
-    public function test_hizli_kapat_not_ister_ve_bulguyu_kapatir(): void
+    public function test_hizli_kapat_not_ve_fotograf_ister_model_kilidi_calisir(): void
     {
+        Storage::fake('public');
         $b = SahaBulgusu::create(['firma_id' => $this->firma->id, 'uygunsuzluk' => 'Korkuluk yok', 'olasilik' => 3, 'siddet' => 3]);
 
         $sayfa = Livewire::test(HizliSahaBulgusu::class);
@@ -188,23 +226,48 @@ class HizliSahaBulgusuTest extends TestCase
         $sayfa->call('hizliKapat', $b->id);
         $this->assertSame('acik', $b->fresh()->durum);
 
+        // Not var ama kapanış fotoğrafı yoksa kapanmaz.
         $sayfa->set('kapatNotlari.'.$b->id, 'Korkuluk monte edildi')->call('hizliKapat', $b->id);
+        $this->assertSame('acik', $b->fresh()->durum);
+
+        // Not + kapanış fotoğrafıyla kapanır ve closed_at + closed_by kaydedilir.
+        $sayfa->set('kapatFotolari.'.$b->id, UploadedFile::fake()->image('korkuluk-sonra.jpg'))
+            ->call('hizliKapat', $b->id);
         $b->refresh();
         $this->assertSame('kapandi', $b->durum);
         $this->assertSame('Korkuluk monte edildi', $b->kapanis_notu);
-        $this->assertSame(now()->toDateString(), $b->kapanis_tarihi->toDateString());
+        $this->assertNotNull($b->closed_at);
+        $this->assertSame($this->uzman->id, $b->closed_by);
+        $this->assertNotEmpty($b->kapanis_kaniti_dosya);
         $sayfa->assertSet('kapatNotlari', []);
+
+        // Model seviyesinde de güncelleme ve silme engellenir
+        try {
+            $b->update(['uygunsuzluk' => 'Değiştirilmeye çalışılan metin']);
+            $this->fail('Kapalı kayıt modelden güncellenebildi!');
+        } catch (\LogicException $e) {
+            $this->assertStringContainsString('düzenlenemez', $e->getMessage());
+        }
+
+        try {
+            $b->delete();
+            $this->fail('Kapalı kayıt modelden silinebildi!');
+        } catch (\LogicException $e) {
+            $this->assertStringContainsString('silinemez', $e->getMessage());
+        }
     }
 
-    public function test_liste_tek_ucnokta_menusu_ve_kpi_cubugu_gosterir(): void
+    public function test_liste_tek_ucnokta_menusu_sekmeler_ve_kpi_cubugu_gosterir(): void
     {
         SahaBulgusu::create(['firma_id' => $this->firma->id, 'uygunsuzluk' => 'Etiket eksik', 'olasilik' => 2, 'siddet' => 2]);
 
         Livewire::test(HizliSahaBulgusu::class)
             ->assertSee('Toplam bulgu')
             ->assertSee('Başarı oranı')
-            ->assertSee('Kapatma notu')
-            ->assertSee('Tutanak Al')
+            ->assertSee('Açık Kayıtlar')
+            ->assertSee('Kapatılanlar (Arşiv)')
+            ->assertSee('Fotoğraflı Kapat')
+            ->assertSee('PDF İndir (Tutanak)')
             ->assertSee('Diğer işlemler');
     }
 

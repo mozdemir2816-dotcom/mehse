@@ -75,6 +75,22 @@ class BulguHavuzu
                         default => BulguDonusturucu::tespitOneriMaddesinden($m),
                     };
 
+                    $kapanisFoto = $m['kapatma_foto'] ?? $m['kapanis_kaniti_dosya'] ?? null;
+                    $kapatanId = $m['closed_by'] ?? auth()->id() ?? $rapor->firma?->user_id;
+
+                    if (($alanlar['durum'] ?? 'acik') === 'kapandi') {
+                        if (filled($kapanisFoto) && $kapatanId) {
+                            $alanlar['closed_at'] = $m['closed_at'] ?? now();
+                            $alanlar['closed_by'] = $kapatanId;
+                            $alanlar['closed_by_name'] = $m['closed_by_name'] ?? auth()->user()?->name;
+                            $alanlar['kapanis_kaniti_dosya'] = $kapanisFoto;
+                        } else {
+                            // Kapanış fotoğrafı olmayan aktarımlar zorunlu kural gereği açık olarak açılır.
+                            $alanlar['durum'] = 'acik';
+                            $alanlar['kapanis_tarihi'] = null;
+                        }
+                    }
+
                     $bulgu = SahaBulgusu::create($alanlar + [
                         'firma_id' => $rapor->firma_id,
                         'kaynak_tablo' => $rapor->getTable(),
@@ -90,16 +106,34 @@ class BulguHavuzu
                 }
 
                 // DÖF, aksiyon takibinin yapıldığı belge: maddenin durumu bulguya geçer.
-                if ($bicim === 'dof') {
+                // Kapatılmış (CLOSED) saha bulguları değiştirilemez; yalnızca açık bulgular güncellenir.
+                if ($bicim === 'dof' && ! $bulgu->kapaliMi()) {
                     $durum = BulguDonusturucu::dofDurumundan($m['durum'] ?? 'acik');
 
                     if ($bulgu->durum !== $durum) {
                         $kapandi = $durum === 'kapandi';
-                        $bulgu->update([
-                            'durum' => $durum,
-                            'kapanis_tarihi' => $kapandi ? ($m['kapanis_tarihi'] ?? $m['kapatma_tarihi'] ?? today()->toDateString()) : null,
-                            'kapanis_notu' => $kapandi ? ($m['kapanis_notu'] ?? $m['kapatma_notu'] ?? $bulgu->kapanis_notu) : $bulgu->kapanis_notu,
-                        ]);
+                        $kapanisFoto = $m['kapatma_foto'] ?? $m['kapanis_kaniti_dosya'] ?? $bulgu->kapanis_kaniti_dosya ?? $bulgu->isveren_kapanis_dosya;
+
+                        if ($kapandi) {
+                            $kapatanId = $m['closed_by'] ?? auth()->id() ?? $rapor->firma?->user_id;
+                            if (filled($kapanisFoto) && $kapatanId) {
+                                $bulgu->update([
+                                    'durum' => 'kapandi',
+                                    'kapanis_tarihi' => $m['kapanis_tarihi'] ?? $m['kapatma_tarihi'] ?? today()->toDateString(),
+                                    'closed_at' => $m['closed_at'] ?? now(),
+                                    'closed_by' => $kapatanId,
+                                    'closed_by_name' => $m['closed_by_name'] ?? auth()->user()?->name,
+                                    'kapanis_kaniti_dosya' => $kapanisFoto,
+                                    'kapanis_notu' => $m['kapanis_notu'] ?? $m['kapatma_notu'] ?? $bulgu->kapanis_notu,
+                                ]);
+                            }
+                        } else {
+                            $bulgu->update([
+                                'durum' => $durum,
+                                'kapanis_tarihi' => null,
+                                'kapanis_notu' => $bulgu->kapanis_notu,
+                            ]);
+                        }
                     }
                 }
             }

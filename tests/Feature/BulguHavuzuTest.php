@@ -39,7 +39,7 @@ class BulguHavuzuTest extends TestCase
     {
         $dof = DofRaporu::create(['firma_id' => $this->firma->id, 'maddeler' => [
             ['tespit' => 'Korkuluk yok', 'oncelik' => 'kritik', 'oneri' => 'Korkuluk kurulmalı', 'termin' => '2026-10-15', 'durum' => 'acik'],
-            ['tespit' => 'Etiket eksik', 'oncelik' => 'dusuk', 'durum' => 'tamamlandi'],
+            ['tespit' => 'Etiket eksik', 'oncelik' => 'dusuk', 'durum' => 'tamamlandi', 'kapatma_foto' => 'dof-kanit/etiket.jpg'],
         ]]);
 
         $this->assertSame(2, SahaBulgusu::count());
@@ -62,21 +62,29 @@ class BulguHavuzuTest extends TestCase
         $maddeler[0]['durum'] = 'tamamlandi';
         $maddeler[0]['kapatma_tarihi'] = '2026-10-08';
         $maddeler[0]['kapatma_notu'] = 'Kanala alındı';
+        $maddeler[0]['kapatma_foto'] = 'dof-kanit/kablo.jpg';
         $dof->fresh()->update(['maddeler' => $maddeler]);
 
         $b = SahaBulgusu::sole();
         $this->assertSame('kapandi', $b->durum);
         $this->assertSame('2026-10-08', $b->kapanis_tarihi->toDateString());
         $this->assertSame('Kanala alındı', $b->kapanis_notu);
+        $this->assertNotNull($b->closed_at);
+        $this->assertNotNull($b->closed_by);
     }
 
-    public function test_bulgu_kapaninca_bagli_dof_maddesi_tamamlanir(): void
+    public function test_bulgu_kapaninca_bagli_dof_maddesi_tamamlanir_ve_kilitlenir(): void
     {
+        \Illuminate\Support\Facades\Storage::fake('public');
         $dof = DofRaporu::create(['firma_id' => $this->firma->id, 'maddeler' => [['tespit' => 'Kablo açıkta', 'durum' => 'acik']]]);
         $b = SahaBulgusu::sole();
 
         Livewire::test(HizliSahaBulgusu::class)
-            ->callAction('kapat', ['kapanis_tarihi' => '2026-10-09', 'kapanis_notu' => 'Kablo kanala alındı'], ['id' => $b->id])
+            ->callAction('kapat', [
+                'kapanis_tarihi' => '2026-10-09',
+                'kapanis_kaniti_dosya' => \Illuminate\Http\UploadedFile::fake()->image('kablo-sonra.jpg'),
+                'kapanis_notu' => 'Kablo kanala alındı',
+            ], ['id' => $b->id])
             ->assertHasNoActionErrors();
 
         $m = $dof->fresh()->maddeler[0];
@@ -84,8 +92,9 @@ class BulguHavuzuTest extends TestCase
         $this->assertSame('2026-10-09', $m['kapatma_tarihi']);
         $this->assertSame('Kablo kanala alındı', $m['kapatma_notu']);
 
-        Livewire::test(HizliSahaBulgusu::class)->call('yenidenAc', $b->id);
-        $this->assertSame('acik', $dof->fresh()->maddeler[0]['durum']);
+        // Kapatılmış kayıt artık yeniden açılamaz (CLOSED kilidi)
+        Livewire::test(HizliSahaBulgusu::class)->call('yenidenAc', $b->id)->assertForbidden();
+        $this->assertSame('tamamlandi', $dof->fresh()->maddeler[0]['durum']);
     }
 
     public function test_tespit_oneri_maddesi_bulgu_olur(): void
@@ -128,7 +137,14 @@ class BulguHavuzuTest extends TestCase
     public function test_dof_sayfasina_saha_bulgularindan_eklenir(): void
     {
         $a = SahaBulgusu::create(['firma_id' => $this->firma->id, 'bolum' => 'Depo', 'uygunsuzluk' => 'Raf sabit değil', 'olasilik' => 3, 'siddet' => 4]);
-        $kapali = SahaBulgusu::create(['firma_id' => $this->firma->id, 'uygunsuzluk' => 'Kapalı', 'durum' => 'kapandi']);
+        $kapali = SahaBulgusu::create([
+            'firma_id' => $this->firma->id,
+            'uygunsuzluk' => 'Kapalı',
+            'durum' => 'kapandi',
+            'closed_at' => now(),
+            'closed_by' => $this->firma->user_id,
+            'kapanis_kaniti_dosya' => 'dof-kanit/kapali.jpg',
+        ]);
 
         $this->assertSame([$a->id], array_keys(BulguHavuzu::secenekler($this->firma->id)));
 
@@ -187,7 +203,7 @@ class BulguHavuzuTest extends TestCase
     {
         $dof = $this->eskiDof([
             ['tespit' => 'Korkuluk yok', 'oncelik' => 'kritik', 'durum' => 'acik', 'termin' => '2026-10-20'],
-            ['tespit' => 'Eski kapalı', 'durum' => 'tamamlandi', 'kapatma_tarihi' => '2026-09-01'],
+            ['tespit' => 'Eski kapalı', 'durum' => 'tamamlandi', 'kapatma_tarihi' => '2026-09-01', 'kapatma_foto' => 'dof-kanit/eski.jpg'],
         ]);
         $defter = new TespitOneriDefteri(['firma_id' => $this->firma->id, 'maddeler' => [['tespit' => 'Tüp dolumu', 'oneri' => 'Dolum', 'oncelik' => 'orta']]]);
         $defter->saveQuietly();
