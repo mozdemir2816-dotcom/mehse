@@ -28,7 +28,7 @@ class IsyeriLogin extends Login
     protected function getCredentialsFromFormData(#[SensitiveParameter] array $data): array
     {
         return [
-            'eposta' => trim($data['email']),
+            'eposta' => mb_strtolower(trim((string) $data['email'])),
             'password' => $data['password'],
         ];
     }

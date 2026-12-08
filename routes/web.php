@@ -129,6 +129,16 @@ Route::get('/bildir/{token}', [\App\Http\Controllers\PublicRamakKalaBildirimCont
 Route::post('/bildir/{token}', [\App\Http\Controllers\PublicRamakKalaBildirimController::class, 'kaydet'])
     ->where('token', '[A-Za-z0-9]{12,40}')->middleware('throttle:qr-bildirim')->name('qr.bildir.kaydet');
 
+// İşveren Paneli — Şifremi Unuttum ve 48 Saatlik Tek Kullanımlık Davet / Şifre Belirleme Akışı.
+Route::get('/isyeri/sifremi-unuttum', [\App\Http\Controllers\IsyeriSifreController::class, 'unuttumForm'])
+    ->middleware('throttle:30,1')->name('isyeri.sifre.unuttum');
+Route::post('/isyeri/sifremi-unuttum', [\App\Http\Controllers\IsyeriSifreController::class, 'unuttumGonder'])
+    ->middleware('throttle:5,1')->name('isyeri.sifre.unuttum.gonder');
+Route::get('/isyeri/sifre-belirle/{token}', [\App\Http\Controllers\IsyeriSifreController::class, 'belirleForm'])
+    ->where('token', '[A-Za-z0-9]{20,80}')->middleware('throttle:30,1')->name('isyeri.sifre.belirle');
+Route::post('/isyeri/sifre-belirle/{token}', [\App\Http\Controllers\IsyeriSifreController::class, 'belirleKaydet'])
+    ->where('token', '[A-Za-z0-9]{20,80}')->middleware('throttle:10,1')->name('isyeri.sifre.belirle.kaydet');
+
 // Çalışanlar için giriş gerektirmeyen QR kod ile Saha Risk / Ramak Kala Bildirimi (C16).
 Route::get('/risk-bildir/{firma}/{imza}', [\App\Http\Controllers\QrRiskBildirimController::class, 'goster'])
     ->whereNumber('firma')->where('imza', '[a-f0-9]{20}')->middleware('throttle:60,1')->name('risk.bildir');

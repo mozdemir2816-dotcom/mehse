@@ -3,6 +3,8 @@
 namespace App\Providers\Filament;
 
 use App\Filament\Isyeri\Auth\IsyeriLogin;
+use App\Filament\Isyeri\Pages\IsyeriSifreDegistir;
+use App\Http\Middleware\IsyeriSifreZorunluMiddleware;
 use App\Http\Middleware\RoleMiddleware;
 use Filament\Enums\ThemeMode;
 use Filament\FontProviders\GoogleFontProvider;
@@ -10,6 +12,7 @@ use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
+use Filament\Navigation\MenuItem;
 use Filament\Navigation\NavigationGroup;
 use Filament\Panel;
 use Filament\PanelProvider;
@@ -39,6 +42,16 @@ class IsyeriPanelProvider extends PanelProvider
             ->path('isyeri')
             ->authGuard('isyeri')
             ->login(IsyeriLogin::class)
+            ->userMenuItems([
+                'sifre' => MenuItem::make()
+                    ->label('Şifre Değiştir')
+                    ->url(fn (): string => IsyeriSifreDegistir::getUrl())
+                    ->icon('heroicon-o-lock-closed'),
+            ])
+            ->renderHook(
+                PanelsRenderHook::AUTH_LOGIN_FORM_AFTER,
+                fn (): HtmlString => new HtmlString('<div style="margin-top:.85rem;text-align:center;font-size:.82rem"><a href="'.e(route('isyeri.sifre.unuttum')).'" style="color:#1D4ED8;font-weight:600;text-decoration:none">Şifremi unuttum / İlk şifremi belirle →</a></div>'),
+            )
             ->brandName('mehse')
             ->viteTheme('resources/css/filament/isyeri/theme.css')
             ->defaultThemeMode(ThemeMode::Light)
@@ -99,6 +112,7 @@ class IsyeriPanelProvider extends PanelProvider
             ])
             ->authMiddleware([
                 Authenticate::class,
+                IsyeriSifreZorunluMiddleware::class,
             ]);
     }
 }

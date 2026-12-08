@@ -448,7 +448,7 @@ class TebligServisi
 
         [$actorType, $actorId, $actorName] = match (true) {
             $aktor instanceof User => ['uzman', $aktor->id, $aktor->name],
-            $aktor instanceof IsyeriHesabi => ['isyeri', $aktor->id, $aktor->firma?->isveren_ad ?: $aktor->eposta],
+            $aktor instanceof IsyeriHesabi => ['isyeri', $aktor->id, $aktor->ad_soyad ?: ($aktor->firma?->isveren_ad ?: $aktor->eposta)],
             default => ['sistem', null, 'MEHSE Otomatik Sistem'],
         };
 

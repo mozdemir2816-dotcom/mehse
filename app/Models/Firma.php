@@ -74,7 +74,7 @@ class Firma extends Model
     {
         // isyeri_hesaplari.firma_id FK'siz — firma kalıcı silinince işyeri girişi de silinsin.
         // Çöp Kutusu'ndayken hesap durur ama giriş yapamaz (IsyeriHesabi::canAccessPanel).
-        static::forceDeleting(fn (Firma $f) => $f->isyeriHesabi()->delete());
+        static::forceDeleting(fn (Firma $f) => $f->isyeriHesaplari()->delete());
 
         static::saving(function (Firma $f): void {
             if (blank($f->user_id) && auth()->check()) {
@@ -163,7 +163,12 @@ class Firma extends Model
 
     public function isyeriHesabi(): HasOne
     {
-        return $this->hasOne(IsyeriHesabi::class);
+        return $this->hasOne(IsyeriHesabi::class)->orderByDesc('ana_hesap')->orderBy('id');
+    }
+
+    public function isyeriHesaplari(): HasMany
+    {
+        return $this->hasMany(IsyeriHesabi::class)->orderByDesc('ana_hesap')->orderBy('id');
     }
 
     public function calisanlar(): HasMany

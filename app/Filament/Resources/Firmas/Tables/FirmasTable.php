@@ -32,7 +32,7 @@ class FirmasTable
         return $table
             // Çöp Kutusu: silinenler de sorguya girsin; hangi sekmede ne görüneceğini
             // ListFirmas::getTabs() deleted_at'e göre süzer.
-            ->modifyQueryUsing(fn (Builder $query) => $query->withoutGlobalScopes([SoftDeletingScope::class]))
+            ->modifyQueryUsing(fn (Builder $query) => $query->withoutGlobalScopes([SoftDeletingScope::class])->with('isyeriHesaplari'))
             // Telefonda yalnız ana sütunlar görünür; diğerleri ->visibleFrom('md') (13.10.2026).
             // Çöp Kutusu sekmesinde yalnız firma + silinme tarihi (Geri Al telefonda da görünsün).
             ->columns([
@@ -57,6 +57,39 @@ class FirmasTable
                 TextColumn::make('sozlesme_bitis')->hidden(fn ($livewire) => static::copSekmesi($livewire))->visibleFrom('md')->label('Sözleşme bitişi')->date('d.m.Y')->sortable()
                     ->placeholder('—')
                     ->color(fn (?Firma $r) => $r?->sozlesme_bitis?->isPast() ? 'danger' : null),
+                TextColumn::make('isveren_hesap_durumu')
+                    ->hidden(fn ($livewire) => static::copSekmesi($livewire))
+                    ->visibleFrom('lg')
+                    ->label('İşveren Girişi')
+                    ->badge()
+                    ->getStateUsing(function (Firma $r): string {
+                        $hesaplar = $r->isyeriHesaplari;
+                        if ($hesaplar->isEmpty()) {
+                            return 'Tanımsız';
+                        }
+                        $aktif = $hesaplar->where('aktif', true);
+                        if ($aktif->isEmpty()) {
+                            return 'Kapalı';
+                        }
+                        $kendiSifre = $aktif->filter(fn ($h) => $h->sifre_degistirildi_at !== null)->count();
+
+                        return $kendiSifre > 0
+                            ? $aktif->count().' Yetkili (Aktif)'
+                            : $aktif->count().' Yetkili (Davet)';
+                    })
+                    ->color(function (Firma $r): string {
+                        $hesaplar = $r->isyeriHesaplari;
+                        if ($hesaplar->isEmpty()) {
+                            return 'gray';
+                        }
+                        $aktif = $hesaplar->where('aktif', true);
+                        if ($aktif->isEmpty()) {
+                            return 'danger';
+                        }
+
+                        return $aktif->contains(fn ($h) => $h->sifre_degistirildi_at !== null) ? 'success' : 'warning';
+                    })
+                    ->toggleable(),
                 IconColumn::make('aktif')->visibleFrom('md')->label('Aktif')->boolean()
                     ->hidden(fn ($livewire) => static::copSekmesi($livewire)),
                 TextColumn::make('deleted_at')->label('Silinme')->dateTime('d.m.Y H:i')
