@@ -246,8 +246,8 @@ class FirmaEvrakZipUretici
     /** @return Collection<int, array> */
     private static function firmaSatirlari(Firma $firma): Collection
     {
-        $satirlar = collect(RaporKayitlari::hepsi($firma->user_id))
-            ->filter(fn (array $s) => $s['kayit']->firma_id === $firma->id);
+        // [H2] Doğrudan firma_id bazlı limitsiz sorgu — 100+ kayıtlı portföylerde belge kaybını önler.
+        $satirlar = collect(RaporKayitlari::firmaIcin($firma));
 
         // [G2] KVKK m.6 & 6331 m.15/5 (varsayılan-reddet):
         // İşveren (IsyeriHesabi), çalışan (Calisan) ve hekim/DSP olmayan kullanıcılar tıbbi belgelere erişemez.

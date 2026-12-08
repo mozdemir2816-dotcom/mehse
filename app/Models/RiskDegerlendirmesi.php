@@ -56,8 +56,13 @@ class RiskDegerlendirmesi extends Model
                 // Bu değerlendirmeye özel İGU seçilmediyse firmanın atanmış İGU'su esas alınır.
                 $rd->igu_id ??= $firma->igu_id;
 
-                if ($rd->rapor_tarihi && ! $rd->gecerlilik_tarihi) {
-                    $yil = config('isg.risk_gecerlilik_yili.'.$firma->tehlike_sinifi, 4);
+                // [H4] 6331 otomatik vade: ilk kayıtta veya rapor_tarihi / tehlike_sinifi değiştiğinde (elle değiştirilmediyse) yeniden hesapla.
+                $vadeYenile = ! $rd->gecerlilik_tarihi
+                    || (($rd->isDirty('rapor_tarihi') || $rd->isDirty('tehlike_sinifi')) && ! $rd->isDirty('gecerlilik_tarihi'));
+
+                if ($rd->rapor_tarihi && $vadeYenile) {
+                    $sinif = $rd->tehlike_sinifi ?: $firma->tehlike_sinifi;
+                    $yil = (int) config('isg.risk_gecerlilik_yili.'.$sinif, 4);
                     $rd->gecerlilik_tarihi = Carbon::parse($rd->rapor_tarihi)->addYears($yil);
                 }
             }

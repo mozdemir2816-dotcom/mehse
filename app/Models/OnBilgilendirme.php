@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Storage;
+use LogicException;
 
 /**
  * Ön Bilgilendirme / Tebliğ yazısı — İGU'nun işe başlamadan önce firmaya bildirdiği,
@@ -27,7 +28,28 @@ class OnBilgilendirme extends Model
 
     protected static function booted(): void
     {
-        static::deleted(fn (OnBilgilendirme $b) => Storage::disk('local')->delete($b->dosya_yolu));
+        static::saving(function (OnBilgilendirme $b): void {
+            if (blank($b->dosya_sha256) && filled($b->dosya_yolu) && Storage::disk('local')->exists($b->dosya_yolu)) {
+                $tam = Storage::disk('local')->path($b->dosya_yolu);
+                if (is_readable($tam)) {
+                    $b->dosya_sha256 = hash_file('sha256', $tam) ?: null;
+                }
+            }
+        });
+
+        // [H1] Tebellüğ edilmiş kayıt hukuki ispat kaydıdır; kalıcı olarak silinemez.
+        static::deleting(function (OnBilgilendirme $b): void {
+            if ($b->tebellugEdildiMi()) {
+                throw new LogicException('Tebellüğ edilmiş ön bilgilendirme kaydı hukuki ispat gereği silinemez.');
+            }
+        });
+
+        static::deleted(fn (OnBilgilendirme $b) => filled($b->dosya_yolu) && Storage::disk('local')->delete($b->dosya_yolu));
+    }
+
+    public function tebellugEdildiMi(): bool
+    {
+        return $this->isyeri_okundu_at !== null || $this->elden_teslim_tarihi !== null;
     }
 
     public function firma(): BelongsTo

@@ -54,6 +54,13 @@ class IsyeriEvraklari extends Page
         return Firma::with(['igu', 'isyeriHekimi'])->findOrFail($hesap->firma_id);
     }
 
+    /** @return array<int, array{seviye: 'kirmizi'|'sari', baslik: string, detay: string, kalan_gun: ?int, tarih: ?string}> */
+    #[Computed]
+    public function sureUyarilari(): array
+    {
+        return \App\Support\Firma6331SureUyarilari::hesapla($this->firma);
+    }
+
     /** @return array<int, array{anahtar: string, tip: string, tarih: CarbonInterface}> */
     #[Computed]
     public function evraklar(): array
@@ -120,11 +127,48 @@ class IsyeriEvraklari extends Page
                 $b = $this->bilgilendirme((int) ($arguments['id'] ?? 0));
 
                 if ($b && ! $b->isyeri_okundu_at) {
-                    $b->update(['isyeri_okundu_at' => now(), 'isyeri_onaylayan' => trim($data['ad'])]);
+                    $ip = \App\Support\GercekIp::al(request());
+                    $ua = mb_substr((string) request()?->userAgent(), 0, 500);
+                    $hash = $b->dosya_sha256;
+                    if (blank($hash) && filled($b->dosya_yolu) && Storage::disk('local')->exists($b->dosya_yolu)) {
+                        $tam = Storage::disk('local')->path($b->dosya_yolu);
+                        if (is_readable($tam)) {
+                            $hash = hash_file('sha256', $tam) ?: null;
+                        }
+                    }
+
+                    $guncelle = [
+                        'isyeri_okundu_at' => now(),
+                        'isyeri_onaylayan' => trim($data['ad']),
+                    ];
+
+                    if (\Illuminate\Support\Facades\Schema::hasColumn('on_bilgilendirmeler', 'isyeri_onay_ip')) {
+                        $guncelle['isyeri_onay_ip'] = $ip;
+                        $guncelle['isyeri_onay_ua'] = $ua;
+                        $guncelle['isyeri_hesabi_id'] = Filament::auth()->id();
+                        $guncelle['dosya_sha256'] = $hash;
+                    }
+
+                    $b->update($guncelle);
+
+                    \App\Support\DenetimKaydedici::kaydet(
+                        'Ön Bilgilendirme / Tebliğ',
+                        'onayladi',
+                        $b->konu.' — Tebellüğ eden: '.trim($data['ad']).' (IP: '.($ip ?: '—').')',
+                        $b->firma_id,
+                        OnBilgilendirme::class,
+                        $b->id,
+                    );
+                    \App\Models\ErisimKaydi::kaydet(
+                        'tebellug_onay',
+                        $this->firma,
+                        $b->konu,
+                        'Onaylayan: '.trim($data['ad']).' | SHA-256: '.($hash ?: '—'),
+                    );
                 }
 
                 unset($this->bilgilendirmeler);
-                Notification::make()->title('Onayınız kaydedildi')->success()->send();
+                Notification::make()->title('Tebellüğ onayınız IP ve zaman damgasıyla kaydedildi')->success()->send();
             });
     }
 
@@ -203,6 +247,13 @@ class IsyeriEvraklari extends Page
         if (! $this->evraklar) {
             return null;
         }
+
+        \App\Models\ErisimKaydi::kaydet(
+            'denetim_zip',
+            $this->firma,
+            'İşveren Denetim Klasörü (ZIP)',
+            count($this->evraklar).' evrak (KVKK tıbbi veri filtrelenmiş)',
+        );
 
         return FirmaEvrakZipUretici::zip($this->firma, array_column($this->evraklar, 'anahtar'));
     }

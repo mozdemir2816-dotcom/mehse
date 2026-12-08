@@ -242,6 +242,17 @@ class OnBilgilendirmeler extends Page
             return;
         }
 
+        // [H1] Tebellüğ edilmiş ön bilgilendirme kaydı hukuki ispat gereği silinemez.
+        if ($kayit->tebellugEdildiMi()) {
+            Notification::make()
+                ->title('Tebellüğ edilmiş kayıt silinemez')
+                ->body('Hukuki ispat bütünlüğü gereği onaylanmış veya elden teslim edilmiş tebliğler arşivde korunur.')
+                ->danger()
+                ->send();
+
+            return;
+        }
+
         // Deftere düşen "Ön Bilgilendirme" maddesi de kaldırılır.
         if ($defter = $this->firma->tespitOneriDefteri) {
             $kalan = collect($defter->maddeler ?? [])->reject(fn ($m) => ($m['on_bilgilendirme_id'] ?? null) === $kayit->id)->values()->all();

@@ -29,6 +29,8 @@ class ErisimKaydi extends Model
         'saglik_goruntule' => 'Sağlık Kaydı Görüntüleme',
         'kaza_goruntule' => 'İş Kazası / Olay Görüntüleme',
         'csv_aktar' => 'Erişim Defteri CSV İndirme',
+        'paylasim_pdf' => 'İmzalı Bağlantı ile PDF İndirme',
+        'tebellug_onay' => 'İşveren Ön Bilgilendirme Tebellüğ Onayı',
     ];
 
     public function user(): BelongsTo
@@ -63,7 +65,7 @@ class ErisimKaydi extends Model
                 'islem' => $islem,
                 'hedef' => $hedef ?: $firma?->unvan,
                 'detay' => $detay,
-                'ip_adresi' => request()?->ip(),
+                'ip_adresi' => \App\Support\GercekIp::al(request()),
                 'created_at' => now(),
             ]);
         } catch (\Throwable) {

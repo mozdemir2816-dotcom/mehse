@@ -61,6 +61,45 @@ class RaporKayitlari
         return $satirlar->sortByDesc('tarih')->values()->all();
     }
 
+    /**
+     * [H2] Tek bir firmanın TÜM rapor kayıtlarını limitsiz (limit(100) olmadan) doğrudan firma_id ile çeker.
+     * Denetim Klasörü ve İşveren Paneli belge kaybını önler.
+     *
+     * @return array<int, array{kayit: Model, kaynak: array, baslik: string, tip: string, firma: ?string, tarih: Carbon}>
+     */
+    public static function firmaIcin(\App\Models\Firma $firma): array
+    {
+        $satirlar = collect();
+
+        foreach (config('isg.raporlar.kaynaklar', []) as $kaynak) {
+            /** @var class-string<Model> $model */
+            $model = $kaynak['model'];
+
+            $kayitlar = $model::query()
+                ->where('firma_id', $firma->id)
+                ->latest()
+                ->get();
+
+            foreach ($kayitlar as $kayit) {
+                $kayit->setRelation('firma', $firma);
+                $tip = $kaynak['tip_metod'] && method_exists($kayit, $kaynak['tip_metod'])
+                    ? $kayit->{$kaynak['tip_metod']}()
+                    : $kaynak['ad'];
+
+                $satirlar->push([
+                    'kayit' => $kayit,
+                    'kaynak' => $kaynak,
+                    'baslik' => ($firma->unvan ?? '—').' — '.$tip,
+                    'tip' => $kaynak['ad'],
+                    'firma' => $firma->unvan,
+                    'tarih' => $kayit->created_at,
+                ]);
+            }
+        }
+
+        return $satirlar->sortByDesc('tarih')->values()->all();
+    }
+
     /** İkincil format butonunun (Word/Yıldız Grup vb.) bu kayıt için gösterilip gösterilmeyeceği. */
     public static function ikincilUygunMu(array $kaynak, Model $kayit): bool
     {

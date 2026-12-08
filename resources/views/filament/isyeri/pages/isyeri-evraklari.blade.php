@@ -16,6 +16,11 @@
                 <div style="{{ $etiket }}">Firma</div>
                 <div style="font-size:1.15rem;font-weight:700">{{ $firma->unvan }}</div>
             </div>
+            @if ($this->evraklar)
+                <x-filament::button size="sm" color="primary" icon="heroicon-o-folder-arrow-down" wire:click="tumunuIndir">
+                    Denetim Klasörü İndir (ZIP)
+                </x-filament::button>
+            @endif
             <span style="font-size:.75rem;padding:.2rem .6rem;border-radius:999px;background:rgb(0 112 74 / .1);color:#00704A;font-weight:600">Aktif</span>
         </div>
 
@@ -50,6 +55,30 @@
             </div>
         @endforeach
     </div>
+
+    {{-- 6331 YASAL SÜRE UYARILARI (30 GÜN KALA SARI / SÜRESİ GEÇMİŞ KIRMIZI) [H2] --}}
+    @php
+        $uyarilar = $this->sureUyarilari;
+        $kirmiziSayi = count(array_filter($uyarilar, fn ($u) => $u['seviye'] === 'kirmizi'));
+    @endphp
+    @if ($uyarilar !== [])
+        <div style="{{ $kart }};border-left:4px solid {{ $kirmiziSayi > 0 ? '#DC2626' : '#D97706' }}">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap;margin-bottom:.55rem">
+                <div style="font-weight:700;color:#0F172A">6331 Sayılı Kanun Periyodik Süre Uyarıları ({{ count($uyarilar) }})</div>
+                <span style="font-size:.73rem;font-weight:700;padding:.15rem .55rem;border-radius:999px;background:{{ $kirmiziSayi > 0 ? '#FEE2E2' : '#FEF3C7' }};color:{{ $kirmiziSayi > 0 ? '#991B1B' : '#92400E' }}">
+                    {{ $kirmiziSayi > 0 ? $kirmiziSayi.' acil / süresi dolmuş' : '30 gün içinde yenilenecek' }}
+                </span>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:.55rem">
+                @foreach ($uyarilar as $u)
+                    <div style="border-radius:8px;padding:.55rem .75rem;border:1px solid {{ $u['seviye'] === 'kirmizi' ? '#FCA5A5' : '#FCD34D' }};background:{{ $u['seviye'] === 'kirmizi' ? '#FEF2F2' : '#FFFBEB' }}">
+                        <div style="font-weight:700;font-size:.82rem;color:{{ $u['seviye'] === 'kirmizi' ? '#991B1B' : '#92400E' }}">{{ $u['baslik'] }}</div>
+                        <div style="font-size:.76rem;color:#334155;margin-top:.15rem">{{ $u['detay'] }}</div>
+                    </div>
+                @endforeach
+            </div>
+        </div>
+    @endif
 
     {{-- İSG BİLGİLENDİRMELERİ (Ön Bilgilendirme / Tebliğ) --}}
     @if ($this->bilgilendirmeler->isNotEmpty())

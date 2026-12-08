@@ -40,9 +40,13 @@ class AcilDurumPlani extends Model
                 ? AcilDurumKonuSecici::firmaIcin($p->firma)
                 : AcilDurumKonuSecici::zorunluEkle($p->konular);
 
-            if ($p->rapor_tarihi && ! $p->gecerlilik_tarihi) {
+            // [H4] 6331 otomatik vade: ilk kayıtta veya rapor_tarihi değiştiğinde (elle değiştirilmediyse) 2/4/6 yıl olarak yeniden hesapla.
+            $vadeYenile = ! $p->gecerlilik_tarihi
+                || ($p->isDirty('rapor_tarihi') && ! $p->isDirty('gecerlilik_tarihi'));
+
+            if ($p->rapor_tarihi && $vadeYenile) {
                 $sinif = $p->firma?->tehlike_sinifi ?? 'az_tehlikeli';
-                $yil = config('isg.acil_durum.gecerlilik_yili.'.$sinif, 6);
+                $yil = (int) config('isg.acil_durum.gecerlilik_yili.'.$sinif, 6);
                 $p->gecerlilik_tarihi = Carbon::parse($p->rapor_tarihi)->addYears($yil);
             }
         });

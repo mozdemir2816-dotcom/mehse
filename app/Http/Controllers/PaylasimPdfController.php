@@ -30,16 +30,58 @@ class PaylasimPdfController extends Controller
     {
         abort_unless(isset(IsverenWhatsApp::TURLER[$tur]), 404);
 
-        return match ($tur) {
-            'dof' => DofRaporuUretici::pdf(DofRaporu::findOrFail($id)),
-            'saha-denetimi' => SahaDenetimiUretici::pdf(SahaDenetimi::where('durum', 'tamamlandi')->findOrFail($id)),
-            'tespit-defteri' => TespitOneriDefteriUretici::pdf(TespitOneriDefteri::findOrFail($id)),
-            'risk' => $this->risk(RiskDegerlendirmesi::findOrFail($id)),
-            'adep' => AcilDurumPlaniUretici::pdf(AcilDurumPlani::findOrFail($id)),
-            'tabela' => \App\Support\TabelaPdfUretici::pdf(TabelaTasarimi::findOrFail($id)),
-            'uzman-raporu' => \App\Support\UzmanRaporu::pdf(\App\Models\Firma::withoutGlobalScopes()->findOrFail($id)),
-            'firma-karnesi' => \App\Support\IsverenFirmaKarnesiUretici::pdf(\App\Models\Firma::withoutGlobalScopes()->findOrFail($id)),
+        [$firma, $yanit] = match ($tur) {
+            'dof' => (function () use ($id): array {
+                $r = DofRaporu::with('firma')->findOrFail($id);
+
+                return [$r->firma, DofRaporuUretici::pdf($r)];
+            })(),
+            'saha-denetimi' => (function () use ($id): array {
+                $r = SahaDenetimi::with('firma')->where('durum', 'tamamlandi')->findOrFail($id);
+
+                return [$r->firma, SahaDenetimiUretici::pdf($r)];
+            })(),
+            'tespit-defteri' => (function () use ($id): array {
+                $r = TespitOneriDefteri::with('firma')->findOrFail($id);
+
+                return [$r->firma, TespitOneriDefteriUretici::pdf($r)];
+            })(),
+            'risk' => (function () use ($id): array {
+                $r = RiskDegerlendirmesi::with('firma')->findOrFail($id);
+
+                return [$r->firma, $this->risk($r)];
+            })(),
+            'adep' => (function () use ($id): array {
+                $r = AcilDurumPlani::with('firma')->findOrFail($id);
+
+                return [$r->firma, AcilDurumPlaniUretici::pdf($r)];
+            })(),
+            'tabela' => (function () use ($id): array {
+                $r = TabelaTasarimi::with('firma')->findOrFail($id);
+
+                return [$r->firma, \App\Support\TabelaPdfUretici::pdf($r)];
+            })(),
+            'uzman-raporu' => (function () use ($id): array {
+                $f = \App\Models\Firma::withoutGlobalScope('gorunurluk')->findOrFail($id);
+
+                return [$f, \App\Support\UzmanRaporu::pdf($f)];
+            })(),
+            'firma-karnesi' => (function () use ($id): array {
+                $f = \App\Models\Firma::withoutGlobalScope('gorunurluk')->findOrFail($id);
+
+                return [$f, \App\Support\IsverenFirmaKarnesiUretici::pdf($f)];
+            })(),
         };
+
+        // [H3] İmzalı bağlantıdan her PDF indirmesini KVKK Erişim Defterine gerçek IP & User-Agent ile kaydet.
+        \App\Models\ErisimKaydi::kaydet(
+            'paylasim_pdf',
+            $firma,
+            strtoupper($tur).' #'.$id,
+            'UA: '.mb_substr((string) request()?->userAgent(), 0, 200),
+        );
+
+        return $yanit;
     }
 
     /** Büyük raporda arka planda hazırlanmış (önbellekteki) imzalı PDF varsa o verilir, yoksa anında üretilir. */

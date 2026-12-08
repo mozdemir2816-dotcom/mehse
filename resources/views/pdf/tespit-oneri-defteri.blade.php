@@ -67,7 +67,10 @@
 @include('pdf.partials.belge-no', ['belgeNo' => \App\Support\BelgeNo::uret('TOD', $defter->created_at ?? now(), $defter->id ?? $firma?->id)])
 <div class="baslik">
     <h1>İŞ SAĞLIĞI VE GÜVENLİĞİ TESPİT VE ÖNERİ DEFTERİ</h1>
-    <div class="alt">6331 sayılı İş Sağlığı ve Güvenliği Kanunu ve İSG Hizmetleri Yönetmeliği uyarınca onaylı deftere işlenmek üzere hazırlanmıştır.</div>
+    <div class="alt">6331 sayılı İş Sağlığı ve Güvenliği Kanunu m.8 ve İSG Hizmetleri Yönetmeliği m.7 uyarınca destekleyici dijital takip çıktısıdır.</div>
+</div>
+<div style="border:1px solid #d97706;background:#fffbeb;color:#92400e;padding:5px 8px;font-size:8.2px;margin-bottom:8px;line-height:1.4">
+    <strong>Yasal Bilgilendirme:</strong> İşbu dijital kayıt ve PDF çıktısı, noter veya Çalışma ve İş Kurumu İl Müdürlüğü onaylı fiziki <strong>Tespit ve Öneri Defterinin</strong> yasal olarak yerine geçmez; onaylı deftere işlenmek ve denetim takibini desteklemek amacıyla hazırlanmıştır.
 </div>
 
 <table class="kunye">
