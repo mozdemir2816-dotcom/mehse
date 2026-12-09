@@ -75,7 +75,11 @@ class DerslerRelationManager extends RelationManager
                     ->getTitleFromRecordUsing(fn (EgitimDersi $r) => ($r->modul
                         ? $r->modul.'. '.(EgitimDersi::MODULLER[$r->modul] ?? '')
                         : 'Modülsüz (eski dersler)').$this->konuSureOzeti($r->modul))
-                    ->orderQueryUsing(fn (Builder $query, string $direction) => $query->orderByRaw('COALESCE(modul, 0) '.$direction))
+                    ->orderQueryUsing(function (Builder $query, string $direction): Builder {
+                        $dir = strtolower($direction) === 'desc' ? 'DESC' : 'ASC';
+
+                        return $query->orderByRaw('COALESCE(modul, 0) '.$dir);
+                    })
                     ->collapsible(),
             ])
                         ->defaultGroup('modul')

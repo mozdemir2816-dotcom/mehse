@@ -323,16 +323,16 @@
                         s += `<defs><pattern id="kizgara" width="${IZ * 5}" height="${IZ * 5}" patternUnits="userSpaceOnUse"><path d="M ${IZ * 5} 0 L 0 0 0 ${IZ * 5}" fill="none" stroke="#e5e7eb" stroke-width="1"/></pattern>`
                             + `<marker id="kok" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#16a34a"/></marker></defs>`;
                         s += `<rect x="0" y="0" width="${W}" height="${H}" fill="#fff"/>`;
-                        if (this.altlikVeri) s += `<image href="${this.altlikVeri}" x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="xMidYMid meet" opacity="${a.altlik_opaklik}"/>`;
+                        if (this.altlikVeri && /^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(this.altlikVeri)) s += `<image href="${esc(this.altlikVeri)}" x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="xMidYMid meet" opacity="${Number(a.altlik_opaklik) || 0.5}"/>`;
                         if (a.izgara && !this.disaAktariliyor) s += `<rect x="0" y="0" width="${W}" height="${H}" fill="url(#kizgara)"/>`;
                         d.ogeler.odalar.forEach((o, i) => {
-                            s += `<g data-tur="oda" data-i="${i}" style="cursor:move"><rect x="${o.x}" y="${o.y}" width="${o.w}" height="${o.h}" fill="${o.renk}" fill-opacity="0.55" stroke="#64748b" stroke-width="2"/>`
+                            s += `<g data-tur="oda" data-i="${i}" style="cursor:move"><rect x="${Number(o.x) || 0}" y="${Number(o.y) || 0}" width="${Number(o.w) || 0}" height="${Number(o.h) || 0}" fill="${esc(o.renk)}" fill-opacity="0.55" stroke="#64748b" stroke-width="2"/>`
                                 + `<text x="${o.x + o.w / 2}" y="${o.y + o.h / 2 + 5}" text-anchor="middle" font-size="15" font-weight="700" fill="#334155" font-family="Arial, sans-serif">${esc(o.etiket)}</text></g>`;
                         });
                         d.duvarlar.forEach((w, i) => { s += `<line data-tur="duvar" data-i="${i}" x1="${w.x1}" y1="${w.y1}" x2="${w.x2}" y2="${w.y2}" stroke="#1f2937" stroke-width="9" stroke-linecap="square" style="cursor:move"/>`; });
                         d.ogeler.yollar.forEach((y, i) => { s += `<polyline data-tur="yol" data-i="${i}" points="${y.noktalar.map((n) => n.join(',')).join(' ')}" fill="none" stroke="#16a34a" stroke-width="7" stroke-dasharray="18 10" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#kok)" style="cursor:move"/>`; });
                         d.semboller.forEach((o, i) => { s += `<g data-tur="sembol" data-i="${i}" transform="translate(${o.x},${o.y})" style="cursor:move">${this.sembolSvg(o.tip, o.s || 1, o.r || 0, o.etiket)}</g>`; });
-                        d.ogeler.metinler.forEach((m, i) => { s += `<text data-tur="metin" data-i="${i}" x="${m.x}" y="${m.y}" transform="rotate(${m.r || 0} ${m.x} ${m.y})" font-size="${m.boyut}" font-weight="700" fill="${m.renk}" font-family="Arial, sans-serif" style="cursor:move">${esc(m.metin)}</text>`; });
+                        d.ogeler.metinler.forEach((m, i) => { s += `<text data-tur="metin" data-i="${i}" x="${Number(m.x) || 0}" y="${Number(m.y) || 0}" transform="rotate(${Number(m.r) || 0} ${Number(m.x) || 0} ${Number(m.y) || 0})" font-size="${Number(m.boyut) || 14}" font-weight="700" fill="${esc(m.renk)}" font-family="Arial, sans-serif" style="cursor:move">${esc(m.metin)}</text>`; });
 
                         // taslak (önizleme)
                         const t = this.taslak;

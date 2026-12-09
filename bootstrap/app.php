@@ -11,6 +11,10 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // [G9] Cloudflare / ters proxy arkasında gerçek istemci IP'si ve HTTPS şeması için.
+        $middleware->trustProxies(at: '*');
+        $middleware->append(\App\Http\Middleware\GuvenlikBasliklariMiddleware::class);
+
         // 'auth' korumalı özel rotalar (tema kaydı, Saha Gözlem PDF'i) oturumsuz
         // istekte Laravel'in olmayan "login" rotasını arayıp 500 veriyordu.
         $middleware->redirectGuestsTo('/admin/login');

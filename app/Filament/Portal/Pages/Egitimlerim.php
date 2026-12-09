@@ -139,12 +139,20 @@ class Egitimlerim extends Page
             ->action(function (array $data, array $arguments): void {
                 /** @var ?Calisan $calisan */
                 $calisan = Filament::auth()->user();
+                if (! $calisan || blank($calisan->ad_soyad)) {
+                    return;
+                }
+
+                // [G8] Yalnızca çalışanın kendi adına (sorumlu) atanmış açık DÖF için kanıt gönderilebilir.
                 $b = SahaBulgusu::query()
-                    ->where('firma_id', $calisan?->firma_id)
+                    ->where('firma_id', $calisan->firma_id)
                     ->where('durum', '!=', 'kapandi')
+                    ->where('sorumlu', 'like', '%'.trim((string) $calisan->ad_soyad).'%')
                     ->find((int) ($arguments['id'] ?? 0));
 
-                if (! $b || ! $calisan) {
+                if (! $b) {
+                    Notification::make()->title('Bu DÖF kaydına kanıt ekleme yetkiniz yok.')->danger()->send();
+
                     return;
                 }
 

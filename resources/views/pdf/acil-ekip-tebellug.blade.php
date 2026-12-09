@@ -44,7 +44,7 @@
         <table class="kunye">
             <tr><td class="e">İşyeri Unvanı</td><td colspan="3">{{ $firma->unvan }}</td></tr>
             <tr><td class="e">SGK Sicil No</td><td colspan="3">{{ $firma->sgk_sicil_no ?: '—' }}</td></tr>
-            <tr><td class="e">Adı Soyadı</td><td style="width:30%">{{ $u->ad_soyad }}</td><td class="e" style="width:18%">T.C. Kimlik No</td><td>{!! $tc ?: '<span class="nokta">..............................</span>' !!}</td></tr>
+            <tr><td class="e">Adı Soyadı</td><td style="width:30%">{{ $u->ad_soyad }}</td><td class="e" style="width:18%">T.C. Kimlik No</td><td>{!! filled($tc) ? e($tc) : '<span class="nokta">..............................</span>' !!}</td></tr>
             <tr><td class="e">Görevi / Bölümü</td><td>{{ collect([$u->gorev, $u->bolum])->filter()->implode(' / ') ?: '—' }}</td><td class="e">Vardiya</td><td>{{ $u->vardiya ?: '—' }}</td></tr>
             <tr><td class="e">Acil Durum Görevi</td><td colspan="3"><strong>{{ $gorev }}</strong></td></tr>
             <tr><td class="e">Eğitim Belgesi</td><td>{{ $u->belge_no ?: '—' }}</td><td class="e">Geçerlilik</td><td>{{ $u->belgeBitisTarihi()?->format('d.m.Y') ?? '—' }}</td></tr>

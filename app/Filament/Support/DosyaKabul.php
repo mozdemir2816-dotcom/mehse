@@ -22,11 +22,12 @@ use Symfony\Component\Mime\MimeTypes;
 class DosyaKabul
 {
     /** @param  array<int, string>  $uzantilar  noktasız: ['pdf', 'docx'] */
-    public static function uygula(FileUpload $alan, array $uzantilar): FileUpload
+    public static function uygula(FileUpload $alan, array $uzantilar, int $maxKb = 15360): FileUpload
     {
         $uzantilar = array_map('strtolower', $uzantilar);
 
         return $alan
+            ->maxSize($maxKb)
             ->rules(['extensions:'.implode(',', $uzantilar)])
             ->extraInputAttributes(['accept' => static::accept($uzantilar)])
             ->mimeTypeMap(static::harita($uzantilar));

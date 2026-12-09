@@ -5399,7 +5399,7 @@ return [
             'adres' => 'Nilüfer / Bursa',
             'vergi_dairesi' => 'Uludağ Vergi Dairesi',
             'vergi_no' => '4532187690',
-            'eposta' => 'mozdemir2816@gmail.com',
+            'eposta' => env('KVKK_BASVURU_EPOSTA') ?: 'mozdemir2816@gmail.com',
             'telefon' => '0506 475 48 55',
         ],
         'sertifika_siniflari' => [

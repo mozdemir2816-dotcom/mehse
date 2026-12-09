@@ -40,13 +40,6 @@ class ErisimDefteri extends Page
 
     protected static ?string $navigationLabel = 'Erişim Defteri';
 
-    public static function canAccess(): bool
-    {
-        $kullanici = Filament::auth()->user();
-
-        return $kullanici !== null && ($kullanici->aktif ?? true);
-    }
-
     #[Url(as: 'firma')]
     public ?int $firmaId = null;
 

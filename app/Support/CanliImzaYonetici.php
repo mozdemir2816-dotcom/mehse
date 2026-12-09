@@ -75,6 +75,19 @@ class CanliImzaYonetici
             throw new \InvalidArgumentException('İmza verisi geçersiz veya çok büyük.');
         }
 
+        // [G7] Gerçek PNG sihirli bayt ve görsel boyut doğrulaması (sahte data:image/png yüklerini engeller).
+        $bilgi = @getimagesizefromstring($ham);
+        if (
+            ! is_array($bilgi)
+            || ($bilgi[2] ?? null) !== IMAGETYPE_PNG
+            || ($bilgi[0] ?? 0) < 10
+            || ($bilgi[1] ?? 0) < 10
+            || ($bilgi[0] ?? 0) > 4000
+            || ($bilgi[1] ?? 0) > 4000
+        ) {
+            throw new \InvalidArgumentException('Yalnızca geçerli bir PNG imza görseli kabul edilir.');
+        }
+
         $dosyaAdi = 'canli-imzalar/imza-'.$imza->id.'-'.Str::random(10).'.png';
         Storage::disk('public')->put($dosyaAdi, $ham);
 

@@ -1632,11 +1632,13 @@
         </svg>
       ` : '';
 
+      const escHtml = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+
       // İngilizce Metin Bloğu
       const englishHTML = state.showEn ? `
         <div class="mt-2 pt-2 border-t border-slate-300/80">
-          <div class="font-black text-[12px] tracking-tight uppercase" style="color:${state.bodyTextCol}; opacity:0.9;">${state.enTitle}</div>
-          <div class="text-[10px] mt-0.5 leading-snug" style="color:${state.bodyTextCol}; opacity:0.75;">${state.enDesc}</div>
+          <div class="font-black text-[12px] tracking-tight uppercase" style="color:${escHtml(state.bodyTextCol)}; opacity:0.9;">${escHtml(state.enTitle)}</div>
+          <div class="text-[10px] mt-0.5 leading-snug" style="color:${escHtml(state.bodyTextCol)}; opacity:0.75;">${escHtml(state.enDesc)}</div>
         </div>
       ` : '';
 
@@ -1645,12 +1647,12 @@
 
       // Metin Bloğu
       const textBlockHTML = `
-        <div class="p-4 flex flex-col justify-center ${state.textAlign}" style="color:${state.bodyTextCol}">
-          <h2 class="${state.fontFamily} font-black leading-tight uppercase tracking-tight" style="font-size: ${state.titleSize}px;">
-            ${state.mainTitle}
+        <div class="p-4 flex flex-col justify-center ${escHtml(state.textAlign)}" style="color:${escHtml(state.bodyTextCol)}">
+          <h2 class="${escHtml(state.fontFamily)} font-black leading-tight uppercase tracking-tight" style="font-size: ${Number(state.titleSize) || 24}px;">
+            ${escHtml(state.mainTitle)}
           </h2>
-          <p class="font-medium mt-1.5 leading-relaxed" style="font-size: ${state.descSize}px;">
-            ${state.descText}
+          <p class="font-medium mt-1.5 leading-relaxed" style="font-size: ${Number(state.descSize) || 14}px;">
+            ${escHtml(state.descText)}
           </p>
           ${englishHTML}
         </div>
@@ -1658,10 +1660,10 @@
 
       // Sinyal Başlık Şeridi
       const headerStripHTML = (state.standardType === "ansi") ? `
-        <div class="py-3 px-4 flex items-center justify-center gap-2 uppercase font-black tracking-wider border-b-[3px] border-black shadow-sm" style="background-color: ${state.headerBg}; color: ${state.headerTextCol};">
+        <div class="py-3 px-4 flex items-center justify-center gap-2 uppercase font-black tracking-wider border-b-[3px] border-black shadow-sm" style="background-color: ${escHtml(state.headerBg)}; color: ${escHtml(state.headerTextCol)};">
           ${triangleIconHTML}
-          <span class="text-xl md:text-2xl ${state.fontFamily}">${state.signalTr}</span>
-          ${state.signalEn ? `<span class="text-xs opacity-85 font-medium ml-1">/ ${state.signalEn}</span>` : ''}
+          <span class="text-xl md:text-2xl ${escHtml(state.fontFamily)}">${escHtml(state.signalTr)}</span>
+          ${state.signalEn ? `<span class="text-xs opacity-85 font-medium ml-1">/ ${escHtml(state.signalEn)}</span>` : ''}
         </div>
       ` : '';
 
