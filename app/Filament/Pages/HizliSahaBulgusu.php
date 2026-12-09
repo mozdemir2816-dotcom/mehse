@@ -9,6 +9,7 @@ use App\Models\Firma;
 use App\Models\SahaBulgusu;
 use App\Support\BulguDonusturucu;
 use App\Support\BulguHavuzu;
+use App\Support\DofOnayServisi;
 use App\Support\DofTabloOkuyucu;
 use App\Support\GeminiSahaAnalizi;
 use App\Support\SahaBulgusuUretici;
@@ -124,6 +125,7 @@ class HizliSahaBulgusu extends Page
     public array $aiEkTespitler = [];
 
     // --- Liste ---
+    #[Url(as: 'sekme')]
     public ?string $listeDurum = 'acik';
 
     /** Tek seferde çizilen bulgu üst sınırı (100+ kayıtta DOM yavaşlamasın). */
@@ -134,6 +136,16 @@ class HizliSahaBulgusu extends Page
 
     public function mount(): void
     {
+        $sekmeParam = request()->query('sekme');
+        if (is_string($sekmeParam) && $sekmeParam !== '') {
+            if ($sekmeParam === 'onay_bekliyor') {
+                $sekmeParam = SahaBulgusu::STATUS_PENDING_APPROVAL;
+            }
+            if (in_array($sekmeParam, ['acik', SahaBulgusu::STATUS_PENDING_APPROVAL, 'ertelendi', 'kapandi'], true)) {
+                $this->listeDurum = $sekmeParam;
+            }
+        }
+
         if ($firmaId = request()->integer('firma')) {
             if (array_key_exists($firmaId, $this->firmalar)) {
                 $this->firmaId = $firmaId;
@@ -185,8 +197,9 @@ class HizliSahaBulgusu extends Page
         return SahaBulgusu::query()
             ->whereIn('firma_id', array_keys($this->firmalar))
             ->when($this->firmaId, fn ($q) => $q->where('firma_id', $this->firmaId))
-            ->when($this->listeDurum === 'acik', fn ($q) => $q->whereIn('durum', ['acik', 'devam_ediyor']))
-            ->when($this->listeDurum && $this->listeDurum !== 'acik', fn ($q) => $q->where('durum', $this->listeDurum));
+            ->when($this->listeDurum === 'acik', fn ($q) => $q->whereIn('durum', ['acik', 'devam_ediyor', SahaBulgusu::STATUS_REJECTED]))
+            ->when($this->listeDurum === SahaBulgusu::STATUS_PENDING_APPROVAL, fn ($q) => $q->where('durum', SahaBulgusu::STATUS_PENDING_APPROVAL))
+            ->when($this->listeDurum && ! in_array($this->listeDurum, ['acik', SahaBulgusu::STATUS_PENDING_APPROVAL], true), fn ($q) => $q->where('durum', $this->listeDurum));
     }
 
     #[Computed]
@@ -226,20 +239,32 @@ class HizliSahaBulgusu extends Page
             ->whereIn('firma_id', array_keys($this->firmalar))
             ->when($this->firmaId, fn ($q) => $q->where('firma_id', $this->firmaId))
             ->get();
-        $acik = $hepsi->filter->acikMi();
+        $acikListe = $hepsi->whereIn('durum', ['acik', 'devam_ediyor', SahaBulgusu::STATUS_REJECTED]);
         $ertelenen = $hepsi->where('durum', 'ertelendi')->count();
         $kapandi = $hepsi->where('durum', 'kapandi')->count();
+        $acikTumu = $hepsi->filter->acikMi();
 
         return [
             'toplam' => $hepsi->count(),
-            'acik' => $acik->count(),
+            'acik' => $acikListe->count(),
             'ertelenen' => $ertelenen,
-            'kritik' => $acik->filter(fn (SahaBulgusu $b) => $b->oncelikAnahtari() === 'kritik')->count(),
-            'gecikmis' => $acik->filter->terminGectiMi()->count(),
+            'kritik' => $acikTumu->filter(fn (SahaBulgusu $b) => $b->oncelikAnahtari() === 'kritik')->count(),
+            'gecikmis' => $acikTumu->filter->terminGectiMi()->count(),
             'kapandi' => $kapandi,
             // Başarı oranı = kapatılan / toplam bulgu.
             'basari' => $hepsi->count() > 0 ? (int) round($kapandi / $hepsi->count() * 100) : 0,
         ];
+    }
+
+    /** İSG Uzmanı onayı bekleyen (PENDING_APPROVAL) DÖF sayısı. */
+    #[Computed]
+    public function onayBekleyenSayisi(): int
+    {
+        return SahaBulgusu::query()
+            ->whereIn('firma_id', array_keys($this->firmalar))
+            ->when($this->firmaId, fn ($q) => $q->where('firma_id', $this->firmaId))
+            ->where('durum', SahaBulgusu::STATUS_PENDING_APPROVAL)
+            ->count();
     }
 
     /** Listedeki hızlı kapatma notları (bulgu id => not). */
@@ -248,10 +273,14 @@ class HizliSahaBulgusu extends Page
     /** Listedeki hızlı kapatma fotoğrafları (bulgu id => UploadedFile). */
     public array $kapatFotolari = [];
 
-    /** Sekme değişimi: Açık Kayıtlar ('acik'), Ertelenen ('ertelendi'), Kapatılanlar Arşiv ('kapandi'). */
+    /** Sekme değişimi: Açık Kayıtlar ('acik'), Onay Bekleyenler ('PENDING_APPROVAL'), Ertelenen ('ertelendi'), Kapatılanlar Arşiv ('kapandi'). */
     public function sekmeSec(string $sekme): void
     {
-        if (! in_array($sekme, ['acik', 'ertelendi', 'kapandi'], true)) {
+        if ($sekme === 'onay_bekliyor') {
+            $sekme = SahaBulgusu::STATUS_PENDING_APPROVAL;
+        }
+
+        if (! in_array($sekme, ['acik', SahaBulgusu::STATUS_PENDING_APPROVAL, 'ertelendi', 'kapandi'], true)) {
             return;
         }
 
@@ -259,6 +288,23 @@ class HizliSahaBulgusu extends Page
         $this->listeLimit = 25;
         $this->secili = [];
         $this->yenile();
+    }
+
+    /** İşverenin yüklediği düzeltme kanıtını tek tıkla onaylar, CLOSED olarak kilitler ve arşive alır. */
+    public function onaylaVeKapat(int $id): void
+    {
+        $b = $this->bulgu($id);
+        /** @var \App\Models\User $uzman */
+        $uzman = Filament::auth()->user();
+
+        DofOnayServisi::uzmanOnaylaVeKapat($b, $uzman);
+        $this->yenile();
+
+        Notification::make()
+            ->title('Düzeltme kanıtı onaylandı ve DÖF kapatıldı')
+            ->body("{$b->bulgu_no} kalıcı arşive (CLOSED) kilitlendi ve işverene bildirim gönderildi.")
+            ->success()
+            ->send();
     }
 
     /** Satırdan hızlı kapatma: not + kapanış fotoğrafı + closed_at + closed_by zorunludur. */
@@ -328,14 +374,14 @@ class HizliSahaBulgusu extends Page
 
         if (in_array($alan, ['firmaId', 'listeDurum'], true)) {
             $this->listeLimit = 25;
-            unset($this->bulgular, $this->bulguToplamSayisi, $this->ozet, $this->bolumOnerileri);
+            unset($this->bulgular, $this->bulguToplamSayisi, $this->ozet, $this->onayBekleyenSayisi, $this->bolumOnerileri);
             $this->secili = [];
         }
     }
 
     private function yenile(): void
     {
-        unset($this->bulgular, $this->bulguToplamSayisi, $this->ozet, $this->bolumOnerileri);
+        unset($this->bulgular, $this->bulguToplamSayisi, $this->ozet, $this->onayBekleyenSayisi, $this->bolumOnerileri);
     }
 
     /** Tarayıcıdan gelen GPS koordinatı (Konum al düğmesi). */
@@ -653,7 +699,7 @@ class HizliSahaBulgusu extends Page
                     'hedef_olasilik' => $b->hedef_olasilik ?: 1,
                     'hedef_siddet' => $b->hedef_siddet ?: max(1, (int) $b->siddet - 1),
                     'etkinlik_puani' => $b->etkinlik_puani ?: 4,
-                    'kapanis_notu' => $b->isveren_kapanis_notu ?: $b->kapanis_notu,
+                    'kapanis_notu' => $b->employer_note ?: ($b->isveren_kapanis_notu ?: $b->kapanis_notu),
                 ];
             })
             ->schema(fn (array $arguments): array => [
@@ -682,11 +728,15 @@ class HizliSahaBulgusu extends Page
                     ->required(),
                 FileUpload::make('kapanis_kaniti_dosya')
                     ->label('Kapanış Fotoğrafı (Zorunlu)')
-                    ->helperText('Kayıt Kapatıldı (CLOSED) durumuna geçerken giderildiğini gösteren kapanış fotoğrafı zorunludur. Kapatılan kayıt kilitlenir; düzenlenemez ve silinemez.')
+                    ->helperText('Kayıt Kapatıldı (CLOSED) durumuna geçerken giderildiğini gösteren kapanış fotoğrafı zorunludur. İşveren kanıt fotoğrafı yüklediyse ayrıca yüklemeniz gerekmez.')
                     ->disk('public')
                     ->directory('dof-kanit')
                     ->image()
-                    ->required(blank($this->bulgu((int) ($arguments['id'] ?? 0))->isveren_kapanis_dosya))
+                    ->required(function () use ($arguments): bool {
+                        $b = $this->bulgu((int) ($arguments['id'] ?? 0));
+
+                        return blank($b->employer_proof_photo_path) && blank($b->isveren_kapanis_dosya);
+                    })
                     ->maxSize(10240),
                 Textarea::make('kapanis_notu')->label('Yapılan düzeltme ve doğrulama notu')->rows(3)->required(),
             ])
@@ -694,7 +744,7 @@ class HizliSahaBulgusu extends Page
                 $b = $this->bulgu((int) $arguments['id']);
                 abort_if($b->kapaliMi(), 403, 'Kapatılmış (CLOSED) kayıt tekrar kapatılamaz veya düzenlenemez.');
 
-                $kanit = $data['kapanis_kaniti_dosya'] ?? $b->isveren_kapanis_dosya;
+                $kanit = $data['kapanis_kaniti_dosya'] ?? ($b->employer_proof_photo_path ?: $b->isveren_kapanis_dosya);
 
                 if (blank($kanit)) {
                     Notification::make()
@@ -706,13 +756,11 @@ class HizliSahaBulgusu extends Page
                     return;
                 }
 
-                $b->update([
+                /** @var \App\Models\User $uzman */
+                $uzman = Filament::auth()->user();
+                DofOnayServisi::uzmanOnaylaVeKapat($b, $uzman, [
                     ...$data,
                     'kapanis_kaniti_dosya' => $kanit,
-                    'closed_at' => now(),
-                    'closed_by' => Filament::auth()->id(),
-                    'closed_by_name' => Filament::auth()->user()?->name,
-                    'durum' => 'kapandi',
                 ]);
                 $this->yenile();
 
@@ -724,31 +772,29 @@ class HizliSahaBulgusu extends Page
             });
     }
 
-    /** İşyeri portalından gelen kapanış kanıtı talebini gerekçeli reddeder ve tarihçeye yazar (K4). */
+    /** İşyeri portalından gelen kapanış kanıtı talebini zorunlu gerekçeyle reddeder (REJECTED) ve işverene bildirir. */
     public function isverenKanitReddetAction(): Action
     {
         return Action::make('isverenKanitReddet')
-            ->modalHeading('Kapanış Kanıtını Reddet (Revizyon İste)')
-            ->modalDescription('Ret nedeni işveren portalında görünecek ve revizyon tarihçesine eklenecektir.')
+            ->modalHeading('Reddet / Tekrar Düzeltme İste')
+            ->modalDescription('Zorunlu ret gerekçesi işveren ekranında kırmızı uyarı kutusunda görünecek ve e-posta / sistem bildirimi gönderilecektir.')
             ->schema([
-                Textarea::make('ret_nedeni')->label('Ret / Eksik Nedeni')->rows(3)->required(),
+                Textarea::make('ret_nedeni')->label('Ret Gerekçesi (Zorunlu)')->rows(3)->required(),
             ])
-            ->modalSubmitActionLabel('Reddet ve Bildir')
+            ->modalSubmitActionLabel('Reddet ve Tekrar Düzeltme İste')
             ->action(function (array $data, array $arguments): void {
                 $b = $this->bulgu((int) ($arguments['id'] ?? 0));
-                abort_if($b->kapaliMi(), 403, 'Kapatılmış (CLOSED) kayıt değiştirilemez.');
-                $gecmis = (array) ($b->isveren_ret_gecmisi ?? []);
-                $gecmis[] = [
-                    'tarih' => now()->format('d.m.Y H:i'),
-                    'neden' => trim($data['ret_nedeni']),
-                    'reddeden' => Filament::auth()->user()?->name ?: 'İSG Uzmanı',
-                ];
-                $b->update([
-                    'isveren_kapanis_talebi_at' => null,
-                    'isveren_ret_gecmisi' => $gecmis,
-                ]);
+                /** @var \App\Models\User $uzman */
+                $uzman = Filament::auth()->user();
+
+                DofOnayServisi::uzmanReddet($b, $uzman, (string) $data['ret_nedeni']);
                 $this->yenile();
-                Notification::make()->title('Kapanış kanıtı gerekçeli reddedildi')->body('Ret nedeni revizyon tarihçesine kaydedildi ve işveren portalına yansıtıldı.')->warning()->send();
+
+                Notification::make()
+                    ->title('Kanıt reddedildi — Tekrar düzeltme istendi')
+                    ->body('Kayıt REJECTED durumuna alındı ve ret gerekçesi işverene bildirildi.')
+                    ->warning()
+                    ->send();
             });
     }
 
@@ -756,19 +802,12 @@ class HizliSahaBulgusu extends Page
     public function isverenKanitReddet(int $id, string $neden = 'Kanıt yetersiz, ek fotoğraf/belge gerekli.'): void
     {
         $b = $this->bulgu($id);
-        abort_if($b->kapaliMi(), 403, 'Kapatılmış (CLOSED) kayıt değiştirilemez.');
-        $gecmis = (array) ($b->isveren_ret_gecmisi ?? []);
-        $gecmis[] = [
-            'tarih' => now()->format('d.m.Y H:i'),
-            'neden' => $neden,
-            'reddeden' => Filament::auth()->user()?->name ?: 'İSG Uzmanı',
-        ];
-        $b->update([
-            'isveren_kapanis_talebi_at' => null,
-            'isveren_ret_gecmisi' => $gecmis,
-        ]);
+        /** @var \App\Models\User $uzman */
+        $uzman = Filament::auth()->user();
+
+        DofOnayServisi::uzmanReddet($b, $uzman, $neden);
         $this->yenile();
-        Notification::make()->title('İşveren kapanış talebi reddedildi')->body('Bulgu açık kaldı; işyeri yeni kanıt yükleyebilir.')->warning()->send();
+        Notification::make()->title('İşveren kapanış talebi reddedildi')->body('Kayıt REJECTED durumuna alındı; işyeri yeni kanıt yükleyebilir.')->warning()->send();
     }
 
     /**

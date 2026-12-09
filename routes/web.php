@@ -108,6 +108,9 @@ Route::middleware(['auth:web,isyeri', 'role:admin,uzman,isveren'])->group(functi
             'fotograflari_dahil_et' => $request->boolean('fotograflar', true),
         ]);
     })->whereNumber('firma')->name('mehse.firma.toplu-tespit-dof.pdf');
+
+    Route::get('/mehse/dof-kanit/{bulgu}', [\App\Http\Controllers\DofOnayController::class, 'kanitGoster'])
+        ->whereNumber('bulgu')->name('mehse.dof-kanit.goster');
 });
 
 // Tebliğ gönderme (İSG Uzmanı / Admin + Sağlık Tebliği için İşyeri Hekimi; TebligPolicy ile kategori denetimli).
@@ -126,12 +129,18 @@ Route::middleware(['auth:web,isyeri', 'role:admin,uzman'])->group(function () {
         ->whereNumber('nokta')->name('mehse.qr-bildirim.png');
     Route::post('/mehse/ramak-kala/{bildirim}/convert-to-dof', [\App\Http\Controllers\PublicRamakKalaBildirimController::class, 'convertToDof'])
         ->whereNumber('bildirim')->name('mehse.ramak-kala.convert-to-dof');
+    Route::post('/mehse/dof/{bulgu}/kapat', [\App\Http\Controllers\DofOnayController::class, 'onaylaVeKapat'])
+        ->whereNumber('bulgu')->name('mehse.dof.kapat');
+    Route::post('/mehse/dof/{bulgu}/reddet', [\App\Http\Controllers\DofOnayController::class, 'reddet'])
+        ->whereNumber('bulgu')->name('mehse.dof.reddet');
 });
 
-// Yalnızca İşveren (IsyeriHesabi) tebellüğ onayı verebilir (Uzman/Admin → 403 Forbidden).
+// Yalnızca İşveren (IsyeriHesabi) tebellüğ onayı verebilir veya DÖF düzeltme kanıtı gönderebilir (Uzman/Admin → 403 Forbidden).
 Route::middleware(['auth:web,isyeri', 'role:isveren'])->group(function () {
     Route::post('/mehse/tebligler/{teblig}/tebellug', [\App\Http\Controllers\TebligController::class, 'tebellugEt'])
         ->whereNumber('teblig')->name('mehse.teblig.tebellug');
+    Route::post('/mehse/dof/{bulgu}/kanit-gonder', [\App\Http\Controllers\DofOnayController::class, 'kanitGonder'])
+        ->whereNumber('bulgu')->name('mehse.dof.kanit-gonder');
 });
 
 Route::post('/imza/{token}', [\App\Http\Controllers\CanliImzaController::class, 'kaydet'])

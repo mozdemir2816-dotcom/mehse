@@ -116,6 +116,13 @@
                             <span>{{ $kpi['etiket'] }}</span>
                         </div>
                         <div style="font-size:.76rem;color:rgb(100 116 139);margin-top:.2rem">{{ $kpi['alt'] }}</div>
+                        @if (! empty($kpi['rozet']))
+                            <div style="margin-top:.3rem">
+                                <span style="display:inline-block;padding:.1rem .5rem;border-radius:9999px;background:#EA580C;color:#FFFFFF;font-size:.7rem;font-weight:800;letter-spacing:.01em">
+                                    🔔 {{ $kpi['rozet'] }}
+                                </span>
+                            </div>
+                        @endif
                     </div>
                     <div style="font-size:1.55rem;font-weight:800;line-height:1;color:{{ $kpi['ton'] }};flex-shrink:0">
                         {{ $kpi['deger'] }}

@@ -106,6 +106,7 @@ class FirmaTemizleyici
             ['local', 'teblig-ekleri/'.$firmaId],
             ['local', 'teblig-arsiv/'.$firmaId],
             ['local', 'saglik-tahlilleri/'.$firmaId],
+            ['local', 'dof-kanit-ozel/'.$firmaId],
         ] as [$disk, $dizin]) {
             try {
                 if (Storage::disk($disk)->exists($dizin)) {

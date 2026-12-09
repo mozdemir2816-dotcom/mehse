@@ -14,7 +14,13 @@
     td.k { background: #f3f4f6; font-weight: bold; width: 22%; }
     .rozet { display: inline-block; padding: 2px 8px; border-radius: 8px; color: #fff; font-weight: bold; }
     .foto { width: 48%; display: inline-block; margin: 0 1% 8px 0; vertical-align: top; }
-    .foto img { width: 100%; max-height: 300px; }
+    .foto img { width: 100%; max-height: 280px; }
+    .karsilastirma { width: 100%; border-collapse: collapse; page-break-inside: avoid; margin-bottom: 10px; }
+    .karsilastirma th { text-align: center; font-size: 9.5px; padding: 5px; }
+    .karsilastirma th.oncesi { background: #fef2f2; color: #991b1b; border-color: #fca5a5; }
+    .karsilastirma th.sonrasi { background: #f0fdf4; color: #166534; border-color: #86efac; }
+    .karsilastirma td { width: 50%; text-align: center; vertical-align: middle; padding: 8px; }
+    .karsilastirma img { max-width: 100%; max-height: 230px; }
     .imza { page-break-inside: avoid; }
     .imza td { height: 52px; border: none; width: 50%; text-align: center; vertical-align: bottom; }
     .imza span { display: block; border-top: 1px solid #111; margin: 0 24px; padding-top: 3px; }
@@ -24,11 +30,43 @@
 @php
     $skor = $b->skor();
     $renk = $b->oncelikRengi();
+
+    $fotoCoz = static function (?string $yol): ?string {
+        if (blank($yol)) {
+            return null;
+        }
+        if (\Illuminate\Support\Facades\Storage::disk('local')->exists($yol)) {
+            $tam = \Illuminate\Support\Facades\Storage::disk('local')->path($yol);
+            if (is_file($tam)) {
+                return $tam;
+            }
+        }
+        if (\Illuminate\Support\Facades\Storage::disk('public')->exists($yol)) {
+            $tam = \Illuminate\Support\Facades\Storage::disk('public')->path($yol);
+            if (is_file($tam)) {
+                return $tam;
+            }
+        }
+        $pub = storage_path('app/public/'.$yol);
+
+        return is_file($pub) ? $pub : null;
+    };
+
+    $tespitFotolari = collect($b->fotograflar ?? [])
+        ->map(fn ($f) => $fotoCoz(is_string($f) ? $f : null))
+        ->filter()
+        ->values();
+
+    $sonrasiYol = $fotoCoz($b->employer_proof_photo_path)
+        ?: $fotoCoz($b->kapanis_kaniti_dosya)
+        ?: $fotoCoz($b->isveren_kapanis_dosya);
+
+    $oncesiYol = $tespitFotolari->first();
 @endphp
 <div class="sayfa">
     @include('pdf.partials.mehse-antet-serit')
-<div class="baslik">
-        <h1>SAHA TESPİT TUTANAĞI</h1>
+    <div class="baslik">
+        <h1>SAHA TESPİT TUTANAĞI / DÖF ARŞİV BELGESİ</h1>
         <div>{{ $firma?->unvan }}</div>
         <div style="font-size:9.5px;color:#555;margin-top:2px">Bulgu No: {{ $b->bulgu_no }} · {{ $b->created_at?->format('d.m.Y H:i') }}</div>
     </div>
@@ -63,9 +101,12 @@
         <tr><td class="k">Sorumlu</td><td>{{ $b->sorumlu ?: '—' }}</td><td class="k">Termin</td><td>{{ $b->termin?->format('d.m.Y') ?? '—' }}</td></tr>
         @php $kapZaman = ($b->closed_at ?? $b->kapanis_tarihi)?->copy()->timezone('Europe/Istanbul')->format('d.m.Y H:i'); @endphp
         <tr>
-            <td class="k">Durum</td><td>{{ $b->kapaliMi() ? 'Kapatıldı (CLOSED — Kilitli Arşiv)' : config('isg.saha_bulgu.durumlar.'.$b->durum, $b->durum) }}</td>
+            <td class="k">Durum</td><td>{{ $b->kapaliMi() ? 'Kapatıldı (CLOSED — Kilitli Arşiv)' : (\App\Models\SahaBulgusu::DURUMLAR[$b->durum] ?? config('isg.saha_bulgu.durumlar.'.$b->durum, $b->durum)) }}</td>
             <td class="k">Kapanış Zamanı</td><td>{{ $kapZaman ? $kapZaman.' (TRT)' : '—' }}</td>
         </tr>
+        @if (filled($b->employer_note))
+            <tr><td class="k">İşveren Düzeltme Notu</td><td colspan="3">{{ $b->employer_note }}</td></tr>
+        @endif
         @if ($b->kapaliMi())
             <tr>
                 <td class="k">Kapatan Yetkili</td><td>{{ $b->closed_by_name ?: ($b->closedBy?->name ?: '—') }}</td>
@@ -77,24 +118,44 @@
         @endif
     </table>
 
-    @if (filled($b->fotograflar))
-        <h2>5. TESPİT FOTOĞRAF KANITI</h2>
-        @foreach ($b->fotograflar as $foto)
-            @if (is_file(storage_path('app/public/'.$foto)))
-                <div class="foto"><img src="{{ storage_path('app/public/'.$foto) }}"></div>
-            @endif
-        @endforeach
-    @endif
+    @if ($sonrasiYol)
+        <h2>5. ÖNCESİ / SONRASI KANIT KARŞILAŞTIRMASI</h2>
+        <table class="karsilastirma">
+            <tr>
+                <th class="oncesi">ÖNCESİ (İLK TESPİT FOTOĞRAFI)</th>
+                <th class="sonrasi">SONRASI (İŞVEREN DÜZELTME / KAPANIŞ KANITI)</th>
+            </tr>
+            <tr>
+                <td>
+                    @if ($oncesiYol)
+                        <img src="{{ $oncesiYol }}" alt="Öncesi">
+                    @else
+                        <span style="color:#666;font-size:9px">İlk tespit fotoğrafı eklenmemiş</span>
+                    @endif
+                </td>
+                <td>
+                    <img src="{{ $sonrasiYol }}" alt="Sonrası">
+                </td>
+            </tr>
+        </table>
 
-    @if (filled($b->kapanis_kaniti_dosya) && is_file(storage_path('app/public/'.$b->kapanis_kaniti_dosya)))
-        <h2>6. KAPANIŞ KANIT FOTOĞRAFI (DÜZELTME SONRASI)</h2>
-        <div class="foto"><img src="{{ storage_path('app/public/'.$b->kapanis_kaniti_dosya) }}"></div>
+        @if ($tespitFotolari->count() > 1)
+            <h2>6. EK TESPİT FOTOĞRAFLARI</h2>
+            @foreach ($tespitFotolari->slice(1) as $ekFoto)
+                <div class="foto"><img src="{{ $ekFoto }}" alt="Ek Tespit"></div>
+            @endforeach
+        @endif
+    @elseif ($tespitFotolari->isNotEmpty())
+        <h2>5. TESPİT FOTOĞRAF KANITI</h2>
+        @foreach ($tespitFotolari as $foto)
+            <div class="foto"><img src="{{ $foto }}" alt="Tespit"></div>
+        @endforeach
     @endif
 
     <table class="imza">
         <tr>
-            <td><span>&nbsp;<br>Tespit Eden</span></td>
-            <td><span>{{ $b->sorumlu ?: 'Sorumlu' }}<br>Bölüm Sorumlusu</span></td>
+            <td><span>&nbsp;<br>Tespit Eden / Onaylayan İSG Uzmanı</span></td>
+            <td><span>{{ $b->sorumlu ?: 'İşveren / Sorumlu' }}<br>İşveren / Bölüm Sorumlusu</span></td>
         </tr>
     </table>
 </div>

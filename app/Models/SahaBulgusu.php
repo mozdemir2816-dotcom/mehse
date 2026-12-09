@@ -15,10 +15,16 @@ use LogicException;
  */
 class SahaBulgusu extends Model
 {
-    /** DÖF'ün dört durumuyla ortak; DÖF'teki "tamamlandi" = "kapandi". */
+    public const STATUS_PENDING_APPROVAL = 'PENDING_APPROVAL';
+
+    public const STATUS_REJECTED = 'REJECTED';
+
+    /** DÖF'ün durumları; DÖF'teki "tamamlandi" / "CLOSED" = "kapandi". */
     public const DURUMLAR = [
         'acik' => 'Açık',
         'devam_ediyor' => 'Devam ediyor',
+        self::STATUS_PENDING_APPROVAL => 'Onay Bekliyor',
+        self::STATUS_REJECTED => 'Reddedildi',
         'ertelendi' => 'Ertelendi',
         'kapandi' => 'Kapandı',
     ];
@@ -83,6 +89,7 @@ class SahaBulgusu extends Model
         'closed_at' => 'datetime',
         'closed_by' => 'integer',
         'isveren_kapanis_talebi_at' => 'datetime',
+        'submitted_for_approval_at' => 'datetime',
         'isveren_ret_gecmisi' => 'array',
         'fotograflar' => 'array',
     ];
@@ -115,8 +122,12 @@ class SahaBulgusu extends Model
                     throw new LogicException('Kayıt Kapatıldı (CLOSED) durumuna geçirilirken kapatan kullanıcı (closed_by) zorunludur.');
                 }
 
-                if (blank($b->kapanis_kaniti_dosya)) {
+                if (blank($b->kapanis_kaniti_dosya) && blank($b->employer_proof_photo_path)) {
                     throw new LogicException('Kayıt Kapatıldı (CLOSED) durumuna geçirilirken kapanış fotoğrafı zorunludur.');
+                }
+
+                if (blank($b->kapanis_kaniti_dosya) && filled($b->employer_proof_photo_path)) {
+                    $b->kapanis_kaniti_dosya = $b->employer_proof_photo_path;
                 }
 
                 $b->kapanis_tarihi ??= $b->closed_at->toDateString();
@@ -199,9 +210,37 @@ class SahaBulgusu extends Model
         return (int) $this->hedef_olasilik * (int) $this->hedef_siddet;
     }
 
+    public function onayBekliyorMu(): bool
+    {
+        return $this->durum === self::STATUS_PENDING_APPROVAL;
+    }
+
+    public function reddedildiMi(): bool
+    {
+        return $this->durum === self::STATUS_REJECTED;
+    }
+
+    public function isverenKanitYukleyebilirMi(): bool
+    {
+        return in_array($this->durum, ['acik', 'devam_ediyor', self::STATUS_REJECTED], true);
+    }
+
     public function isverenOnayiBekliyorMu(): bool
     {
-        return $this->isveren_kapanis_talebi_at !== null && $this->durum !== 'kapandi';
+        return ($this->onayBekliyorMu() || $this->isveren_kapanis_talebi_at !== null) && ! $this->kapaliMi();
+    }
+
+    public function kanitFotoUrl(): ?string
+    {
+        if (filled($this->employer_proof_photo_path)) {
+            return route('mehse.dof-kanit.goster', ['bulgu' => $this->id]);
+        }
+
+        if (filled($this->isveren_kapanis_dosya)) {
+            return \Illuminate\Support\Facades\Storage::disk('public')->url($this->isveren_kapanis_dosya);
+        }
+
+        return null;
     }
 
     public function firma(): BelongsTo
@@ -276,7 +315,7 @@ class SahaBulgusu extends Model
 
     public function acikMi(): bool
     {
-        return in_array($this->durum, ['acik', 'devam_ediyor'], true);
+        return in_array($this->durum, ['acik', 'devam_ediyor', self::STATUS_PENDING_APPROVAL, self::STATUS_REJECTED], true);
     }
 
     public function terminGectiMi(): bool

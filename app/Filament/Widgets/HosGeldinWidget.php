@@ -108,6 +108,7 @@ class HosGeldinWidget extends Widget
     {
         $acikDof = 0;
         $gecikenDof = 0;
+        $onayBekleyenDof = 0;
         $bekleyenTeblig = 0;
         $hayatiTeblig = 0;
         $yeniRamakKala = 0;
@@ -118,10 +119,14 @@ class HosGeldinWidget extends Widget
                 $dofOzet = SahaBulgusu::query()
                     ->whereIn('firma_id', $firmaIdleri)
                     ->where('durum', '!=', 'kapandi')
-                    ->selectRaw('COUNT(*) as acik, SUM(CASE WHEN termin IS NOT NULL AND termin < ? THEN 1 ELSE 0 END) as geciken', [today()->toDateString()])
+                    ->selectRaw(
+                        'COUNT(*) as acik, SUM(CASE WHEN termin IS NOT NULL AND termin < ? THEN 1 ELSE 0 END) as geciken, SUM(CASE WHEN durum = ? THEN 1 ELSE 0 END) as onay_bekleyen',
+                        [today()->toDateString(), SahaBulgusu::STATUS_PENDING_APPROVAL],
+                    )
                     ->first();
                 $acikDof = (int) ($dofOzet->acik ?? 0);
                 $gecikenDof = (int) ($dofOzet->geciken ?? 0);
+                $onayBekleyenDof = (int) ($dofOzet->onay_bekleyen ?? 0);
             }
 
             if (Schema::hasTable('tebligler')) {
@@ -160,9 +165,12 @@ class HosGeldinWidget extends Widget
                 'etiket' => "Açık DÖF'ler",
                 'deger' => $acikDof,
                 'alt' => $gecikenDof > 0 ? $gecikenDof.' termini geçmiş' : ($acikDof > 0 ? 'Terminler güncel' : 'Açık bulgu yok'),
-                'ton' => $gecikenDof > 0 ? '#E11D48' : ($acikDof > 0 ? '#0369A1' : '#047857'),
+                'rozet' => $onayBekleyenDof > 0 ? $onayBekleyenDof.' onay bekliyor' : null,
+                'ton' => $gecikenDof > 0 ? '#E11D48' : ($onayBekleyenDof > 0 ? '#EA580C' : ($acikDof > 0 ? '#0369A1' : '#047857')),
                 'ikon' => 'heroicon-o-wrench-screwdriver',
-                'url' => HizliSahaBulgusu::getUrl(),
+                'url' => $onayBekleyenDof > 0
+                    ? HizliSahaBulgusu::getUrl(['sekme' => SahaBulgusu::STATUS_PENDING_APPROVAL])
+                    : HizliSahaBulgusu::getUrl(),
             ],
             [
                 'anahtar' => 'bekleyen_teblig',

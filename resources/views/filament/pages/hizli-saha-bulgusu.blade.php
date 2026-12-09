@@ -321,12 +321,19 @@
             </div>
         </x-slot>
 
-        {{-- Sekme Çubuğu: Açık Kayıtlar / Ertelenenler / Kapatılanlar (Arşiv) --}}
+        {{-- Sekme Çubuğu: Açık Kayıtlar / Onay Bekleyenler / Ertelenenler / Kapatılanlar (Arşiv) --}}
         <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:1rem;padding-bottom:.75rem;border-bottom:1px solid #E2E8F0">
             <button type="button" wire:click="sekmeSec('acik')"
                 style="display:inline-flex;align-items:center;gap:.45rem;padding:.5rem .95rem;border-radius:.6rem;font-size:.82rem;font-weight:700;cursor:pointer;border:1px solid {{ $listeDurum === 'acik' ? '#1D4ED8' : '#CBD5E1' }};background:{{ $listeDurum === 'acik' ? '#EFF6FF' : '#FFFFFF' }};color:{{ $listeDurum === 'acik' ? '#1D4ED8' : '#475569' }}">
                 <span>Açık Kayıtlar</span>
                 <span style="padding:.08rem .48rem;border-radius:9999px;font-size:.72rem;background:{{ $listeDurum === 'acik' ? '#1D4ED8' : '#E2E8F0' }};color:{{ $listeDurum === 'acik' ? '#FFFFFF' : '#334155' }}">{{ $o['acik'] }}</span>
+            </button>
+
+            @php $onayBekleyenSayi = $this->onayBekleyenSayisi; @endphp
+            <button type="button" wire:click="sekmeSec('PENDING_APPROVAL')"
+                style="display:inline-flex;align-items:center;gap:.45rem;padding:.5rem .95rem;border-radius:.6rem;font-size:.82rem;font-weight:700;cursor:pointer;border:1px solid {{ $listeDurum === 'PENDING_APPROVAL' ? '#EA580C' : ($onayBekleyenSayi > 0 ? '#FDBA74' : '#CBD5E1') }};background:{{ $listeDurum === 'PENDING_APPROVAL' ? '#FFF7ED' : '#FFFFFF' }};color:{{ $listeDurum === 'PENDING_APPROVAL' ? '#C2410C' : '#475569' }}">
+                <span>Onay Bekleyenler</span>
+                <span style="padding:.08rem .48rem;border-radius:9999px;font-size:.72rem;background:{{ $onayBekleyenSayi > 0 ? '#EA580C' : '#E2E8F0' }};color:{{ $onayBekleyenSayi > 0 ? '#FFFFFF' : '#334155' }}">{{ $onayBekleyenSayi }}</span>
             </button>
 
             @if (($o['ertelenen'] ?? 0) > 0 || $listeDurum === 'ertelendi')
@@ -343,6 +350,12 @@
                 <span style="padding:.08rem .48rem;border-radius:9999px;font-size:.72rem;background:{{ $listeDurum === 'kapandi' ? '#15803D' : '#E2E8F0' }};color:{{ $listeDurum === 'kapandi' ? '#FFFFFF' : '#334155' }}">{{ $o['kapandi'] }}</span>
             </button>
         </div>
+
+        @if ($listeDurum === 'PENDING_APPROVAL')
+            <div style="margin-bottom:.85rem;padding:.65rem .9rem;border-radius:.6rem;border:1px solid #FDBA74;background:#FFF7ED;color:#9A3412;font-size:.79rem;line-height:1.45">
+                <strong>İşveren Kanıt Onay Kuyruğu:</strong> İşverenin yüklediği düzeltme fotoğrafını (Sonrası) ilk tespit fotoğrafıyla (Öncesi) yan yana karşılaştırıp <strong>Onayla ve Kapat</strong> ile kalıcı arşive alabilir veya <strong>Reddet / Tekrar Düzeltme İste</strong> ile gerekçeli iade edebilirsiniz.
+            </div>
+        @endif
 
         @if ($listeDurum === 'kapandi')
             <div style="margin-bottom:.85rem;padding:.65rem .9rem;border-radius:.6rem;border:1px solid #86EFAC;background:#F0FDF4;color:#166534;font-size:.79rem;line-height:1.45">
@@ -383,15 +396,53 @@
                             <td style="{{ $td }};min-width:10rem">
                                 @if (! $kapali)
                                     @if ($b->isverenOnayiBekliyorMu())
-                                        <div style="background:#fffbeb;border:1px solid #fcd34d;border-radius:.45rem;padding:.4rem .55rem;margin-bottom:.35rem;font-size:.75rem">
-                                            <strong>{{ $b->isveren_kapanis_gonderen ?: 'İşveren' }}</strong> ({{ $b->isveren_kapanis_talebi_at?->format('d.m H:i') }}): {{ \Illuminate\Support\Str::limit((string) $b->isveren_kapanis_notu, 90) }}
-                                            <div style="display:flex;gap:.35rem;margin-top:.3rem;flex-wrap:wrap">
-                                                @if ($b->isveren_kapanis_dosya)
-                                                    <a href="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($b->isveren_kapanis_dosya) }}" target="_blank" style="color:#1d4ed8;font-weight:600;text-decoration:underline">Kanıtı Gör</a>
-                                                @endif
-                                                <button type="button" wire:click="mountAction('kapat', { id: {{ $b->id }} })" style="color:#15803d;font-weight:700;background:none;border:none;cursor:pointer;padding:0">✓ Doğrula &amp; Kapat</button>
-                                                <button type="button" wire:click="mountAction('isverenKanitReddet', { id: {{ $b->id }} })" style="color:#dc2626;font-weight:600;background:none;border:none;cursor:pointer;padding:0">✕ Gerekçeli Reddet</button>
+                                        @php
+                                            $oncesiFoto = collect($b->fotograflar ?? [])->first();
+                                            $sonrasiUrl = $b->kanitFotoUrl();
+                                            $gonderimNotu = $b->employer_note ?: $b->isveren_kapanis_notu;
+                                            $gonderimZamani = ($b->submitted_for_approval_at ?? $b->isveren_kapanis_talebi_at)?->copy()->timezone('Europe/Istanbul')->format('d.m.Y H:i');
+                                        @endphp
+                                        <div style="background:#fffbeb;border:1px solid #f59e0b;border-radius:.55rem;padding:.55rem .65rem;margin-bottom:.4rem;font-size:.75rem;min-width:17rem">
+                                            <div style="font-weight:700;color:#92400e;margin-bottom:.3rem">
+                                                📩 {{ $b->isveren_kapanis_gonderen ?: 'İşveren' }} @if ($gonderimZamani)({{ $gonderimZamani }})@endif
                                             </div>
+                                            @if (filled($gonderimNotu))
+                                                <div style="color:#451a03;margin-bottom:.4rem">{{ \Illuminate\Support\Str::limit((string) $gonderimNotu, 140) }}</div>
+                                            @endif
+                                            <div style="display:grid;grid-template-columns:1fr 1fr;gap:.4rem;margin-bottom:.45rem">
+                                                <div style="border:1px solid #e2e8f0;border-radius:.4rem;padding:.25rem;background:#fff;text-align:center">
+                                                    <div style="font-size:.66rem;font-weight:700;color:#b91c1c;margin-bottom:.2rem">ÖNCESİ (TESPİT)</div>
+                                                    @if ($oncesiFoto)
+                                                        <a href="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($oncesiFoto) }}" target="_blank">
+                                                            <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($oncesiFoto) }}" alt="Öncesi" style="width:100%;height:72px;object-fit:cover;border-radius:.3rem">
+                                                        </a>
+                                                    @else
+                                                        <div style="height:72px;display:flex;align-items:center;justify-content:center;font-size:.68rem;color:#94a3b8">Fotoğraf yok</div>
+                                                    @endif
+                                                </div>
+                                                <div style="border:1px solid #86efac;border-radius:.4rem;padding:.25rem;background:#fff;text-align:center">
+                                                    <div style="font-size:.66rem;font-weight:700;color:#15803d;margin-bottom:.2rem">SONRASI (KANIT)</div>
+                                                    @if ($sonrasiUrl)
+                                                        <a href="{{ $sonrasiUrl }}" target="_blank">
+                                                            <img src="{{ $sonrasiUrl }}" alt="Sonrası" style="width:100%;height:72px;object-fit:cover;border-radius:.3rem">
+                                                        </a>
+                                                    @else
+                                                        <div style="height:72px;display:flex;align-items:center;justify-content:center;font-size:.68rem;color:#94a3b8">Kanıt yok</div>
+                                                    @endif
+                                                </div>
+                                            </div>
+                                            <div style="display:flex;gap:.35rem;flex-wrap:wrap">
+                                                <x-filament::button size="xs" color="success" icon="heroicon-o-check-circle" wire:click="onaylaVeKapat({{ $b->id }})" wire:confirm="İşverenin yüklediği kanıtı onaylayıp DÖF'ü kalıcı olarak kapatmak istediğinize emin misiniz?">
+                                                    Onayla ve Kapat
+                                                </x-filament::button>
+                                                <x-filament::button size="xs" color="danger" outlined icon="heroicon-o-x-circle" wire:click="mountAction('isverenKanitReddet', { id: {{ $b->id }} })">
+                                                    Reddet / Tekrar Düzeltme İste
+                                                </x-filament::button>
+                                            </div>
+                                        </div>
+                                    @elseif ($b->reddedildiMi() && filled($b->rejection_reason))
+                                        <div style="font-size:.72rem;color:#991b1b;background:#fef2f2;border:1px solid #fecaca;border-radius:.4rem;padding:.35rem .5rem;margin-bottom:.35rem">
+                                            <strong>✕ Reddedildi:</strong> {{ \Illuminate\Support\Str::limit((string) $b->rejection_reason, 90) }}
                                         </div>
                                     @elseif (! empty($b->isveren_ret_gecmisi))
                                         @php $sonRet = end($b->isveren_ret_gecmisi); @endphp
@@ -416,9 +467,10 @@
                                                 @if ($b->etkinlik_puani) · Etkinlik: <strong>{{ $b->etkinlik_puani }}/5</strong>@endif
                                             </div>
                                         @endif
-                                        @if ($b->kapanis_kaniti_dosya)
+                                        @php $arsivKanitUrl = $b->kanitFotoUrl() ?: ($b->kapanis_kaniti_dosya ? \Illuminate\Support\Facades\Storage::disk('public')->url($b->kapanis_kaniti_dosya) : null); @endphp
+                                        @if ($arsivKanitUrl)
                                             <div style="margin-top:.25rem">
-                                                <a href="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($b->kapanis_kaniti_dosya) }}" target="_blank" style="color:#1D4ED8;font-weight:600;text-decoration:underline">📷 Kapanış Fotoğrafını Gör</a>
+                                                <a href="{{ $arsivKanitUrl }}" target="_blank" style="color:#1D4ED8;font-weight:600;text-decoration:underline">📷 Kapanış Fotoğrafını Gör</a>
                                             </div>
                                         @endif
                                         @if ($b->kapanis_notu)
