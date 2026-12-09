@@ -89,7 +89,7 @@ class QrBildirimNoktalari extends Page
     {
         $user = auth()->user();
 
-        return $user instanceof User && $user->aktif;
+        return $user instanceof User && $user->aktif && ! $user->hekimMi();
     }
 
     public function mount(): void

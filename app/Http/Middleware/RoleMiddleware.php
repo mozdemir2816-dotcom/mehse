@@ -13,10 +13,11 @@ use Symfony\Component\HttpFoundation\Response;
  * Merkezi Rol Bazlı Erişim Denetimi (RBAC) Middleware'i.
  *
  * Roller:
- *  - admin   : users.rol = 'sahip' (web guard)
- *  - uzman   : users.rol != 'sahip' (web guard — İSG Uzmanı / Hekim / DSP)
- *  - isveren : isyeri_hesaplari (isyeri guard)
- *  - calisan : calisanlar (calisan guard)
+ *  - admin          : users.rol = 'sahip' (web guard)
+ *  - uzman          : users.rol != 'sahip' && !hekimMi() (web guard — İSG Uzmanı / DSP)
+ *  - isyeri_hekimi  : users.rol = 'isyeri_hekimi' (web guard — İşyeri Hekimi, KVKK sağlık izolasyonlu)
+ *  - isveren        : isyeri_hesaplari (isyeri guard)
+ *  - calisan        : calisanlar (calisan guard)
  *
  * Kural:
  *  - Hiçbir guard'da oturum yoksa misafir giriş sayfasına yönlendirir (JSON isteklerde 401).
@@ -64,7 +65,13 @@ class RoleMiddleware
 
         $web = auth('web')->user();
         if ($web instanceof User && $web->aktif) {
-            $roller[] = $web->sahipMi() ? 'admin' : 'uzman';
+            if ($web->hekimMi()) {
+                $roller[] = 'isyeri_hekimi';
+            } elseif ($web->sahipMi()) {
+                $roller[] = 'admin';
+            } else {
+                $roller[] = 'uzman';
+            }
         }
 
         $isyeri = auth('isyeri')->user();

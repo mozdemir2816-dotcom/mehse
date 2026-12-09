@@ -91,6 +91,14 @@
                     @endphp
                     <div style="padding:1rem;border-top:1px solid rgb(128 116 148 / .2);display:flex;flex-wrap:wrap;align-items:flex-end;gap:.75rem">
                         <label style="display:flex;flex-direction:column;gap:.25rem;font-size:.8rem;font-weight:600">
+                            Sistem Rolü
+                            <select wire:model="kullaniciRol" style="border:1px solid rgb(128 116 148 / .4);border-radius:.5rem;padding:.35rem .5rem;font-weight:400;background:transparent">
+                                @foreach (\App\Filament\Pages\KullaniciYonetimi::KULLANICI_ROLLERI as $rk => $rad)
+                                    <option value="{{ $rk }}">{{ $rad }}</option>
+                                @endforeach
+                            </select>
+                        </label>
+                        <label style="display:flex;flex-direction:column;gap:.25rem;font-size:.8rem;font-weight:600">
                             Abonelik planı
                             <select wire:model="abonelikPlani" style="border:1px solid rgb(128 116 148 / .4);border-radius:.5rem;padding:.35rem .5rem;font-weight:400;background:transparent">
                                 @foreach (\App\Models\User::ABONELIK_PLANLARI as $k => $ad)

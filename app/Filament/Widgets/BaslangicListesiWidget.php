@@ -48,6 +48,7 @@ class BaslangicListesiWidget extends Widget
         $kullanici = Filament::auth()->user();
 
         return $kullanici instanceof User
+            && ! $kullanici->hekimMi()
             && ! (KullaniciAyarlari::hepsi($kullanici)['baslangic_gizli'] ?? false)
             && collect(static::adimlar($kullanici))->contains('tamam', false);
     }

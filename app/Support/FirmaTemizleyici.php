@@ -41,6 +41,7 @@ class FirmaTemizleyici
         'is_izin_formlari',
         'egitim_katilimlari',
         'saglik_gozetimleri',
+        'saglik_tahlil_dosyalari',
         'muayene_formlari',
         'firma_ekipmanlari',
         'firma_kimyasallari',
@@ -103,6 +104,7 @@ class FirmaTemizleyici
             ['local', 'arsiv/'.$firmaId],
             ['local', 'teblig-ekleri/'.$firmaId],
             ['local', 'teblig-arsiv/'.$firmaId],
+            ['local', 'saglik-tahlilleri/'.$firmaId],
         ] as [$disk, $dizin]) {
             try {
                 if (Storage::disk($disk)->exists($dizin)) {

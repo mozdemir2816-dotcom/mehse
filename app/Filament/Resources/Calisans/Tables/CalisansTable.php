@@ -64,7 +64,7 @@ class CalisansTable
                     ->placeholder('Tüm personel')->trueLabel('Aktif personel')->falseLabel('Pasif personel')
                     ->default(true),
                 SelectFilter::make('sube')->label('Şube')
-                    ->options(fn () => Calisan::query()->whereHas('firma', fn (Builder $q) => $q->where('user_id', Filament::auth()->id()))->whereNotNull('sube')->distinct()->orderBy('sube')->pluck('sube', 'sube')->all()),
+                    ->options(fn () => Calisan::query()->whereHas('firma', fn (Builder $q) => $q->where('aktif', true))->whereNotNull('sube')->distinct()->orderBy('sube')->pluck('sube', 'sube')->all()),
                 SelectFilter::make('cinsiyet')->label('Cinsiyet')->options(Calisan::CINSIYETLER),
                 TernaryFilter::make('egitim_durumu')->label('İSG Eğitimi')
                     ->placeholder('Tümü')->trueLabel('Eğitimi Kayıtlı')->falseLabel('Eğitimi Eksik')
@@ -86,41 +86,48 @@ class CalisansTable
                     ),
             ])
             ->recordActions([
-                EditAction::make()->iconButton()->tooltip('Düzenle')->modalWidth(\Filament\Support\Enums\Width::FiveExtraLarge),
+                EditAction::make()->iconButton()->tooltip('Düzenle')->modalWidth(\Filament\Support\Enums\Width::FiveExtraLarge)
+                    ->visible(fn () => ! (bool) auth()->user()?->hekimMi()),
                 \Filament\Actions\ActionGroup::make([
                     Action::make('muayeneFormu')
                         ->label('EK-2 Muayene Formu')
                         ->icon('heroicon-o-heart')
                         ->color('primary')
+                        ->visible(fn () => (bool) auth()->user()?->hekimMi())
                         ->url(fn (Calisan $record) => \App\Filament\Pages\MuayeneFormu::getUrl(['firma' => $record->firma_id, 'calisan' => $record->id])),
                     Action::make('iseDonusBelgesi')
                         ->label('İşe Dönüş Belgesi')
                         ->icon('heroicon-o-arrow-uturn-left')
                         ->color('info')
+                        ->visible(fn () => (bool) auth()->user()?->hekimMi())
                         ->url(fn (Calisan $record) => \App\Filament\Pages\IseDonusBelgesi::getUrl(['firma' => $record->firma_id, 'calisan' => $record->id])),
                     Action::make('egitimKatilim')
                         ->label('Eğitim Katılım')
                         ->icon('heroicon-o-academic-cap')
+                        ->visible(fn () => ! (bool) auth()->user()?->hekimMi())
                         ->url(fn (Calisan $record) => \App\Filament\Pages\EgitimKatilim::getUrl(['firma' => $record->firma_id])),
                     Action::make('kkdFormu')
                         ->label('KKD Zimmet Formu')
                         ->icon('heroicon-o-shield-check')
+                        ->visible(fn () => ! (bool) auth()->user()?->hekimMi())
                         ->url(fn (Calisan $record) => \App\Filament\Pages\KkdFormu::getUrl(['firma' => $record->firma_id])),
                     Action::make('ozlukZip')
                         ->label('Özlük Dosyası (.zip)')
                         ->icon('heroicon-o-archive-box-arrow-down')
                         ->color('success')
+                        ->visible(fn () => ! (bool) auth()->user()?->hekimMi())
                         ->action(fn (Calisan $record) => \App\Support\CalisanOzlukZipUretici::indir($record)),
                     Action::make('pasifeAl')->label('Pasife Al')->icon('heroicon-o-pause-circle')->color('gray')
-                        ->visible(fn (Calisan $record) => $record->aktif)
+                        ->visible(fn (Calisan $record) => ! (bool) auth()->user()?->hekimMi() && $record->aktif)
                         ->requiresConfirmation()
                         ->modalDescription('Personel listeden düşer ama kaydı ve geçmiş evrakları (eğitim, KKD, muayene) korunur. Çıkış tarihi boşsa bugün yazılır.')
                         ->action(fn (Calisan $record) => static::pasifeAl(collect([$record]))),
                     Action::make('aktifEt')->label('Aktifleştir')->icon('heroicon-o-play-circle')->color('success')
-                        ->visible(fn (Calisan $record) => ! $record->aktif)
+                        ->visible(fn (Calisan $record) => ! (bool) auth()->user()?->hekimMi() && ! $record->aktif)
                         ->action(fn (Calisan $record) => $record->update(['aktif' => true, 'isten_cikis' => null])),
                 ]),
-                DeleteAction::make()->iconButton()->tooltip('Kalıcı Sil')->label('Kalıcı Sil'),
+                DeleteAction::make()->iconButton()->tooltip('Kalıcı Sil')->label('Kalıcı Sil')
+                    ->visible(fn () => ! (bool) auth()->user()?->hekimMi()),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
@@ -136,7 +143,7 @@ class CalisansTable
                         })
                         ->deselectRecordsAfterCompletion(),
                     DeleteBulkAction::make()->label('Seçilenleri Kalıcı Sil'),
-                ]),
+                ])->visible(fn () => ! (bool) auth()->user()?->hekimMi()),
             ])
             ->filtersLayout(\Filament\Tables\Enums\FiltersLayout::AboveContent)
             ->filtersFormColumns(4)

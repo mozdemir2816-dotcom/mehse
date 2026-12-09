@@ -45,7 +45,7 @@ class MadenIsg extends Page
     {
         $kullanici = Filament::auth()->user();
 
-        if (! $kullanici) {
+        if (! $kullanici || ($kullanici instanceof \App\Models\User && $kullanici->hekimMi())) {
             return false;
         }
 

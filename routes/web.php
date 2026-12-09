@@ -71,16 +71,24 @@ Route::prefix('ekipman/{anahtar}')->where(['anahtar' => '[A-Za-z0-9]{32}'])->con
 Route::get('/imza/{token}', [\App\Http\Controllers\CanliImzaController::class, 'goster'])
     ->where('token', '[A-Za-z0-9]{20,64}')->middleware('throttle:60,1')->name('canli-imza.form');
 
+// KVKK m.6 Gizli Tahlil / Tetkik Dosyası İndirme — SADECE İşyeri Hekimi (İSG Uzmanı, Admin, İşveren → 403).
+Route::middleware(['auth:web,isyeri,calisan', 'role:isyeri_hekimi'])->group(function () {
+    Route::get('/mehse/saglik-tahlil/{dosya}', [\App\Http\Controllers\SaglikTahlilController::class, 'indir'])
+        ->whereNumber('dosya')->name('mehse.saglik-tahlil.indir');
+});
+
 // İşveren Tebliğ & Tebellüğ (Hukuki İspat) — Rol Bazlı + IDOR korumalı uç noktalar.
-Route::middleware(['auth:web,isyeri', 'role:admin,uzman,isveren'])->group(function () {
+Route::middleware(['auth:web,isyeri', 'role:admin,uzman,isyeri_hekimi,isveren'])->group(function () {
     Route::get('/mehse/teblig-ek/{ek}', [\App\Http\Controllers\TebligController::class, 'ekIndir'])
         ->whereNumber('ek')->name('mehse.teblig-ek');
     Route::get('/mehse/tebligler/{teblig}', [\App\Http\Controllers\TebligController::class, 'goruntule'])
         ->whereNumber('teblig')->name('mehse.teblig.goruntule');
     Route::get('/mehse/tebligler/{teblig}/pdf', [\App\Http\Controllers\TebligController::class, 'pdf'])
         ->whereNumber('teblig')->name('mehse.teblig.pdf');
+});
 
-    // Firmaya Toplu Tespit, Öneri ve DÖF İletim Raporu (PDF) — Çoklu-kiracı IDOR korumalı.
+// Firmaya Toplu Tespit, Öneri ve DÖF İletim Raporu (PDF) — Uzman/Admin ve İşveren (Hekim → 403).
+Route::middleware(['auth:web,isyeri', 'role:admin,uzman,isveren'])->group(function () {
     Route::get('/mehse/firma/{firma}/toplu-tespit-dof-pdf', function (Request $request, int $firma) {
         $f = \App\Models\Firma::query()->withoutGlobalScopes()->findOrFail($firma);
 
@@ -102,10 +110,14 @@ Route::middleware(['auth:web,isyeri', 'role:admin,uzman,isveren'])->group(functi
     })->whereNumber('firma')->name('mehse.firma.toplu-tespit-dof.pdf');
 });
 
-// Yalnızca İSG Uzmanı / Admin erişebilir (İşveren doğrudan URL çağırırsa 403 Forbidden).
-Route::middleware(['auth:web,isyeri', 'role:admin,uzman'])->group(function () {
+// Tebliğ gönderme (İSG Uzmanı / Admin + Sağlık Tebliği için İşyeri Hekimi; TebligPolicy ile kategori denetimli).
+Route::middleware(['auth:web,isyeri', 'role:admin,uzman,isyeri_hekimi'])->group(function () {
     Route::post('/mehse/tebligler/{teblig}/gonder', [\App\Http\Controllers\TebligController::class, 'gonder'])
         ->whereNumber('teblig')->name('mehse.teblig.gonder');
+});
+
+// Yalnızca İSG Uzmanı / Admin erişebilir (İşveren ve İşyeri Hekimi doğrudan URL çağırırsa 403 Forbidden).
+Route::middleware(['auth:web,isyeri', 'role:admin,uzman'])->group(function () {
     Route::get('/mehse/canli-imza/{id}/pdf', [\App\Http\Controllers\CanliImzaController::class, 'pdf'])
         ->whereNumber('id')->name('canli-imza.pdf');
     Route::get('/mehse/qr-bildirim/{nokta}/svg', [\App\Http\Controllers\PublicRamakKalaBildirimController::class, 'svgIndir'])

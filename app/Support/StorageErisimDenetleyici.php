@@ -31,7 +31,16 @@ class StorageErisimDenetleyici
 
     public static function erisebilirMi(string $temizYol, ?User $webUser, ?IsyeriHesabi $isyeriHesap, ?Calisan $calisan): bool
     {
-        // Sistem sahibi (OSGB yöneticisi) tüm dosyalara erişebilir.
+        // KVKK m.6: Gizli tıbbi tahlil/tetkik dosyaları sistem sahibi/İSG Uzmanı/İşveren dahil
+        // YALNIZCA atanmış İşyeri Hekimine açıktır (403 Forbidden).
+        if (preg_match('#^saglik-tahlilleri/(\d+)/#', $temizYol, $m)) {
+            return $webUser instanceof User
+                && $webUser->aktif
+                && $webUser->hekimMi()
+                && $webUser->erisilebilirFirmaIdleri()->contains((int) $m[1]);
+        }
+
+        // Sistem sahibi (OSGB yöneticisi) tıbbi olmayan diğer dosyalara erişebilir.
         if ($webUser instanceof User && $webUser->sahipMi()) {
             return true;
         }

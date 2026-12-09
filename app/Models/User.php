@@ -63,13 +63,39 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
         return $this->hasMany(SayfaYetkisi::class);
     }
 
+    public const ROL_ISYERI_HEKIMI = 'isyeri_hekimi';
+
+    /**
+     * İşyeri Hekimi (isyeri_hekimi) rolünün erişebileceği kesin beyaz liste.
+     * DÖF, Saha Gözlem, Ekipman, QR Ramak Kala, Risk/ADEP, Firma/NACE ve Sistem ekranları
+     * bu listede yer almadığı için hem yan menüde gizlenir hem doğrudan URL'de 403 döner.
+     */
+    public const HEKIM_IZINLI_SAYFALAR = [
+        'ana-sayfa',
+        'calisan',
+        'calisan-resource',
+        'saglik-gozetimi',
+        'muayene-formu',
+        'ise-donus-belgesi',
+        'meslek-hastaligi-bildirimi',
+        'olay-kayitlari',
+        'is-kazasi-raporu',
+        'isveren-tebligleri',
+    ];
+
     public function sahipMi(): bool
     {
         return $this->rol === 'sahip';
     }
 
+    public function hekimMi(): bool
+    {
+        return $this->rol === self::ROL_ISYERI_HEKIMI
+            || (! $this->sahipMi() && $this->unvan === 'isyeri_hekimi');
+    }
+
     /**
-     * Bu kullanıcının görebileceği tüm firma id'leri (kendi + paylaşılan).
+     * Bu kullanıcının görebileceği tüm firma id'leri (kendi + paylaşılan; hekim için yalnız atanan firmalar).
      * Firma modelinin görünürlük global scope'una bu metod BESLEME kaynağı olduğu için
      * kasıtlı olarak ham DB sorguları kullanır — Firma::query() üzerinden gidip sonsuz
      * döngüye (scope -> bu metod -> scope -> ...) girmemek için.
@@ -80,6 +106,14 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
             return \Illuminate\Support\Facades\DB::table('firmalar')->pluck('id');
         }
 
+        if ($this->hekimMi()) {
+            return \Illuminate\Support\Facades\DB::table('kullanici_firmalar')
+                ->where('user_id', $this->id)
+                ->pluck('firma_id')
+                ->unique()
+                ->values();
+        }
+
         $sahipOlunan = \Illuminate\Support\Facades\DB::table('firmalar')->where('user_id', $this->id)->pluck('id');
         $paylasilan = \Illuminate\Support\Facades\DB::table('kullanici_firmalar')->where('user_id', $this->id)->pluck('firma_id');
 
@@ -88,6 +122,10 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
 
     public function sayfaErisimiVarMi(string $anahtar): bool
     {
+        if ($this->hekimMi()) {
+            return in_array($anahtar, self::HEKIM_IZINLI_SAYFALAR, true);
+        }
+
         if ($this->sahipMi()) {
             return true;
         }
@@ -95,10 +133,10 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
         return $this->sayfaYetkileri()->where('sayfa_anahtari', $anahtar)->exists();
     }
 
-    /** 6331 m.15/5 & KVKK m.6: tıbbi tanı / özgeçmiş alanlarına erişim (sahip, İşyeri Hekimi veya DSP). */
+    /** 6331 m.15/5 & KVKK m.6: gizli tıbbi tanı, EK-2 detayları, hekim notları ve tahlil dosyaları SADECE İşyeri Hekimi. */
     public function tibbiVeriGorebilirMi(): bool
     {
-        return $this->sahipMi() || in_array($this->unvan, ['isyeri_hekimi', 'dsp'], true);
+        return $this->hekimMi();
     }
 
     public function unvanEtiketi(): string

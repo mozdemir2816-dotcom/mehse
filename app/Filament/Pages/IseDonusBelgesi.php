@@ -27,6 +27,14 @@ class IseDonusBelgesi extends Page
     use \App\Filament\Concerns\SinirliErisim;
     use \App\Filament\Concerns\KaydetSecenegi;
 
+    /** KVKK m.6: İşe dönüş klinik değerlendirmesi ve hekim görüşü SADECE İşyeri Hekimine açıktır. */
+    public static function canAccess(): bool
+    {
+        $user = auth()->user();
+
+        return $user instanceof \App\Models\User && $user->aktif && $user->hekimMi();
+    }
+
     protected string $view = 'filament.pages.ise-donus-belgesi';
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-arrow-uturn-left';
@@ -93,7 +101,7 @@ class IseDonusBelgesi extends Page
     public function firmalar(): array
     {
         return Firma::query()
-            ->where('user_id', Filament::auth()->id())
+            ->where('aktif', true)
             ->orderBy('unvan')
             ->secenekler()
             ->all();
@@ -103,7 +111,7 @@ class IseDonusBelgesi extends Page
     public function firma(): ?Firma
     {
         return $this->firmaId
-            ? Firma::where('user_id', Filament::auth()->id())->find($this->firmaId)
+            ? Firma::query()->where('aktif', true)->find($this->firmaId)
             : null;
     }
 

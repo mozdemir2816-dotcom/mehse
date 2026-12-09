@@ -24,7 +24,14 @@ class Teblig extends Model
         'HAYATI_TEHLIKE' => 'Hayati Tehlike / İş Durdurma Uyarısı',
         'DOF_EKSIKLIK' => 'DÖF / Eksiklik Bildirimi',
         'EGITIM_UYARI' => 'Eğitim / Muayene Süre Uyarısı',
+        'SAGLIK_UYARI' => 'Sağlık Gözetimi / Muayene Tebliği',
         'GENEL' => 'Genel İSG Tebliği',
+    ];
+
+    /** İşyeri Hekiminin gönderebileceği ve görüntüleyebileceği sağlık odaklı tebliğ kategorileri. */
+    public const HEKIM_KATEGORILERI = [
+        'SAGLIK_UYARI',
+        'HAYATI_TEHLIKE',
     ];
 
     public const DURUMLAR = [

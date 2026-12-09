@@ -48,6 +48,13 @@ class Ayarlar extends Page
 
     protected static ?string $title = 'Ayarlar';
 
+    public static function canAccess(): bool
+    {
+        $user = auth()->user();
+
+        return $user instanceof User && $user->aktif && ! $user->hekimMi();
+    }
+
     /** @var array<string, mixed>|null */
     public ?array $data = [];
 

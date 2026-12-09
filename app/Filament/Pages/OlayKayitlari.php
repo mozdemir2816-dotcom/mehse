@@ -205,7 +205,7 @@ class OlayKayitlari extends Page
     public function firmalar(): array
     {
         return Firma::query()
-            ->where('user_id', Filament::auth()->id())
+            ->where('aktif', true)
             ->orderBy('unvan')
             ->secenekler()
             ->all();
@@ -215,7 +215,7 @@ class OlayKayitlari extends Page
     public function firma(): ?Firma
     {
         return $this->firmaId
-            ? Firma::where('user_id', Filament::auth()->id())->find($this->firmaId)
+            ? Firma::query()->where('aktif', true)->find($this->firmaId)
             : null;
     }
 

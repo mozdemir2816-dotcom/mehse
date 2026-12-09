@@ -67,7 +67,8 @@
                             <th style="padding:.5rem">Muayene Türü</th>
                             <th style="padding:.5rem">Son Muayene</th>
                             <th style="padding:.5rem">Sonraki Kontrol</th>
-                            <th style="padding:.5rem">Durum</th>
+                            <th style="padding:.5rem">Uygunluk</th>
+                            <th style="padding:.5rem">Süre Durumu</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -78,13 +79,18 @@
                                 <td style="padding:.55rem .5rem">{{ $s['son_tarih'] }}</td>
                                 <td style="padding:.55rem .5rem;font-weight:600">{{ $s['sonraki_tarih'] }}</td>
                                 <td style="padding:.55rem .5rem">
+                                    <x-filament::badge :color="$s['uygunluk_renk'] ?? 'gray'">
+                                        {{ $s['uygunluk'] ?? '—' }}
+                                    </x-filament::badge>
+                                </td>
+                                <td style="padding:.55rem .5rem">
                                     <x-filament::badge :color="match ($s['durum']) { 'gecmis' => 'danger', 'yaklasan' => 'warning', 'guncel' => 'success', default => 'gray' }">
                                         @if ($s['durum'] === 'gecmis')
                                             Süresi Doldu ({{ abs($s['kalan_gun']) }} gün)
                                         @elseif ($s['durum'] === 'yaklasan')
-                                            Yaklaşıyor ({{ $s['kalan_gun'] }} gün)
+                                            Yaklaşıyor ({{ $s['kalan_gun'] }} gün kaldı)
                                         @elseif ($s['durum'] === 'guncel')
-                                            Güncel
+                                            Güncel ({{ $s['kalan_gun'] }} gün kaldı)
                                         @else
                                             Belirsiz
                                         @endif

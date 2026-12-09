@@ -67,7 +67,7 @@
                     <div>
                         <label class="mehse-etiket">Kategori <span class="mehse-hata">*</span></label>
                         <select wire:model="category" class="mehse-girdi">
-                            @foreach (\App\Models\Teblig::KATEGORILER as $k => $ad)
+                            @foreach ($this->izinliKategoriler as $k => $ad)
                                 <option value="{{ $k }}">{{ $ad }}</option>
                             @endforeach
                         </select>

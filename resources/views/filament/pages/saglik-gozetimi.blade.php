@@ -25,7 +25,60 @@
     </x-filament::section>
 
     @if ($this->firma)
-        {{-- K1 SEKMELER: Tetkik & Muayene | Revir & Protokol Defteri | Ecza Dolabı & SKT | Aşı Takibi --}}
+        @if (! $this->tibbiVeriGorebilirMi)
+            {{-- KVKK Katman 1 (Genel Takip — İSG Uzmanı / Admin): Sadece tarih, kalan gün ve uygunluk durumu --}}
+            <div style="padding:.7rem 1rem;border-radius:.65rem;background:#FFFBEB;border:1px solid #FDE68A;color:#92400E;font-size:.82rem">
+                🔒 <strong>KVKK m.6 &amp; 6331 m.15/5 Tıbbi Veri İzolasyonu:</strong> Bu ekranda yalnızca muayene tarihleri, geçerlilik süreleri ve <em>Çalışmaya Uygun / Şartlı Uygun</em> durumları görüntülenir. EK-2 klinik detayları, hekim notları, tanı alanları ve tahlil/tetkik dosyaları yalnızca yetkili <strong>İşyeri Hekimi</strong> tarafından görüntülenebilir.
+            </div>
+
+            <x-filament::section icon="heroicon-o-calendar-days" icon-color="primary">
+                <x-slot name="heading">Genel Muayene &amp; Uygunluk Takibi ({{ $this->genelTakipSatirlari->count() }})</x-slot>
+
+                @if ($this->genelTakipSatirlari->isEmpty())
+                    <p style="font-size:.84rem;color:rgb(107 114 128)">Bu firma için kayıtlı muayene takip kaydı bulunmamaktadır.</p>
+                @else
+                    <div style="overflow-x:auto">
+                        <table style="width:100%;border-collapse:collapse;font-size:.83rem">
+                            <thead>
+                                <tr style="text-align:left;background:rgb(107 114 128 / .08)">
+                                    <th style="padding:.5rem">Çalışan</th>
+                                    <th style="padding:.5rem">Muayene / Tetkik</th>
+                                    <th style="padding:.5rem">Muayene Tarihi</th>
+                                    <th style="padding:.5rem">Geçerlilik / Sonraki</th>
+                                    <th style="padding:.5rem">Uygunluk Durumu</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach ($this->genelTakipSatirlari as $gt)
+                                    <tr style="border-top:1px solid rgb(107 114 128 / .18)">
+                                        <td style="padding:.5rem">
+                                            <div style="font-weight:600">{{ $gt['ad_soyad'] }}</div>
+                                            <div class="mehse-soluk">{{ $gt['gorev'] }}</div>
+                                        </td>
+                                        <td style="padding:.5rem">{{ $gt['tur'] }}</td>
+                                        <td style="padding:.5rem">{{ $gt['tarih'] }}</td>
+                                        <td style="padding:.5rem;font-weight:600">
+                                            {{ $gt['sonraki_tarih'] }}
+                                            @if ($gt['kalan_gun'] !== null)
+                                                <div style="font-size:.73rem;color:{{ $gt['kalan_gun'] < 0 ? '#b91c1c' : ($gt['kalan_gun'] <= 30 ? '#b45309' : '#047857') }}">
+                                                    {{ $gt['kalan_gun'] < 0 ? abs($gt['kalan_gun']).' gün geçti' : ($gt['kalan_gun'] === 0 ? 'Bugün' : $gt['kalan_gun'].' gün kaldı') }}
+                                                </div>
+                                            @endif
+                                        </td>
+                                        <td style="padding:.5rem">
+                                            <x-filament::badge :color="$gt['uygunluk_renk']">
+                                                {{ $gt['uygunluk'] }}
+                                            </x-filament::badge>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @endif
+            </x-filament::section>
+        @else
+        {{-- K1 SEKMELER (SADECE İşyeri Hekimi): Tetkik & Muayene | Revir & Protokol Defteri | Ecza Dolabı & SKT | Aşı Takibi --}}
         <div style="display:flex;gap:.4rem;flex-wrap:wrap;background:rgb(128 116 148 / .1);padding:.3rem;border-radius:.6rem">
             @foreach (\App\Filament\Pages\SaglikGozetimi::SEKMELER as $anahtar => $etiket)
                 @php $aktif = $sekme === $anahtar; @endphp
@@ -384,6 +437,7 @@
                     </table>
                 </div>
             </x-filament::section>
+        @endif
         @endif
     @endif
 </x-filament-panels::page>

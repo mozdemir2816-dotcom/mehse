@@ -38,6 +38,13 @@ class HosGeldinWidget extends Widget
     /** Sayfanın en üstü: tembel yükleme yok — açılışta boş şerit / titreme olmasın. */
     protected static bool $isLazy = false;
 
+    public static function canView(): bool
+    {
+        $u = Filament::auth()->user();
+
+        return $u instanceof User && $u->aktif && ! $u->hekimMi();
+    }
+
     /** @return array<string, mixed> */
     protected function getViewData(): array
     {

@@ -53,6 +53,7 @@ class FirmaCalisanlari extends Page
 
         return $kullanici instanceof \App\Models\User
             && (bool) ($kullanici->aktif ?? true)
+            && ! $kullanici->hekimMi()
             && ($kullanici->sayfaErisimiVarMi('firma-calisanlari') || $kullanici->sayfaErisimiVarMi('calisan'));
     }
 

@@ -104,7 +104,7 @@ class SaglikGozetimi extends Page
     public function firmalar(): array
     {
         return Firma::query()
-            ->where('user_id', Filament::auth()->id())
+            ->where('aktif', true)
             ->orderBy('unvan')
             ->secenekler()
             ->all();
@@ -114,7 +114,7 @@ class SaglikGozetimi extends Page
     public function firma(): ?Firma
     {
         return $this->firmaId
-            ? Firma::where('user_id', Filament::auth()->id())->find($this->firmaId)
+            ? Firma::query()->where('aktif', true)->find($this->firmaId)
             : null;
     }
 
@@ -146,11 +146,17 @@ class SaglikGozetimi extends Page
     public function updatedFirmaId(): void
     {
         \App\Support\KomutaFirma::sec($this->firmaId);
-        unset($this->firma, $this->gozetim, $this->calisanlar, $this->revirKayitlari, $this->revirToplamSayisi, $this->eczaKalemleri, $this->asiKayitlari);
+        unset($this->firma, $this->gozetim, $this->calisanlar, $this->revirKayitlari, $this->revirToplamSayisi, $this->eczaKalemleri, $this->asiKayitlari, $this->genelTakipSatirlari);
 
         $gozetim = $this->gozetim();
-        $this->satirlar = $gozetim?->satirlar ?? [];
-        $this->genelNot = $gozetim?->genel_not;
+        if ($this->tibbiVeriGorebilirMi) {
+            $this->satirlar = $gozetim?->satirlar ?? [];
+            $this->genelNot = $gozetim?->genel_not;
+        } else {
+            $this->satirlar = [];
+            $this->genelNot = null;
+            $this->sekme = 'tetkik';
+        }
     }
 
     #[Computed]
@@ -158,7 +164,78 @@ class SaglikGozetimi extends Page
     {
         $u = Filament::auth()->user();
 
-        return ! $u instanceof \App\Models\User || $u->tibbiVeriGorebilirMi();
+        return $u instanceof \App\Models\User && $u->tibbiVeriGorebilirMi();
+    }
+
+    /**
+     * KVKK Katman 1 (Genel Takip — İSG Uzmanı & Hekim ortak görünüm):
+     * Yalnızca çalışan adı, muayene/tetkik türü, muayene tarihi, geçerlilik/sonraki tarih,
+     * kalan gün ve 'Çalışmaya Uygun / Şartlı Uygun' durumu. Tıbbi not/tanı/tahlil YOKTUR.
+     *
+     * @return \Illuminate\Support\Collection<int, array{ad_soyad: string, gorev: string, tur: string, tarih: string, sonraki_tarih: string, kalan_gun: ?int, uygunluk: string, uygunluk_renk: string}>
+     */
+    #[Computed]
+    public function genelTakipSatirlari(): \Illuminate\Support\Collection
+    {
+        if (! $this->firma) {
+            return collect();
+        }
+
+        $bugun = \Illuminate\Support\Carbon::today();
+        $satirlar = collect();
+        $kanaatMap = [
+            'uygun' => ['Çalışmaya Uygun', 'success'],
+            'sartli_uygun' => ['Şartlı Uygun', 'warning'],
+            'sartli' => ['Şartlı Uygun', 'warning'],
+            'uygun_degil' => ['Uygun Değil', 'danger'],
+        ];
+
+        // 1. EK-2 Muayene Formları — sadece tarih + uygunluk (klinik alanlar seçilmez!)
+        \App\Models\MuayeneFormu::query()
+            ->where('firma_id', $this->firma->id)
+            ->latest('muayene_tarihi')
+            ->get(['id', 'calisan_ad_soyad', 'calisan_gorevi', 'muayene_turu', 'muayene_tarihi', 'onerilen_kontrol_tarihi', 'sonuc_kanaati'])
+            ->each(function (\App\Models\MuayeneFormu $m) use ($bugun, $satirlar, $kanaatMap): void {
+                $sonraki = $m->onerilen_kontrol_tarihi ? \Illuminate\Support\Carbon::parse($m->onerilen_kontrol_tarihi)->startOfDay() : null;
+                $kalan = $sonraki ? (int) $bugun->diffInDays($sonraki, false) : null;
+                [$uyg, $renk] = $kanaatMap[(string) $m->sonuc_kanaati] ?? ['Belirtilmemiş', 'gray'];
+
+                $satirlar->push([
+                    'ad_soyad' => (string) ($m->calisan_ad_soyad ?: 'Çalışan'),
+                    'gorev' => (string) ($m->calisan_gorevi ?: '—'),
+                    'tur' => $m->muayene_turu === 'ise_giris' ? 'İşe Giriş Muayenesi' : 'Periyodik Muayene',
+                    'tarih' => $m->muayene_tarihi?->format('d.m.Y') ?? '—',
+                    'sonraki_tarih' => $sonraki?->format('d.m.Y') ?? '—',
+                    'kalan_gun' => $kalan,
+                    'uygunluk' => $uyg,
+                    'uygunluk_renk' => $renk,
+                ]);
+            });
+
+        // 2. Sağlık Gözetimi satırları — sadece tarih + uygunluk (not/rapor_no/kursun_deger hariç!)
+        $gozetim = $this->gozetim();
+        $turler = $this->turler;
+        foreach (($gozetim?->satirlar ?? []) as $s) {
+            if (! is_array($s)) {
+                continue;
+            }
+            $sonraki = ! empty($s['sonraki_tarih']) ? \Illuminate\Support\Carbon::parse((string) $s['sonraki_tarih'])->startOfDay() : null;
+            $kalan = $sonraki ? (int) $bugun->diffInDays($sonraki, false) : null;
+            [$uyg, $renk] = $kanaatMap[(string) ($s['sonuc'] ?? '')] ?? ['Bekliyor', 'gray'];
+
+            $satirlar->push([
+                'ad_soyad' => (string) ($s['calisan_adi'] ?? 'Çalışan'),
+                'gorev' => (string) ($s['gorev'] ?? '—'),
+                'tur' => (string) ($turler[$s['tetkik_turu'] ?? '']['ad'] ?? ($s['tetkik_turu'] ?? 'Periyodik Muayene')),
+                'tarih' => ! empty($s['tarih']) ? \Illuminate\Support\Carbon::parse((string) $s['tarih'])->format('d.m.Y') : '—',
+                'sonraki_tarih' => $sonraki?->format('d.m.Y') ?? '—',
+                'kalan_gun' => $kalan,
+                'uygunluk' => $uyg,
+                'uygunluk_renk' => $renk,
+            ]);
+        }
+
+        return $satirlar->sortBy(fn (array $x) => $x['kalan_gun'] ?? 99999)->values();
     }
 
     /** @return array<int, array{kod: string, ad: string, grup: string}> */
@@ -209,6 +286,12 @@ class SaglikGozetimi extends Page
 
     public function sekmeSec(string $sekme): void
     {
+        if (! $this->tibbiVeriGorebilirMi) {
+            $this->sekme = 'tetkik';
+
+            return;
+        }
+
         if (array_key_exists($sekme, self::SEKMELER)) {
             $this->sekme = $sekme;
         }
@@ -217,7 +300,7 @@ class SaglikGozetimi extends Page
     #[Computed]
     public function revirKayitlari()
     {
-        if (! $this->firma || ! \Illuminate\Support\Facades\Schema::hasTable('revir_kayitlari')) {
+        if (! $this->tibbiVeriGorebilirMi || ! $this->firma || ! \Illuminate\Support\Facades\Schema::hasTable('revir_kayitlari')) {
             return collect();
         }
 
@@ -231,6 +314,7 @@ class SaglikGozetimi extends Page
 
     public function revirEkle(): void
     {
+        abort_unless($this->tibbiVeriGorebilirMi, 403);
         if (! $this->firma) {
             return;
         }
@@ -368,6 +452,7 @@ class SaglikGozetimi extends Page
 
     public function asiEkle(): void
     {
+        abort_unless($this->tibbiVeriGorebilirMi, 403);
         if (! $this->firma) {
             return;
         }
@@ -402,6 +487,7 @@ class SaglikGozetimi extends Page
 
     public function asiSil(int $id): void
     {
+        abort_unless($this->tibbiVeriGorebilirMi, 403);
         if (! $this->firma) {
             return;
         }
@@ -427,6 +513,7 @@ class SaglikGozetimi extends Page
 
     public function satirEkle(): void
     {
+        abort_unless($this->tibbiVeriGorebilirMi, 403);
         $c = $this->calisanlar->firstWhere('id', $this->yeniCalisanId);
 
         if (! $c) {
@@ -451,6 +538,7 @@ class SaglikGozetimi extends Page
     /** Seçili tetkik türünü firmanın TÜM aktif çalışanlarına ekle (zaten olanı atla). */
     public function tumCalisanlaraEkle(): void
     {
+        abort_unless($this->tibbiVeriGorebilirMi, 403);
         $mevcut = collect($this->satirlar);
         $eklenen = 0;
 
@@ -468,6 +556,7 @@ class SaglikGozetimi extends Page
 
     public function satirSil(int $index): void
     {
+        abort_unless($this->tibbiVeriGorebilirMi, 403);
         unset($this->satirlar[$index]);
         $this->satirlar = array_values($this->satirlar);
         $this->kaydet(sessiz: true);
@@ -475,6 +564,7 @@ class SaglikGozetimi extends Page
 
     public function kaydet(bool $sessiz = false): void
     {
+        abort_unless($this->tibbiVeriGorebilirMi, 403);
         $gozetim = $this->gozetim();
 
         if (! $gozetim) {
@@ -505,15 +595,16 @@ class SaglikGozetimi extends Page
             Action::make('kaydet')
                 ->label('Kaydet')
                 ->icon('heroicon-o-check')
-                ->visible(fn () => $this->firma !== null && $this->sekme === 'tetkik')
+                ->visible(fn () => $this->tibbiVeriGorebilirMi && $this->firma !== null && $this->sekme === 'tetkik')
                 ->action(fn () => $this->kaydet()),
 
             Action::make('pdf')
                 ->label('PDF (Takip Çizelgesi)')
                 ->icon('heroicon-o-document-arrow-down')
                 ->color('gray')
-                ->visible(fn () => $this->sekme === 'tetkik' && filled($this->gozetim()?->satirlar))
+                ->visible(fn () => $this->tibbiVeriGorebilirMi && $this->sekme === 'tetkik' && filled($this->gozetim()?->satirlar))
                 ->action(function () {
+                    abort_unless($this->tibbiVeriGorebilirMi, 403);
                     $this->kaydet(sessiz: true);
 
                     return SaglikGozetimiUretici::pdf($this->gozetim());

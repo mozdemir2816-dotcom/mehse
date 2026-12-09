@@ -57,10 +57,15 @@ class IsverenTebligleri extends Page
             return null;
         }
 
-        $bekleyen = Teblig::query()
+        $sorgu = Teblig::query()
             ->whereIn('company_id', $firmaIdleri)
-            ->whereIn('status', ['SENT', 'VIEWED'])
-            ->count();
+            ->whereIn('status', ['SENT', 'VIEWED']);
+
+        if (auth()->user()?->hekimMi()) {
+            $sorgu->whereIn('category', Teblig::HEKIM_KATEGORILERI);
+        }
+
+        $bekleyen = $sorgu->count();
 
         return $bekleyen > 0 ? (string) $bekleyen : null;
     }
@@ -111,6 +116,7 @@ class IsverenTebligleri extends Page
         }
 
         return $user->sahipMi()
+            || $user->hekimMi()
             || $user->sayfaErisimiVarMi('isveren-tebligleri')
             || $user->sayfaErisimiVarMi('on-bilgilendirmeler')
             || $user->sayfaErisimiVarMi('tespit-oneri-defteri');
@@ -118,10 +124,25 @@ class IsverenTebligleri extends Page
 
     public function mount(): void
     {
+        if (auth()->user()?->hekimMi()) {
+            $this->category = 'SAGLIK_UYARI';
+        }
+
         if ($firmaId = request()->integer('firma') ?: KomutaFirma::baslangic($this->firmalar)) {
             $this->firmaId = $firmaId;
             $this->firmaMuhatapDoldur();
         }
+    }
+
+    /** @return array<string, string> */
+    #[Computed]
+    public function izinliKategoriler(): array
+    {
+        if (auth()->user()?->hekimMi()) {
+            return array_intersect_key(Teblig::KATEGORILER, array_flip(Teblig::HEKIM_KATEGORILERI));
+        }
+
+        return Teblig::KATEGORILER;
     }
 
     public function updatedFirmaId(): void
@@ -176,6 +197,7 @@ class IsverenTebligleri extends Page
 
         return Teblig::query()
             ->where('company_id', $this->firma->id)
+            ->when(auth()->user()?->hekimMi(), fn ($q) => $q->whereIn('category', Teblig::HEKIM_KATEGORILERI))
             ->with(['gonderen', 'ekler', 'loglar'])
             ->latest('id')
             ->get();
@@ -204,6 +226,7 @@ class IsverenTebligleri extends Page
 
         return Teblig::query()
             ->where('company_id', $this->firma->id)
+            ->when(auth()->user()?->hekimMi(), fn ($q) => $q->whereIn('category', Teblig::HEKIM_KATEGORILERI))
             ->with(['firma.igu', 'gonderen', 'ekler', 'loglar', 'ustTeblig'])
             ->find($this->seciliTebligId);
     }
@@ -217,7 +240,7 @@ class IsverenTebligleri extends Page
         }
 
         $this->validate([
-            'category' => ['required', 'in:'.implode(',', array_keys(Teblig::KATEGORILER))],
+            'category' => ['required', 'in:'.implode(',', array_keys($this->izinliKategoriler))],
             'tebligBaslik' => ['required', 'string', 'min:5', 'max:255'],
             'tebligIcerik' => ['required', 'string', 'min:15'],
             'dueDate' => ['nullable', 'date'],

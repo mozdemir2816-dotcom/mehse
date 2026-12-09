@@ -90,14 +90,22 @@ class IsyeriEgitimSaglik extends Page
         $bugun = now()->startOfDay();
         $satirlar = collect();
 
-        // 1) EK-2 Muayene Formları — yalnızca kimlik adı + tarih alanları (tıbbi alanlar seçilmez)
+        // 1) EK-2 Muayene Formları — yalnızca kimlik adı + tarih + uygunluk durumu (tıbbi tanı/not alanları SEÇİLMEZ)
+        $kanaatEtiket = [
+            'uygun' => ['Çalışmaya Uygun', 'success'],
+            'sartli_uygun' => ['Şartlı Uygun', 'warning'],
+            'sartli' => ['Şartlı Uygun', 'warning'],
+            'uygun_degil' => ['Uygun Değil', 'danger'],
+        ];
+
         MuayeneFormu::query()
             ->where('firma_id', $this->firma->id)
             ->latest('muayene_tarihi')
-            ->get(['id', 'calisan_ad_soyad', 'muayene_turu', 'muayene_tarihi', 'onerilen_kontrol_tarihi'])
-            ->each(function (MuayeneFormu $m) use ($bugun, $satirlar): void {
+            ->get(['id', 'calisan_ad_soyad', 'muayene_turu', 'muayene_tarihi', 'onerilen_kontrol_tarihi', 'sonuc_kanaati'])
+            ->each(function (MuayeneFormu $m) use ($bugun, $satirlar, $kanaatEtiket): void {
                 $sonraki = $m->onerilen_kontrol_tarihi ? Carbon::parse($m->onerilen_kontrol_tarihi)->startOfDay() : null;
                 $kalan = $sonraki ? (int) $bugun->diffInDays($sonraki, false) : null;
+                [$uygunlukEtiket, $uygunlukRenk] = $kanaatEtiket[(string) $m->sonuc_kanaati] ?? ['Belirtilmemiş', 'gray'];
 
                 $satirlar->push([
                     'ad_soyad' => (string) ($m->calisan_ad_soyad ?: 'Çalışan'),
@@ -106,10 +114,12 @@ class IsyeriEgitimSaglik extends Page
                     'sonraki_tarih' => $sonraki?->format('d.m.Y') ?? '—',
                     'kalan_gun' => $kalan,
                     'durum' => $kalan === null ? 'belirsiz' : ($kalan < 0 ? 'gecmis' : ($kalan <= 30 ? 'yaklasan' : 'guncel')),
+                    'uygunluk' => $uygunlukEtiket,
+                    'uygunluk_renk' => $uygunlukRenk,
                 ]);
             });
 
-        // 2) Sağlık Gözetimi satırları — yalnızca ad, tür ve sonraki tarih (sonuç/not/değer gizli)
+        // 2) Sağlık Gözetimi satırları — yalnızca ad, tür, tarih ve uygunluk (tıbbi not/değer gizli)
         $gozetim = SaglikGozetimi::query()->where('firma_id', $this->firma->id)->first();
         foreach (($gozetim?->satirlar ?? []) as $s) {
             if (! is_array($s) || empty($s['sonraki_tarih'])) {
@@ -117,6 +127,7 @@ class IsyeriEgitimSaglik extends Page
             }
             $sonraki = Carbon::parse((string) $s['sonraki_tarih'])->startOfDay();
             $kalan = (int) $bugun->diffInDays($sonraki, false);
+            [$uygunlukEtiket, $uygunlukRenk] = $kanaatEtiket[(string) ($s['sonuc'] ?? '')] ?? ['Bekliyor', 'gray'];
 
             $satirlar->push([
                 'ad_soyad' => (string) ($s['calisan_adi'] ?: 'Çalışan'),
@@ -125,6 +136,8 @@ class IsyeriEgitimSaglik extends Page
                 'sonraki_tarih' => $sonraki->format('d.m.Y'),
                 'kalan_gun' => $kalan,
                 'durum' => $kalan < 0 ? 'gecmis' : ($kalan <= 30 ? 'yaklasan' : 'guncel'),
+                'uygunluk' => $uygunlukEtiket,
+                'uygunluk_renk' => $uygunlukRenk,
             ]);
         }
 

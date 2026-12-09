@@ -23,6 +23,13 @@ class BuAyZiyaretlerWidget extends Widget
 
     protected int|string|array $columnSpan = 'full';
 
+    public static function canView(): bool
+    {
+        $u = Filament::auth()->user();
+
+        return $u instanceof \App\Models\User && $u->aktif && ! $u->hekimMi();
+    }
+
     public string $gosterilenAy = '';
 
     public ?string $seciliTarih = null;

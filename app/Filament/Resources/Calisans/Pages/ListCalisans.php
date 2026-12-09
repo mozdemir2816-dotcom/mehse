@@ -25,6 +25,10 @@ class ListCalisans extends ListRecords
 
     protected function getHeaderActions(): array
     {
+        if (auth()->user()?->hekimMi()) {
+            return [];
+        }
+
         return [
             ...CalisanAksiyonlari::hepsi(varsayilanFirmaId: fn () => $this->tableFilters['firma_id']['value'] ?? null),
             CreateAction::make()->label('Çalışan Ekle')->icon('heroicon-o-plus')

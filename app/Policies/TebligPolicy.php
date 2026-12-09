@@ -25,12 +25,20 @@ class TebligPolicy
                 && ! $teblig->taslakMi();
         }
 
+        if ($aktor->hekimMi() && ! in_array($teblig->category, Teblig::HEKIM_KATEGORILERI, true)) {
+            return false;
+        }
+
         return $this->uzmanFirmaYetkiliMi($aktor, (int) $teblig->company_id);
     }
 
     public function send(User|IsyeriHesabi $aktor, Teblig $teblig): bool
     {
         if (! $aktor instanceof User) {
+            return false;
+        }
+
+        if ($aktor->hekimMi() && ! in_array($teblig->category, Teblig::HEKIM_KATEGORILERI, true)) {
             return false;
         }
 
@@ -66,6 +74,10 @@ class TebligPolicy
     {
         if (! $uzman->aktif) {
             return false;
+        }
+
+        if ($uzman->hekimMi()) {
+            return $uzman->erisilebilirFirmaIdleri()->contains($firmaId);
         }
 
         return DB::table('firmalar')

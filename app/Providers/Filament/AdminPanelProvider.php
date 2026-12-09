@@ -119,7 +119,8 @@ class AdminPanelProvider extends PanelProvider
                 'ayarlar' => MenuItem::make()
                     ->label('Ayarlar')
                     ->url(fn (): string => Ayarlar::getUrl())
-                    ->icon('heroicon-o-cog-6-tooth'),
+                    ->icon('heroicon-o-cog-6-tooth')
+                    ->visible(fn (): bool => ! (bool) auth()->user()?->hekimMi()),
             ])
             // İki adımlı doğrulama (Google/Microsoft Authenticator) — isteğe bağlı;
             // kurulum Profil sayfasında, durum Güvenlik sayfasında.
@@ -281,7 +282,7 @@ class AdminPanelProvider extends PanelProvider
                 DisableBladeIconComponents::class,
                 DispatchServingFilamentEvent::class,
                 // İşveren/Çalışan oturumu açıkken /admin/* URL'sine doğrudan erişilirse 302 değil 403 Forbidden döner.
-                RoleMiddleware::class.':admin,uzman',
+                RoleMiddleware::class.':admin,uzman,isyeri_hekimi',
             ])
             ->authMiddleware([
                 Authenticate::class,

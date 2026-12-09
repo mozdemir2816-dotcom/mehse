@@ -51,6 +51,13 @@ class KullaniciYonetimi extends Page
 
     public ?string $abonelikBitis = null;
 
+    public string $kullaniciRol = 'kullanici';
+
+    public const KULLANICI_ROLLERI = [
+        'kullanici' => 'İSG Uzmanı / Standart Kullanıcı',
+        User::ROL_ISYERI_HEKIMI => 'İşyeri Hekimi (KVKK Tıbbi İzolasyon)',
+    ];
+
     public string $sayfaArama = '';
 
     public string $firmaArama = '';
@@ -82,14 +89,8 @@ class KullaniciYonetimi extends Page
         ],
         'hekim' => [
             'ad' => 'İşyeri Hekimi Paketi',
-            'sayfalar' => [
-                'ana-sayfa', 'kontrol-merkezi', 'profilim', 'saglik-gozetimi', 'muayene-formu', 'ise-donus-belgesi',
-                'meslek-hastaligi-bildirimi', 'e-reetem', 'olay-kayitlari', 'is-kazasi-raporu', 'kaza-istatistikleri',
-                'olay-komuta360', 'egitim-katilim', 'isbasi-egitim', 'egitim-yenileme-takibi', 'sertifika-olustur',
-                'kurul-toplantisi', 'tespit-oneri-defteri', 'onayli-defter-nushalari', 'ziyaret-programi',
-                'ziyaret-modu', 'saha-ekrani', 'dokuman-yonetimi', 'firma-resource', 'calisan-resource',
-                'isg-katip-sozlesmeleri', 'araclar', 'mevzuat', 'bildirim-merkezi',
-            ],
+            'rol' => User::ROL_ISYERI_HEKIMI,
+            'sayfalar' => User::HEKIM_IZINLI_SAYFALAR,
         ],
         'dsp' => [
             'ad' => 'DSP Paketi',
@@ -191,6 +192,7 @@ class KullaniciYonetimi extends Page
 
         $this->abonelikPlani = $user->abonelik_plani;
         $this->abonelikBitis = $user->abonelik_bitis?->toDateString();
+        $this->kullaniciRol = $user->hekimMi() ? User::ROL_ISYERI_HEKIMI : 'kullanici';
 
         $this->firmaSecim = [];
         $sahipOlunan = DB::table('firmalar')->where('user_id', $userId)->pluck('id');
@@ -216,6 +218,8 @@ class KullaniciYonetimi extends Page
         if (! $sablon) {
             return;
         }
+
+        $this->kullaniciRol = $sablon['rol'] ?? 'kullanici';
 
         $katalog = array_keys($this->sayfaKatalogu());
         $this->sayfaSecim = array_fill_keys($katalog, false);
@@ -246,14 +250,22 @@ class KullaniciYonetimi extends Page
         abort_if($user->sahipMi(), 403);
 
         $this->validate([
+            'kullaniciRol' => ['required', 'in:'.implode(',', array_keys(self::KULLANICI_ROLLERI))],
             'abonelikPlani' => ['required', 'in:'.implode(',', array_keys(User::ABONELIK_PLANLARI))],
             'abonelikBitis' => ['nullable', 'date'],
-        ], attributes: ['abonelikPlani' => 'abonelik planı', 'abonelikBitis' => 'bitiş tarihi']);
+        ], attributes: ['kullaniciRol' => 'kullanıcı rolü', 'abonelikPlani' => 'abonelik planı', 'abonelikBitis' => 'bitiş tarihi']);
 
-        $user->update([
+        $guncellenecek = [
+            'rol' => $this->kullaniciRol,
             'abonelik_plani' => $this->abonelikPlani,
             'abonelik_bitis' => $this->abonelikBitis ?: null,
-        ]);
+        ];
+        if ($this->kullaniciRol === User::ROL_ISYERI_HEKIMI) {
+            $guncellenecek['unvan'] = 'isyeri_hekimi';
+        } elseif ($user->unvan === 'isyeri_hekimi') {
+            $guncellenecek['unvan'] = 'c_sinifi';
+        }
+        $user->update($guncellenecek);
 
         $secilenSayfalar = array_keys(array_filter($this->sayfaSecim));
         $user->sayfaYetkileri()->delete();

@@ -29,6 +29,13 @@ class GorevDurumuWidget extends Widget
 
     protected int|string|array $columnSpan = 'full';
 
+    public static function canView(): bool
+    {
+        $u = Filament::auth()->user();
+
+        return $u instanceof User && $u->aktif && ! $u->hekimMi();
+    }
+
     public string $arama = '';
 
     /** Pano sekmesi: kritik (günü geçen + yaklaşan, varsayılan) | yapilmayan | yapilan. */

@@ -62,7 +62,9 @@ class FirmaEkipmanlari extends Page
     {
         $kullanici = Filament::auth()->user();
 
-        return $kullanici !== null && ($kullanici->aktif ?? true);
+        return $kullanici instanceof \App\Models\User
+            && (bool) ($kullanici->aktif ?? true)
+            && ! $kullanici->hekimMi();
     }
 
     #[Url(as: 'firma')]

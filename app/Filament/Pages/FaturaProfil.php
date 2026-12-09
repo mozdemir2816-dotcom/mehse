@@ -49,7 +49,11 @@ class FaturaProfil extends Page
 
     public static function canAccess(): bool
     {
-        return (bool) auth()->user()?->aktif
+        $user = auth()->user();
+
+        return $user instanceof \App\Models\User
+            && (bool) $user->aktif
+            && ! $user->hekimMi()
             && (self::$sutunlarVar ??= DbSchema::hasColumn('users', 'fatura_tipi'));
     }
 

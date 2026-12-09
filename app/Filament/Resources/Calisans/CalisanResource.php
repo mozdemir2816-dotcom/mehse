@@ -52,8 +52,30 @@ class CalisanResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
+        // Firma modelinin gorunurluk global scope'u sahip, uzman ve isyeri_hekimi icin
+        // yalnizca yetkili/atanan firmalari otomatik filtreler.
         return parent::getEloquentQuery()
-            ->whereHas('firma', fn (Builder $q) => $q->where('user_id', Filament::auth()->id()));
+            ->whereHas('firma', fn (Builder $q) => $q->where('aktif', true));
+    }
+
+    public static function canCreate(): bool
+    {
+        return ! (bool) auth()->user()?->hekimMi() && parent::canCreate();
+    }
+
+    public static function canEdit(\Illuminate\Database\Eloquent\Model $record): bool
+    {
+        return ! (bool) auth()->user()?->hekimMi() && parent::canEdit($record);
+    }
+
+    public static function canDelete(\Illuminate\Database\Eloquent\Model $record): bool
+    {
+        return ! (bool) auth()->user()?->hekimMi() && parent::canDelete($record);
+    }
+
+    public static function canDeleteAny(): bool
+    {
+        return ! (bool) auth()->user()?->hekimMi() && parent::canDeleteAny();
     }
 
     public static function getPages(): array

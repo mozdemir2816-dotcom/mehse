@@ -318,6 +318,58 @@
                 </x-mehse.tablo-sar>
             </x-filament::section>
         @endif
+
+        {{-- KVKK m.6 Gizli Tahlil / Tetkik Dosyaları (Sadece İşyeri Hekimi) --}}
+        <x-filament::section icon="heroicon-o-lock-closed" icon-color="danger">
+            <x-slot name="heading">Tahlil / Tetkik Dosyaları (KVKK Gizli — Sadece İşyeri Hekimi)</x-slot>
+            <x-slot name="description">Yüklenen PDF ve görseller şifreli/özel dizinde saklanır; İSG Uzmanı ve İşveren tarafından kesinlikle görüntülenemez (403).</x-slot>
+
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:.6rem;align-items:end;margin-bottom:.85rem">
+                <div>
+                    <label style="font-size:.76rem;font-weight:600">Tetkik Türü</label>
+                    <select wire:model="yeniTahlilTur" style="{{ $girdi }}">
+                        @foreach (\App\Models\SaglikTahlilDosyasi::TETKIK_TURLERI as $k => $ad)
+                            <option value="{{ $k }}">{{ $ad }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label style="font-size:.76rem;font-weight:600">Belge Başlığı *</label>
+                    <input type="text" wire:model="yeniTahlilBaslik" style="{{ $girdi }}" placeholder="Örn: 2026 Hemogram & Odyometri">
+                </div>
+                <div>
+                    <label style="font-size:.76rem;font-weight:600">Dosya (PDF / JPG / PNG, maks. 15 MB) *</label>
+                    <input type="file" wire:model="yeniTahlilDosya" accept=".pdf,.jpg,.jpeg,.png,.webp" style="{{ $girdi }}">
+                </div>
+                <div>
+                    <x-filament::button size="sm" wire:click="tahlilDosyasiYukle" wire:loading.attr="disabled">
+                        Tahlil Yükle
+                    </x-filament::button>
+                </div>
+            </div>
+
+            @if ($this->tahlilDosyalari->isNotEmpty())
+                <x-mehse.tablo-sar>
+                <table style="width:100%;border-collapse:collapse;font-size:.8rem">
+                    @foreach ($this->tahlilDosyalari as $td)
+                        <tr style="border-top:1px solid rgb(107 114 128 / .2)">
+                            <td style="padding:.35rem .5rem">
+                                <strong>{{ $td->baslik }}</strong>
+                                <span style="font-size:.73rem;color:#64748b"> — {{ $td->calisan?->ad_soyad ?: 'Çalışan' }} · {{ \App\Models\SaglikTahlilDosyasi::TETKIK_TURLERI[$td->tetkik_turu] ?? $td->tetkik_turu }}</span>
+                            </td>
+                            <td style="padding:.35rem .5rem;text-align:right;white-space:nowrap">
+                                <a href="{{ $td->indirmeUrl() }}" target="_blank" rel="noopener"
+                                   style="font-size:.75rem;font-weight:700;color:#2563eb;text-decoration:none;margin-right:.5rem">İndir (Özel) →</a>
+                                <x-filament::button size="xs" color="danger" wire:click="tahlilDosyasiSil({{ $td->id }})" wire:confirm="Bu tahlil dosyası kalıcı olarak silinsin mi?">Sil</x-filament::button>
+                            </td>
+                        </tr>
+                    @endforeach
+                </table>
+                </x-mehse.tablo-sar>
+            @else
+                <p style="font-size:.8rem;color:#64748b">Seçili çalışan/firma için yüklenmiş tahlil dosyası bulunmuyor.</p>
+            @endif
+        </x-filament::section>
     @else
         @include('filament.components.firma-sec-bos')
     @endif

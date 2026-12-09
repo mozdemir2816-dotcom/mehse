@@ -8,6 +8,8 @@ use App\Filament\Support\ImzaSecenegi;
 use App\Models\Calisan;
 use App\Models\Firma;
 use App\Models\MuayeneFormu as MuayeneFormuModel;
+use App\Models\SaglikTahlilDosyasi;
+use App\Models\User;
 use App\Support\MuayeneFormuUretici;
 use App\Support\SgkIseGirisOkuyucu;
 use BackedEnum;
@@ -18,9 +20,11 @@ use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Url;
+use Livewire\WithFileUploads;
 use UnitEnum;
 
 /**
@@ -32,6 +36,15 @@ class MuayeneFormu extends Page
 {
     use KaydetSecenegi;
     use SinirliErisim;
+    use WithFileUploads;
+
+    /** KVKK m.6: EK-2 Muayene Formu, hekim notları ve tahlil dosyaları SADECE İşyeri Hekimine açıktır. */
+    public static function canAccess(): bool
+    {
+        $user = auth()->user();
+
+        return $user instanceof User && $user->aktif && $user->hekimMi();
+    }
 
     protected string $view = 'filament.pages.muayene-formu';
 
@@ -96,6 +109,13 @@ class MuayeneFormu extends Page
     /** EK-2 referans şablonunun yeni alanları — bkz. MuayeneFormuModel::ek2Sablon(). */
     public array $ek2 = [];
 
+    /** KVKK Gizli Tahlil / Tetkik dosyası yükleme alanları (yalnız İşyeri Hekimi). */
+    public $yeniTahlilDosya = null;
+
+    public string $yeniTahlilBaslik = '';
+
+    public string $yeniTahlilTur = 'kan_idrar';
+
     public function mount(): void
     {
         $this->muayeneTarihi = now()->toDateString();
@@ -132,7 +152,7 @@ class MuayeneFormu extends Page
     public function firmalar(): array
     {
         return Firma::query()
-            ->where('user_id', Filament::auth()->id())
+            ->where('aktif', true)
             ->orderBy('unvan')
             ->secenekler()
             ->all();
@@ -142,8 +162,94 @@ class MuayeneFormu extends Page
     public function firma(): ?Firma
     {
         return $this->firmaId
-            ? Firma::where('user_id', Filament::auth()->id())->find($this->firmaId)
+            ? Firma::query()->where('aktif', true)->find($this->firmaId)
             : null;
+    }
+
+    /** @return Collection<int, SaglikTahlilDosyasi> */
+    #[Computed]
+    public function tahlilDosyalari(): Collection
+    {
+        if (! $this->firma || ! Schema::hasTable('saglik_tahlil_dosyalari')) {
+            return collect();
+        }
+
+        return SaglikTahlilDosyasi::query()
+            ->with('calisan:id,ad_soyad')
+            ->where('firma_id', $this->firma->id)
+            ->when($this->calisanHizliSecId, fn ($q) => $q->where('calisan_id', $this->calisanHizliSecId))
+            ->latest('id')
+            ->limit(50)
+            ->get();
+    }
+
+    public function tahlilDosyasiYukle(): void
+    {
+        $user = Filament::auth()->user();
+        abort_unless($user instanceof User && $user->aktif && $user->hekimMi(), 403);
+
+        if (! $this->firma) {
+            Notification::make()->title('Önce firma seçin')->danger()->send();
+
+            return;
+        }
+
+        $calisanId = $this->calisanHizliSecId;
+        if (! $calisanId || ! Calisan::where('firma_id', $this->firma->id)->whereKey($calisanId)->exists()) {
+            Notification::make()->title('Önce bu firmadan bir çalışan seçin')->warning()->send();
+
+            return;
+        }
+
+        $this->validate([
+            'yeniTahlilBaslik' => ['required', 'string', 'max:180'],
+            'yeniTahlilTur' => ['required', 'in:'.implode(',', array_keys(SaglikTahlilDosyasi::TETKIK_TURLERI))],
+            'yeniTahlilDosya' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:15360'],
+        ], attributes: [
+            'yeniTahlilBaslik' => 'tahlil başlığı',
+            'yeniTahlilTur' => 'tetkik türü',
+            'yeniTahlilDosya' => 'tahlil dosyası',
+        ]);
+
+        $dizin = 'saglik-tahlilleri/'.$this->firma->id.'/'.$calisanId;
+        $yol = $this->yeniTahlilDosya->store($dizin, 'local');
+        $tamYol = Storage::disk('local')->path($yol);
+
+        SaglikTahlilDosyasi::create([
+            'firma_id' => $this->firma->id,
+            'calisan_id' => $calisanId,
+            'yukleyen_user_id' => $user->id,
+            'baslik' => trim($this->yeniTahlilBaslik),
+            'tetkik_turu' => $this->yeniTahlilTur,
+            'dosya_yolu' => $yol,
+            'orijinal_ad' => (string) $this->yeniTahlilDosya->getClientOriginalName(),
+            'mime_type' => $this->yeniTahlilDosya->getMimeType(),
+            'boyut' => (int) $this->yeniTahlilDosya->getSize(),
+            'sha256' => is_file($tamYol) ? hash_file('sha256', $tamYol) : null,
+        ]);
+
+        $this->reset('yeniTahlilDosya', 'yeniTahlilBaslik');
+        unset($this->tahlilDosyalari);
+
+        Notification::make()->title('Tahlil/tetkik dosyası KVKK korumalı arşive yüklendi')->success()->send();
+    }
+
+    public function tahlilDosyasiSil(int $id): void
+    {
+        $user = Filament::auth()->user();
+        abort_unless($user instanceof User && $user->aktif && $user->hekimMi(), 403);
+
+        if (! $this->firma) {
+            return;
+        }
+
+        SaglikTahlilDosyasi::query()
+            ->where('firma_id', $this->firma->id)
+            ->whereKey($id)
+            ->first()?->delete();
+
+        unset($this->tahlilDosyalari);
+        Notification::make()->title('Tahlil dosyası silindi')->success()->send();
     }
 
     /** @return Collection<int, Calisan> */
