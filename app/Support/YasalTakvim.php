@@ -40,10 +40,61 @@ class YasalTakvim
         $sinir = $bugun->copy()->addDays($gun);
         $kalemler = collect();
 
-        $firmalar = Firma::query()->where('user_id', $userId)->where('aktif', true)->orderBy('unvan')->get();
+        $firmalar = Firma::query()
+            ->where('user_id', $userId)
+            ->where('aktif', true)
+            ->with(['acilDurumPlani', 'saglikGozetimi', 'ortamOlcumu'])
+            ->orderBy('unvan')
+            ->get();
+
+        if ($firmalar->isEmpty()) {
+            return collect();
+        }
+
+        // [DB2] Firma başına tekrarlı N+1 sorguları yerine toplu ön yükleme.
+        $ids = $firmalar->modelKeys();
+        $onbellek = [
+            'son_tatbikat' => TatbikatTutanagi::query()
+                ->whereIn('firma_id', $ids)
+                ->whereIn('durum', TatbikatTutanagi::YAPILMIS)
+                ->selectRaw('firma_id, MAX(tatbikat_tarihi) as son_tarih')
+                ->groupBy('firma_id')
+                ->pluck('son_tarih', 'firma_id')
+                ->all(),
+            'son_kurul' => \App\Models\KurulToplantisi::query()
+                ->whereIn('firma_id', $ids)
+                ->orderByDesc('tarih')
+                ->get(['firma_id', 'tarih', 'sonraki_toplanti'])
+                ->groupBy('firma_id')
+                ->map(fn (Collection $g) => $g->first()),
+            'ekipman_vizeleri' => \App\Models\IsEkipmani::query()
+                ->whereIn('firma_id', $ids)
+                ->where('aktif', true)
+                ->whereNotNull('sonraki_vize_tarihi')
+                ->get(['firma_id', 'sonraki_vize_tarihi'])
+                ->groupBy('firma_id'),
+            'kkd_zimmetler' => KkdZimmet::query()
+                ->whereIn('firma_id', $ids)
+                ->where('durum', 'teslim_edildi')
+                ->get()
+                ->groupBy('firma_id'),
+            'calisan_mesleki' => \App\Models\Calisan::query()
+                ->whereIn('firma_id', $ids)
+                ->where('aktif', true)
+                ->get(['firma_id', 'myk_gecerlilik', 'src_gecerlilik', 'psikoteknik_gecerlilik', 'operatorluk_gecerlilik'])
+                ->groupBy('firma_id'),
+            'sozlesmeler' => IsgKatipSozlesmesi::query()
+                ->whereIn('firma_id', $ids)
+                ->aktif()
+                ->whereNotNull('bitis_tarihi')
+                ->orderBy('bitis_tarihi')
+                ->get(['firma_id', 'sertifika_tipi', 'bitis_tarihi'])
+                ->groupBy('firma_id')
+                ->map(fn (Collection $g) => $g->first()),
+        ];
 
         foreach ($firmalar as $firma) {
-            foreach (static::firmaKalemleri($firma) as $k) {
+            foreach (static::firmaKalemleri($firma, $onbellek) as $k) {
                 // Tarihsiz kalem = hiç yapılmamış zorunlu iş → gecikmiş sayılır.
                 if ($k['tarih'] === null || $k['tarih']->lte($sinir)) {
                     $kalan = $k['tarih'] ? (int) $bugun->diffInDays($k['tarih']->copy()->startOfDay(), false) : null;
@@ -66,7 +117,7 @@ class YasalTakvim
      *
      * @return array<int, array{tur: string, baslik: string, aciklama: string, tarih: ?Carbon, url: ?string}>
      */
-    public static function firmaKalemleri(Firma $firma): array
+    public static function firmaKalemleri(Firma $firma, ?array $onbellek = null): array
     {
         $k = [];
         $ekle = function (string $tur, string $baslik, string $aciklama, ?Carbon $tarih, ?string $url) use (&$k): void {
@@ -91,7 +142,9 @@ class YasalTakvim
         // Yıllık (madenlerde 6 aylık) tatbikat: son yapılan tatbikat + periyot; hiç yoksa sözleşme başlangıcı + periyot
         $madenMi = preg_match('/^(05|06|07|08|09)/', (string) preg_replace('/\D/', '', (string) $firma->nace_kodu)) === 1;
         $tatbikatAy = $madenMi ? 6 : 12;
-        $sonTatbikat = $firma->tatbikatTutanaklari()->whereIn('durum', TatbikatTutanagi::YAPILMIS)->max('tatbikat_tarihi');
+        $sonTatbikat = $onbellek !== null
+            ? ($onbellek['son_tatbikat'][$firma->id] ?? null)
+            : $firma->tatbikatTutanaklari()->whereIn('durum', TatbikatTutanagi::YAPILMIS)->max('tatbikat_tarihi');
         $tatbikatVade = $sonTatbikat
             ? Carbon::parse($sonTatbikat)->addMonths($tatbikatAy)
             : ($firma->sozlesme_baslangic ? Carbon::parse($firma->sozlesme_baslangic)->addMonths($tatbikatAy) : null);
@@ -106,7 +159,9 @@ class YasalTakvim
 
         // İSG Kurulu (50 ve üzeri çalışan)
         if ((int) $firma->calisan_sayisi >= 50) {
-            $son = $firma->kurulToplantilari()->latest('tarih')->first();
+            $son = $onbellek !== null
+                ? $onbellek['son_kurul']->get($firma->id)
+                : $firma->kurulToplantilari()->latest('tarih')->first();
             $kurulUrl = static::url(fn () => KurulToplantisiSayfasi::getUrl(['firma' => $firma->id]));
             $ekle('kurul', 'İSG Kurulu toplantısı', 'İSG Kurulları Yönetmeliği — '.KurulUyeleri::periyotEtiketi($firma).' toplanır.',
                 $son ? ($son->sonraki_toplanti?->copy() ?? KurulUyeleri::sonrakiToplanti($firma, $son->tarih)) : null, $kurulUrl);
@@ -133,24 +188,36 @@ class YasalTakvim
             $ekle($tur, $baslik, $ayni.' '.$birim.($tarihler->count() > $ayni ? ' (toplam '.$tarihler->count().')' : ''), $ilk, $url);
         };
 
-        $toplu('ekipman', 'Periyodik kontrol', 'ekipmanın vizesi', $firma->isEkipmanlari()->where('aktif', true)->pluck('sonraki_vize_tarihi'),
+        $ekipmanVizeleri = $onbellek !== null
+            ? $onbellek['ekipman_vizeleri']->get($firma->id, collect())->pluck('sonraki_vize_tarihi')
+            : $firma->isEkipmanlari()->where('aktif', true)->pluck('sonraki_vize_tarihi');
+        $toplu('ekipman', 'Periyodik kontrol', 'ekipmanın vizesi', $ekipmanVizeleri,
             static::url(fn () => PeriyodikKontrol::getUrl(['firma' => $firma->id])));
         $toplu('saglik', 'Sağlık gözetimi', 'tetkik / muayene', collect($firma->saglikGozetimi?->satirlar ?? [])->pluck('sonraki_tarih'),
             static::url(fn () => SaglikGozetimi::getUrl(['firma' => $firma->id])));
         $toplu('olcum', 'Ortam ölçümü', 'ölçüm', collect($firma->ortamOlcumu?->olcumler ?? [])->pluck('sonraki_olcum_tarihi'),
             static::url(fn () => OrtamOlcumleri::getUrl(['firma' => $firma->id])));
-        $toplu('kkd', 'KKD yenileme', 'KKD zimmeti', $firma->kkdZimmetleri()->where('durum', 'teslim_edildi')->get()->map(fn (KkdZimmet $z) => $z->vade()),
+
+        $kkdKayitlari = $onbellek !== null
+            ? $onbellek['kkd_zimmetler']->get($firma->id, collect())
+            : $firma->kkdZimmetleri()->where('durum', 'teslim_edildi')->get();
+        $toplu('kkd', 'KKD yenileme', 'KKD zimmeti', $kkdKayitlari->map(fn (KkdZimmet $z) => $z->vade()),
             static::url(fn () => KkdTakip::getUrl(['firma' => $firma->id])));
 
         // N3: Çalışan kişisel mesleki belgeleri (MYK, SRC, Psikoteknik, Operatörlük)
-        $meslekiTarihler = $firma->calisanlar()->where('aktif', true)
-            ->get(['myk_gecerlilik', 'src_gecerlilik', 'psikoteknik_gecerlilik', 'operatorluk_gecerlilik'])
+        $calisanlarMesleki = $onbellek !== null
+            ? $onbellek['calisan_mesleki']->get($firma->id, collect())
+            : $firma->calisanlar()->where('aktif', true)
+                ->get(['myk_gecerlilik', 'src_gecerlilik', 'psikoteknik_gecerlilik', 'operatorluk_gecerlilik']);
+        $meslekiTarihler = $calisanlarMesleki
             ->flatMap(fn ($c) => [$c->myk_gecerlilik, $c->src_gecerlilik, $c->psikoteknik_gecerlilik, $c->operatorluk_gecerlilik]);
         $toplu('egitim', 'Mesleki belge (MYK/SRC/Psikoteknik)', 'mesleki belge', $meslekiTarihler,
             static::url(fn () => \App\Filament\Resources\Calisans\CalisanResource::getUrl('index')));
 
         // İSG-KATİP sözleşmesi
-        $sozlesme = IsgKatipSozlesmesi::query()->where('firma_id', $firma->id)->aktif()->whereNotNull('bitis_tarihi')->orderBy('bitis_tarihi')->first();
+        $sozlesme = $onbellek !== null
+            ? $onbellek['sozlesmeler']->get($firma->id)
+            : IsgKatipSozlesmesi::query()->where('firma_id', $firma->id)->aktif()->whereNotNull('bitis_tarihi')->orderBy('bitis_tarihi')->first();
         if ($sozlesme) {
             $ekle('sozlesme', 'İSG-KATİP sözleşme bitişi', trim(($sozlesme->sertifika_tipi ?: '').' sözleşmesi sona eriyor — yenileme / uzatma.'), Carbon::parse($sozlesme->bitis_tarihi),
                 static::url(fn () => IsgKatipSozlesmeleri::getUrl()));

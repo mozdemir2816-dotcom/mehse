@@ -15,7 +15,7 @@ class QrRiskBildirimController extends Controller
 {
     public function goster(int $firmaId, string $imza)
     {
-        $firma = Firma::withoutGlobalScopes()->where('aktif', true)->findOrFail($firmaId);
+        $firma = Firma::withoutGlobalScope('gorunurluk')->where('aktif', true)->findOrFail($firmaId);
         abort_unless(FirmaRiskBildirimQrUretici::imzaGecerliMi($firma, $imza), 403);
 
         return view('qr-risk-bildir', [
@@ -26,7 +26,7 @@ class QrRiskBildirimController extends Controller
 
     public function kaydet(int $firmaId, string $imza, Request $request)
     {
-        $firma = Firma::withoutGlobalScopes()->where('aktif', true)->findOrFail($firmaId);
+        $firma = Firma::withoutGlobalScope('gorunurluk')->where('aktif', true)->findOrFail($firmaId);
         abort_unless(FirmaRiskBildirimQrUretici::imzaGecerliMi($firma, $imza), 403);
 
         $veri = $request->validate([

@@ -117,11 +117,48 @@ class GorevDurumu
     {
         $firmalar = Firma::query()->where('user_id', $kullanici->id)->where('aktif', true)->orderBy('unvan')->get();
 
+        if ($firmalar->isEmpty()) {
+            return collect();
+        }
+
+        // [DB2] Firma başına ~25 tekrarlı SQL yerine tek toplu ön yükleme.
+        $ids = $firmalar->modelKeys();
+        $checklistler = PortfoyKarne::topluFirmaChecklistDetay($kullanici->id, $firmalar);
+        $onbellek = [
+            'calisan_sayim' => \App\Models\Calisan::query()
+                ->whereIn('firma_id', $ids)
+                ->where('aktif', true)
+                ->whereNull('isten_cikis')
+                ->selectRaw('firma_id, COUNT(*) as adet')
+                ->groupBy('firma_id')
+                ->pluck('adet', 'firma_id')
+                ->all(),
+            'ekipman_vizeleri' => IsEkipmani::query()
+                ->whereIn('firma_id', $ids)
+                ->where('aktif', true)
+                ->whereNotNull('sonraki_vize_tarihi')
+                ->get(['firma_id', 'sonraki_vize_tarihi'])
+                ->groupBy('firma_id'),
+            'kkd_zimmetler' => KkdZimmet::query()
+                ->whereIn('firma_id', $ids)
+                ->where('durum', 'teslim_edildi')
+                ->get()
+                ->groupBy('firma_id'),
+            'ortam_olcumleri' => OrtamOlcumu::query()
+                ->whereIn('firma_id', $ids)
+                ->get(['firma_id', 'olcumler'])
+                ->keyBy('firma_id'),
+            'saglik_gozetimleri' => SaglikGozetimiModel::query()
+                ->whereIn('firma_id', $ids)
+                ->get(['firma_id', 'satirlar'])
+                ->keyBy('firma_id'),
+        ];
+
         $gorevler = collect();
         foreach ($firmalar as $firma) {
             $gorevler = $gorevler
-                ->merge(static::kriterGorevleri($firma))
-                ->merge(static::tarihliGorevler($firma));
+                ->merge(static::kriterGorevleri($firma, $checklistler[$firma->id] ?? null))
+                ->merge(static::tarihliGorevler($firma, $onbellek));
         }
 
         $sira = array_flip(array_keys(static::DURUMLAR));
@@ -210,11 +247,11 @@ class GorevDurumu
     }
 
     /** @return array<int, array<string, mixed>> */
-    private static function kriterGorevleri(Firma $firma): array
+    private static function kriterGorevleri(Firma $firma, ?array $checklist = null): array
     {
         $yaklasan = static::yaklasanGun();
 
-        return collect(PortfoyKarne::firmaChecklistDetay($firma))
+        return collect($checklist ?? PortfoyKarne::firmaChecklistDetay($firma))
             // Firmayı kapsamayan (muaf) kriter görev değildir; "yapılan" sayılırsa
             // tamamlanma oranı Evrak uyumundan yüksek görünür.
             ->filter(fn (array $k) => $k['hazir'] && ! $k['takip'] && ! $k['muaf'])
@@ -241,7 +278,7 @@ class GorevDurumu
     }
 
     /** Tarihli takipler: tek tek kayıt yerine işyeri başına toplu görev. */
-    public static function tarihliGorevler(Firma $firma): array
+    public static function tarihliGorevler(Firma $firma, ?array $onbellek = null): array
     {
         $gorevler = [];
         $bugun = Carbon::today();
@@ -262,7 +299,9 @@ class GorevDurumu
         // Çalışan listesi (13.11.2026): eğitim, sağlık gözetimi ve temsilci takibi çalışan kaydıyla
         // hesaplanır; liste yoksa diğer görevler eksik/yanıltıcı kalır — kök sebep ayrı görev olarak gösterilir.
         $bildirilen = (int) $firma->calisan_sayisi;
-        $kayitli = $firma->calisanlar()->where('aktif', true)->whereNull('isten_cikis')->count();
+        $kayitli = $onbellek !== null
+            ? (int) ($onbellek['calisan_sayim'][$firma->id] ?? 0)
+            : $firma->calisanlar()->where('aktif', true)->whereNull('isten_cikis')->count();
         if ($bildirilen > 0 && $kayitli < $bildirilen) {
             $gorevler[] = static::gorev(
                 $firma,
@@ -296,19 +335,29 @@ class GorevDurumu
             }
         }
 
-        $ekle('Periyodik kontrol', IsEkipmani::query()->where('firma_id', $firma->id)->where('aktif', true)->whereNotNull('sonraki_vize_tarihi')
-            ->pluck('sonraki_vize_tarihi')->map(fn ($t) => Carbon::parse($t)),
+        $ekipmanVizeleri = $onbellek !== null
+            ? $onbellek['ekipman_vizeleri']->get($firma->id, collect())->pluck('sonraki_vize_tarihi')
+            : IsEkipmani::query()->where('firma_id', $firma->id)->where('aktif', true)->whereNotNull('sonraki_vize_tarihi')->pluck('sonraki_vize_tarihi');
+        $ekle('Periyodik kontrol', $ekipmanVizeleri->map(fn ($t) => Carbon::parse($t)),
             'ekipmanın vizesi', 'İş Ekipmanları Yönetmeliği — periyodik kontrol', 'Periyodik Kontrol & Ölçüm', static::sayfaUrl(PeriyodikKontrol::class, $firma));
 
-        $ekle('KKD yenileme', KkdZimmet::query()->where('firma_id', $firma->id)->where('durum', 'teslim_edildi')->get()
-            ->map(fn (KkdZimmet $z) => $z->vade())->filter()->values(),
+        $kkdKayitlari = $onbellek !== null
+            ? $onbellek['kkd_zimmetler']->get($firma->id, collect())
+            : KkdZimmet::query()->where('firma_id', $firma->id)->where('durum', 'teslim_edildi')->get();
+        $ekle('KKD yenileme', $kkdKayitlari->map(fn (KkdZimmet $z) => $z->vade())->filter()->values(),
             'KKD zimmetinin', 'KKD Kullanımı Hakkında Yönetmelik', 'KKD', static::sayfaUrl(KkdTakip::class, $firma));
 
-        $ekle('Ortam ölçümü', collect(OrtamOlcumu::query()->where('firma_id', $firma->id)->value('olcumler') ?? [])
+        $olcumSatirlari = $onbellek !== null
+            ? ($onbellek['ortam_olcumleri']->get($firma->id)?->olcumler ?? [])
+            : (OrtamOlcumu::query()->where('firma_id', $firma->id)->value('olcumler') ?? []);
+        $ekle('Ortam ölçümü', collect($olcumSatirlari)
             ->pluck('sonraki_olcum_tarihi')->filter()->map(fn ($t) => Carbon::parse($t)),
             'ölçümün', 'İşyeri ortam ölçümleri', 'Periyodik Kontrol & Ölçüm', static::sayfaUrl(OrtamOlcumleri::class, $firma));
 
-        $ekle('Sağlık gözetimi', collect(SaglikGozetimiModel::query()->where('firma_id', $firma->id)->value('satirlar') ?? [])
+        $saglikSatirlari = $onbellek !== null
+            ? ($onbellek['saglik_gozetimleri']->get($firma->id)?->satirlar ?? [])
+            : (SaglikGozetimiModel::query()->where('firma_id', $firma->id)->value('satirlar') ?? []);
+        $ekle('Sağlık gözetimi', collect($saglikSatirlari)
             ->pluck('sonraki_tarih')->filter()->map(fn ($t) => Carbon::parse($t)),
             'tetkikin', '6331 sayılı Kanun Md.15 — sağlık gözetimi', 'Sağlık Gözetimi', static::sayfaUrl(SaglikGozetimi::class, $firma));
 

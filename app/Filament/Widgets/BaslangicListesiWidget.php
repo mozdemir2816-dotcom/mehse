@@ -30,6 +30,19 @@ class BaslangicListesiWidget extends Widget
 
     protected static bool $isLazy = false;
 
+    /**
+     * [DB3] Aynı istek içinde `canView()` ve `getViewData()` aynı kullanıcı için adımları
+     * iki kez sorgulamasın diye istek bazlı bellek önbelleği.
+     *
+     * @var array<int, array<int, array{baslik: string, aciklama: string, tamam: bool, url: string, eylem: string}>>
+     */
+    private static array $istekOnbellek = [];
+
+    public static function onbellegiTemizle(): void
+    {
+        static::$istekOnbellek = [];
+    }
+
     public static function canView(): bool
     {
         $kullanici = Filament::auth()->user();
@@ -68,53 +81,67 @@ class BaslangicListesiWidget extends Widget
      */
     public static function adimlar(User $kullanici): array
     {
-        $firmalar = Firma::query()->where('user_id', $kullanici->id)->where('aktif', true);
-        $varMi = fn (string $iliski, ?\Closure $kosul = null): bool => (clone $firmalar)->whereHas($iliski, $kosul)->exists();
+        if (isset(static::$istekOnbellek[$kullanici->id])) {
+            return static::$istekOnbellek[$kullanici->id];
+        }
 
-        return [
+        $firmalar = Firma::query()->where('user_id', $kullanici->id)->where('aktif', true);
+        $firmaIdleri = (clone $firmalar)->pluck('id')->all();
+        $firmaVar = $firmaIdleri !== [];
+
+        $sonuc = [
             [
                 'baslik' => 'Firma ekleyin',
                 'aciklama' => 'SGK sicil ya da NACE kodunu girin; tehlike sınıfı otomatik gelir.',
-                'tamam' => (clone $firmalar)->exists(),
+                'tamam' => $firmaVar,
                 'url' => FirmaResource::getUrl('index', ['action' => 'create']),
                 'eylem' => 'Firma ekle',
             ],
             [
                 'baslik' => 'Çalışan listesini yükleyin',
                 'aciklama' => 'Excel, SGK işe giriş listesi ya da elle.',
-                'tamam' => Calisan::query()->where('aktif', true)
-                    ->whereIn('firma_id', (clone $firmalar)->select('id'))->exists(),
+                'tamam' => $firmaVar && Calisan::query()->where('aktif', true)
+                    ->whereIn('firma_id', $firmaIdleri)->exists(),
                 'url' => CalisanResource::getUrl('index'),
                 'eylem' => 'Çalışanlar',
             ],
             [
                 'baslik' => 'İSG profesyonellerini atayın',
                 'aciklama' => 'Firmaya iş güvenliği uzmanı ve işyeri hekimi seçin.',
-                'tamam' => (clone $firmalar)->whereNotNull('igu_id')->exists(),
+                'tamam' => $firmaVar && (clone $firmalar)->whereNotNull('igu_id')->exists(),
                 'url' => IsgProfesyoneliResource::getUrl('index'),
                 'eylem' => 'Profesyoneller',
             ],
             [
                 'baslik' => 'Risk değerlendirmesi hazırlayın',
                 'aciklama' => 'Sihirbaz sektör şablonuyla başlatır.',
-                'tamam' => $varMi('riskDegerlendirmeleri'),
+                'tamam' => $firmaVar && \App\Models\RiskDegerlendirmesi::query()->whereIn('firma_id', $firmaIdleri)->exists(),
                 'url' => RiskSihirbazi::getUrl(),
                 'eylem' => 'Risk sihirbazı',
             ],
             [
                 'baslik' => 'Acil durum planını oluşturun',
                 'aciklama' => 'Konuları seçin, ekipleri ve krokiyi ekleyin.',
-                'tamam' => $varMi('acilDurumPlani', fn ($q) => $q->whereNotNull('konular')->where('konular', '!=', '[]')),
+                'tamam' => $firmaVar && \App\Models\AcilDurumPlani::query()
+                    ->whereIn('firma_id', $firmaIdleri)
+                    ->whereNotNull('konular')
+                    ->where('konular', '!=', '[]')
+                    ->exists(),
                 'url' => AcilDurumPlani::getUrl(),
                 'eylem' => 'Acil durum planı',
             ],
             [
                 'baslik' => 'Yıllık çalışma ve eğitim planını yapın',
                 'aciklama' => now()->year.' yılı için plan oluşturun.',
-                'tamam' => $varMi('yillikPlanlar', fn ($q) => $q->where('yil', now()->year)),
+                'tamam' => $firmaVar && \App\Models\YillikPlan::query()
+                    ->whereIn('firma_id', $firmaIdleri)
+                    ->where('yil', now()->year)
+                    ->exists(),
                 'url' => YillikCalismaPlani::getUrl(),
                 'eylem' => 'Yıllık planlar',
             ],
         ];
+
+        return static::$istekOnbellek[$kullanici->id] = $sonuc;
     }
 }

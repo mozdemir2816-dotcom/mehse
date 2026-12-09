@@ -15,13 +15,13 @@ class MufettisTeftisController extends Controller
     {
         $paylasim = TeftisPaylasimi::query()
             ->with([
-                'firma' => fn ($q) => $q->withoutGlobalScopes()->with(['igu', 'isyeriHekimi', 'dsp']),
+                'firma' => fn ($q) => $q->withoutGlobalScope('gorunurluk')->with(['igu', 'isyeriHekimi', 'dsp']),
                 'user',
             ])
             ->where('token', $token)
             ->first();
 
-        if (! $paylasim || ! $paylasim->gecerliMi() || ! $paylasim->firma) {
+        if (! $paylasim || ! $paylasim->gecerliMi() || ! $paylasim->firma || ! $paylasim->firma->aktif) {
             return response()->view('mufettis-teftis', [
                 'paylasim' => $paylasim,
                 'gecerli' => false,

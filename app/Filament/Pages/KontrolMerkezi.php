@@ -86,11 +86,13 @@ class KontrolMerkezi extends Page
             $this->ozet,
             $this->kriterler,
             $this->kriterGruplari,
+            $this->arsivKarsiligi,
             $this->calisanEksikleri,
             $this->secilenFirma,
             $this->calisanKarne,
             $this->ekipKontenjanTablosu,
             $this->hizliEvrakMatrisi,
+            $this->isverenKarnePaylasim,
             $this->acikKriterEksikFirmalar,
         );
     }

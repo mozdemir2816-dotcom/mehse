@@ -31,24 +31,29 @@ class EvrakPaketiAksiyonu
             ->modalSubmitActionLabel('ZIP Olarak İndir')
             ->stickyModalHeader()
             ->stickyModalFooter()
-            ->schema(fn (Firma $record) => [
-                Section::make('Kayıtlı evraklar')
-                    ->description(filled(FirmaEvrakZipUretici::secenekler($record)) ? null : 'Bu firma için henüz kaydedilmiş evrak yok.')
-                    ->collapsible()
-                    ->schema([
-                        CheckboxList::make('kayitli')->hiddenLabel()
-                            ->options(FirmaEvrakZipUretici::secenekler($record))
-                            ->default(array_keys(FirmaEvrakZipUretici::secenekler($record)))
-                            ->searchable()->bulkToggleable()->columns(1),
-                    ]),
-                ...collect(FirmaEvrakPaketi::GRUPLAR)->map(fn (string $baslik, string $grup) => Section::make($baslik)
-                    ->collapsible()
-                    ->schema([
-                        CheckboxList::make($grup)->hiddenLabel()
-                            ->options($bosFormlar[$grup])
-                            ->bulkToggleable()->columns(2),
-                    ]))->values()->all(),
-            ])
+            ->schema(function (Firma $record) use ($bosFormlar): array {
+                // [DB3] Kayıtlı evrak listesi tek sefer hesaplanır (önceden 3 kez sorgulanıyordu).
+                $secenekler = FirmaEvrakZipUretici::secenekler($record);
+
+                return [
+                    Section::make('Kayıtlı evraklar')
+                        ->description(filled($secenekler) ? null : 'Bu firma için henüz kaydedilmiş evrak yok.')
+                        ->collapsible()
+                        ->schema([
+                            CheckboxList::make('kayitli')->hiddenLabel()
+                                ->options($secenekler)
+                                ->default(array_keys($secenekler))
+                                ->searchable()->bulkToggleable()->columns(1),
+                        ]),
+                    ...collect(FirmaEvrakPaketi::GRUPLAR)->map(fn (string $baslik, string $grup) => Section::make($baslik)
+                        ->collapsible()
+                        ->schema([
+                            CheckboxList::make($grup)->hiddenLabel()
+                                ->options($bosFormlar[$grup])
+                                ->bulkToggleable()->columns(2),
+                        ]))->values()->all(),
+                ];
+            })
             ->action(function (Firma $record, array $data) {
                 if (! collect($data)->flatten()->filter()->count()) {
                     Notification::make()->title('En az bir evrak seçin')->warning()->send();

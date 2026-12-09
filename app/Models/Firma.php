@@ -72,9 +72,9 @@ class Firma extends Model
 
     protected static function booted(): void
     {
-        // isyeri_hesaplari.firma_id FK'siz — firma kalıcı silinince işyeri girişi de silinsin.
-        // Çöp Kutusu'ndayken hesap durur ama giriş yapamaz (IsyeriHesabi::canAccessPanel).
-        static::forceDeleting(fn (Firma $f) => $f->isyeriHesaplari()->delete());
+        // [DB1] Firma kalıcı silinince (forceDelete) FK'siz tüm alt tablolar ve firma klasörleri temizlensin.
+        // Çöp Kutusu'ndayken kayıtlar durur ama işyeri/çalışan/QR erişimi engellenir.
+        static::forceDeleting(fn (Firma $f) => \App\Support\FirmaTemizleyici::temizle($f));
 
         static::saving(function (Firma $f): void {
             if (blank($f->user_id) && auth()->check()) {

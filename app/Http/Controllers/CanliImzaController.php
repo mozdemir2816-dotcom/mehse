@@ -10,7 +10,12 @@ class CanliImzaController extends Controller
 {
     public function goster(string $token)
     {
-        $imza = CanliImza::query()->with('firma')->where('imza_token', $token)->firstOrFail();
+        $imza = CanliImza::query()
+            ->with(['firma' => fn ($q) => $q->withoutGlobalScope('gorunurluk')])
+            ->where('imza_token', $token)
+            ->firstOrFail();
+
+        abort_unless($imza->firma && $imza->firma->aktif, 404);
 
         return view('canli-imza-pad', [
             'imza' => $imza,
@@ -20,7 +25,12 @@ class CanliImzaController extends Controller
 
     public function kaydet(string $token, Request $request)
     {
-        $imza = CanliImza::query()->with('firma')->where('imza_token', $token)->firstOrFail();
+        $imza = CanliImza::query()
+            ->with(['firma' => fn ($q) => $q->withoutGlobalScope('gorunurluk')])
+            ->where('imza_token', $token)
+            ->firstOrFail();
+
+        abort_unless($imza->firma && $imza->firma->aktif, 404);
 
         if ($imza->imzalandiMi()) {
             return redirect()->route('canli-imza.form', ['token' => $token])

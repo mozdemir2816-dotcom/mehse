@@ -1,7 +1,6 @@
 <x-filament-widgets::widget class="mehse-mobilde-gizle" id="gorev-panosu">
     @php
         $o = $this->ozet;
-        $sure = $this->sure;
         $gorevler = $this->gorevler;
         $kullanici = \Filament\Facades\Filament::auth()->user();
         $yaklasanGun = \App\Support\GorevDurumu::yaklasanGun();
@@ -13,7 +12,6 @@
             'yapilan' => ['Yapılanlar', 'heroicon-o-check-circle', '#00704A', 'rgb(0 112 74 / .05)'],
         ];
         $kart = 'border:1px solid rgb(107 114 128 / .2);border-radius:.75rem;padding:.75rem 1rem';
-        $saatDk = fn (int $dk) => \App\Support\GorevDurumu::saatDk($dk);
     @endphp
 
     {{-- 02.11.2026: "Görev durumu" başlık bandı kaldırıldı; kullanıcı / unvan satırı ve İSG-KATİP kapasite kartı

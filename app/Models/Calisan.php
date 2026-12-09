@@ -129,9 +129,15 @@ class Calisan extends Model implements AuthenticatableContract, FilamentUser, Ha
 
     public function canAccessPanel(Panel $panel): bool
     {
-        return $panel->getId() === 'portal'
-            && (bool) $this->aktif
-            && filled($this->sifre)
+        if ($panel->getId() !== 'portal' || ! $this->aktif || blank($this->sifre)) {
+            return false;
+        }
+
+        // [DB1] Silinmiş (Çöp Kutusu) veya pasif firmaların çalışanları portala giremez.
+        $firma = $this->firma()->withoutGlobalScope('gorunurluk')->first();
+
+        return $firma !== null
+            && (bool) $firma->aktif
             && $this->egitimAtamalari()->exists();
     }
 

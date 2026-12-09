@@ -351,6 +351,9 @@ class OsgbKadroAnalizi
             ->whereIn('firma_id', $firmalar->pluck('id'))
             ->get(['firma_id', 'durum', 'termin', 'oncelik']);
 
+        // [DB2] Firma tam uyumluluk hesabı döngü dışında tek toplu yükleme ile yapılır.
+        $tamUyumluIdler = PortfoyKarne::topluUyumluFirmaIdleri($userId, $firmalar);
+
         $sonuclar = [];
 
         foreach ($profesyoneller as $p) {
@@ -382,7 +385,7 @@ class OsgbKadroAnalizi
                     }
                 }
             }
-            $tamUyumlu = $pFirmalar->filter(fn (Firma $f) => PortfoyKarne::firmaTamUyumluMu($f))->count();
+            $tamUyumlu = $pFirmalar->filter(fn (Firma $f) => isset($tamUyumluIdler[$f->id]))->count();
             $uyumPuan = max(0, (int) round(($tamUyumlu / $sayi) * 100) - ($uygunsuzSinif * 15));
 
             $toplam = (int) round(($ziyaretPuan * 0.40) + ($dofPuan * 0.35) + ($uyumPuan * 0.25));

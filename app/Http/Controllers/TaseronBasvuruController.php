@@ -15,7 +15,8 @@ class TaseronBasvuruController extends Controller
 {
     public function goster(string $token)
     {
-        $basvuru = TaseronBasvurusu::with(['firma' => fn ($q) => $q->withoutGlobalScopes()])->where('token', $token)->firstOrFail();
+        $basvuru = TaseronBasvurusu::with(['firma' => fn ($q) => $q->withoutGlobalScope('gorunurluk')])->where('token', $token)->firstOrFail();
+        abort_unless($basvuru->firma && $basvuru->firma->aktif, 404);
 
         return view('pages.taseron-basvuru', [
             'basvuru' => $basvuru,
@@ -25,7 +26,8 @@ class TaseronBasvuruController extends Controller
 
     public function kaydet(Request $request, string $token)
     {
-        $basvuru = TaseronBasvurusu::with(['firma' => fn ($q) => $q->withoutGlobalScopes()])->where('token', $token)->firstOrFail();
+        $basvuru = TaseronBasvurusu::with(['firma' => fn ($q) => $q->withoutGlobalScope('gorunurluk')])->where('token', $token)->firstOrFail();
+        abort_unless($basvuru->firma && $basvuru->firma->aktif, 404);
 
         if ($basvuru->durum === 'onaylandi') {
             return back()->with('bilgi', 'Bu başvuru zaten onaylanmıştır.');

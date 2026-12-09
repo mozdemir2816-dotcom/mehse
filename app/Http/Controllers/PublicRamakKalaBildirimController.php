@@ -230,7 +230,7 @@ class PublicRamakKalaBildirimController extends Controller
         $nokta = QrBildirimNoktasi::query()
             ->where('token', $token)
             ->where('aktif', true)
-            ->with(['firma' => fn ($q) => $q->withoutGlobalScopes()])
+            ->with(['firma' => fn ($q) => $q->withoutGlobalScope('gorunurluk')])
             ->first();
 
         abort_unless($nokta && $nokta->firma && $nokta->firma->aktif, 404);

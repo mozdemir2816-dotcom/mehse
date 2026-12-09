@@ -1077,16 +1077,26 @@ class PortfoyKarne
      */
     public static function oncelikliFirmalar(int $userId, int $limit = 5): array
     {
+        $firmalar = Firma::query()
+            ->where('user_id', $userId)
+            ->where('aktif', true)
+            ->get(['id', 'unvan', 'calisan_sayisi']);
+
+        if ($firmalar->isEmpty()) {
+            return [];
+        }
+
         $esik = (int) config('isg.onemli_risk_esigi', 140);
 
         $kritik = RiskMaddesi::query()
             ->join('risk_degerlendirmeleri', 'risk_degerlendirmeleri.id', '=', 'risk_maddeleri.risk_degerlendirmesi_id')
+            ->whereIn('risk_degerlendirmeleri.firma_id', $firmalar->modelKeys())
             ->where('risk_maddeleri.puan', '>', $esik)
             ->selectRaw('risk_degerlendirmeleri.firma_id as firma_id, COUNT(*) as adet')
             ->groupBy('risk_degerlendirmeleri.firma_id')
             ->pluck('adet', 'firma_id');
 
-        return Firma::query()->where('user_id', $userId)->where('aktif', true)->get(['id', 'unvan', 'calisan_sayisi'])
+        return $firmalar
             ->map(fn (Firma $f) => [
                 'id' => $f->id,
                 'unvan' => (string) $f->unvan,
@@ -1101,6 +1111,106 @@ class PortfoyKarne
             ->take($limit)
             ->values()
             ->all();
+    }
+
+    /**
+     * [DB2] Verilen firma koleksiyonu için tam uyumlu firma ID'lerini tek toplu yükleme ile döner
+     * (`OsgbKadroAnalizi::uzmanKarneleri` içindeki N+1 `firmaTamUyumluMu` çağrılarını önler).
+     *
+     * @return array<int, true>
+     */
+    public static function topluUyumluFirmaIdleri(int $userId, Collection $firmalar): array
+    {
+        if ($firmalar->isEmpty()) {
+            return [];
+        }
+
+        $kriterler = static::firmaTakipKriterleri($userId);
+        $veri = static::topluVeriYukle($firmalar);
+        $uyumlular = [];
+
+        foreach ($firmalar as $firma) {
+            $tam = true;
+            foreach ($kriterler as $kriter) {
+                if (! $kriter['hazir'] || $kriter['takip']) {
+                    continue;
+                }
+                if (! static::topluKosulKarsilarMi($firma, $kriter['kosul'] ?? null, $kriter['anahtar'] ?? null, $veri)) {
+                    continue;
+                }
+                if (static::topluModulVarMi($firma, $kriter['anahtar'], $veri) !== true) {
+                    $tam = false;
+                    break;
+                }
+            }
+            if ($tam) {
+                $uyumlular[$firma->id] = true;
+            }
+        }
+
+        return $uyumlular;
+    }
+
+    /**
+     * [DB2] `firmaChecklistDetay()` çıktısını çoklu firma için tek toplu bellek yüklemesi ile üretir
+     * (`GorevDurumu::gorevler()` içindeki firma başı ~20 SQL N+1 sorgusunu ortadan kaldırır).
+     *
+     * @return array<int, array<int, array{anahtar: string, ad: string, kategori: string, hazir: bool, takip: bool, tamam: bool, muaf: bool, vade_tarihi: ?Carbon, durum: string}>>
+     */
+    public static function topluFirmaChecklistDetay(int $userId, Collection $firmalar): array
+    {
+        if ($firmalar->isEmpty()) {
+            return [];
+        }
+
+        $ids = $firmalar->pluck('id')->all();
+        $kriterler = static::firmaTakipKriterleri($userId);
+        $veri = static::topluVeriYukle($firmalar);
+        $vadelerGrup = \App\Models\FirmaChecklistVadesi::query()
+            ->whereIn('firma_id', $ids)
+            ->get()
+            ->groupBy('firma_id');
+        $periyotAy = (int) config('isg.onayli_defter.periyot_ay', 3);
+        $esik = KullaniciAyarlari::esik('kontrol_vade');
+
+        $sonuc = [];
+        foreach ($firmalar as $firma) {
+            $vadeler = $vadelerGrup->get($firma->id, collect())->keyBy('kriter_anahtari');
+            $satirlar = [];
+
+            foreach ($kriterler as $k) {
+                $muaf = ! static::topluKosulKarsilarMi($firma, $k['kosul'] ?? null, $k['anahtar'] ?? null, $veri);
+                $tamam = $muaf || ((bool) $k['hazir'] && static::topluModulVarMi($firma, $k['anahtar'], $veri) === true);
+                $vadeTarihi = $vadeler->get($k['anahtar'])?->vade_tarihi;
+
+                if ($k['anahtar'] === 'onayli_defter_nushalari' && ! $vadeTarihi && isset($veri['onayli_defter_son'][$firma->id])) {
+                    $vadeTarihi = Carbon::parse($veri['onayli_defter_son'][$firma->id])->addMonths($periyotAy);
+                }
+
+                $durum = match (true) {
+                    $tamam => 'tamamlandi',
+                    $k['takip'] => 'takip',
+                    $vadeTarihi && $vadeTarihi->isFuture() && $vadeTarihi->diffInDays(now()) <= $esik => 'yakin',
+                    default => 'eksik',
+                };
+
+                $satirlar[] = [
+                    'anahtar' => $k['anahtar'],
+                    'ad' => $k['ad'],
+                    'kategori' => $k['kategori'] ?? 'Diğer Belge & Yazışma',
+                    'hazir' => (bool) $k['hazir'],
+                    'takip' => $k['takip'],
+                    'tamam' => $tamam,
+                    'muaf' => $muaf,
+                    'vade_tarihi' => $vadeTarihi,
+                    'durum' => $durum,
+                ];
+            }
+
+            $sonuc[$firma->id] = $satirlar;
+        }
+
+        return $sonuc;
     }
 
     public static function firmaTamUyumluMu(Firma $firma): bool
