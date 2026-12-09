@@ -101,4 +101,27 @@
             </span>
         </a>
     </div>
+
+    {{-- [M1] 3 Saniyelik Operasyonel Özet KPI Kartları (masaüstü + mobil) --}}
+    @if (! empty($hizliOzet))
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:.75rem;margin-top:.85rem"
+             aria-label="3 saniyelik operasyonel özet">
+            @foreach ($hizliOzet as $kpi)
+                <a href="{{ $kpi['url'] }}"
+                   data-kpi="{{ $kpi['anahtar'] }}"
+                   style="display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding:.75rem 1rem;border-radius:.75rem;border:1px solid color-mix(in srgb, {{ $kpi['ton'] }} 26%, transparent);background:color-mix(in srgb, {{ $kpi['ton'] }} 5%, var(--fi-body-bg, #ffffff));text-decoration:none;transition:transform .15s ease,box-shadow .15s ease">
+                    <div style="min-width:0">
+                        <div style="display:flex;align-items:center;gap:.35rem;font-size:.74rem;font-weight:700;color:{{ $kpi['ton'] }};text-transform:uppercase;letter-spacing:.02em">
+                            <x-filament::icon :icon="$kpi['ikon']" style="width:.95rem;height:.95rem;flex-shrink:0" />
+                            <span>{{ $kpi['etiket'] }}</span>
+                        </div>
+                        <div style="font-size:.76rem;color:rgb(100 116 139);margin-top:.2rem">{{ $kpi['alt'] }}</div>
+                    </div>
+                    <div style="font-size:1.55rem;font-weight:800;line-height:1;color:{{ $kpi['ton'] }};flex-shrink:0">
+                        {{ $kpi['deger'] }}
+                    </div>
+                </a>
+            @endforeach
+        </div>
+    @endif
 </x-filament-widgets::widget>

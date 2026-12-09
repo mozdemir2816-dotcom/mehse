@@ -3,17 +3,24 @@
 namespace App\Filament\Widgets;
 
 use App\Filament\Pages\AcilDurumKrokisi;
+use App\Filament\Pages\HizliSahaBulgusu;
+use App\Filament\Pages\IsverenTebligleri;
 use App\Filament\Pages\KontrolMerkezi;
+use App\Filament\Pages\QrBildirimNoktalari;
 use App\Filament\Pages\RiskSihirbazi;
 use App\Filament\Pages\SahaDenetimi;
 use App\Filament\Resources\Firmas\FirmaResource;
 use App\Models\Calisan;
 use App\Models\Firma;
+use App\Models\RamakKalaBildirimi;
+use App\Models\SahaBulgusu;
+use App\Models\Teblig;
 use App\Models\User;
 use App\Support\GorevDurumu;
 use App\Support\PortfoyKarne;
 use Filament\Facades\Filament;
 use Filament\Widgets\Widget;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * Ana sayfa kokpiti (02.11.2026): tek şeritte selamlama + unvan rozeti + hızlı işlemler + evrak uyumu
@@ -40,6 +47,8 @@ class HosGeldinWidget extends Widget
 
         $ozet = PortfoyKarne::ozet($kullanici->id);
         $aktifFirmalar = Firma::query()->where('user_id', $kullanici->id)->where('aktif', true);
+        $firmaIdleri = (clone $aktifFirmalar)->pluck('id')->all();
+        $kritik = $this->kritikGorevler($kullanici);
 
         return [
             'selam' => match (true) {
@@ -61,8 +70,8 @@ class HosGeldinWidget extends Widget
             ],
             'kontrolUrl' => KontrolMerkezi::getUrl(),
             'portfoy' => [
-                'firma' => (clone $aktifFirmalar)->count(),
-                'calisan' => Calisan::query()->whereHas('firma', fn ($q) => $q->where('user_id', $kullanici->id))->where('aktif', true)->count(),
+                'firma' => count($firmaIdleri),
+                'calisan' => $firmaIdleri === [] ? 0 : Calisan::query()->whereIn('firma_id', $firmaIdleri)->where('aktif', true)->count(),
                 'url' => FirmaResource::getUrl('index'),
             ],
             'sure' => GorevDurumu::sureOzeti($kullanici),
@@ -74,7 +83,98 @@ class HosGeldinWidget extends Widget
                 'tarihsiz' => (clone $aktifFirmalar)->whereNull('sozlesme_bitis')->count(),
                 'url' => FirmaResource::getUrl('index'),
             ],
-            'kritik' => $this->kritikGorevler($kullanici),
+            'kritik' => $kritik,
+            // [M1] 3 Saniyelik Operasyonel Özet KPI Kartları (sıfır N+1, tek toplu firma filtresi).
+            'hizliOzet' => $this->ucSaniyeOzet($firmaIdleri, $kritik),
+        ];
+    }
+
+    /**
+     * [M1] 3 Saniyelik Operasyonel Özet: Acil/Süresi Geçenler, Açık DÖF'ler,
+     * İşveren Onayı Bekleyen Tebliğler, Yeni QR Ramak Kala Bildirimleri.
+     *
+     * @param  array<int, int>  $firmaIdleri
+     * @param  array{geciken: int, yaklasan: int, moduller: array<string, int>, url: string}  $kritik
+     * @return array<int, array{anahtar: string, etiket: string, deger: int, alt: string, ton: string, ikon: string, url: string}>
+     */
+    private function ucSaniyeOzet(array $firmaIdleri, array $kritik): array
+    {
+        $acikDof = 0;
+        $gecikenDof = 0;
+        $bekleyenTeblig = 0;
+        $hayatiTeblig = 0;
+        $yeniRamakKala = 0;
+        $incelemedeRamakKala = 0;
+
+        if ($firmaIdleri !== []) {
+            if (Schema::hasTable('saha_bulgulari')) {
+                $dofOzet = SahaBulgusu::query()
+                    ->whereIn('firma_id', $firmaIdleri)
+                    ->where('durum', '!=', 'kapandi')
+                    ->selectRaw('COUNT(*) as acik, SUM(CASE WHEN termin IS NOT NULL AND termin < ? THEN 1 ELSE 0 END) as geciken', [today()->toDateString()])
+                    ->first();
+                $acikDof = (int) ($dofOzet->acik ?? 0);
+                $gecikenDof = (int) ($dofOzet->geciken ?? 0);
+            }
+
+            if (Schema::hasTable('tebligler')) {
+                $tebligOzet = Teblig::query()
+                    ->whereIn('company_id', $firmaIdleri)
+                    ->whereIn('status', ['SENT', 'VIEWED'])
+                    ->selectRaw("COUNT(*) as bekleyen, SUM(CASE WHEN category = 'HAYATI_TEHLIKE' THEN 1 ELSE 0 END) as hayati")
+                    ->first();
+                $bekleyenTeblig = (int) ($tebligOzet->bekleyen ?? 0);
+                $hayatiTeblig = (int) ($tebligOzet->hayati ?? 0);
+            }
+
+            if (Schema::hasTable('ramak_kala_bildirimleri')) {
+                $rkOzet = RamakKalaBildirimi::query()
+                    ->whereIn('company_id', $firmaIdleri)
+                    ->whereIn('status', [RamakKalaBildirimi::STATUS_NEW, RamakKalaBildirimi::STATUS_IN_REVIEW])
+                    ->selectRaw("SUM(CASE WHEN status = 'NEW' THEN 1 ELSE 0 END) as yeni, SUM(CASE WHEN status = 'IN_REVIEW' THEN 1 ELSE 0 END) as incelemede")
+                    ->first();
+                $yeniRamakKala = (int) ($rkOzet->yeni ?? 0);
+                $incelemedeRamakKala = (int) ($rkOzet->incelemede ?? 0);
+            }
+        }
+
+        return [
+            [
+                'anahtar' => 'acil_suresi_gecen',
+                'etiket' => 'Acil / Süresi Geçenler',
+                'deger' => (int) $kritik['geciken'],
+                'alt' => $kritik['yaklasan'] > 0 ? $kritik['yaklasan'].' yaklaşan termin' : 'Güncel takip',
+                'ton' => $kritik['geciken'] > 0 ? '#E11D48' : ($kritik['yaklasan'] > 0 ? '#D97706' : '#047857'),
+                'ikon' => 'heroicon-o-bell-alert',
+                'url' => KontrolMerkezi::getUrl(),
+            ],
+            [
+                'anahtar' => 'acik_dof',
+                'etiket' => "Açık DÖF'ler",
+                'deger' => $acikDof,
+                'alt' => $gecikenDof > 0 ? $gecikenDof.' termini geçmiş' : ($acikDof > 0 ? 'Terminler güncel' : 'Açık bulgu yok'),
+                'ton' => $gecikenDof > 0 ? '#E11D48' : ($acikDof > 0 ? '#0369A1' : '#047857'),
+                'ikon' => 'heroicon-o-wrench-screwdriver',
+                'url' => HizliSahaBulgusu::getUrl(),
+            ],
+            [
+                'anahtar' => 'bekleyen_teblig',
+                'etiket' => 'Onay Bekleyen Tebliğler',
+                'deger' => $bekleyenTeblig,
+                'alt' => $hayatiTeblig > 0 ? $hayatiTeblig.' hayati tehlike' : ($bekleyenTeblig > 0 ? 'İşveren onayı bekleniyor' : 'Bekleyen tebliğ yok'),
+                'ton' => $hayatiTeblig > 0 ? '#B91C1C' : ($bekleyenTeblig > 0 ? '#D97706' : '#047857'),
+                'ikon' => 'heroicon-o-document-check',
+                'url' => IsverenTebligleri::getUrl(),
+            ],
+            [
+                'anahtar' => 'yeni_qr_ramak_kala',
+                'etiket' => 'Yeni QR Ramak Kala',
+                'deger' => $yeniRamakKala,
+                'alt' => $incelemedeRamakKala > 0 ? $incelemedeRamakKala.' incelemede' : ($yeniRamakKala > 0 ? "DÖF'e dönüştürün" : 'Yeni bildirim yok'),
+                'ton' => $yeniRamakKala > 0 ? '#EA580C' : '#047857',
+                'ikon' => 'heroicon-o-qr-code',
+                'url' => QrBildirimNoktalari::getUrl(),
+            ],
         ];
     }
 
