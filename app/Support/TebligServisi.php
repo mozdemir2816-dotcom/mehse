@@ -377,46 +377,67 @@ class TebligServisi
     }
 
     /**
-     * Cevapsız kalan tebliğlere otomatik hatırlatma gönderir ve REMINDER_SENT olarak loglar:
-     *  - HAYATI_TEHLIKE: 24 saat içinde onaylanmadıysa
-     *  - Diğer kategoriler: 3 gün (72 saat) içinde onaylanmadıysa
+     * Cevapsız (SENT / VIEWED) tebliğlere 3 kanallı (Sistem içi + E-posta + WhatsApp Cloud API)
+     * acil onay hatırlatması gönderir ve hukuki ispat için teblig_loglari'na REMINDER_SENT işler:
+     *  - HAYATI_TEHLIKE: gönderimden (veya son hatırlatmadan) 24 saat geçtiyse
+     *  - Diğer kategoriler: gönderimden (veya son hatırlatmadan) 72 saat geçtiyse
      */
     public static function hatirlatmalariCalistir(): int
     {
         $simdi = now();
         $adaylar = Teblig::query()
-            ->with(['firma.isyeriHesabi'])
+            ->with(['firma.isyeriHesaplari' => fn ($q) => $q->where('aktif', true)])
             ->whereIn('status', ['SENT', 'VIEWED'])
-            ->whereNull('reminder_sent_at')
             ->whereNotNull('sent_at')
             ->get()
             ->filter(function (Teblig $t) use ($simdi): bool {
+                $sonTemas = $t->reminder_sent_at ?? $t->sent_at;
                 $esik = $t->hayatiTehlikeMi()
                     ? $simdi->copy()->subHours(24)
-                    : $simdi->copy()->subDays(3);
+                    : $simdi->copy()->subHours(72);
 
-                return $t->sent_at->lessThanOrEqualTo($esik);
+                return $sonTemas->lessThanOrEqualTo($esik);
             });
 
         $adet = 0;
 
         foreach ($adaylar as $teblig) {
             $kanallar = [];
-            $eposta = $teblig->receiver_email ?: ($teblig->firma?->isyeriHesabi?->eposta ?: $teblig->firma?->eposta);
-            $onayLink = url('/isyeri/tebligler?teblig='.$teblig->id);
+            $esikEtiketi = $teblig->hayatiTehlikeMi() ? '24 saat' : '72 saat';
+            $bildirim = new \App\Notifications\CevapsizTebligHatirlatmaBildirimi($teblig, $esikEtiketi);
 
-            if (filled($eposta)) {
+            $aktifHesaplar = $teblig->firma?->isyeriHesaplari?->where('aktif', true) ?? collect();
+            $eposta = $teblig->receiver_email ?: ($aktifHesaplar->first()?->eposta ?: $teblig->firma?->eposta);
+            $telefon = $teblig->receiver_phone ?: ($aktifHesaplar->first()?->telefon ?: $teblig->firma?->telefon);
+
+            if ($aktifHesaplar->isNotEmpty()) {
+                foreach ($aktifHesaplar as $hesap) {
+                    try {
+                        $via = $bildirim->via($hesap);
+                        if ($via === []) {
+                            continue;
+                        }
+                        $hesap->notify($bildirim);
+                        foreach ($via as $k) {
+                            $kanallar[$k === \App\Notifications\Channels\WhatsAppCloudChannel::class ? 'whatsapp' : $k] = true;
+                        }
+                    } catch (Throwable) {
+                        // Log kaydı yine de alınır
+                    }
+                }
+            } elseif (filled($eposta) || filled($telefon)) {
                 try {
-                    Mail::raw(
-                        "MEHSE İSG — Onay Bekleyen Resmî Tebliğ Hatırlatması\n\n"
-                        ."Tebliğ No: {$teblig->teblig_no}\n"
-                        ."Kategori: {$teblig->kategoriEtiketi()}\n"
-                        ."Başlık: {$teblig->title}\n"
-                        .'Gönderim Tarihi: '.Teblig::trTarihSaat($teblig->sent_at)."\n\n"
-                        ."Bu tebliğ henüz tebellüğ edilmemiştir. İncelemek ve onaylamak için:\n{$onayLink}\n",
-                        fn ($m) => $m->to($eposta)->subject("HATIRLATMA — Onay Bekleyen İSG Tebliği ({$teblig->teblig_no})"),
-                    );
-                    $kanallar[] = 'email';
+                    $anon = \Illuminate\Support\Facades\Notification::route('mail', $eposta ?: null);
+                    if (filled($telefon)) {
+                        $anon->route('whatsApp', $telefon);
+                    }
+                    $via = $bildirim->via($anon);
+                    if ($via !== []) {
+                        $anon->notify($bildirim);
+                        foreach ($via as $k) {
+                            $kanallar[$k === \App\Notifications\Channels\WhatsAppCloudChannel::class ? 'whatsapp' : $k] = true;
+                        }
+                    }
                 } catch (Throwable) {
                     // Log kaydı yine de alınır
                 }
@@ -425,9 +446,11 @@ class TebligServisi
             $teblig->forceFill(['reminder_sent_at' => $simdi])->save();
 
             self::logla($teblig, 'REMINDER_SENT', null, [
-                'channels' => $kanallar,
-                'threshold' => $teblig->hayatiTehlikeMi() ? '24_hours' : '3_days',
+                'channels' => array_keys($kanallar),
+                'threshold' => $teblig->hayatiTehlikeMi() ? '24_hours' : '72_hours',
                 'receiver_email' => $eposta,
+                'receiver_phone' => $telefon,
+                'sent_at_utc' => $simdi->copy()->utc()->toIso8601String(),
             ]);
 
             $adet++;

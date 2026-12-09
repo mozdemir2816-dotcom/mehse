@@ -45,6 +45,7 @@ class FirmaTemizleyici
         'muayene_formlari',
         'firma_ekipmanlari',
         'firma_kimyasallari',
+        'hatirlatma_loglari',
     ];
 
     /** Doğrudan `company_id` sütununa sahip tablolar. */

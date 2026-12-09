@@ -44,6 +44,16 @@ Schedule::call(fn () => Artisan::call('risk:repair-library-all-fields', ['--zama
 Schedule::call(fn () => Artisan::call('mehse:yedekle'))
     ->name('mehse:yedekle')->dailyAt('03:00')->timezone('Europe/Istanbul');
 
-// Cevapsız işveren tebliğlerine otomatik hatırlatma (Hayati tehlike 24 sa, diğerleri 3 gün → REMINDER_SENT).
-Schedule::call(fn () => Artisan::call('teblig:hatirlat'))
-    ->name('teblig:hatirlat')->hourly()->withoutOverlapping(15);
+// Komut 1 — Periyodik İSG Süre Uyarıları (30, 15, 7, 0 gün): her gün 09:00 Europe/Istanbul.
+Schedule::call(fn () => Artisan::call('isg:send-expiry-reminders'))
+    ->name('isg:send-expiry-reminders')
+    ->dailyAt('09:00')
+    ->timezone('Europe/Istanbul')
+    ->withoutOverlapping(30);
+
+// Komut 2 — Cevapsız İşveren Tebliğleri Hatırlatması (Hayati tehlike 24 sa, diğerleri 72 sa → REMINDER_SENT).
+Schedule::call(fn () => Artisan::call('isg:send-unacknowledged-teblig-reminders'))
+    ->name('isg:send-unacknowledged-teblig-reminders')
+    ->hourly()
+    ->timezone('Europe/Istanbul')
+    ->withoutOverlapping(15);
