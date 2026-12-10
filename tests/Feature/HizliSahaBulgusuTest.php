@@ -378,7 +378,7 @@ class HizliSahaBulgusuTest extends TestCase
     public function test_sayfa_adi_saha_bulgulari_ve_adres_ayni(): void
     {
         // Menü sadeleştirmesi (11.10.2026): menüde tek "Saha" maddesi, sayfa başlığı aynı.
-        $this->assertSame('Saha', HizliSahaBulgusu::getNavigationLabel());
+        $this->assertSame('Saha Gözlem & DÖF', HizliSahaBulgusu::getNavigationLabel());   // 08.12.2026 (7719bb20) 6331 5 gruplu menü
         $this->assertSame('Saha Bulguları', (new HizliSahaBulgusu)->getTitle());
         $this->assertStringEndsWith('/hizli-saha-bulgusu', HizliSahaBulgusu::getUrl());
     }

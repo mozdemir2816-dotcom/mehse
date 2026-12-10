@@ -39,7 +39,7 @@ class SistemAyarlariMerkeziTest extends TestCase
         );
         $this->assertSame('Mevzuat & Hazır İstemler', collect($g['ust'])->firstWhere('aktif', true)['etiket']);
         $this->assertCount(2, $g['alt']);
-        $this->assertCount(2, SayfaAileleri::sekmeGruplari([Guvenlik::class])['alt']);
+        $this->assertCount(3, SayfaAileleri::sekmeGruplari([Guvenlik::class])['alt']);   // Güvenlik, KVKK Erişim Defteri, Kullanıcı Yetkileri
 
         foreach ([Ayarlar::class, Guvenlik::class, KullaniciYonetimi::class, Mevzuat::class] as $sayfa) {
             $this->get($sayfa::getUrl())->assertSuccessful()->assertSee('Genel Ayarlar &amp; Görünüm', false);

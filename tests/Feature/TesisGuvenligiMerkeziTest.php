@@ -34,7 +34,7 @@ class TesisGuvenligiMerkeziTest extends TestCase
         $menu = collect(Filament::getNavigation());
         $this->assertNull($menu->first(fn ($g) => $g->getLabel() === 'Saha Dışı Kayıtlar'));
         $etiketler = $menu->flatMap(fn ($g) => $g->getItems())->map(fn ($i) => $i->getLabel());
-        foreach (['KKD', 'Ekipman & Ölçüm', 'Dış Paydaş'] as $giris) {
+        foreach (['KKD & Zimmet Takibi', 'Ekipman Periyodik Kontrolleri', 'Dış Paydaş'] as $giris) {   // 08.12.2026 (7719bb20) 6331 5 gruplu menü
             $this->assertCount(1, $etiketler->filter(fn ($e) => $e === $giris), $giris);
         }
 
@@ -47,7 +47,7 @@ class TesisGuvenligiMerkeziTest extends TestCase
         $this->assertSame(['Zimmet & Stok', 'KKD Formu', 'Seçim Matrisi'], array_column($kkd, 'etiket'));
 
         $this->assertSame(['Periyodik Kontrol', 'Ortam Ölçümleri', 'Ekipman Afişleri', 'Toplu Makine Paketi', 'Matbu Evrak Paketi'], array_column(SayfaAileleri::sekmeler([OrtamOlcumleri::class]), 'etiket'));
-        $this->assertSame(['Taşeron / Alt İşveren', 'Tesis Giriş / Ziyaretçi Kartı'], array_column(SayfaAileleri::sekmeler([ZiyaretciYonetimi::class]), 'etiket'));
+        $this->assertSame(['Taşeron / Alt İşveren', 'Tesis Giriş / Ziyaretçi Kartı', 'Günlük Yoklama & Puantaj'], array_column(SayfaAileleri::sekmeler([ZiyaretciYonetimi::class]), 'etiket'));   // 22.11 NanoİSG yoklama sekmesi
 
         // Tabela güvenlik levhasıdır: Acil Durum & Yangın merkezinin sekmesi.
         $g = SayfaAileleri::sekmeGruplari([TabelaTasarimi::class]);

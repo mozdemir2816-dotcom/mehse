@@ -31,7 +31,7 @@ class AcilYonetimMerkeziTest extends TestCase
     {
         $menu = collect(Filament::getNavigation());
         $this->assertNull($menu->first(fn ($g) => $g->getLabel() === 'Acil Durum & Yangın'));
-        $this->assertCount(1, $menu->flatMap(fn ($g) => $g->getItems())->filter(fn ($i) => $i->getLabel() === 'Acil Durum & Yangın Merkezi'));
+        $this->assertCount(1, $menu->flatMap(fn ($g) => $g->getItems())->filter(fn ($i) => $i->getLabel() === 'ADEP (Acil Durum Planı)'));   // 08.12.2026 (7719bb20) 6331 5 gruplu menü
         $this->assertFalse(YanginGuvenligi::shouldRegisterNavigation());
         $this->assertFalse(TatbikatTutanagi::shouldRegisterNavigation());
 

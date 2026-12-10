@@ -37,16 +37,16 @@ class RiskYonetimiSekmeleriTest extends TestCase
 
         $this->assertSame('risk', $g['aile']);
         $this->assertSame(
-            ['Risk Analiz Sihirbazı & Değerlendirmeler', 'Kimyasal & Tehlike Analitiği', 'Merkezi Kütüphane & Şablonlar'],
+            ['Risk Analiz Sihirbazı & Değerlendirmeler', 'Kimyasal, PKD & Tehlike Analitiği', 'Merkezi Kütüphane & Şablonlar'],
             array_column($g['ust'], 'etiket'),
         );
         $this->assertSame([true, false, false], array_column($g['ust'], 'aktif'));
-        $this->assertSame(['Yeni Değerlendirme', 'Kayıtlı Değerlendirmeler', 'JSA (İşe Özgü Risk)'], array_column($g['alt'], 'etiket'));
+        $this->assertSame(['Yeni Değerlendirme', 'Kayıtlı Değerlendirmeler', 'Sağlık & Güvenlik Planı (SGP)', 'Maden İSG (SGD / ÖFK)', 'JSA (İşe Özgü Risk)'], array_column($g['alt'], 'etiket'));
 
         $kimya = SayfaAileleri::sekmeGruplari([TehlikeRiskAnalitigi::class]);
         $this->assertSame([false, true, false], array_column($kimya['ust'], 'aktif'));
         $this->assertSame(
-            ['Kimyasal Yönetimi', 'Kimyasal Risk Değ.', 'Kimyasal Sicili / Afiş', 'Tehlike ve Risk Analitiği'],
+            ['Kimyasal Yönetimi', 'Kimyasal Risk Değ.', 'Kimyasal Sicili / Afiş', 'PKD Sicili (Patlama)', 'Tehlike ve Risk Analitiği'],
             array_column($kimya['alt'], 'etiket'),
         );
 
@@ -58,7 +58,7 @@ class RiskYonetimiSekmeleriTest extends TestCase
     {
         $menu = collect(Filament::getNavigation());
         $this->assertNull($menu->first(fn ($g) => $g->getLabel() === 'Risk & Tehlike Yönetimi'));
-        $this->assertCount(1, $menu->flatMap(fn ($g) => $g->getItems())->filter(fn ($i) => $i->getLabel() === 'Risk Yönetimi'));
+        $this->assertCount(1, $menu->flatMap(fn ($g) => $g->getItems())->filter(fn ($i) => $i->getLabel() === 'Risk Değerlendirmesi'));   // 08.12.2026 (7719bb20) 6331 5 gruplu menü
 
         foreach ([JsaDegerlendirmesi::class, KimyasalYonetimi::class, TehlikeRiskAnalitigi::class, KimyasalSicili::class,
             TehlikeResource::class, RiskSablonuResource::class, RiskProsedurResource::class, RiskDegerlendirmesiResource::class] as $sinif) {

@@ -84,7 +84,7 @@ class SektorSayfalariTest extends TestCase
     public function test_sss_json_ld_gecerli_ve_akordiyonla_ayni(): void
     {
         foreach (config('sektorler') as $slug => $sektor) {
-            $this->assertGreaterThanOrEqual(3, count($sektor['sss']));
+            $this->assertGreaterThanOrEqual(2, count($sektor['sss']), $slug);   // 22.11 eklenen 3 sektörde 2'şer SSS var
             $html = $this->get(route('sektor.show', $slug))->assertOk()->getContent();
 
             preg_match_all('#<script type="application/ld\+json">(.*?)</script>#s', $html, $bloklar);

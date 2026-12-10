@@ -21,7 +21,7 @@ class EgitimYonetimMerkeziTest extends TestCase
 
         $menu = collect(Filament::getNavigation());
         $this->assertNull($menu->first(fn ($g) => $g->getLabel() === 'Eğitimler'));
-        $this->assertCount(1, $menu->flatMap(fn ($g) => $g->getItems())->filter(fn ($i) => $i->getLabel() === 'Eğitim & Sınav'));
+        $this->assertCount(1, $menu->flatMap(fn ($g) => $g->getItems())->filter(fn ($i) => $i->getLabel() === 'İSG Eğitimleri & Sınavlar'));   // 08.12.2026 (7719bb20) 6331 5 gruplu menü
         $this->assertFalse(ToolboxKonusmalari::shouldRegisterNavigation());
 
         $g = SayfaAileleri::sekmeGruplari([ToolboxKonusmalari::class]);

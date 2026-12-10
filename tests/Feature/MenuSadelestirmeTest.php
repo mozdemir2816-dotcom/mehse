@@ -17,6 +17,9 @@ class MenuSadelestirmeTest extends TestCase
 {
     use RefreshDatabase;
 
+    /** 08.12.2026 (7719bb20) 5 gruplu menü: ailede kalıp kendi yan menü girişi de olan sayfalar. */
+    private const KENDI_GIRISI_OLANLAR = [Pages\TespitOneriDefteri::class, Pages\AcilDurumEkipleri::class, Pages\OlayKayitlari::class, Pages\KullaniciYonetimi::class];
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -27,7 +30,11 @@ class MenuSadelestirmeTest extends TestCase
     {
         foreach (SayfaAileleri::aileler() as $ad => $uyeler) {
             foreach ($uyeler as $i => [$sinif]) {
-                $this->assertSame($i === 0, $sinif::shouldRegisterNavigation(), "$ad ailesi: $sinif");
+                if ($i === 0) {
+                    $this->assertTrue($sinif::shouldRegisterNavigation(), "$ad ailesi: $sinif");
+                } elseif (! in_array($sinif, self::KENDI_GIRISI_OLANLAR, true)) {
+                    $this->assertFalse($sinif::shouldRegisterNavigation(), "$ad ailesi: $sinif");
+                }
             }
         }
     }
@@ -52,7 +59,8 @@ class MenuSadelestirmeTest extends TestCase
     {
         foreach (SayfaAileleri::aileler() as $ad => $uyeler) {
             $desen = (array) $uyeler[0][0]::getNavigationItemActiveRoutePattern();
-            $this->assertCount(count($uyeler), $desen, "$ad ailesi ana sayfasında AileAnaSayfasi trait'i eksik");
+            $gizliUyeler = collect($uyeler)->filter(fn ($u, $i) => $i === 0 || ! $u[0]::shouldRegisterNavigation());
+            $this->assertCount($gizliUyeler->count(), $desen, "$ad ailesi ana sayfasında AileAnaSayfasi trait'i eksik");
         }
 
         $this->assertContains(
