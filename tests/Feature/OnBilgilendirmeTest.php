@@ -151,10 +151,19 @@ class OnBilgilendirmeTest extends TestCase
         $this->assertStringContainsString('15.10.2026 tarihinde elden teslim edildi (Şantiye Şefi)', $html);
         $this->assertInstanceOf(StreamedResponse::class, OnBilgilendirmeUretici::tutanak($b->fresh()));
 
-        $sayfa->call('sil', $b->id);
+        // [H1] 08.12.2026: elden teslim (tebellüğ) edilmiş kayıt hukuki ispat gereği silinemez
+        $sayfa->call('sil', $b->id)->assertNotified('Tebellüğ edilmiş kayıt silinemez');
+        $this->assertSame(1, OnBilgilendirme::count());
 
-        $this->assertSame(0, OnBilgilendirme::count());
-        Storage::disk('local')->assertMissing($b->dosya_yolu);
-        $this->assertSame([], TespitOneriDefteri::where('firma_id', $this->firma->id)->firstOrFail()->maddeler);
+        // Tebellüğ edilmemiş kayıt silinir; dosyası ve deftere düşen maddesi de kalkar
+        $this->yukle();
+        $b2 = OnBilgilendirme::latest('id')->firstOrFail();
+        $this->assertNotSame($b->id, $b2->id);
+        $sayfa->call('sil', $b2->id);
+        $this->assertNull(OnBilgilendirme::find($b2->id));
+        Storage::disk('local')->assertMissing($b2->dosya_yolu);
+        $kalanlar = collect(TespitOneriDefteri::where('firma_id', $this->firma->id)->firstOrFail()->maddeler)->pluck('on_bilgilendirme_id');
+        $this->assertNotContains($b2->id, $kalanlar);
+        $this->assertContains($b->id, $kalanlar);
     }
 }

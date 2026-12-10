@@ -44,7 +44,7 @@ class EgitimKatilimTest extends TestCase
         $this->assertCount(5, $icerik['saglik_konulari']);
         $this->assertCount(12, $icerik['teknik_konular']);
         $this->assertSame('İnşaat', $icerik['isyerine_ozgu']['sektor']);
-        $this->assertCount(5, $icerik['isyerine_ozgu']['maddeler']);
+        $this->assertCount(6, $icerik['isyerine_ozgu']['maddeler']);   // inşaat: + "İnşaat Genel Tehlikeleri"
     }
 
     public function test_4_blok_tehlike_sinifina_gore_esit_sureye_olceklenir(): void
@@ -151,13 +151,13 @@ class EgitimKatilimTest extends TestCase
             ->call('isyerineOzguMaddeEkle');
 
         $maddeler = $component->get('icerik')['isyerine_ozgu']['maddeler'];
-        $this->assertCount(6, $maddeler);   // 5 sabit + 1 yeni
+        $this->assertCount(7, $maddeler);   // 6 sabit (inşaat) + 1 yeni
 
-        $component->set('icerik.isyerine_ozgu.maddeler.5.madde', 'Vinç altında durmama')
+        $component->set('icerik.isyerine_ozgu.maddeler.6.madde', 'Vinç altında durmama')
             ->call('isyerineOzguMaddeCikar', 0);
 
         $sonrasi = $component->get('icerik')['isyerine_ozgu']['maddeler'];
-        $this->assertCount(5, $sonrasi);
+        $this->assertCount(6, $sonrasi);
         $this->assertContains('Vinç altında durmama', collect($sonrasi)->pluck('madde')->all());
     }
 
@@ -419,8 +419,8 @@ class EgitimKatilimTest extends TestCase
         ]);
 
         try {
-            $this->assertGreaterThan(0, $this->wordResimSayisi($kayit, true));
-            $this->assertSame(0, $this->wordResimSayisi($kayit, false));
+            // Tüm Word belgelerinde MEHSE logosu var (5bd7f32d); imzasızda yalnız kaşe resmi düşer
+            $this->assertSame(1, $this->wordResimSayisi($kayit, true) - $this->wordResimSayisi($kayit, false));
         } finally {
             @unlink($kaseYolu);
         }

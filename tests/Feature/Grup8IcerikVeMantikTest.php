@@ -200,8 +200,8 @@ class Grup8IcerikVeMantikTest extends TestCase
             ->assertOk()
             ->assertSee('<meta name="robots" content="noindex, nofollow">', false);
 
-        // Küçük geçerli PNG (200+ byte)
-        $sahtePng = 'data:image/png;base64,'.base64_encode(str_repeat('PNGDATA1234567890', 20));
+        // 09.12.2026 [G7]: sunucu gerçek PNG ister — tuvalin ürettiği gibi gerçek bir PNG
+        $sahtePng = 'data:image/png;base64,'.base64_encode((function () { $g = imagecreatetruecolor(200, 80); for ($i = 0; $i < 40; $i++) { imageline($g, random_int(0, 199), random_int(0, 79), random_int(0, 199), random_int(0, 79), imagecolorallocate($g, random_int(0, 255), random_int(0, 255), random_int(0, 255))); } ob_start(); imagepng($g); return ob_get_clean(); })());
 
         // 2) T.C. ile başarıyla kaydedilmeli (algoritma doğrulaması yok — yabancı uyruklular)
         $this->post(route('canli-imza.kaydet', ['token' => $imza->imza_token]), [

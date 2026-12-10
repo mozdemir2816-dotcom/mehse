@@ -70,13 +70,17 @@ class PortfoyKarneGecerlilikTest extends TestCase
 
     public function test_kurul_periyodu_tehlike_sinifina_gore(): void
     {
+        // 08.12.2026: yalnız "tamamlandı" toplantılar sayılır (planlanan toplantı kriteri karşılamaz)
         $cok = $this->firma('cok_tehlikeli', 60);
-        KurulToplantisi::create(['firma_id' => $cok->id, 'tarih' => now()->subDays(45)]);   // ayda bir → gecikmiş
+        KurulToplantisi::create(['firma_id' => $cok->id, 'tarih' => now()->subDays(45), 'durum' => 'tamamlandi']);   // ayda bir → gecikmiş
         $az = $this->firma('az_tehlikeli', 60);
-        KurulToplantisi::create(['firma_id' => $az->id, 'tarih' => now()->subDays(45)]);    // 3 ayda bir → güncel
+        KurulToplantisi::create(['firma_id' => $az->id, 'tarih' => now()->subDays(45), 'durum' => 'tamamlandi']);    // 3 ayda bir → güncel
+        $planli = $this->firma('az_tehlikeli', 60);
+        KurulToplantisi::create(['firma_id' => $planli->id, 'tarih' => now()->subDays(10), 'durum' => 'planlandi']);
 
         $this->assertFalse(PortfoyKarne::firmaKriterKarsilarMi($cok, 'isg_kurulu'));
         $this->assertTrue(PortfoyKarne::firmaKriterKarsilarMi($az, 'isg_kurulu'));
+        $this->assertFalse(PortfoyKarne::firmaKriterKarsilarMi($planli, 'isg_kurulu'));
     }
 
     public function test_egitim_tekrar_suresi_gecince_karsilanmaz(): void

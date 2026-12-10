@@ -25,7 +25,7 @@ class FaturaProfilTest extends TestCase
             ->assertSee('Fatura Bilgileri')
             ->assertSee('Fatura bilgileriniz eksik.');
 
-        $this->actingAs($user)->get('/admin')->assertOk()->assertSee('Fatura &amp; Profil', false);
+        $this->actingAs($user)->get('/admin')->assertOk()->assertSee('Abonelik &amp; Fatura', false);   // 08.12.2026 yeni menü adı
     }
 
     public function test_kurumsal_fatura_kaydedilir(): void

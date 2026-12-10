@@ -64,8 +64,9 @@ class IsyeriGirisTest extends TestCase
 
         Livewire::test(EditFirma::class, ['record' => $this->firma->getRouteKey()])
             ->mountAction('isyeriGirisi')
-            ->assertMountedActionModalSee('isyeri.'.$this->firma->id.'@giris.mehse.com')
-            ->assertMountedActionModalSee(IsyeriHesabi::firstOrFail()->sifre_acik);
+            // 08.12.2026 (5e7d2fef): pencere çoklu yetkili + 48 saatlik davet linki ekranı oldu (tek otomatik hesap gösterilmez).
+            ->assertMountedActionModalSee('Kullanıcı Adı / E-posta')
+            ->assertMountedActionModalSee('48 saatlik e-posta / WhatsApp aktivasyon linki');
     }
 
     public function test_isveren_giris_yapar_ve_son_giris_kaydedilir(): void
@@ -119,7 +120,8 @@ class IsyeriGirisTest extends TestCase
     {
         $this->actingAs(IsyeriHesabi::firmaIcin($this->firma), 'isyeri');
 
-        $this->get('/admin')->assertRedirect();
+        // 08.12.2026 RoleMiddleware: işveren oturumu uzman paneline doğrudan 403 alır (önceden giriş sayfasına yönlenirdi).
+        $this->get('/admin')->assertForbidden();
         $this->assertFalse(auth('web')->check());
     }
 
@@ -127,8 +129,9 @@ class IsyeriGirisTest extends TestCase
     {
         $hesap = IsyeriHesabi::firmaIcin($this->firma);
 
+        // Pasif hesabın etkin rolü yoktur → RoleMiddleware giriş sayfasına gönderir (panele giremez).
         $hesap->update(['aktif' => false]);
-        $this->actingAs($hesap, 'isyeri')->get('/isyeri')->assertForbidden();
+        $this->actingAs($hesap, 'isyeri')->get('/isyeri')->assertRedirect('/isyeri/login');
 
         $hesap->update(['aktif' => true]);
         $this->firma->update(['aktif' => false]);

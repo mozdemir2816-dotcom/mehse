@@ -105,8 +105,8 @@ class MehseIyilestirmelerTest extends TestCase
             ->assertOk()
             ->assertSee('Temel İSG Eğitimi');
 
-        // 1x1 şeffaf PNG değil, doğrulamadan geçecek boyutta sahte PNG gövdesi
-        $png = 'data:image/png;base64,'.base64_encode(str_repeat('A', 300));
+        // 09.12.2026 [G7]: sunucu gerçek PNG ister (sihirli bayt + boyut) — tuvalin ürettiği gibi gerçek bir PNG
+        $png = 'data:image/png;base64,'.base64_encode((function () { $g = imagecreatetruecolor(200, 80); for ($i = 0; $i < 40; $i++) { imageline($g, random_int(0, 199), random_int(0, 79), random_int(0, 199), random_int(0, 79), imagecolorallocate($g, random_int(0, 255), random_int(0, 255), random_int(0, 255))); } ob_start(); imagepng($g); return ob_get_clean(); })());
         $this->post(route('canli-imza.kaydet', ['token' => $imza->imza_token]), [
             'calisan_adi' => 'Ali Yılmaz',
             'calisan_tc' => '12345678901',
@@ -120,7 +120,9 @@ class MehseIyilestirmelerTest extends TestCase
 
         $this->get(route('canli-imza.dogrula', ['kod' => $imza->dogrulama_kodu]))
             ->assertOk()
-            ->assertSee('Ali Yılmaz')
+            // KVKK: herkese açık doğrulama sayfası adı maskeli gösterir
+            ->assertSee('Al* Yı***')
+            ->assertDontSee('Ali Yılmaz')
             ->assertSee('123*****901');
     }
 

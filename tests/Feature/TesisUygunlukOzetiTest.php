@@ -54,7 +54,7 @@ class TesisUygunlukOzetiTest extends TestCase
         SahaBulgusu::create(['firma_id' => $this->firma->id, 'uygunsuzluk' => 'Korkuluk yok', 'termin' => now()->subDays(2)]);
         DofRaporu::create(['firma_id' => $this->firma->id, 'maddeler' => [
             ['tespit' => 'A', 'termin' => now()->addDays(5)->toDateString(), 'durum' => 'acik'],
-            ['tespit' => 'B', 'termin' => now()->subDays(5)->toDateString(), 'durum' => 'tamamlandi'],
+            ['tespit' => 'B', 'termin' => now()->subDays(5)->toDateString(), 'durum' => 'tamamlandi', 'kapatma_foto' => 'dof-foto/b.jpg'],   // 09.12: kapanış fotoğrafsız kapanmaz
         ]]);
 
         $s = TesisUygunlugu::hesapla($this->firma, $this->uzman);

@@ -46,7 +46,9 @@ class Faz0GuvenlikVeKritikHatalarTest extends TestCase
         $f1 = Firma::create(['user_id' => $u1->id, 'unvan' => 'Tenant 1 A.Ş.', 'tehlike_sinifi' => 'tehlikeli', 'aktif' => true]);
 
         Storage::disk('public')->put("arsiv/{$f1->id}/2026/gizli.pdf", '%PDF-1.4 test');
-        Storage::disk('public')->put('test.svg', '<svg><script>alert(1)</script></svg>');
+        // 08.12.2026 [G1]: sahibi belirsiz kök dosyalar varsayılan reddedilir; SVG firmanın kendi klasöründe sınanır.
+        Storage::disk('public')->put("arsiv/{$f1->id}/2026/logo.svg", '<svg><script>alert(1)</script></svg>');
+        Storage::disk('public')->put('test.svg', '<svg></svg>');
 
         // Başka tenant arsiv/{f1->id} dosyasına erişemez
         $this->actingAs($u2)
@@ -59,7 +61,8 @@ class Faz0GuvenlikVeKritikHatalarTest extends TestCase
             ->assertOk();
 
         // SVG dosyası sandbox CSP ve attachment ile döner
-        $resp = $this->actingAs($u1)->get('/storage/test.svg');
+        $this->actingAs($u1)->get('/storage/test.svg')->assertForbidden();
+        $resp = $this->actingAs($u1)->get("/storage/arsiv/{$f1->id}/2026/logo.svg");
         $resp->assertOk();
         $this->assertStringContainsString('sandbox', (string) $resp->headers->get('Content-Security-Policy'));
         $this->assertStringContainsString('attachment', (string) $resp->headers->get('Content-Disposition'));

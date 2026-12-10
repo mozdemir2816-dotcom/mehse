@@ -21,6 +21,7 @@ class BelgeNoKunyeTest extends TestCase
         $this->assertStringContainsString('Revizyon:', $html);
 
         $html2 = view('pdf.partials.belge-no', ['belgeNo' => 'OOL-2026-0001'])->render();
-        $this->assertStringNotContainsString('Revizyon:', $html2);
+        // Paket 4 (6ebdb3a2): revizyon her belgede basılır, girilmemişse 00
+        $this->assertStringContainsString('<strong>Revizyon:</strong> 00', $html2);
     }
 }

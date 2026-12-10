@@ -574,7 +574,7 @@ class SahaDenetimiTest extends TestCase
             ->set('firmaId', $firma->id)
             ->call('cevapVer', '5.3', 'uygun_degil')
             ->set('cevaplar.5_3.aciklama', 'Priz kırık')
-            ->set('fotoYuklemeleri.5_3', [UploadedFile::fake()->image('a.jpg'), UploadedFile::fake()->image('b.jpg')])
+            ->set('fotoYuklemeleri.5_3', [UploadedFile::fake()->image('a.jpg', 10, 10), UploadedFile::fake()->image('b.jpg', 20, 20)])
             ->callAction('pdf');
 
         $d = SahaDenetimi::where('firma_id', $firma->id)->firstOrFail();

@@ -23,8 +23,9 @@ class IsgKatipRobotTest extends TestCase
         Livewire::test(IsgKatipRobot::class)
             ->assertOk()
             ->assertSet('eklentiBagli', false)
-            ->assertActionExists('eklentiIndir')
-            ->assertActionExists('baglantiKontrol');
+            // 08.12.2026 (ef3b18cd): eklenti yayınlanana kadar indir/kontrol düğmeleri kaldırıldı
+            ->assertActionExists('sozlesmeler')
+            ->assertActionDoesNotExist('eklentiIndir');
     }
 
     public function test_bot_kur_stub_bildirimi_doner(): void

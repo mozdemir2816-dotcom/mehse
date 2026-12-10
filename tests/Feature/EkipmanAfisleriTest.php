@@ -151,6 +151,7 @@ class EkipmanAfisleriTest extends TestCase
 
         $calisan = User::factory()->create(['rol' => 'uzman']);
         $this->actingAs($calisan);
-        Livewire::test(EkipmanAfisleri::class)->call('onayla', $id)->assertForbidden();
+        // 08.12.2026 RBAC: yetkisiz uzman sayfayı hiç açamaz (mount 403) — onay düğmesine de ulaşamaz
+        Livewire::test(EkipmanAfisleri::class)->assertForbidden();
     }
 }

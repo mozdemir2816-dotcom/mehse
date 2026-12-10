@@ -31,7 +31,9 @@ class ZiyaretciYonetimiTest extends TestCase
     {
         return Ziyaretci::create([
             'firma_id' => $this->firma->id, 'ad_soyad' => 'Can Yılmaz', 'kurum' => 'XYZ Bakım',
-            'gecerlilik_baslangic' => now()->subHour(), 'gecerlilik_bitis' => now()->addHours(4), ...$ek,
+            'gecerlilik_baslangic' => now()->subHour(), 'gecerlilik_bitis' => now()->addHours(4),
+            // 22.11.2026'dan beri brifing varsayılan zorunlu; bu testler brifingsiz akışı sınar (kilit ayrı testte).
+            'egitim_zorunlu' => false, ...$ek,
         ]);
     }
 
@@ -93,6 +95,11 @@ class ZiyaretciYonetimiTest extends TestCase
 
         $sayfa->call('giris', $iptal->id);
         $this->assertNull($iptal->fresh()->giris_zamani);
+
+        // Brifingi tamamlanmamış ziyaretçi giriş yapamaz (NanoİSG brifing kilidi)
+        $brifingsiz = $this->ziyaretci(['egitim_zorunlu' => true]);
+        $sayfa->call('giris', $brifingsiz->id);
+        $this->assertNull($brifingsiz->fresh()->giris_zamani);
     }
 
     public function test_erken_gelen_planli_ziyaretci_giris_yapabilir(): void

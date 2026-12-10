@@ -27,6 +27,7 @@ class BaslangicListesiTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        BaslangicListesiWidget::onbellegiTemizle();   // istek içi statik önbellek testler arasında taşınmasın
         $this->uzman = User::factory()->create(['rol' => 'sahip']);
         $this->actingAs($this->uzman);
         KullaniciAyarlari::onbellegiTemizle();
@@ -87,7 +88,8 @@ class BaslangicListesiTest extends TestCase
         Livewire::test(HosGeldinWidget::class)
             ->assertSee('Bilinmiyor')
             ->assertSee('Hiçbir firmada sözleşme bitiş tarihi girilmemiş')
-            ->assertDontSee('Güncel');
+            // Sözleşme rozeti "Güncel" olmamalı (M1 KPI kartındaki "Güncel takip" ayrı bir yazı)
+            ->assertDontSee('>Güncel</span>', false);
     }
 
     public function test_kismen_tarihli_portfoyde_tarihsiz_sayisi_gosterilir(): void

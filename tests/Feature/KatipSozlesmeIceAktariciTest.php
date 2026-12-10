@@ -106,7 +106,7 @@ class KatipSozlesmeIceAktariciTest extends TestCase
         $bert = Firma::where('katip_no', '2283739')->firstOrFail();
         $this->assertSame('BERT PLASTİK KAUÇUK SANAYİ VE TİCARET LİMİTED ŞİRKETİ', $bert->unvan);
         $this->assertSame('22212010112247420160872000', $bert->sgk_sicil_no);
-        $this->assertSame('BURSA', $bert->il);
+        $this->assertSame('Bursa', $bert->il);   // [ISG2] il adı başlık harfine normalize edilir
         $this->assertSame(2, $bert->calisan_sayisi);
         $this->assertSame('tehlikeli', $bert->tehlike_sinifi);
         $this->assertSame('22.12.01', $bert->nace_kodu);
