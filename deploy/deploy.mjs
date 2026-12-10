@@ -87,6 +87,7 @@ const APP_INCLUDE_TOP_LEVEL = [
     'bootstrap',
     'config',
     'database',
+    'lang', // e-posta çevirileri (lang/tr.json) — 10.12.2026
     'resources',
     'routes',
     'vendor',
