@@ -129,8 +129,8 @@ class RiskHizliKurulumTest extends TestCase
 
         $s->call('ileri')->call('ileri')->call('ileri')
             ->assertSet('adim', 6)
-            ->assertSee('Tehlikeli · 4 yıl geçerli', false)
-            ->assertSee('Risk Değerlendirme Ekibi (imza bloğu)')
+            ->assertSee('Geçerlilik: ', false)   // 08.12.2026 (d819e1dc) canlı A4 önizleme künyesi
+            ->assertSee('Risk Değerlendirme Ekibi (Yön. Md.6 İmza Bloğu)')
             ->assertSee('İş Güvenliği Uzmanı')
             ->call('kaydet');
 

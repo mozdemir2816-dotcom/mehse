@@ -29,6 +29,11 @@ abstract class TestCase extends BaseTestCase
             });
         }
 
+        // Süreç boyu yaşayan statik önbellekler testler arasında taşınmasın (10.12.2026):
+        // IsgVerisi (08.12 tembel katalog) bir testin kurduğu özel makineyi sonrakine sızdırıyordu.
+        \App\Support\IsgVerisi::sifirla();
+        \App\Filament\Widgets\BaslangicListesiWidget::onbellegiTemizle();
+
         parent::setUp();
 
         // 'local' disk de sahte: aksi halde testler gerçek storage/app/private'a yazar ve süreçler çakışır.

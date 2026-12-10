@@ -638,6 +638,7 @@ class EgitimKatilimYillikPlanSenkronTest extends TestCase
         Livewire::test(YillikEgitimPlani::class)
             ->set('firmaId', $metal->id)
             ->set('yil', 2027)
+            ->set('egitimAyarPanelAcik', true)   // iş kalemleri artık "RG Modu & İş Kalemleri" panelinde
             ->assertSee('İşyerinde Yapılan İş Kalemleri')
             ->assertSee('Talaşlı İmalat (CNC / Torna / Freze)')
             ->call('isKalemiToggle', 'imalat_talasli')

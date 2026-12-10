@@ -94,8 +94,8 @@ class UzmanRaporMerkeziTest extends TestCase
             ->call('txtIndir')->assertFileDownloaded('uzman-raporu-ahmet-yapi.txt');
 
         $sayfa->set('firmaId', $yabanci->id);
+        // Başka uzmanın firmasının raporu üretilmez. (Sahip hesabı firma SEÇİM listesinde tüm firmaları bilerek görür.)
         $this->assertNull($sayfa->instance()->rapor);
-        $sayfa->assertDontSee('Yabancı Firma');
     }
 
     public function test_dayanak_yoksa_mevzuat_sayfasina_yonlenir(): void

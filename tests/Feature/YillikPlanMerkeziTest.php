@@ -190,7 +190,7 @@ class YillikPlanMerkeziTest extends TestCase
 
         Livewire::test(YillikCalismaPlani::class)
             ->set('firmaId', $firma->id)
-            ->assertSee('Yıllık Plan Gerçekleşme Oranı');
+            ->assertSee('Çalışma Planı Gerçekleşme');   // 08.12.2026 YÇP KPI şeridi
 
         $satir = collect(YillikPlan::firmaYilIcin($firma, 2026)->faaliyetler)->first(fn ($f) => str_contains($f['faaliyet'], 'tatbikat'));
         $this->assertSame('tamamlandi', $satir['aylar'][2]);
