@@ -5,6 +5,7 @@ namespace App\Support;
 use Filament\Notifications\Notification;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 /**
  * Saha, DÖF, olay ve tutanak fotoğraf yüklemeleri için merkezi sunucu doğrulaması
@@ -61,6 +62,67 @@ final class GuvenliFoto
         }
 
         return $dosya->store($temizKlasor, $disk);
+    }
+
+    /**
+     * [O3 · 10.12.2026] Girişsiz (QR) formlardan gelen fotoğrafı GD ile yeniden kodlayarak kaydeder:
+     * EXIF / GPS konumu, cihaz bilgisi ve fotoğrafa gömülü her türlü ek veri silinir (KVKK — anonim
+     * bildirimin konumu ele vermemesi), görüntü dışı içerik (polyglot dosya) taşınamaz. Telefonun
+     * yön (Orientation) bilgisi kayıttan önce uygulanır; uzun kenar en çok 2560 px'e küçültülür.
+     * GD yoksa veya görüntü çözülemezse null döner (çağıran fotoğrafsız devam eder).
+     */
+    public static function konumsuzYukle(mixed $dosya, string $klasor, string $disk = 'public'): ?string
+    {
+        if (! self::gecerliMi($dosya) || ! function_exists('imagecreatefromstring')) {
+            return null;
+        }
+
+        /** @var UploadedFile $dosya */
+        $ham = @file_get_contents((string) $dosya->getRealPath());
+        $gorsel = $ham !== false ? @imagecreatefromstring($ham) : false;
+        if ($gorsel === false) {
+            return null;
+        }
+
+        if (function_exists('exif_read_data') && strtolower((string) $dosya->getMimeType()) === 'image/jpeg') {
+            $yon = (int) (@exif_read_data((string) $dosya->getRealPath())['Orientation'] ?? 1);
+            $aci = match ($yon) {
+                3 => 180,
+                6 => -90,
+                8 => 90,
+                default => 0,
+            };
+            if ($aci !== 0 && ($donmus = imagerotate($gorsel, $aci, 0)) !== false) {
+                imagedestroy($gorsel);
+                $gorsel = $donmus;
+            }
+        }
+
+        $g = imagesx($gorsel);
+        $y = imagesy($gorsel);
+        $uzun = max($g, $y);
+        if ($uzun > 2560) {
+            $oran = 2560 / $uzun;
+            $kucuk = imagescale($gorsel, max(1, (int) round($g * $oran)), max(1, (int) round($y * $oran)));
+            if ($kucuk !== false) {
+                imagedestroy($gorsel);
+                $gorsel = $kucuk;
+            }
+        }
+
+        ob_start();
+        imagejpeg($gorsel, null, 85);
+        $jpeg = (string) ob_get_clean();
+        imagedestroy($gorsel);
+
+        if ($jpeg === '') {
+            return null;
+        }
+
+        $hedef = trim($klasor, '/').'/'.Str::random(40).'.jpg';
+        Storage::disk($disk)->put($hedef, $jpeg);
+
+        return $hedef;
     }
 
     /**

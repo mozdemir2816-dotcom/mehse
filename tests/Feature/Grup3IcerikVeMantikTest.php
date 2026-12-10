@@ -68,13 +68,22 @@ class Grup3IcerikVeMantikTest extends TestCase
 
         $this->assertSame('acik', $kritikBulgu->fresh()->durum);
         $this->assertSame('acik', $dof->fresh()->maddeler[0]['durum']);
-        $this->assertSame('kapandi', $ortaBulgu->fresh()->durum);
+        // [K2 · 10.12.2026] Saha bulgusu kilidi: öncelikten bağımsız kapanış fotoğrafı zorunlu.
+        $this->assertSame('acik', $ortaBulgu->fresh()->durum);
 
-        // Kapanış notu girilince yüksek/kritik kapanır
+        // Yalnız not yetmez; fotoğrafla saha bulgusu kapanır (DÖF maddesinde not yeterli).
+        \Illuminate\Support\Facades\Storage::fake('public');
         Livewire::test(ZiyaretModu::class, ['firmaId' => $this->firma->id])
             ->set('kapanisNot.b'.$kritikBulgu->id, 'Yaşam hattı çekildi ve yerinde kontrol edildi.')
+            ->call('bulguKapat', $kritikBulgu->id);
+        $this->assertSame('acik', $kritikBulgu->fresh()->durum);
+
+        Livewire::test(ZiyaretModu::class, ['firmaId' => $this->firma->id])
+            ->set('kapanisNot.b'.$kritikBulgu->id, 'Yaşam hattı çekildi ve yerinde kontrol edildi.')
+            ->set('kapanisFoto.b'.$kritikBulgu->id, \Illuminate\Http\UploadedFile::fake()->image('yasam-hatti.jpg'))
             ->call('bulguKapat', $kritikBulgu->id)
             ->set('kapanisNot.d'.$dof->id.'_0', 'Pano kilitlendi ve paspas konuldu.')
+            ->set('kapanisFoto.d'.$dof->id.'_0', \Illuminate\Http\UploadedFile::fake()->image('pano.jpg'))
             ->call('dofKapat', $dof->id, 0);
 
         $this->assertSame('kapandi', $kritikBulgu->fresh()->durum);
@@ -90,6 +99,9 @@ class Grup3IcerikVeMantikTest extends TestCase
 
         $this->assertSame('acik', $sayfa->get('maddeler')[0]['durum']);
         $sayfa->call('durumGuncelle', 0, 'tamamlandi', 'Korkuluk monte edildi');
+        // 09.12 kuralı: yalnız not yetmez, kapanış fotoğrafı gerekir.
+        $this->assertSame('acik', $sayfa->get('maddeler')[0]['durum']);
+        $sayfa->set('maddeler.0.kapatma_foto', 'dof-foto/korkuluk.jpg')->call('durumGuncelle', 0, 'tamamlandi', 'Korkuluk monte edildi');
         $this->assertSame('tamamlandi', $sayfa->get('maddeler')[0]['durum']);
     }
 

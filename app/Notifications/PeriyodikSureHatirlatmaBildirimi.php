@@ -21,6 +21,7 @@ use Illuminate\Queue\SerializesModels;
 class PeriyodikSureHatirlatmaBildirimi extends Notification implements ShouldQueue
 {
     use Queueable;
+    use \App\Notifications\Concerns\KuyrukDayanikli;
     use SerializesModels;
 
     public function __construct(

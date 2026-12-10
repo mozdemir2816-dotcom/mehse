@@ -97,7 +97,7 @@ class CanliImzaYonetici
             'imza_gorseli' => $dosyaAdi,
             'imzalandi_at' => now(),
             'dogrulama_kodu' => $imza->dogrulama_kodu ?: strtoupper(Str::random(18)),
-            'ip_adresi' => $request->ip(),
+            'ip_adresi' => \App\Support\GercekIp::al($request),
             'cihaz_bilgisi' => Str::limit((string) $request->userAgent(), 250, ''),
         ])->save();
 

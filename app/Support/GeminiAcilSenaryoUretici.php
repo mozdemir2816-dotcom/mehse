@@ -47,7 +47,7 @@ class GeminiAcilSenaryoUretici
                 return ['senaryo' => null, 'hata' => 'Yapay zekâ şu an yanıt vermedi, birazdan tekrar deneyin.'];
             }
 
-            $ham = json_decode((string) data_get($yanit->json(), 'candidates.0.content.parts.0.text'), true);
+            $ham = \App\Support\GeminiIstemci::json($yanit);
             $senaryo = is_array($ham) ? static::normalize([
                 'ad' => $ham['baslik'] ?? $baslik,
                 'aciklama' => $ham['tanim'] ?? null,

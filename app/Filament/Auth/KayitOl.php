@@ -90,7 +90,7 @@ class KayitOl extends Register
             'eposta' => $data['email'],
             'telefon' => $data['telefon'],
             'onaylar' => YasalMetinler::onayKaydi(),
-            'ip' => request()->ip(),
+            'ip' => \App\Support\GercekIp::al(),
             'user_id' => $user->id,
             'incelendi_at' => now(),
         ]);

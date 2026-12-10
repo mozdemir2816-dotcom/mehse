@@ -155,7 +155,7 @@ class OsgbBasvuru extends SimplePage
             'adres' => $veri['adres'] ?? null,
             'not' => $veri['not'] ?? null,
             'onaylar' => YasalMetinler::onayKaydi(),
-            'ip' => request()->ip(),
+            'ip' => \App\Support\GercekIp::al(),
         ]);
 
         // Telegram + e-posta; gönderilemese de başvuru kayıtlıdır.

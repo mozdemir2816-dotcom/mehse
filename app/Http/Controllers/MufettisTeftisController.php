@@ -32,7 +32,7 @@ class MufettisTeftisController extends Controller
         $kayitlar = array_slice((array) ($paylasim->erisim_kayitlari ?? []), -29);
         $kayitlar[] = [
             'tarih' => now()->timezone('Europe/Istanbul')->format('d.m.Y H:i:s'),
-            'ip' => $request->ip(),
+            'ip' => \App\Support\GercekIp::al($request),
             'ajan' => mb_substr((string) $request->userAgent(), 0, 120),
         ];
 

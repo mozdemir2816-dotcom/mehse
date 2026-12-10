@@ -36,7 +36,7 @@ class GeminiRiskPdfOkuyucu
             }
 
             $metin = data_get($yanit->json(), 'candidates.0.content.parts.0.text');
-            $maddeler = json_decode((string) $metin, true);
+            $maddeler = \App\Support\GeminiIstemci::jsonCoz((string) $metin);
 
             if (! is_array($maddeler)) {
                 return ['basarili' => 0, 'adaylar' => [], 'hatalar' => ['PDF içeriği anlaşılamadı — tablo net değil ya da belge çok büyük olabilir.']];

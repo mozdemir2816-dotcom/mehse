@@ -52,7 +52,7 @@ class DenetimKaydedici
                 'kayit_tipi' => $kayitTipi ? Str::limit($kayitTipi, 80, '') : null,
                 'kayit_id' => $kayitId,
                 'ozet' => Str::limit($ozet, 255),
-                'ip' => request()?->ip(),
+                'ip' => \App\Support\GercekIp::al(),
                 'created_at' => now(),
             ]);
         } catch (Throwable) {

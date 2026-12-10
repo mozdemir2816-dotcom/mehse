@@ -29,6 +29,13 @@ class QrRiskBildirimController extends Controller
         $firma = Firma::withoutGlobalScope('gorunurluk')->where('aktif', true)->findOrFail($firmaId);
         abort_unless(FirmaRiskBildirimQrUretici::imzaGecerliMi($firma, $imza), 403);
 
+        // [O3 · 10.12.2026] Görünmez bot tuzağı alanı doluysa kayıt açmadan başarılı gibi dön.
+        if (filled($request->input('website_url'))) {
+            return redirect()
+                ->route('risk.bildir', ['firma' => $firma->id, 'imza' => $imza])
+                ->with('basarili', 'Bildiriminiz İSG birimine iletildi.');
+        }
+
         $veri = $request->validate([
             'tur' => ['required', 'in:tehlike,ramak_kala'],
             'bolum' => ['required', 'string', 'max:120'],
@@ -36,7 +43,7 @@ class QrRiskBildirimController extends Controller
             'aciliyet' => ['required', 'in:dusuk,orta,yuksek,kritik'],
             'bildiren' => ['nullable', 'string', 'max:120'],
             'isimsiz' => ['nullable', 'boolean'],
-            'foto' => ['nullable', 'image', 'max:5120'],
+            'foto' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
         ], [
             'bolum.required' => 'Lütfen bölüm veya çalışma alanını yazın.',
             'uygunsuzluk.required' => 'Lütfen gözlemlediğiniz tehlikeyi veya ramak kala olayını açıklayın.',
@@ -45,7 +52,10 @@ class QrRiskBildirimController extends Controller
 
         $fotolar = [];
         if ($request->hasFile('foto')) {
-            $fotolar[] = $request->file('foto')->store('saha-bulgulari/qr', 'public');
+            // [O3] EXIF/GPS silinerek yeniden kodlanır.
+            if ($yol = \App\Support\GuvenliFoto::konumsuzYukle($request->file('foto'), 'saha-bulgulari/qr')) {
+                $fotolar[] = $yol;
+            }
         }
 
         $puan = match ($veri['aciliyet']) {

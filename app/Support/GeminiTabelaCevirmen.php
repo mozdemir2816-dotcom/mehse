@@ -77,7 +77,7 @@ class GeminiTabelaCevirmen
                 return [...$bos, 'hata' => 'Yapay zekâ şu an yanıt vermedi, birazdan tekrar deneyin.'];
             }
 
-            $s = json_decode((string) data_get($yanit->json(), 'candidates.0.content.parts.0.text'), true);
+            $s = \App\Support\GeminiIstemci::json($yanit);
             $temiz = fn ($v, int $sinir) => mb_substr(trim(preg_replace('/\s+/u', ' ', (string) $v)), 0, $sinir) ?: null;
 
             return [

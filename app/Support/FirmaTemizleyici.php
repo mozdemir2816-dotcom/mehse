@@ -56,6 +56,24 @@ class FirmaTemizleyici
 
     public static function temizle(Firma $firma): void
     {
+        // [O4 · 10.12.2026] teblig_loglari / gönderilmiş tebliğler MySQL tetikleyicisiyle silinemez;
+        // yalnız bu kalıcı firma silme işlemi oturum değişkeniyle izinli geçer.
+        $mysql = DB::getDriverName() === 'mysql';
+        if ($mysql) {
+            DB::statement('SET @mehse_kalici_silme = 1');
+        }
+
+        try {
+            self::temizleIc($firma);
+        } finally {
+            if ($mysql) {
+                DB::statement('SET @mehse_kalici_silme = NULL');
+            }
+        }
+    }
+
+    private static function temizleIc(Firma $firma): void
+    {
         $firmaId = (int) $firma->id;
 
         // 1. Önce üst kayda bağlı ikincil çocuk tabloları temizle (yetim kalmasın)

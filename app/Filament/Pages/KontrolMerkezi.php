@@ -360,7 +360,8 @@ class KontrolMerkezi extends Page
     {
         return SahaBulgusu::query()
             ->whereIn('durum', ['acik', 'devam_ediyor', 'ertelendi'])
-            ->whereHas('firma', fn ($q) => $q->where('user_id', Filament::auth()->id())->where('aktif', true))
+            ->whereIn('firma_id', $this->erisimliFirmaIdleri())
+            ->whereHas('firma', fn ($q) => $q->where('aktif', true))
             ->with('firma:id,unvan')
             ->orderByRaw('termin IS NULL, termin ASC')
             ->limit(15)
@@ -388,7 +389,7 @@ class KontrolMerkezi extends Page
     public function bulguErtele(int $id, int $gun = 7): void
     {
         $bulgu = SahaBulgusu::query()
-            ->whereHas('firma', fn ($q) => $q->where('user_id', Filament::auth()->id()))
+            ->whereIn('firma_id', $this->erisimliFirmaIdleri())
             ->find($id);
 
         if (! $bulgu) {
@@ -414,16 +415,33 @@ class KontrolMerkezi extends Page
     public function bulguTamamla(int $id): void
     {
         $bulgu = SahaBulgusu::query()
-            ->whereHas('firma', fn ($q) => $q->where('user_id', Filament::auth()->id()))
+            ->whereIn('firma_id', $this->erisimliFirmaIdleri())
             ->find($id);
 
-        if (! $bulgu) {
+        if (! $bulgu || $bulgu->kapaliMi()) {
+            return;
+        }
+
+        // [K2 · 10.12.2026] Kapanış fotoğrafı zorunlu (SahaBulgusu kilidi). Kayıtta kanıt yoksa
+        // hata yerine kullanıcı fotoğraf yükleyebileceği Hızlı Saha ekranına yönlendirilir.
+        $kanit = $bulgu->mevcutKanitYolu();
+        if (blank($kanit)) {
+            Notification::make()
+                ->title('Kapanış fotoğrafı gerekli')
+                ->body(($bulgu->bulgu_no ?: 'Bulgu').' için kayıtlı kanıt yok. "Aç →" ile Hızlı Saha ekranında fotoğraf ekleyerek kapatın.')
+                ->warning()
+                ->actions([
+                    Action::make('ac')->label('Hızlı Saha ekranını aç')->url(HizliSahaBulgusu::getUrl(['firma' => $bulgu->firma_id])),
+                ])
+                ->send();
+
             return;
         }
 
         $bulgu->update([
             'durum' => 'kapandi',
             'kapanis_tarihi' => today(),
+            'kapanis_kaniti_dosya' => $kanit,
         ]);
 
         unset($this->acikSahaBulgulari);
@@ -432,6 +450,14 @@ class KontrolMerkezi extends Page
             ->body(($bulgu->bulgu_no ?: 'Bulgu').' tamamlandı olarak işaretlendi (bağlı DÖF kaydı güncellendi).')
             ->success()
             ->send();
+    }
+
+    /** @return array<int, int> Kullanıcının sahibi olduğu + atandığı firmalar (O6). */
+    private function erisimliFirmaIdleri(): array
+    {
+        $u = Filament::auth()->user();
+
+        return $u instanceof \App\Models\User ? $u->calismaFirmaIdleri() : [];
     }
 
     /** OSGB Kadro Panosu: FTE kapasite + doluluk bantları (F4). */

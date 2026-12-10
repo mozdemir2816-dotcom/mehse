@@ -97,6 +97,10 @@ class DofOnayController extends Controller
             'etkinlik_puani' => ['nullable', 'integer', 'between:1,5'],
         ]);
 
+        // [O2 · 10.12.2026] Bu uç işverenin gönderdiği kanıtı onaylar; yalnız Onay Bekliyor kayıtlarda çalışır.
+        // (Uzmanın kendi fotoğrafıyla doğrudan kapatması Hızlı Saha ekranından yapılır.)
+        abort_unless($bulgu->onayBekliyorMu(), 422, 'Yalnızca İSG Uzmanı onayı bekleyen (Onay Bekliyor) DÖF kayıtları bu uçtan onaylanabilir.');
+
         $guncel = DofOnayServisi::uzmanOnaylaVeKapat($bulgu, $uzman, $veri);
 
         return response()->json([
@@ -119,6 +123,8 @@ class DofOnayController extends Controller
             'rejection_reason.required' => 'Ret gerekçesi zorunludur.',
             'rejection_reason.min' => 'Ret gerekçesi en az 3 karakter olmalıdır.',
         ]);
+
+        abort_unless($bulgu->onayBekliyorMu(), 422, 'Yalnızca İSG Uzmanı onayı bekleyen (Onay Bekliyor) DÖF kayıtları reddedilebilir.');
 
         $guncel = DofOnayServisi::uzmanReddet($bulgu, $uzman, (string) $veri['rejection_reason']);
 

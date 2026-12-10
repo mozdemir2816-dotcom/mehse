@@ -120,6 +120,21 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
         return $sahipOlunan->merge($paylasilan)->unique()->values();
     }
 
+    /**
+     * [O6 · 10.12.2026] Kullanıcının bizzat çalıştığı firmalar: sahibi olduğu + kendisine atananlar.
+     * erisilebilirFirmaIdleri()'nden farkı: sistem sahibi için TÜM firmalara genişlemez
+     * (panel özetleri yalnız kişinin kendi portföyünü sayar).
+     *
+     * @return array<int, int>
+     */
+    public function calismaFirmaIdleri(): array
+    {
+        $sahip = \Illuminate\Support\Facades\DB::table('firmalar')->where('user_id', $this->id)->pluck('id');
+        $atanan = \Illuminate\Support\Facades\DB::table('kullanici_firmalar')->where('user_id', $this->id)->pluck('firma_id');
+
+        return $sahip->merge($atanan)->map(fn ($id) => (int) $id)->unique()->values()->all();
+    }
+
     public function sayfaErisimiVarMi(string $anahtar): bool
     {
         if ($this->hekimMi()) {

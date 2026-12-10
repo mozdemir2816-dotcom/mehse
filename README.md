@@ -80,7 +80,9 @@ API anahtarı testlerde boşa zorlanır (canlı istek atılmaz).
   aksi halde görünmez.
 - Önbellek: `php artisan config:cache route:cache view:cache` (config yalnız
   veri içerir, closure içermez — cache güvenli).
-- Kuyruk sürücüsü `database`; ağır e-posta/işlem yoksa `php artisan queue:work`
-  şart değil.
+- Kuyruk sürücüsü `database`. Bildirimler (DÖF, tebliğ, WhatsApp, süre uyarıları)
+  kuyruğa atılır; işleyici `routes/console.php` içinde her dakika `queue:work
+  --stop-when-empty` olarak çalışır (10.12.2026). cPanel cron'unda `schedule:run`
+  her dakika çalışmalıdır; ayrıca worker gerekmez. Başarısızlar: `failed_jobs`.
 - Abonelik/ödeme entegrasyonu kapsam dışıdır; `users.abonelik_*` alanları yalnız
   kalan gün göstergesi içindir.

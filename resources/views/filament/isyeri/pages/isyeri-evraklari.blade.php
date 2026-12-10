@@ -134,7 +134,7 @@
                             Termin: <strong style="color:{{ $b->terminGectiMi() ? '#dc2626' : 'inherit' }}">{{ $b->termin?->format('d.m.Y') ?: 'Belirtilmedi' }}</strong>
                             @if ($b->sorumlu) · Sorumlu: {{ $b->sorumlu }}@endif
                         </div>
-                        @if ($b->isveren_kapanis_talebi_at)
+                        @if ($b->onayBekliyorMu())
                             <div style="font-size:.75rem;color:#b45309;font-weight:600;margin-top:.2rem">
                                 ⏳ {{ $b->isveren_kapanis_talebi_at->format('d.m.Y H:i') }} tarihinde kanıt gönderildi — İSG uzmanı onayı bekleniyor.
                             </div>
@@ -145,9 +145,11 @@
                             </div>
                         @endif
                     </div>
-                    <x-filament::button size="sm" :color="$b->isveren_kapanis_talebi_at ? 'gray' : 'primary'" icon="heroicon-o-arrow-up-tray" wire:click="mountAction('dofKanitGonder', { id: {{ $b->id }} })">
-                        {{ $b->isveren_kapanis_talebi_at ? 'Kanıtı Güncelle' : 'Kapanış Kanıtı Gönder' }}
-                    </x-filament::button>
+                    @if ($b->isverenKanitYukleyebilirMi())
+                        <x-filament::button size="sm" :color="$b->reddedildiMi() ? 'warning' : 'primary'" icon="heroicon-o-arrow-up-tray" wire:click="mountAction('dofKanitGonder', { id: {{ $b->id }} })">
+                            {{ $b->reddedildiMi() ? 'Yeni Kanıt Gönder' : 'Kapanış Kanıtı Gönder' }}
+                        </x-filament::button>
+                    @endif
                 </div>
             @endforeach
         </div>

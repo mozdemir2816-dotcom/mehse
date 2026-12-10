@@ -53,7 +53,8 @@ class HosGeldinWidget extends Widget
         $saat = (int) now()->format('G');
 
         $ozet = PortfoyKarne::ozet($kullanici->id);
-        $aktifFirmalar = Firma::query()->where('user_id', $kullanici->id)->where('aktif', true);
+        // [O6 · 10.12.2026] Sahibi olunan + atanan (kullanici_firmalar) firmalar; atanan uzman panelde 0 görmesin.
+        $aktifFirmalar = Firma::query()->whereIn('id', $kullanici->calismaFirmaIdleri())->where('aktif', true);
         $firmaIdleri = (clone $aktifFirmalar)->pluck('id')->all();
         $kritik = $this->kritikGorevler($kullanici);
 

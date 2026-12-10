@@ -37,6 +37,11 @@
 
     <form method="POST" action="{{ route('risk.bildir.kaydet', ['firma' => $firma->id, 'imza' => $imza]) }}" enctype="multipart/form-data">
         @csrf
+        {{-- Bot tuzağı (O3): insanlar görmez, botlar doldurur --}}
+        <div style="position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden" aria-hidden="true">
+            <label for="website_url">Web sitesi</label>
+            <input type="text" id="website_url" name="website_url" value="" tabindex="-1" autocomplete="off">
+        </div>
         <label>Bildirim Türü *</label>
         <div class="tur-izgara">
             <label class="tur-sec"><input type="radio" name="tur" value="tehlike" @checked(old('tur', 'tehlike') === 'tehlike')> ⚠ Tehlike / Risk</label>

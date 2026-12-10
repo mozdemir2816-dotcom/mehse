@@ -43,7 +43,7 @@ class EgitimOlayi extends Model
                 'tur' => $tur,
                 'baslik' => $baslik,
                 'aciklama' => $aciklama,
-                'ip' => request()?->ip(),
+                'ip' => \App\Support\GercekIp::al(),
                 'olay_at' => now(),
             ]);
         } catch (\Throwable $e) {

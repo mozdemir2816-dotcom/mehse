@@ -388,10 +388,13 @@ class ZiyaretModu extends Page
         $not = trim((string) ($this->kapanisNot[$anahtar] ?? ''));
         $foto = $this->kapanisFotografi($anahtar, 'saha-bulgu');
 
-        if (in_array($b->oncelikAnahtari(), ['yuksek', 'kritik'], true) && ! $foto && $not === '') {
+        // [K2 · 10.12.2026] DÖF / saha bulgusu kilidi: her kapanışta kapanış fotoğrafı zorunlu
+        // (yeni çekilen ya da kayıtta zaten bulunan işveren/uzman kanıtı).
+        $kanit = $foto ?: $b->mevcutKanitYolu();
+        if (blank($kanit)) {
             Notification::make()
-                ->title('Yüksek / Kritik bulgu kanıtsız kapatılamaz')
-                ->body('Kapanış fotoğrafı ekleyin veya yapılan düzeltmeyi kapanış notuna yazın.')
+                ->title('Kapanış fotoğrafı zorunludur')
+                ->body('Bulgunun giderildiğini gösteren fotoğrafı ekleyip yeniden kapatın.')
                 ->danger()
                 ->send();
 
@@ -402,6 +405,7 @@ class ZiyaretModu extends Page
             'durum' => 'kapandi',
             'kapanis_tarihi' => Carbon::today()->toDateString(),
             'kapanis_notu' => $not ?: 'Ziyarette yerinde kontrol edildi, giderildi.',
+            'kapanis_kaniti_dosya' => $kanit,
             'fotograflar' => $foto ? [...($b->fotograflar ?? []), $foto] : $b->fotograflar,
         ]);
 
@@ -425,10 +429,12 @@ class ZiyaretModu extends Page
         $not = trim((string) ($this->kapanisNot[$anahtar] ?? ''));
         $foto = $this->kapanisFotografi($anahtar, 'dof-foto');
 
-        if (in_array($maddeler[$index]['oncelik'] ?? 'orta', ['yuksek', 'kritik'], true) && ! $foto && $not === '') {
+        // [K2 · 10.12.2026] DÖF Oluştur ekranıyla aynı kural: kapanış fotoğrafı zorunlu. Fotoğrafsız
+        // kapatılan madde bağlı saha bulgusunu açık bırakıp iki kayıt arasında çelişki yaratıyordu.
+        if (! $foto && blank($maddeler[$index]['kapatma_foto'] ?? null)) {
             Notification::make()
-                ->title('Yüksek / Kritik DÖF maddesi kanıtsız kapatılamaz')
-                ->body('Kapanış fotoğrafı ekleyin veya yapılan düzeltmeyi kapanış notuna yazın.')
+                ->title('Kapanış fotoğrafı zorunludur')
+                ->body('DÖF maddesinin giderildiğini gösteren fotoğrafı ekleyip yeniden kapatın.')
                 ->danger()
                 ->send();
 
@@ -437,6 +443,9 @@ class ZiyaretModu extends Page
 
         $maddeler[$index]['durum'] = 'tamamlandi';
         $maddeler[$index]['kapatma_tarihi'] = Carbon::today()->toDateString();
+        $maddeler[$index]['closed_at'] = now()->toIso8601String();
+        $maddeler[$index]['closed_by'] = Filament::auth()->id();
+        $maddeler[$index]['closed_by_name'] = Filament::auth()->user()?->name;
         $maddeler[$index]['kapatma_notu'] = $not ?: 'Ziyarette yerinde kontrol edildi, tamamlandı.';
 
         if ($foto) {

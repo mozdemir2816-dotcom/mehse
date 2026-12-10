@@ -151,8 +151,18 @@ class PaketYediOzelliklerTest extends TestCase
             ->set('sekme', 'gunluk')
             ->call('bulguTamamla', $bulgu->id);
 
+        // [K2] Kayıtta kapanış kanıtı yokken hızlı kapatma yapılmaz (fotoğraf zorunlu).
+        $this->assertSame('ertelendi', $bulgu->fresh()->durum);
+
+        $bulgu->update(['isveren_kapanis_dosya' => 'dof-kanit/iskele.jpg']);
+        Livewire::test(KontrolMerkezi::class)
+            ->set('sekme', 'gunluk')
+            ->call('bulguTamamla', $bulgu->id);
+
         $bulgu->refresh();
         $this->assertSame('kapandi', $bulgu->durum);
+        $this->assertNotNull($bulgu->closed_at);
+        $this->assertSame('dof-kanit/iskele.jpg', $bulgu->kapanis_kaniti_dosya);
         $this->assertNotNull($bulgu->kapanis_tarihi);
     }
 

@@ -159,10 +159,10 @@ class ZiyaretModuTest extends TestCase
     public function test_acik_bulgu_ve_dof_yerinde_fotografla_kapatilir(): void
     {
         $b = SahaBulgusu::create(['firma_id' => $this->firma->id, 'uygunsuzluk' => 'Merdiven korkuluğu eksik', 'olasilik' => 4, 'siddet' => 4, 'termin' => '2026-09-30', 'fotograflar' => ['saha-bulgu/once.jpg']]);
-        $kapali = SahaBulgusu::create(['firma_id' => $this->firma->id, 'uygunsuzluk' => 'Eski kapalı', 'durum' => 'kapandi']);
+        $kapali = SahaBulgusu::create(['firma_id' => $this->firma->id, 'uygunsuzluk' => 'Eski kapalı', 'durum' => 'kapandi', 'kapanis_kaniti_dosya' => 'saha-bulgu/eski.jpg', 'kapanis_tarihi' => '2026-09-01', 'closed_at' => '2026-09-01 10:00:00']);
         $dof = DofRaporu::create(['firma_id' => $this->firma->id, 'maddeler' => [
             ['tespit' => 'Yangın tüpü dolum tarihi geçmiş', 'durum' => 'acik', 'termin' => '2026-10-10', 'sorumlu' => 'Bakım'],
-            ['tespit' => 'Zaten kapalı madde', 'durum' => 'tamamlandi'],
+            ['tespit' => 'Zaten kapalı madde', 'durum' => 'tamamlandi', 'kapatma_foto' => 'dof-foto/eski.jpg', 'kapatma_tarihi' => '2026-09-01'],
         ]]);
 
         $sayfa = Livewire::test(ZiyaretModu::class, ['firmaId' => $this->firma->id])
@@ -183,7 +183,9 @@ class ZiyaretModuTest extends TestCase
         $this->assertSame('Korkuluk takıldı', $b->kapanis_notu);
         $this->assertCount(2, $b->fotograflar);
 
-        $sayfa->call('dofKapat', $dof->id, 0);
+        $sayfa->call('kapanisAc', 'd'.$dof->id.'_0')
+            ->set('kapanisFoto.d'.$dof->id.'_0', UploadedFile::fake()->image('tup.jpg'))
+            ->call('dofKapat', $dof->id, 0);
         $m = $dof->fresh()->maddeler[0];
         $this->assertSame('tamamlandi', $m['durum']);
         $this->assertSame('2026-10-04', $m['kapatma_tarihi']);

@@ -94,7 +94,7 @@ class YasalMetinler
             'baslik' => $metin['baslik'],
             'revizyon' => $metin['revizyon'] ?? null,
             'onay_at' => now()->toIso8601String(),
-            'ip' => request()?->ip(),
+            'ip' => \App\Support\GercekIp::al(),
         ];
     }
 }

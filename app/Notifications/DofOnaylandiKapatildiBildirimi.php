@@ -17,6 +17,7 @@ use Illuminate\Support\Str;
 class DofOnaylandiKapatildiBildirimi extends Notification implements ShouldQueue
 {
     use Queueable;
+    use \App\Notifications\Concerns\KuyrukDayanikli;
     use SerializesModels;
 
     public function __construct(

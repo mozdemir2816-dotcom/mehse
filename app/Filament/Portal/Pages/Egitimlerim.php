@@ -129,12 +129,16 @@ class Egitimlerim extends Page
             ->modalSubmitActionLabel('Uzman Onayına Gönder')
             ->schema([
                 Textarea::make('not')->label('Yapılan Düzeltme')->rows(3)->required(),
+                // [O1 · 10.12.2026] Kanıt gizli diske yazılır ve kayıt Onay Bekliyor akışına girer.
                 FileUpload::make('dosya')
-                    ->label('Düzeltme Fotoğrafı / Belge')
-                    ->disk('public')
-                    ->directory('dof-kanit')
-                    ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp', 'application/pdf'])
-                    ->maxSize(10240),
+                    ->label('Düzeltme Fotoğrafı')
+                    ->disk(\App\Support\DofOnayServisi::OZEL_DISK)
+                    ->directory(fn () => \App\Support\DofOnayServisi::OZEL_KLASOR.'/'.(int) Filament::auth()->user()?->firma_id.'/calisan')
+                    ->visibility('private')
+                    ->image()
+                    ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
+                    ->maxSize(5120)
+                    ->required(),
             ])
             ->action(function (array $data, array $arguments): void {
                 /** @var ?Calisan $calisan */
@@ -156,13 +160,19 @@ class Egitimlerim extends Page
                     return;
                 }
 
-                $b->update([
-                    'isveren_kapanis_talebi_at' => now(),
-                    'isveren_kapanis_gonderen' => $calisan->ad_soyad.' (Çalışan Portalı)',
-                    'isveren_kapanis_notu' => trim($data['not']),
-                    'isveren_kapanis_dosya' => $data['dosya'] ?? $b->isveren_kapanis_dosya,
-                    'durum' => $b->durum === 'acik' ? 'devam_ediyor' : $b->durum,
-                ]);
+                if (! $b->isverenKanitYukleyebilirMi()) {
+                    Notification::make()->title('Bu DÖF zaten İSG uzmanı onayında.')->warning()->send();
+
+                    return;
+                }
+
+                \App\Support\DofOnayServisi::isverenKanitKaydet(
+                    $b,
+                    $calisan,
+                    (string) $data['dosya'],
+                    (string) $data['not'],
+                    $calisan->ad_soyad.' (Çalışan Portalı)',
+                );
 
                 unset($this->atananDofler);
                 Notification::make()->title('Düzeltme kanıtınız İSG uzmanına gönderildi')->success()->send();

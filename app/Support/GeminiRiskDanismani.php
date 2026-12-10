@@ -44,7 +44,7 @@ class GeminiRiskDanismani
             }
 
             $metin = data_get($yanit->json(), 'candidates.0.content.parts.0.text');
-            $adaylar = json_decode((string) $metin, true);
+            $adaylar = \App\Support\GeminiIstemci::jsonCoz((string) $metin);
 
             if (! is_array($adaylar)) {
                 return [];

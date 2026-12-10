@@ -41,7 +41,7 @@ class KvkkOnay extends Page
 
         Filament::auth()->user()->forceFill([
             'kvkk_onay_at' => now(),
-            'kvkk_onay_ip' => request()->ip(),
+            'kvkk_onay_ip' => \App\Support\GercekIp::al(),
         ])->save();
 
         return redirect(Egitimlerim::getUrl());

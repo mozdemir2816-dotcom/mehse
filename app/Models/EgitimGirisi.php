@@ -51,7 +51,7 @@ class EgitimGirisi extends Model
         $yeni = static::create([
             'calisan_id' => $calisanId,
             'egitim_atamasi_id' => $atamaId,
-            'ip' => request()->ip(),
+            'ip' => \App\Support\GercekIp::al(),
             'cihaz' => mb_substr((string) request()->userAgent(), 0, 255) ?: null,
             'giris_at' => now(),
         ]);

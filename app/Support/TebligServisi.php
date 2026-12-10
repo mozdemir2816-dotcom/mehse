@@ -14,6 +14,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use LogicException;
@@ -179,6 +180,15 @@ class TebligServisi
     }
 
     /** Yüksek riskli (HAYATI_TEHLIKE) tebliğler için tek kullanımlık 6 haneli doğrulama kodu üretip gönderir. */
+    public const OTP_DENEME_SINIRI = 5;
+
+    public const OTP_URETIM_SINIRI = 3;
+
+    private static function otpDenemeAnahtari(Teblig $teblig): string
+    {
+        return 'teblig-otp-deneme:'.$teblig->id;
+    }
+
     public static function otpGonder(Teblig $teblig, User|IsyeriHesabi $aktor, ?Request $request = null): string
     {
         self::yetkiDogrula($teblig, $aktor, 'view');
@@ -186,6 +196,16 @@ class TebligServisi
         if ($teblig->taslakMi() || in_array($teblig->status, ['ACKNOWLEDGED', 'DISPUTED'], true)) {
             throw new LogicException('Bu tebliğ için doğrulama kodu üretilemez.');
         }
+
+        // [K5 · 10.12.2026] SMS / e-posta bombardımanına karşı: tebliğ başına 15 dakikada en çok 3 kod.
+        $uretimAnahtari = 'teblig-otp-uretim:'.$teblig->id;
+        if (RateLimiter::tooManyAttempts($uretimAnahtari, self::OTP_URETIM_SINIRI)) {
+            $dk = max(1, (int) ceil(RateLimiter::availableIn($uretimAnahtari) / 60));
+
+            throw new LogicException("Çok fazla doğrulama kodu istendi. Lütfen {$dk} dakika sonra tekrar deneyin.");
+        }
+        RateLimiter::hit($uretimAnahtari, 15 * 60);
+        RateLimiter::clear(self::otpDenemeAnahtari($teblig));
 
         $kod = (string) random_int(100000, 999999);
         $sonGecerlilik = now()->addMinutes(15);
@@ -268,9 +288,23 @@ class TebligServisi
             if ($girilen === '' || blank($teblig->otp_code_hash) || ! $teblig->otp_expires_at || $teblig->otp_expires_at->isPast()) {
                 throw new LogicException('Hayati tehlike tebliğleri için geçerli 6 haneli doğrulama kodu (OTP) zorunludur.');
             }
+            // [K5 · 10.12.2026] Kaba kuvvete karşı: 5 yanlış denemede kod iptal edilir, yeni kod istenmelidir.
+            $denemeAnahtari = self::otpDenemeAnahtari($teblig);
             if (! Hash::check($girilen, (string) $teblig->otp_code_hash)) {
-                throw new LogicException('Girilen doğrulama kodu (OTP) hatalıdır.');
+                RateLimiter::hit($denemeAnahtari, 15 * 60);
+                $kalan = self::OTP_DENEME_SINIRI - RateLimiter::attempts($denemeAnahtari);
+                self::logla($teblig, 'OTP_FAILED', $aktor, ['remaining_attempts' => max(0, $kalan)], $request);
+
+                if ($kalan <= 0) {
+                    $teblig->forceFill(['otp_code_hash' => null, 'otp_expires_at' => null])->save();
+                    RateLimiter::clear($denemeAnahtari);
+
+                    throw new LogicException('Doğrulama kodu 5 kez hatalı girildiği için iptal edildi. Lütfen yeni kod isteyin.');
+                }
+
+                throw new LogicException("Girilen doğrulama kodu (OTP) hatalıdır. Kalan deneme hakkı: {$kalan}.");
             }
+            RateLimiter::clear($denemeAnahtari);
             $otpDogrulandi = true;
         }
 

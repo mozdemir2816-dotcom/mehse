@@ -12,15 +12,22 @@ Artisan::command('inspire', function () {
 // başlatamıyor, bu yüzden görevler Schedule::call() + Artisan::call() ile aynı süreçte çalışır.
 // cPanel cron her dakika "/usr/local/bin/php artisan schedule:run" çalıştırır.
 
+// [K3 · 10.12.2026] Kuyruk işleyicisi: QUEUE_CONNECTION=database iken bildirimler (DÖF, tebliğ, WhatsApp,
+// süre uyarıları) ve evrak paketi işleri jobs tablosunda bekler. Paylaşımlı sunucuda sürekli çalışan
+// worker olmadığından her dakika en fazla 45 sn kuyruğu boşaltır; boşsa hemen çıkar. İLK sırada durur
+// ki uzun süren Gemini görevleri bildirimleri geciktirmesin.
+Schedule::call(fn () => Artisan::call('queue:work', ['--stop-when-empty' => true, '--max-time' => 45, '--tries' => 3, '--timeout' => 40]))
+    ->name('queue:work')->everyMinute()->withoutOverlapping(5);
+
 // Firmalar Çöp Kutusu: süresi (Firma::COP_SURESI_AY) dolanları kalıcı sil.
 // KVKK saklama süreleri: teklif talepleri 1 yıl, reddedilen başvurular 1 yıl (yasal/kvkk.blade.php).
 // Sunucuda cron yoksa Firmalar listesi açılırken de temizlenir (ListFirmas::mount).
 Schedule::call(fn () => Artisan::call('model:prune', ['--model' => [\App\Models\Firma::class, \App\Models\TeklifTalebi::class, \App\Models\Basvuru::class]]))
-    ->name('model:prune')->daily();
+    ->name('model:prune')->daily()->withoutOverlapping(60);
 
 // Telefon bildirimi: her sabah yeni kritik/uyarıların özeti (App\Support\TelefonBildirimi).
 Schedule::call(fn () => Artisan::call('mehse:telefon-bildirimi'))
-    ->name('mehse:telefon-bildirimi')->dailyAt('08:30')->timezone('Europe/Istanbul');
+    ->name('mehse:telefon-bildirimi')->dailyAt('08:30')->timezone('Europe/Istanbul')->withoutOverlapping(30);
 
 // Büyük risk değerlendirmesi PDF'leri (RiskDegerlendirmesi::PDF_ARKA_PLAN_ESIGI üstü) arka planda.
 Schedule::call(fn () => Artisan::call('risk:pdf-uret'))
@@ -42,7 +49,7 @@ Schedule::call(fn () => Artisan::call('risk:repair-library-all-fields', ['--zama
 
 // Günlük veritabanı yedeği (Hizmet Sözleşmesi md.5): storage/app/private/yedekler, 30 gün saklanır.
 Schedule::call(fn () => Artisan::call('mehse:yedekle'))
-    ->name('mehse:yedekle')->dailyAt('03:00')->timezone('Europe/Istanbul');
+    ->name('mehse:yedekle')->dailyAt('03:00')->timezone('Europe/Istanbul')->withoutOverlapping(120);
 
 // Komut 1 — Periyodik İSG Süre Uyarıları (30, 15, 7, 0 gün): her gün 09:00 Europe/Istanbul.
 Schedule::call(fn () => Artisan::call('isg:send-expiry-reminders'))

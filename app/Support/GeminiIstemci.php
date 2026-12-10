@@ -37,6 +37,18 @@ class GeminiIstemci
 
         try {
             $yanit = self::gonder($govde, $timeout, $connectTimeout);
+
+            // [O8 · 10.12.2026] Token sınırında kesilen yanıt (finishReason=MAX_TOKENS) yarım JSON demektir:
+            // çıktı sınırı tanımlıysa iki katıyla (en çok 65536) bir kez yeniden istenir.
+            if ($yanit->successful() && self::kesildiMi($yanit)) {
+                $sinir = (int) data_get($govde, 'generationConfig.maxOutputTokens', 0);
+                Log::warning('Gemini yanıtı token sınırında kesildi', ['sinir' => $sinir ?: 'model varsayılanı']);
+
+                if ($sinir > 0 && $sinir < 65536) {
+                    data_set($govde, 'generationConfig.maxOutputTokens', min(65536, $sinir * 2));
+                    $yanit = self::gonder($govde, $timeout, $connectTimeout);
+                }
+            }
         } catch (ConnectionException $e) {
             GeminiElleMod::hazirla($govde);
 
@@ -50,6 +62,64 @@ class GeminiIstemci
         return $yanit;
     }
 
+    public static function kesildiMi(Response $yanit): bool
+    {
+        return strtoupper((string) data_get($yanit->json(), 'candidates.0.finishReason')) === 'MAX_TOKENS';
+    }
+
+    /** Yanıtın düz metni (birden çok parça varsa birleştirilir). */
+    public static function metin(Response $yanit): string
+    {
+        return collect((array) data_get($yanit->json(), 'candidates.0.content.parts', []))
+            ->map(fn ($p) => (string) ($p['text'] ?? ''))
+            ->implode('');
+    }
+
+    /** Yanıt metnini JSON olarak çözer (kod çiti / ön-arka açıklama toleranslı); çözülemezse null. */
+    public static function json(Response $yanit): mixed
+    {
+        $sonuc = self::jsonCoz(self::metin($yanit));
+
+        if ($sonuc === null && self::kesildiMi($yanit)) {
+            Log::warning('Gemini yanıtı kesik olduğu için JSON çözülemedi');
+        }
+
+        return $sonuc;
+    }
+
+    /**
+     * "```json … ```" çitlerini ve JSON öncesi/sonrası açıklama metnini temizleyip çözer.
+     * Bozuk veya yarım JSON'da null döner (çağıran sessizce boş sonuç yerine bunu hata sayar).
+     */
+    public static function jsonCoz(?string $metin): mixed
+    {
+        $metin = trim((string) $metin);
+        if ($metin === '') {
+            return null;
+        }
+
+        $dogrudan = json_decode($metin, true);
+        if ($dogrudan !== null) {
+            return $dogrudan;
+        }
+
+        if (preg_match('/```(?:json)?\s*(.+?)\s*```/is', $metin, $m)) {
+            $citli = json_decode($m[1], true);
+            if ($citli !== null) {
+                return $citli;
+            }
+            $metin = $m[1];
+        }
+
+        $bas = strcspn($metin, '{[');
+        $son = max((int) strrpos($metin, '}'), (int) strrpos($metin, ']'));
+        if ($bas < strlen($metin) && $son > $bas) {
+            return json_decode(substr($metin, $bas, $son - $bas + 1), true);
+        }
+
+        return null;
+    }
+
     /** @param  array<string, mixed>  $govde */
     private static function gonder(array $govde, int $timeout, ?int $connectTimeout): Response
     {
@@ -59,13 +129,15 @@ class GeminiIstemci
         @set_time_limit(app()->runningInConsole() ? 0 : $timeout * count($modeller) + 30);   // komut satırında (zamanlayıcı, test) sınırsız kalır
 
         foreach ($modeller as $i => $model) {
-            $istek = Http::timeout($timeout);
+            // [K4 · 10.12.2026] Anahtar adres yerine başlıkta: bağlantı hatası iletisi (cURL "... for <url>")
+            // laravel.log'a yazıldığında API anahtarı artık günlüğe düşmez.
+            $istek = Http::timeout($timeout)->withHeaders(['x-goog-api-key' => (string) config('services.gemini.key')]);
             if ($connectTimeout) {
                 $istek = $istek->connectTimeout($connectTimeout);
             }
 
             $yanit = $istek->post(
-                "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key=".config('services.gemini.key'),
+                "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent",
                 $govde
             );
 

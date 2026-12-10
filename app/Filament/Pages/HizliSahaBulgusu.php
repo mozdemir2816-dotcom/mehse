@@ -331,8 +331,8 @@ class HizliSahaBulgusu extends Page
                 "kapatFotolari.{$id}.image" => 'Kapanış kanıtı geçerli bir fotoğraf dosyası olmalıdır.',
             ]);
             $kanitYolu = $fotoDosya->store('dof-kanit', 'public');
-        } elseif (filled($b->isveren_kapanis_dosya)) {
-            $kanitYolu = $b->isveren_kapanis_dosya;
+        } elseif (filled($b->mevcutKanitYolu())) {
+            $kanitYolu = $b->mevcutKanitYolu();
         }
 
         if (blank($kanitYolu)) {

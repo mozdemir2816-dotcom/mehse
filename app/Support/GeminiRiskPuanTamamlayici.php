@@ -95,7 +95,7 @@ class GeminiRiskPuanTamamlayici
             }
 
             $metin = data_get($yanit->json(), 'candidates.0.content.parts.0.text');
-            $sonuc = json_decode((string) $metin, true);
+            $sonuc = \App\Support\GeminiIstemci::jsonCoz((string) $metin);
 
             if (! is_array($sonuc) || ! isset($sonuc['olasilik'], $sonuc['siddet'])) {
                 return null;
@@ -141,7 +141,7 @@ class GeminiRiskPuanTamamlayici
             }
 
             $metin = data_get($yanit->json(), 'candidates.0.content.parts.0.text');
-            $sonuc = json_decode((string) $metin, true);
+            $sonuc = \App\Support\GeminiIstemci::jsonCoz((string) $metin);
 
             if (! is_array($sonuc) || blank($sonuc['onlem'] ?? null)) {
                 return null;
@@ -227,7 +227,7 @@ class GeminiRiskPuanTamamlayici
                 return [];
             }
 
-            $sonuc = json_decode((string) data_get($yanit->json(), 'candidates.0.content.parts.0.text'), true);
+            $sonuc = \App\Support\GeminiIstemci::json($yanit);
             $gecerliIdler = array_column($liste, 'no');
             $oneriler = [];
 
@@ -360,7 +360,7 @@ class GeminiRiskPuanTamamlayici
                 return [];
             }
 
-            $sonuc = json_decode((string) data_get($yanit->json(), 'candidates.0.content.parts.0.text'), true);
+            $sonuc = \App\Support\GeminiIstemci::json($yanit);
             $gecerli = array_column($liste, 'no');
             $cikti = [];
 
@@ -501,7 +501,7 @@ class GeminiRiskPuanTamamlayici
                 return [];
             }
 
-            $sonuc = json_decode((string) data_get($yanit->json(), 'candidates.0.content.parts.0.text'), true);
+            $sonuc = \App\Support\GeminiIstemci::json($yanit);
             $gecerli = array_column($liste, 'no');
             $cikti = [];
 

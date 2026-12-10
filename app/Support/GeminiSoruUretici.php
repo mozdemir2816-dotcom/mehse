@@ -37,7 +37,7 @@ class GeminiSoruUretici
             }
 
             $metin = data_get($yanit->json(), 'candidates.0.content.parts.0.text');
-            $sorular = json_decode((string) $metin, true);
+            $sorular = \App\Support\GeminiIstemci::jsonCoz((string) $metin);
 
             if (! is_array($sorular)) {
                 return [];

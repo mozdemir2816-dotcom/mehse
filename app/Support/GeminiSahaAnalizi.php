@@ -167,7 +167,7 @@ class GeminiSahaAnalizi
                 return null;
             }
 
-            return json_decode((string) data_get($yanit->json(), 'candidates.0.content.parts.0.text'), true);
+            return \App\Support\GeminiIstemci::json($yanit);
         } catch (Throwable $e) {
             Log::warning('Gemini saha analizi istisna', ['hata' => $e->getMessage()]);
 

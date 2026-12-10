@@ -57,7 +57,7 @@ class PublicRamakKalaBildirimController extends Controller
             'bildirim_turu' => ['required', 'in:ramak_kala,tehlikeli_durum'],
             'aciklama' => ['required', 'string', 'min:10', 'max:2000'],
             'aciliyet' => ['nullable', 'in:dusuk,orta,yuksek,kritik'],
-            'foto' => ['nullable', 'image', 'max:8192'],
+            'foto' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:8192'],
             'anonim' => ['nullable', 'boolean'],
             'bildiren_ad' => ['nullable', 'string', 'max:120'],
             'bildiren_telefon' => ['nullable', 'string', 'max:40'],
@@ -72,7 +72,10 @@ class PublicRamakKalaBildirimController extends Controller
 
         $fotolar = [];
         if ($request->hasFile('foto')) {
-            $fotolar[] = $request->file('foto')->store('saha-bulgulari/qr', 'public');
+            // [O3] EXIF/GPS silinerek yeniden kodlanır (anonim bildirimin konumu ele vermesin).
+            if ($yol = \App\Support\GuvenliFoto::konumsuzYukle($request->file('foto'), 'saha-bulgulari/qr')) {
+                $fotolar[] = $yol;
+            }
         }
 
         $bildirimTuru = (string) $veri['bildirim_turu'];

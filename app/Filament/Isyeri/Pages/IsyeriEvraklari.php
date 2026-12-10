@@ -195,37 +195,47 @@ class IsyeriEvraklari extends Page
             ->schema([
                 TextInput::make('gonderen')->label('Adınız Soyadınız / Göreviniz')->required()->maxLength(150),
                 Textarea::make('not')->label('Yapılan Düzeltici İşlem')->rows(3)->required(),
+                // [O1 · 10.12.2026] Eski akış kanıtı herkese açık diske yazıp kaydı "devam_ediyor" yapıyordu;
+                // artık DÖF sayfasıyla aynı tek akış: gizli disk + Onay Bekliyor + uzmana bildirim.
                 FileUpload::make('dosya')
-                    ->label('Kapanış Kanıtı (Fotoğraf / PDF)')
-                    ->disk('public')
-                    ->directory('dof-kanit')
-                    ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp', 'application/pdf'])
-                    ->maxSize(10240),
+                    ->label('Kapanış Kanıtı Fotoğrafı')
+                    ->disk(\App\Support\DofOnayServisi::OZEL_DISK)
+                    ->directory(fn () => \App\Support\DofOnayServisi::OZEL_KLASOR.'/'.$this->firma->id.'/isyeri')
+                    ->visibility('private')
+                    ->image()
+                    ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
+                    ->maxSize(5120)
+                    ->required(),
             ])
             ->action(function (array $data, array $arguments): void {
+                $hesap = Filament::auth()->user();
+                abort_unless($hesap instanceof IsyeriHesabi && $hesap->aktif, 403);
+
                 $bulgu = SahaBulgusu::query()
                     ->where('firma_id', $this->firma->id)
-                    ->where('durum', '!=', 'kapandi')
                     ->find((int) ($arguments['id'] ?? 0));
 
-                if (! $bulgu) {
-                    Notification::make()->title('Açık bulgu bulunamadı')->danger()->send();
+                if (! $bulgu || ! $bulgu->isverenKanitYukleyebilirMi()) {
+                    Notification::make()
+                        ->title($bulgu?->onayBekliyorMu() ? 'Bu DÖF zaten uzman onayında' : 'Kanıt yüklenebilecek açık bulgu bulunamadı')
+                        ->danger()
+                        ->send();
 
                     return;
                 }
 
-                $bulgu->update([
-                    'isveren_kapanis_talebi_at' => now(),
-                    'isveren_kapanis_gonderen' => trim($data['gonderen']),
-                    'isveren_kapanis_notu' => trim($data['not']),
-                    'isveren_kapanis_dosya' => $data['dosya'] ?? $bulgu->isveren_kapanis_dosya,
-                    'durum' => $bulgu->durum === 'acik' ? 'devam_ediyor' : $bulgu->durum,
-                ]);
+                \App\Support\DofOnayServisi::isverenKanitKaydet(
+                    $bulgu,
+                    $hesap,
+                    (string) $data['dosya'],
+                    (string) $data['not'],
+                    (string) ($data['gonderen'] ?? ''),
+                );
 
                 unset($this->acikBulgular);
                 Notification::make()
                     ->title('Kanıt İSG uzmanınıza iletildi')
-                    ->body($bulgu->bulgu_no.' için kapanış talebiniz uzman onayına alındı.')
+                    ->body($bulgu->bulgu_no.' Onay Bekliyor durumuna alındı; uzmanınıza bildirim gönderildi.')
                     ->success()
                     ->send();
             });

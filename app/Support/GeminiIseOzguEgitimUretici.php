@@ -96,7 +96,7 @@ class GeminiIseOzguEgitimUretici
                 return ['konular' => [], 'hata' => 'Yapay zekâ API şu an yanıt vermedi (HTTP '.$yanit->status().'), birazdan tekrar deneyin.'];
             }
 
-            $ham = json_decode((string) data_get($yanit->json(), 'candidates.0.content.parts.0.text'), true);
+            $ham = \App\Support\GeminiIstemci::json($yanit);
             $gorulen = [];
             $konular = [];
 

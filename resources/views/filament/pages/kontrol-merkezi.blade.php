@@ -80,7 +80,7 @@
                                     style="font-size:.74rem;font-weight:600;padding:.26rem .55rem;border-radius:.4rem;border:1px solid rgb(245 158 11 / .45);background:rgb(245 158 11 / .1);color:#b45309;cursor:pointer">
                                     ⏱ +7 Gün Ertele
                                 </button>
-                                <button type="button" wire:click="bulguTamamla({{ $b['id'] }})" wire:confirm="Bu saha bulgusunu hızlıca 'Giderildi' olarak kapatmak istiyor musunuz? Kanıt/artık risk eklemek için 'Aç →' bağlantısını kullanın." wire:loading.attr="disabled"
+                                <button type="button" wire:click="bulguTamamla({{ $b['id'] }})" wire:confirm="Bu saha bulgusu kayıtlı kapanış fotoğrafıyla 'Giderildi' olarak kapatılsın mı? Kayıtta fotoğraf yoksa Hızlı Saha ekranına yönlendirilirsiniz." wire:loading.attr="disabled"
                                     style="font-size:.74rem;font-weight:600;padding:.26rem .55rem;border-radius:.4rem;border:1px solid rgb(22 163 74 / .45);background:rgb(22 163 74 / .1);color:#15803d;cursor:pointer">
                                     ✓ Tamamlandı
                                 </button>

@@ -114,6 +114,17 @@ class SahaBulgusu extends Model
             }
 
             if ($b->durum === 'kapandi' && (! $b->exists || ! $b->orijinalKapaliMi())) {
+                // [K2 · 10.12.2026] Oturumdaki uzman kapatıyorsa zaman ve kapatan kişi otomatik doldurulur;
+                // oturumsuz (komut/kuyruk) kapanışta alanlar yine zorunludur.
+                $oturumdaki = auth('web')->user();
+                if (blank($b->closed_at) && $oturumdaki instanceof User) {
+                    $b->closed_at = now();
+                }
+                if (blank($b->closed_by) && $oturumdaki instanceof User) {
+                    $b->closed_by = $oturumdaki->id;
+                    $b->closed_by_name ??= $oturumdaki->name;
+                }
+
                 if (blank($b->closed_at)) {
                     throw new LogicException('Kayıt Kapatıldı (CLOSED) durumuna geçirilirken kapanış zamanı (closed_at) zorunludur.');
                 }
@@ -178,6 +189,12 @@ class SahaBulgusu extends Model
     public function closedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'closed_by');
+    }
+
+    /** Kayıtta zaten bulunan kapanış kanıtı (işveren onay kanıtı → uzman kanıtı → eski işveren talebi). */
+    public function mevcutKanitYolu(): ?string
+    {
+        return $this->employer_proof_photo_path ?: ($this->kapanis_kaniti_dosya ?: ($this->isveren_kapanis_dosya ?: null));
     }
 
     public function kapaliMi(): bool

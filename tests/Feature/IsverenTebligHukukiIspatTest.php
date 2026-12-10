@@ -70,6 +70,21 @@ class IsverenTebligHukukiIspatTest extends TestCase
             'HTTP_CF_CONNECTING_IP' => 'gecersiz-ip-degeri',
         ]);
         $this->assertSame('198.51.100.7', GercekIp::al($sahteReq));
+
+        // [K1] Cloudflare / yerel vekil olmayan doğrudan istemci başlık yazarak IP sahteleyemez.
+        $sahteCf = Request::create('/isyeri/tebligler', 'GET', [], [], [], [
+            'REMOTE_ADDR' => '198.51.100.7',
+            'HTTP_CF_CONNECTING_IP' => '185.12.34.56',
+            'HTTP_X_FORWARDED_FOR' => '1.2.3.4',
+        ]);
+        $this->assertSame('198.51.100.7', GercekIp::al($sahteCf));
+
+        // [K1] Zincirin başına istemcinin eklediği sahte adres atlanır: sağdan ilk güvenilmeyen alınır.
+        $zincir = Request::create('/isyeri/tebligler', 'GET', [], [], [], [
+            'REMOTE_ADDR' => '10.0.0.1',
+            'HTTP_X_FORWARDED_FOR' => '6.6.6.6, 203.0.113.9, 10.0.0.2',
+        ]);
+        $this->assertSame('203.0.113.9', GercekIp::al($zincir));
     }
 
     public function test_gonderilen_teblig_sha256_ile_kilitlenir_degistirilemez_ve_silinemez(): void
@@ -245,7 +260,7 @@ class IsverenTebligHukukiIspatTest extends TestCase
             ->where('id', $gecikmis->id)
             ->update(['sent_at' => now()->subDays(4)]);
 
-        Artisan::call('teblig:hatirlat');
+        Artisan::call('isg:send-unacknowledged-teblig-reminders');
 
         $this->assertTrue($hayati->loglar()->where('event_type', 'REMINDER_SENT')->exists());
         $this->assertFalse($erken->loglar()->where('event_type', 'REMINDER_SENT')->exists());

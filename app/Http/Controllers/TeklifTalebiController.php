@@ -42,7 +42,7 @@ class TeklifTalebiController extends Controller
             'tehlike_sinifi' => $veri['sinif'],
             // Sektör sayfasından gelen talepte hangi sayfadan geldiği nota yazılır (ayrı sütun yok).
             'not' => filled($veri['sektor'] ?? null) ? 'Sektör sayfası: '.config('sektorler.'.$veri['sektor'].'.baslik') : null,
-            'ip' => $request->ip(),
+            'ip' => \App\Support\GercekIp::al($request),
             'tarayici' => Str::limit((string) $request->userAgent(), 250, ''),
         ]);
 

@@ -38,7 +38,7 @@ class GeminiTalimatUretici
             }
 
             $metin = data_get($yanit->json(), 'candidates.0.content.parts.0.text');
-            $maddeler = json_decode((string) $metin, true);
+            $maddeler = \App\Support\GeminiIstemci::jsonCoz((string) $metin);
 
             if (! is_array($maddeler)) {
                 return [];
@@ -148,7 +148,7 @@ class GeminiTalimatUretici
                 return [];
             }
 
-            $bolumler = json_decode((string) data_get($yanit->json(), 'candidates.0.content.parts.0.text'), true);
+            $bolumler = \App\Support\GeminiIstemci::json($yanit);
 
             return collect(is_array($bolumler) ? $bolumler : [])
                 ->filter(fn ($b) => is_array($b) && filled($b['baslik'] ?? null))

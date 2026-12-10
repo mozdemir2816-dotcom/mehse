@@ -42,7 +42,7 @@ class GeminiEkipmanRiskUretici
                 return ['maddeler' => [], 'hata' => 'Yapay zekâ şu an yanıt vermedi, birazdan tekrar deneyin.'];
             }
 
-            $ham = json_decode((string) data_get($yanit->json(), 'candidates.0.content.parts.0.text'), true);
+            $ham = \App\Support\GeminiIstemci::json($yanit);
             $maddeler = collect(is_array($ham) ? $ham : [])
                 ->filter(fn ($m) => is_array($m) && filled($m['tehlike'] ?? null) && filled($m['oneri'] ?? null))
                 ->take(5)

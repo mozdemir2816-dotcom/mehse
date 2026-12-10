@@ -39,7 +39,7 @@ class EkipmanOperatorController extends Controller
     public function pin(Request $request, string $anahtar): RedirectResponse
     {
         $ekipman = $this->ekipman($anahtar);
-        $kilit = 'ekipman-pin:'.$ekipman->id.':'.$request->ip();
+        $kilit = 'ekipman-pin:'.$ekipman->id.':'.\App\Support\GercekIp::al($request);
 
         if (RateLimiter::tooManyAttempts($kilit, 5)) {
             return back()->withErrors(['pin' => 'Çok fazla deneme. '.ceil(RateLimiter::availableIn($kilit) / 60).' dakika sonra tekrar deneyin.']);
@@ -83,7 +83,7 @@ class EkipmanOperatorController extends Controller
         }
 
         $cevaplar = collect($veri['cevap'])->map(fn ($c, $i) => ['cevap' => $c, 'not' => $veri['not'][$i] ?? null])->all();
-        $kontrol = EkipmanGunlukKontrol::kaydet($ekipman, $veri['operator'], $cevaplar, $veri['genel_not'] ?? null, 'qr', $request->ip());
+        $kontrol = EkipmanGunlukKontrol::kaydet($ekipman, $veri['operator'], $cevaplar, $veri['genel_not'] ?? null, 'qr', \App\Support\GercekIp::al($request));
 
         $request->session()->put('ekipman_operator', $veri['operator']);
 

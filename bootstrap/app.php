@@ -12,7 +12,9 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         // [G9] Cloudflare / ters proxy arkasında gerçek istemci IP'si ve HTTPS şeması için.
-        $middleware->trustProxies(at: '*');
+        // [K1 · 10.12.2026] '*' yerine yalnız Cloudflare + yerel ağ: başka kaynaktan gelen
+        // X-Forwarded-For / X-Forwarded-Proto başlıkları artık IP ve HTTPS tespitini sahteleyemez.
+        $middleware->trustProxies(at: \App\Support\GercekIp::GUVENILIR_VEKILLER);
         $middleware->append(\App\Http\Middleware\GuvenlikBasliklariMiddleware::class);
 
         // 'auth' korumalı özel rotalar (tema kaydı, Saha Gözlem PDF'i) oturumsuz

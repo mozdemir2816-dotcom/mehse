@@ -136,7 +136,8 @@ Route::middleware(['auth:web,isyeri', 'role:admin,uzman'])->group(function () {
 });
 
 // Yalnızca İşveren (IsyeriHesabi) tebellüğ onayı verebilir veya DÖF düzeltme kanıtı gönderebilir (Uzman/Admin → 403 Forbidden).
-Route::middleware(['auth:web,isyeri', 'role:isveren'])->group(function () {
+// [K5 · 10.12.2026] throttle: doğrulama kodu / kanıt yükleme uçlarına otomatik istek sınırı.
+Route::middleware(['auth:web,isyeri', 'role:isveren', 'throttle:20,1'])->group(function () {
     Route::post('/mehse/tebligler/{teblig}/tebellug', [\App\Http\Controllers\TebligController::class, 'tebellugEt'])
         ->whereNumber('teblig')->name('mehse.teblig.tebellug');
     Route::post('/mehse/dof/{bulgu}/kanit-gonder', [\App\Http\Controllers\DofOnayController::class, 'kanitGonder'])
@@ -316,7 +317,8 @@ Route::middleware(['auth:web,isyeri', 'role:admin,uzman'])->group(function () {
 
     Route::get('/mehse/saha-gozlem/{rapor}/pdf', function (int $rapor, Request $request) {
         $s = SahaAnalizi::query()
-            ->whereHas('firma', fn ($q) => $q->where('user_id', $request->user()->id))
+            // [O6] Sahibi olunan + atanan firmalar (atanan uzman 404 almasın).
+            ->whereIn('firma_id', $request->user()->calismaFirmaIdleri())
             ->findOrFail($rapor);
 
         return SahaAnaliziUretici::pdf($s);
