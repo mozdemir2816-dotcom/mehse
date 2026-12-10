@@ -133,8 +133,12 @@ class IsyeriHekimiKvkkTest extends TestCase
             'onerilen_kontrol_tarihi' => now()->addDays(15)->toDateString(),
         ]);
 
-        // 1. İSG Uzmanı: SaglikGozetimi'nde 15 gün kaldı + Şartlı Uygun görür, tıbbi notları ASLA görmez
-        $this->actingAs($uzman, 'web');
+        // 1. İSG Uzmanı (sahip DEĞİL — 10.12.2026 kararıyla sahip tıbbi veriyi görür): firmaya atanmış uzman
+        //    SaglikGozetimi'nde 15 gün kaldı + Şartlı Uygun görür, tıbbi notları ASLA görmez
+        $atananUzman = User::factory()->kisitli()->create(['unvan' => 'a_sinifi', 'aktif' => true]);
+        $atananUzman->sayfaYetkileri()->create(['sayfa_anahtari' => 'saglik-gozetimi']);
+        DB::table('kullanici_firmalar')->insert(['user_id' => $atananUzman->id, 'firma_id' => $firma->id]);
+        $this->actingAs($atananUzman, 'web');
         Livewire::test(SaglikGozetimi::class, ['firmaId' => $firma->id])
             ->assertSee('Zeynep Kaya')
             ->assertSee('15 gün kaldı')
