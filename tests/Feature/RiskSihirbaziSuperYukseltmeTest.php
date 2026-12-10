@@ -139,7 +139,7 @@ class RiskSihirbaziSuperYukseltmeTest extends TestCase
         $this->assertSame('muhendislik', $bulgu->kontrol_hiyerarsisi);
 
         // DÖF kapatıldığında bağlı risk maddesi de otomatik kapanır
-        $bulgu->update(['durum' => 'kapandi', 'kapanis_tarihi' => now()->toDateString()]);
+        $bulgu->update(['durum' => 'kapandi', 'kapanis_tarihi' => now()->toDateString(), 'kapanis_kaniti_dosya' => 'saha-bulgulari/kanit.jpg']);
 
         $madde->refresh();
         $this->assertSame('kapali', $madde->durum);

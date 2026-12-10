@@ -1192,14 +1192,30 @@ class KurulToplantisi extends Page
         $kararlar[$index]['kapanis_tarihi'] = $durum === 'tamamlandi' ? now()->toDateString() : null;
         $t->update(['kararlar' => $kararlar]);
 
-        // Bağlı DÖF (SahaBulgusu) varsa durumu çift yönlü senkronla
+        // Bağlı DÖF (SahaBulgusu) varsa durumu çift yönlü senkronla.
+        // 10.12.2026: Kapalı DÖF değiştirilemez; DÖF yalnız kapanış fotoğrafı varsa kapanır
+        // (her kapanışta fotoğraf kuralı) — yoksa açık kalır ve uzman uyarılır (önceden 500 veriyordu).
         if (filled($kararlar[$index]['bulgu_id'] ?? null)) {
             $bulgu = SahaBulgusu::find($kararlar[$index]['bulgu_id']);
-            if ($bulgu) {
-                $bulgu->update([
-                    'durum' => $durum === 'tamamlandi' ? 'kapandi' : 'acik',
-                    'kapanis_tarihi' => $durum === 'tamamlandi' ? now()->toDateString() : null,
-                ]);
+            if ($bulgu && ! $bulgu->kapaliMi()) {
+                if ($durum === 'tamamlandi') {
+                    $foto = $bulgu->kapanis_kaniti_dosya ?: $bulgu->employer_proof_photo_path;
+                    if (filled($foto)) {
+                        $bulgu->update([
+                            'durum' => 'kapandi',
+                            'kapanis_tarihi' => now()->toDateString(),
+                            'kapanis_kaniti_dosya' => $foto,
+                        ]);
+                    } else {
+                        Notification::make()
+                            ->title('Karar tamamlandı, bağlı DÖF açık kaldı')
+                            ->body('DÖF\'ü kapatmak için Saha Bulguları ekranından kapanış fotoğrafı ekleyin.')
+                            ->warning()
+                            ->send();
+                    }
+                } elseif ($bulgu->durum !== 'acik') {
+                    $bulgu->update(['durum' => 'acik', 'kapanis_tarihi' => null]);
+                }
             }
         }
 

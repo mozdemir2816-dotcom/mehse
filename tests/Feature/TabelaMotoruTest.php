@@ -114,7 +114,7 @@ class TabelaMotoruTest extends TestCase
         $rd->maddeler()->create(['tehlike' => 'Panoda açık elektrik kablosu', 'olasilik' => 1, 'frekans' => 1, 'siddet' => 1]);
         $rd->maddeler()->create(['tehlike' => 'Ofis düzeni', 'olasilik' => 1, 'frekans' => 1, 'siddet' => 1]);
         SahaBulgusu::create(['firma_id' => $this->firma->id, 'uygunsuzluk' => 'Forklift trafiğinde yaya ayrımı yok', 'oncelik' => 'kritik']);
-        SahaBulgusu::create(['firma_id' => $this->firma->id, 'uygunsuzluk' => 'Kapanmış elektrik bulgusu', 'durum' => 'kapandi']);
+        SahaBulgusu::create(['firma_id' => $this->firma->id, 'uygunsuzluk' => 'Kapanmış elektrik bulgusu', 'durum' => 'kapandi', 'kapanis_kaniti_dosya' => 'saha-bulgulari/kanit.jpg']);
 
         $oneriler = collect(TabelaOnerisi::firmaIcin($this->firma))->keyBy('anahtar');
 

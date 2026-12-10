@@ -982,8 +982,16 @@ class HizliSahaBulgusu extends Page
         Storage::disk('public')->delete(array_diff($fotolar, array_column($sonuc['maddeler'], 'foto_yolu')));
 
         foreach ($sonuc['maddeler'] as $m) {
+            $alanlar = BulguDonusturucu::dofMaddesinden($m);
+            // 10.12.2026: Dosyada "kapandı" yazsa da kapanış fotoğrafı/kapatan bilgisi olmadan
+            // kayıt kapalı açılamaz (önceden tüm içe aktarım 500 veriyordu) — BulguHavuzu ile aynı kural.
+            if (($alanlar['durum'] ?? 'acik') === 'kapandi') {
+                $alanlar['durum'] = 'acik';
+                $alanlar['kapanis_tarihi'] = null;
+            }
+
             SahaBulgusu::create([
-                ...BulguDonusturucu::dofMaddesinden($m),
+                ...$alanlar,
                 'firma_id' => $this->firmaId,
                 'kaynak' => 'dosya',
                 'bolum' => $sonuc['bilgi']['alanBolge'] ?? $this->bolum,

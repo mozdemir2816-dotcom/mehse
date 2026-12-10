@@ -39,7 +39,8 @@ class KararDofAktarici
             'yasal_gerekce' => 'İSG Kurulları Hakkında Yönetmelik — kurul kararlarının takibi',
             'sorumlu' => filled($karar['sorumlu'] ?? null) ? $karar['sorumlu'] : null,
             'termin' => filled($karar['termin'] ?? null) ? $karar['termin'] : null,
-            'durum' => ($karar['durum'] ?? '') === 'tamamlandi' ? 'kapandi' : 'acik',
+            // 10.12.2026: DÖF her zaman açık doğar; kapanış fotoğrafla yapılır (fotoğrafsız 'kapandi' 500 veriyordu).
+            'durum' => 'acik',
             'kaydeden' => auth()->user()?->name,
         ]);
 

@@ -69,7 +69,7 @@ class OrtakBulguTest extends TestCase
         $this->assertSame('kapandi', $alanlar['durum']);
         $this->assertSame(['dof-foto/a.jpg'], $alanlar['fotograflar']);
 
-        $bulgu = SahaBulgusu::create($alanlar + ['firma_id' => $this->firma->id]);
+        $bulgu = SahaBulgusu::create($alanlar + ['firma_id' => $this->firma->id, 'kapanis_kaniti_dosya' => 'saha-bulgulari/kanit.jpg']);
         $geri = BulguDonusturucu::dofMaddesi($bulgu->fresh());
 
         $this->assertSame($bulgu->id, $geri['bulgu_id']);
@@ -125,7 +125,7 @@ class OrtakBulguTest extends TestCase
         $b = SahaBulgusu::create(['firma_id' => $this->firma->id, 'uygunsuzluk' => 'X', 'durum' => 'devam_ediyor', 'termin' => today()->subDay()]);
         $this->assertTrue($b->terminGectiMi());
 
-        $b->update(['durum' => 'kapandi']);
+        $b->update(['durum' => 'kapandi', 'kapanis_kaniti_dosya' => 'saha-bulgulari/kanit.jpg']);
         $this->assertFalse($b->fresh()->terminGectiMi());
     }
 }

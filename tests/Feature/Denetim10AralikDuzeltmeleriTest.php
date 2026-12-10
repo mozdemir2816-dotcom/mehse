@@ -243,4 +243,16 @@ class Denetim10AralikDuzeltmeleriTest extends TestCase
         $this->assertNotContains($baskaUzmaninFirmasi->id, $this->uzman->calismaFirmaIdleri());
         $this->assertContains($baskaUzmaninFirmasi->id, $this->uzman->erisilebilirFirmaIdleri()->all());
     }
+
+    public function test_portfoy_karnesi_atanan_firmalari_da_sayar_baskasinin_firmasini_saymaz(): void
+    {
+        $atanan = User::factory()->create(['rol' => 'uzman', 'aktif' => true]);
+        DB::table('kullanici_firmalar')->insert(['user_id' => $atanan->id, 'firma_id' => $this->firma->id]);
+        Firma::factory()->for(User::factory()->create())->create(['aktif' => true]);
+
+        $this->assertSame(1, \App\Support\PortfoyKarne::ozet($atanan->id)['firma']);
+        $this->assertSame(1, \App\Support\PortfoyKarne::ozet($atanan->id, $this->firma->id)['firma']);
+        $this->assertCount(1, \App\Support\PortfoyKarne::firmaKriterMatrisi($atanan->id));
+        $this->assertSame(1, \App\Support\PortfoyKarne::ozet($this->uzman->id)['firma'], 'sahibin sayımı değişmez');
+    }
 }

@@ -209,9 +209,20 @@ class KurulTemsilciAtamaSuperTest extends TestCase
 
         $this->assertSame(2, SahaBulgusu::where('firma_id', $firma->id)->count());
 
-        // 1. karar tamamlandi yapılınca bağlı SahaBulgusu da kapandi olmalı
+        // 1. karar tamamlandi: kapanış fotoğrafı yoksa DÖF açık kalır (500 vermez), fotoğraf varsa kapanır
         $bulguId = $toplanti->fresh()->kararlar[0]['bulgu_id'];
+        $sayfa->call('kararDurumGuncelle', 0, 'tamamlandi')->assertNotified('Karar tamamlandı, bağlı DÖF açık kaldı');
+        $this->assertSame('acik', SahaBulgusu::findOrFail($bulguId)->durum);
+
+        $sayfa->call('kararDurumGuncelle', 0, 'beklemede');
+        SahaBulgusu::whereKey($bulguId)->update(['kapanis_kaniti_dosya' => 'saha-bulgulari/kanit.jpg']);
         $sayfa->call('kararDurumGuncelle', 0, 'tamamlandi');
+        $bulgu = SahaBulgusu::findOrFail($bulguId);
+        $this->assertSame('kapandi', $bulgu->durum);
+        $this->assertNotNull($bulgu->closed_by);
+
+        // Kapanmış DÖF'ün kararı geri alınsa da DÖF değişmez (hata da vermez)
+        $sayfa->call('kararDurumGuncelle', 0, 'beklemede');
         $this->assertSame('kapandi', SahaBulgusu::findOrFail($bulguId)->durum);
 
         // Toplantıyı tamamla -> YÇP 6. ay (indeks 5) otomatik tamamlandi + kilitli tutanakta katilimToggle engellenmeli

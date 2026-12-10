@@ -63,6 +63,7 @@ class FirstIsgArtilarTest extends TestCase
             'etkinlik_puani' => 5,
             'kapanis_tarihi' => today(),
             'kapanis_notu' => 'Yerinde doğrulandı',
+            'kapanis_kaniti_dosya' => 'saha-bulgulari/kanit.jpg',
             'durum' => 'kapandi',
         ]);
         $b->refresh();

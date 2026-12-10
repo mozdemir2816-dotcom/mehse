@@ -40,6 +40,17 @@ class PortfoyKarne
     /** Kısa süreli portföy önbellek süresi (saniye). Testlerde atlanır. */
     private const ONBELLEK_SURESI = 60;
 
+    /**
+     * 10.12.2026 (O6 devamı): portföy = sahibi olunan + atanan firmalar (User::calismaFirmaIdleri).
+     * Önceden yalnız firmalar.user_id sayılıyordu; atanan uzmanın karnesi boş çıkıyordu.
+     */
+    private static function firmaSorgusu(int $userId): \Illuminate\Database\Eloquent\Builder
+    {
+        $kullanici = \App\Models\User::find($userId);
+
+        return Firma::query()->whereIn('id', $kullanici ? $kullanici->calismaFirmaIdleri() : []);
+    }
+
     /** Kullanıcının portföy karne önbelleğini temizler. */
     public static function onbellegiTemizle(?int $userId, ?int $firmaId = null): void
     {
@@ -287,8 +298,7 @@ class PortfoyKarne
     public static function ozet(int $userId, ?int $firmaId = null): array
     {
         return static::onbellekli("portfoy_karne:ozet:{$userId}:".($firmaId ?? 'all'), function () use ($userId, $firmaId): array {
-            $firmalar = Firma::query()
-                ->where('user_id', $userId)
+            $firmalar = static::firmaSorgusu($userId)
                 ->where('aktif', true)
                 ->when($firmaId, fn ($q) => $q->whereKey($firmaId))
                 ->get();
@@ -373,8 +383,7 @@ class PortfoyKarne
     public static function kriterler(int $userId, ?int $firmaId = null): array
     {
         return static::onbellekli("portfoy_karne:kriterler:{$userId}:".($firmaId ?? 'all'), function () use ($userId, $firmaId): array {
-            $firmalar = Firma::query()
-                ->where('user_id', $userId)
+            $firmalar = static::firmaSorgusu($userId)
                 ->where('aktif', true)
                 ->when($firmaId, fn ($q) => $q->whereKey($firmaId))
                 ->get();
@@ -402,8 +411,7 @@ class PortfoyKarne
             'calisan_temsilcisi' => 'calisan_temsilcisi',
         ];
 
-        $firmalar = Firma::query()
-            ->where('user_id', $userId)->where('aktif', true)
+        $firmalar = static::firmaSorgusu($userId)->where('aktif', true)
             ->when($firmaId, fn ($q) => $q->whereKey($firmaId))
             ->get();
         if ($firmalar->isEmpty()) {
@@ -761,8 +769,7 @@ class PortfoyKarne
     {
         return static::onbellekli("portfoy_karne:matris:{$userId}", function () use ($userId): array {
             $kriterler = static::firmaTakipKriterleri($userId);
-            $firmalar = Firma::query()
-                ->where('user_id', $userId)
+            $firmalar = static::firmaSorgusu($userId)
                 ->where('aktif', true)
                 ->orderBy('unvan')
                 ->get();
