@@ -255,4 +255,23 @@ class Denetim10AralikDuzeltmeleriTest extends TestCase
         $this->assertCount(1, \App\Support\PortfoyKarne::firmaKriterMatrisi($atanan->id));
         $this->assertSame(1, \App\Support\PortfoyKarne::ozet($this->uzman->id)['firma'], 'sahibin sayımı değişmez');
     }
+
+    public function test_muayene_formu_ve_ise_donus_sahip_ve_hekime_acik_diger_uzmana_kapali(): void
+    {
+        $sahip = User::factory()->create(['rol' => 'sahip', 'aktif' => true]);
+        $hekim = User::factory()->create(['rol' => User::ROL_ISYERI_HEKIMI, 'aktif' => true]);
+        $uzman = User::factory()->create(['rol' => 'uzman', 'aktif' => true]);
+
+        foreach ([\App\Filament\Pages\MuayeneFormu::class, \App\Filament\Pages\IseDonusBelgesi::class] as $sayfa) {
+            $this->actingAs($sahip);
+            $this->assertTrue($sayfa::canAccess(), $sayfa.' sahip');
+            $this->actingAs($hekim);
+            $this->assertTrue($sayfa::canAccess(), $sayfa.' hekim');
+            $this->actingAs($uzman);
+            $this->assertFalse($sayfa::canAccess(), $sayfa.' uzman');
+        }
+
+        $this->actingAs($sahip)->get('/admin/muayene-formu')->assertOk();
+        $this->actingAs($sahip)->get('/admin/ise-donus-belgesi')->assertOk();
+    }
 }
