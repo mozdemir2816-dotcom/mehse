@@ -394,8 +394,17 @@ class IsKazasiRaporuTest extends TestCase
         $baskaUzman = User::factory()->create();
         $baskaFirma = Firma::factory()->for($baskaUzman)->create();
 
-        $firmalar = Livewire::test(KazaSayfasi::class)->instance()->firmalar();
+        // 10.12.2026: sahip (sistem yöneticisi) tüm firmaları bilerek görür — erisilebilirFirmaIdleri().
+        $this->assertArrayHasKey($baskaFirma->id, Livewire::test(KazaSayfasi::class)->instance()->firmalar());
 
+        // Sahip olmayan kullanıcı yalnız kendisine atanmış firmayı görür, başkasınınkini göremez.
+        $kisitli = User::factory()->kisitli()->create(['aktif' => true]);
+        $kisitli->sayfaYetkileri()->create(['sayfa_anahtari' => 'is-kazasi-raporu']);
+        $kendiFirma = Firma::factory()->for($this->uzman)->create();
+        \Illuminate\Support\Facades\DB::table('kullanici_firmalar')->insert(['user_id' => $kisitli->id, 'firma_id' => $kendiFirma->id]);
+        $this->actingAs($kisitli);
+        $firmalar = Livewire::test(KazaSayfasi::class)->instance()->firmalar();
+        $this->assertArrayHasKey($kendiFirma->id, $firmalar);
         $this->assertArrayNotHasKey($baskaFirma->id, $firmalar);
     }
 }

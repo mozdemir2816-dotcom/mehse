@@ -121,7 +121,16 @@ class SaglikGozetimiTest extends TestCase
         $baska = User::factory()->create();
         $baskaFirma = Firma::factory()->for($baska)->create();
 
+        // 10.12.2026: sahip (sistem yöneticisi) tüm firmaları bilerek görür — erisilebilirFirmaIdleri().
+        $this->assertArrayHasKey($baskaFirma->id, Livewire::test(SaglikGozetimiSayfasi::class)->instance()->firmalar());
+
+        // Sahip olmayan kullanıcı yalnız kendisine atanmış firmayı görür, başkasınınkini göremez.
+        $kisitli = User::factory()->kisitli()->create(['aktif' => true]);
+        $kisitli->sayfaYetkileri()->create(['sayfa_anahtari' => 'saglik-gozetimi']);
+        \Illuminate\Support\Facades\DB::table('kullanici_firmalar')->insert(['user_id' => $kisitli->id, 'firma_id' => $this->firma->id]);
+        $this->actingAs($kisitli);
         $firmalar = Livewire::test(SaglikGozetimiSayfasi::class)->instance()->firmalar();
+        $this->assertArrayHasKey($this->firma->id, $firmalar);
         $this->assertArrayNotHasKey($baskaFirma->id, $firmalar);
     }
 }

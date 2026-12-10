@@ -158,10 +158,14 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
         return $this->sayfaYetkileri()->where('sayfa_anahtari', $anahtar)->exists();
     }
 
-    /** 6331 m.15/5 & KVKK m.6: gizli tıbbi tanı, EK-2 detayları, hekim notları ve tahlil dosyaları SADECE İşyeri Hekimi. */
+    /**
+     * 6331 m.15/5 & KVKK m.6: tıbbi tanı, EK-2 detayları, hekim notları, revir/aşı kayıtları — İşyeri Hekimi + sahip hesabı.
+     * 10.12.2026 kullanıcı kararı: sahip (sistem sahibi İGU) de görür/kaydeder; diğer uzmanlar göremez.
+     * Gizli laboratuvar tahlil DOSYALARI bu kurala bağlı DEĞİL — yalnız hekim (SaglikTahlilController, StorageErisimDenetleyici).
+     */
     public function tibbiVeriGorebilirMi(): bool
     {
-        return $this->hekimMi();
+        return $this->hekimMi() || $this->sahipMi();
     }
 
     public function unvanEtiketi(): string

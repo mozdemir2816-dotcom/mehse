@@ -320,7 +320,7 @@ class AcilDurumKrokisi extends Page
                 ->icon('heroicon-o-arrows-pointing-out')
                 ->color('info')
                 ->outlined()
-                ->visible(fn () => $this->firma !== null && $this->editor === '2b')
+                ->visible(fn () => $this->firma !== null && $this->editor === 'klasik')   // 10.12.2026: '2b' diye bir mod yoktu, düğme hiç görünmüyordu
                 ->modalHeading('Vektör SVG Kroki İndir (Otomatik Lejant Sayacı)')
                 ->modalDescription('Büyük boy baskı (A4 / A3 / A0) için kayıpsız vektör SVG ve otomatik ISO 7010 sembol sayacı lejantı üretir.')
                 ->schema([

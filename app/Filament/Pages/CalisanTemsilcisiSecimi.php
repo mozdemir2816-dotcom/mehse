@@ -218,6 +218,14 @@ class CalisanTemsilcisiSecimi extends Page
 
     public function adaySil(int $index): void
     {
+        // 10.12.2026: Eski kayıtlarda seçim yalnız secilenAdayIndex ile tutulur ('secildi' bayrağı yok);
+        // silme sonrası hizalama bayraktan çalıştığı için önce seçili adayı işaretle, yoksa seçim kaybolur.
+        if ($this->secilenAdayIndex !== null && $this->secilenAdayIndex !== $index
+            && isset($this->adaylar[$this->secilenAdayIndex])
+            && ! collect($this->adaylar)->contains(fn ($a) => ! empty($a['secildi']))) {
+            $this->adaylar[$this->secilenAdayIndex]['secildi'] = true;
+        }
+
         unset($this->adaylar[$index]);
         $this->adaylar = array_values($this->adaylar);
 

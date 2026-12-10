@@ -100,7 +100,15 @@ class IseDonusBelgesiTest extends TestCase
         $baska = User::factory()->create();
         $baskaFirma = Firma::factory()->for($baska)->create();
 
+        // 10.12.2026: sahip (sistem yöneticisi) tüm firmaları bilerek görür — erisilebilirFirmaIdleri().
+        $this->assertArrayHasKey($baskaFirma->id, Livewire::test(IseDonusSayfasi::class)->instance()->firmalar());
+
+        // Sahip olmayan kullanıcı yalnız kendisine atanmış firmayı görür, başkasınınkini göremez.
+        $kisitli = User::factory()->create(['rol' => User::ROL_ISYERI_HEKIMI, 'aktif' => true]);
+        \Illuminate\Support\Facades\DB::table('kullanici_firmalar')->insert(['user_id' => $kisitli->id, 'firma_id' => $this->firma->id]);
+        $this->actingAs($kisitli);
         $firmalar = Livewire::test(IseDonusSayfasi::class)->instance()->firmalar();
+        $this->assertArrayHasKey($this->firma->id, $firmalar);
         $this->assertArrayNotHasKey($baskaFirma->id, $firmalar);
     }
 }

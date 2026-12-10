@@ -97,8 +97,8 @@ class Grup5IcerikVeMantikTest extends TestCase
         $this->actingAs($iguUye);
         Livewire::test(SaglikGozetimiSayfasi::class)
             ->set('firmaId', $iguFirma->id)
-            ->set('sekme', 'revir')
-            ->assertSee('[Gizli — 6331 m.15/5]')
+            ->call('sekmeSec', 'revir')
+            ->assertSet('sekme', 'tetkik')   // 09.12.2026: tıbbi yetkisi olmayan revir sekmesini hiç açamaz
             ->assertDontSee('Hipertansiyon Atağı');
     }
 
