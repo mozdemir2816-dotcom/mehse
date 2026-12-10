@@ -27,12 +27,12 @@ class IseDonusBelgesi extends Page
     use \App\Filament\Concerns\SinirliErisim;
     use \App\Filament\Concerns\KaydetSecenegi;
 
-    /** KVKK m.6: İşe dönüş klinik değerlendirmesi ve hekim görüşü SADECE İşyeri Hekimine açıktır. */
+    /** KVKK m.6: İşe dönüş klinik değerlendirmesi ve hekim görüşü yalnız İşyeri Hekimi ve sahip hesabına açıktır (10.12.2026 kullanıcı kararı). */
     public static function canAccess(): bool
     {
         $user = auth()->user();
 
-        return $user instanceof \App\Models\User && $user->aktif && $user->hekimMi();
+        return $user instanceof \App\Models\User && $user->saglikFormuErisimiVarMi();
     }
 
     protected string $view = 'filament.pages.ise-donus-belgesi';

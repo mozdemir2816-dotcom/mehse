@@ -38,12 +38,12 @@ class MuayeneFormu extends Page
     use SinirliErisim;
     use WithFileUploads;
 
-    /** KVKK m.6: EK-2 Muayene Formu, hekim notları ve tahlil dosyaları SADECE İşyeri Hekimine açıktır. */
+    /** KVKK m.6: EK-2 Muayene Formu, hekim notları ve tahlil dosyaları yalnız İşyeri Hekimi ve sahip hesabına açıktır (10.12.2026 kullanıcı kararı). */
     public static function canAccess(): bool
     {
         $user = auth()->user();
 
-        return $user instanceof User && $user->aktif && $user->hekimMi();
+        return $user instanceof User && $user->saglikFormuErisimiVarMi();
     }
 
     protected string $view = 'filament.pages.muayene-formu';
@@ -186,7 +186,7 @@ class MuayeneFormu extends Page
     public function tahlilDosyasiYukle(): void
     {
         $user = Filament::auth()->user();
-        abort_unless($user instanceof User && $user->aktif && $user->hekimMi(), 403);
+        abort_unless($user instanceof User && $user->saglikFormuErisimiVarMi(), 403);
 
         if (! $this->firma) {
             Notification::make()->title('Önce firma seçin')->danger()->send();
@@ -237,7 +237,7 @@ class MuayeneFormu extends Page
     public function tahlilDosyasiSil(int $id): void
     {
         $user = Filament::auth()->user();
-        abort_unless($user instanceof User && $user->aktif && $user->hekimMi(), 403);
+        abort_unless($user instanceof User && $user->saglikFormuErisimiVarMi(), 403);
 
         if (! $this->firma) {
             return;

@@ -88,6 +88,16 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
         return $this->rol === 'sahip';
     }
 
+    /**
+     * Muayene Formu (EK-2) ve İşe Dönüş Belgesi erişimi: İşyeri Hekimi + sahip hesabı.
+     * 10.12.2026 kullanıcı kararı: sahip (İGU) de bu sayfalara girebilmeli; diğer uzmanlar giremez.
+     * Gizli tahlil dosyaları (SaglikTahlilController) yalnız hekimde kalır.
+     */
+    public function saglikFormuErisimiVarMi(): bool
+    {
+        return $this->aktif && ($this->hekimMi() || $this->sahipMi());
+    }
+
     public function hekimMi(): bool
     {
         return $this->rol === self::ROL_ISYERI_HEKIMI

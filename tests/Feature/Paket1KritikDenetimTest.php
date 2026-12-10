@@ -206,8 +206,8 @@ class Paket1KritikDenetimTest extends TestCase
         $this->firma->update(['user_id' => $kisitliIgu->id]);
         $this->actingAs($kisitliIgu);
 
-        $sayfa = Livewire::test(IseDonusSayfasi::class)->set('firmaId', $this->firma->id);
-        $this->assertFalse($sayfa->instance()->tibbiVeriGorebilirMi());
+        // 10.12.2026: İşe Dönüş Belgesi yalnız İşyeri Hekimi + sahip hesabına açık; kısıtlı İGU sayfayı hiç açamaz.
+        $this->assertFalse(IseDonusSayfasi::canAccess());
 
         // Mülga portör / ağır işler etiketleri güncellenmiş olmalı
         $this->assertStringNotContainsString('Portör Muayenesi', (string) config('isg.saglik.tetkikler.portor.ad'));
