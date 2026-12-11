@@ -40,6 +40,10 @@ class KullaniciYonetimi extends Page
 
     public ?int $acikKullaniciId = null;
 
+    /** Liste sırası: 'kayit' = üyelik tarihi (en yeni üstte, varsayılan), 'ad' = ada göre (11.12.2026). */
+    #[\Livewire\Attributes\Url(as: 'sira')]
+    public string $siralama = 'kayit';
+
     /** @var array<string,bool> */
     public array $sayfaSecim = [];
 
@@ -120,7 +124,24 @@ class KullaniciYonetimi extends Page
     #[Computed]
     public function kullanicilar()
     {
-        return User::where('rol', '!=', 'sahip')->orderBy('name')->get();
+        $sorgu = User::where('rol', '!=', 'sahip');
+
+        return ($this->siralama === 'ad'
+            ? $sorgu->orderBy('name')
+            : $sorgu->orderByDesc('created_at')->orderByDesc('id'))->get();
+    }
+
+    /** Liste üstündeki özet: toplam üye, son 7 ve 30 günde katılan. */
+    #[Computed]
+    public function uyeOzeti(): array
+    {
+        $sorgu = fn () => User::where('rol', '!=', 'sahip');
+
+        return [
+            'toplam' => $sorgu()->count(),
+            'hafta' => $sorgu()->where('created_at', '>=', now()->subDays(7))->count(),
+            'ay' => $sorgu()->where('created_at', '>=', now()->subDays(30))->count(),
+        ];
     }
 
     /** @return array<int, array{id: int, name: string, unvan: string, enlem: ?float, boylam: ?float, guncelleme: ?string, harita_url: ?string}> */

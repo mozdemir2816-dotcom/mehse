@@ -29,6 +29,23 @@
         için erişebileceği sayfaları, hazır rol paketlerini ve firmaları seçip kaydedin.
     </p>
 
+    {{-- Üye özeti + sıralama (11.12.2026): varsayılan üyelik tarihine göre, en yeni üstte. --}}
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:.75rem;flex-wrap:wrap">
+        <div style="font-size:.85rem">
+            <strong>{{ $this->uyeOzeti['toplam'] }}</strong> üye ·
+            son 7 günde <strong>{{ $this->uyeOzeti['hafta'] }}</strong> ·
+            son 30 günde <strong>{{ $this->uyeOzeti['ay'] }}</strong> yeni üye
+        </div>
+        <label style="display:flex;align-items:center;gap:.4rem;font-size:.82rem">
+            Sırala:
+            <select wire:model.live="siralama" aria-label="Kullanıcı listesinin sırası"
+                style="border:1px solid rgb(128 116 148 / .4);border-radius:.5rem;padding:.35rem .5rem;min-height:2.25rem;background:transparent">
+                <option value="kayit">Üyelik tarihi (en yeni üstte)</option>
+                <option value="ad">Ada göre (A → Z)</option>
+            </select>
+        </label>
+    </div>
+
     <div style="display:flex;flex-direction:column;gap:.75rem">
         @forelse ($this->kullanicilar as $kullanici)
             @php
@@ -56,6 +73,9 @@
                         </div>
                         <div style="font-size:.8rem;color:rgb(95 87 112)">
                             {{ $kullanici->email }} · {{ $kullanici->telefon ?: '—' }} · {{ $kullanici->rol }}
+                        </div>
+                        <div style="font-size:.78rem;margin-top:.2rem;color:rgb(95 87 112)">
+                            Üyelik: {{ $kullanici->created_at ? $kullanici->created_at->format('d.m.Y H:i').' ('.$kullanici->created_at->locale('tr')->diffForHumans().')' : 'bilinmiyor' }}
                         </div>
                         @php
                             $kalan = $kullanici->abonelikKalanGun();

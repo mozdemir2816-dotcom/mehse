@@ -65,4 +65,20 @@ class KullaniciYonetimiTest extends TestCase
         $this->assertEmpty($bosPanel->sayfaYetkileri()->get());
         $this->assertTrue($bosPanel->aktif);
     }
+
+    public function test_liste_uyelik_tarihine_gore_en_yeni_ustte_siralanir(): void
+    {
+        $sahip = User::factory()->create(['rol' => 'sahip']);
+        User::factory()->kisitli()->create(['name' => 'Ahmet Eski', 'created_at' => now()->subDays(40)]);
+        User::factory()->kisitli()->create(['name' => 'Zeynep Yeni', 'created_at' => now()->subDays(2)]);
+        User::factory()->kisitli()->create(['name' => 'Mehmet Orta', 'created_at' => now()->subDays(10)]);
+
+        $sayfa = Livewire::actingAs($sahip)->test(KullaniciYonetimi::class);
+        $sayfa->assertSeeInOrder(['Zeynep Yeni', 'Mehmet Orta', 'Ahmet Eski'])
+            ->assertSee('Üyelik: '.now()->subDays(2)->format('d.m.Y'));
+        $this->assertSame(['toplam' => 3, 'hafta' => 1, 'ay' => 2], $sayfa->instance()->uyeOzeti);
+
+        $sayfa->set('siralama', 'ad')
+            ->assertSeeInOrder(['Ahmet Eski', 'Mehmet Orta', 'Zeynep Yeni']);
+    }
 }
