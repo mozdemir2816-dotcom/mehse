@@ -149,6 +149,12 @@ class EgitimKonulariTest extends TestCase
             ->set('belgeTarihi', '2026-03-10')
             ->callAction('word');
 
+        // 25.11.2026 kuralı (IseOzguSenkron::formdanPlana): formdaki işe özgü konular planın 4. bölümüne
+        // yazılır, plan yoksa bunun için açılır. Temel konu işaretlemesi (planiIsle) ise tek başına plan açmaz.
+        $kayit = \App\Models\EgitimKatilim::query()->where('firma_id', $firma->id)->latest('id')->firstOrFail();
+        YillikPlan::query()->where('firma_id', $firma->id)->delete();
+
+        $this->assertSame(0, EgitimKonulari::planiIsle($kayit));
         $this->assertDatabaseCount('yillik_planlar', 0);
     }
 }
