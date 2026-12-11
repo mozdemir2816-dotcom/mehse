@@ -107,7 +107,8 @@ class ZiyaretProgrami extends Page
 
         // Site denetimi 22.11 madde 9 (11.12.2026): firma seçili değilken "Firma Bazlı Yıllık Plan" boş açılıyordu;
         // adreste görünüm istenmemişse portföyün tamamını gösteren Genel Ajanda ile açılır.
-        if (! $this->firmaId && ! request()->has('gorunum')) {
+        // Hiç firması olmayan hesapta boş ajanda yerine "firma seçin / ekleyin" ekranı kalır.
+        if (! $this->firmaId && ! request()->has('gorunum') && $this->firmalar !== []) {
             $this->gorunum = 'ajanda';
             $this->firmasizAcildi = true;
         }
