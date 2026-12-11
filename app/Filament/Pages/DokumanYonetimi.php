@@ -991,6 +991,52 @@ class DokumanYonetimi extends Page
         ];
     }
 
+    /** Uyum Tablosu: Excel şablonu (firma × belge türü) — site denetimi 22.11 madde 17 (11.12.2026). */
+    public function uyumExcelSablonAction(): Action
+    {
+        return Action::make('uyumExcelSablon')
+            ->label('Excel şablonu indir')
+            ->icon('heroicon-o-arrow-down-tray')
+            ->color('gray')
+            ->size('sm')
+            ->action(fn () => \App\Support\ArsivTopluExcel::sablonIndir((int) Filament::auth()->id(), $this->haric));
+    }
+
+    public function uyumExcelYukleAction(): Action
+    {
+        return Action::make('uyumExcelYukle')
+            ->label('Excel ile toplu ekle')
+            ->icon('heroicon-o-arrow-up-tray')
+            ->size('sm')
+            ->modalHeading('Excel ile toplu arşiv kaydı')
+            ->modalDescription('Önce "Excel şablonu indir" ile Uyum Tablosu\'nun Excel\'ini alın. Elinizdeki belgelerin tarihini ilgili firma ve belge sütununa yazıp buraya yükleyin. Her dolu hücre arşive "dosyada" kaydı olarak eklenir; aynı tarihli kayıt varsa tekrar eklenmez.')
+            ->modalSubmitActionLabel('Yükle ve kaydet')
+            ->schema([
+                FileUpload::make('dosya')
+                    ->label('Doldurulmuş Excel dosyası')
+                    ->disk('local')
+                    ->directory('excel-ice-aktarim')
+                    ->acceptedFileTypes([
+                        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                        'application/vnd.ms-excel',
+                    ])
+                    ->maxSize(5120)
+                    ->required(),
+            ])
+            ->action(function (array $data): void {
+                $sonuc = \App\Support\ArsivTopluExcel::iceAktar(Storage::disk('local')->path($data['dosya']), (int) Filament::auth()->id(), $this->haric);
+                Storage::disk('local')->delete($data['dosya']);
+                $this->yenile();
+
+                $bildirim = Notification::make()
+                    ->title($sonuc['eklenen'].' belge kaydı eklendi'.($sonuc['atlanan'] ? ', '.$sonuc['atlanan'].' kayıt zaten vardı' : ''));
+                if ($sonuc['hatalar']) {
+                    $bildirim->body(implode("\n", array_slice($sonuc['hatalar'], 0, 8)).(count($sonuc['hatalar']) > 8 ? "\n… ve ".(count($sonuc['hatalar']) - 8).' satır daha' : ''));
+                }
+                ($sonuc['eklenen'] ? $bildirim->success() : $bildirim->warning())->persistent()->send();
+            });
+    }
+
     public function excelRapor()
     {
         ExcelBellek::artir();

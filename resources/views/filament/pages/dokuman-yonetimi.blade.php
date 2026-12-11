@@ -176,6 +176,14 @@
             @endforelse
         @elseif ($sekme === 'uyum')
             @php $takipliler = collect($kategoriler)->filter(fn ($k, $a) => $k['kural'] !== 'kayit' && ! in_array($a, $this->haric, true)); @endphp
+            {{-- 11.12.2026: elde olan belgeleri Excel ile toplu işaretleme (site denetimi 22.11 madde 17). --}}
+            <div style="{{ $kart }};display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.6rem;padding:.65rem .9rem">
+                <span style="font-size:.82rem;{{ $soluk }}">Elinizdeki belgeleri tek tek yüklemek yerine Excel'de tarihlerini girip toplu kaydedebilirsiniz.</span>
+                <div style="display:flex;flex-wrap:wrap;gap:.5rem">
+                    {{ $this->uyumExcelSablonAction }}
+                    {{ $this->uyumExcelYukleAction }}
+                </div>
+            </div>
             <div style="{{ $kart }};overflow-x:auto">
                 <table style="border-collapse:collapse;font-size:.8rem;min-width:100%">
                     <tr>
