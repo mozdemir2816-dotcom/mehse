@@ -35,6 +35,7 @@ return [
             ['Otomotiv yan sanayide pres emniyeti denetimleri ne sıklıkla yapılmalıdır?', 'İş Ekipmanlarının Kullanımında Sağlık ve Güvenlik Şartları Yönetmeliği uyarınca hidrolik ve eksantrik preslerin emniyet aksamlarının (ışık bariyeri, çift el kumandası) çalışırlığı her kullanım öncesinde kontrol edilmeli; pres, yetkili kişilerce periyodik kontrolden geçirilmelidir. Mehse İSG, presler için günlük denetim ve LOTO prosedürlerini devreye alır.'],
             ['IATF 16949 denetimlerinde İSG risk analizi nasıl hazırlanır?', 'IATF 16949 bir kalite yönetim standardıdır; ancak denetimlerde acil durum planları, çalışma ortamı ve makine emniyeti de sorgulanır. Bu denetimler için robotik hücreler, kimyasal buhar ve ergonomi risklerini kapsayan Fine-Kinney veya 5x5 raporları sunuyoruz.'],
             ['Bursa genelinde OSB içi yerinde ön keşif süresi nedir?', 'NOSAB, DOSAB, BTSO OSB ve Hasanağa OSB bölgelerindeki otomotiv tesislerine 24 saat içinde yerinde ücretsiz ön keşif gerçekleştiriyoruz.'],
+            ['Pres ve taşlama bölümlerinde gürültü için hangi sınırlar geçerlidir?', 'Çalışanların Gürültü ile İlgili Risklerden Korunmalarına Dair Yönetmelik\'e göre en düşük maruziyet eylem değeri 80 dB(A), en yüksek maruziyet eylem değeri 85 dB(A), maruziyet sınır değeri 87 dB(A)\'dır. 80 dB(A) aşıldığında kulak koruyucu sağlanır, 85 dB(A) aşıldığında kullanımı zorunlu olur ve işitme kontrolleri yapılır. Mehse İSG ölçüm sonuçlarından günlük maruziyeti (Lex,8h) hesaplar ve sağlık gözetimi takibine bağlar.'],
         ],
     ],
 
@@ -118,6 +119,7 @@ return [
             ['Şantiyede Sağlık ve Güvenlik Planı (SGP) ne zaman zorunludur?', 'Yapı İşlerinde İş Sağlığı ve Güvenliği Yönetmeliği uyarınca yapı işine başlamadan önce proje hazırlık aşamasında Sağlık ve Güvenlik Planı hazırlanmalı ve şantiye ilerledikçe güncellenmelidir.'],
             ['Alt işveren çalışanlarının evrakları sahaya girmeden nasıl kontrol edilir?', 'Mehse İSG Taşeron Self-Servis QR Portalı ile alt işveren tüm zorunlu belgelerini (SGK, MYK, EK-2, eğitim) linkten yükler; İSG uzmanı onaylamadan saha girişi açılmaz.'],
             ['Yüksekte çalışma ve sıcak işler için dijital İş İzni (PTW) kullanabilir miyiz?', 'Evet, İş İzin Formu modülüyle yüksekte çalışma, sıcak iş, kazı ve kapalı alan izinleri kontrol listesi ve onay kilidiyle yönetilir.'],
+            ['Şantiyede İSG uzmanı ve işyeri hekimi ne kadar süre görevlendirilmelidir?', 'İnşaat işleri çok tehlikeli sınıftadır. İş Güvenliği Uzmanlarının Görev, Yetki, Sorumluluk ve Eğitimleri Hakkında Yönetmelik\'e göre çalışan başına ayda en az 40 dakika A sınıfı belgeli İSG uzmanı, İşyeri Hekimlerinin Görev, Yetki, Sorumluluk ve Eğitimleri Hakkında Yönetmelik\'e göre çalışan başına ayda en az 15 dakika işyeri hekimi görevlendirilir. Mehse İSG çalışan sayısından aylık zorunlu süreyi hesaplar ve Saha Takvimi\'nde eksik kalan süreyi gösterir.'],
         ],
     ],
 
