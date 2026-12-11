@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Mail\YeniTeklifTalebi;
 use App\Models\Basvuru;
+use App\Models\GeriBildirim;
 use App\Models\TeklifTalebi;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -47,6 +48,26 @@ class YoneticiBildirimi
         $this->telegram($metin);
         $this->eposta(fn (string $alici) => Mail::raw($metin, fn ($m) => $m->to($alici)
             ->subject('Yeni OSGB başvurusu — '.$basvuru->osgb_adi)));
+    }
+
+    /** Panel içi "Görüş / Hata bildir" kaydı (GeriBildirimPenceresi). */
+    public function yeniGeriBildirim(GeriBildirim $kayit): void
+    {
+        $user = $kayit->user;
+        $metin = implode("\n", [
+            '💬 YENİ '.mb_strtoupper($kayit->turEtiketi(), 'UTF-8').' BİLDİRİMİ',
+            '• Kullanıcı: '.($user ? $user->name.' <'.$user->email.'>' : '—'),
+            '• Sayfa: '.($kayit->sayfa_adresi ?: '—'),
+            '• Ekran görüntüsü: '.($kayit->ekran_goruntusu ? 'var' : 'yok'),
+            '',
+            $kayit->mesaj,
+            '',
+            '🔗 Panelde gör: '.url('/admin/geri-bildirimler'),
+        ]);
+
+        $this->telegram($metin);
+        $this->eposta(fn (string $alici) => Mail::raw($metin, fn ($m) => $m->to($alici)
+            ->subject('mehse '.$kayit->turEtiketi().' bildirimi — '.($user?->name ?? 'kullanıcı'))));
     }
 
     private function telegram(string $metin): void

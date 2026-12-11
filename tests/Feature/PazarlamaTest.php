@@ -117,7 +117,7 @@ class PazarlamaTest extends TestCase
             ]);
     }
 
-    public function test_pazarlama_ve_talepler_tek_menu_girisinde_uc_sekme(): void
+    public function test_pazarlama_ve_talepler_tek_menu_girisinde_dort_sekme(): void
     {
         $menu = collect(\Filament\Facades\Filament::getNavigation())->flatMap(fn ($g) => $g->getItems())->map(fn ($i) => $i->getLabel());
 
@@ -125,7 +125,7 @@ class PazarlamaTest extends TestCase
         $this->assertCount(0, $menu->filter(fn ($e) => in_array($e, ['Pazarlama', 'Teklif Talepleri', 'Başvurular'], true)));
 
         $this->assertSame(
-            ['Aday Firmalar', 'Teklif Talepleri', 'OSGB Başvuruları'],
+            ['Aday Firmalar', 'Teklif Talepleri', 'OSGB Başvuruları', 'Geri Bildirimler'],
             array_column(\App\Support\SayfaAileleri::sekmeler([Pazarlama::class]), 'etiket'),
         );
 

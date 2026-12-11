@@ -7,6 +7,7 @@ use App\Filament\Resources\EgitimPaketis\EgitimPaketiResource;
 use App\Filament\Resources\RiskDegerlendirmesis\RiskDegerlendirmesiResource;
 use App\Filament\Resources\RiskProsedurs\RiskProsedurResource;
 use App\Filament\Resources\RiskSablonus\RiskSablonuResource;
+use App\Filament\Resources\GeriBildirims\GeriBildirimResource;
 use App\Filament\Resources\TeklifTalepleris\TeklifTalebiResource;
 use App\Filament\Resources\Tehlikes\TehlikeResource;
 use Filament\Resources\Resource;
@@ -154,6 +155,7 @@ class SayfaAileleri
                 [Pages\Pazarlama::class, 'Aday Firmalar'],
                 [TeklifTalebiResource::class, 'Teklif Talepleri'],
                 [Pages\Basvurular::class, 'OSGB Başvuruları'],
+                [GeriBildirimResource::class, 'Geri Bildirimler'],
             ],
             'arsiv' => [
                 [Pages\DokumanYonetimi::class, 'Arşiv'],

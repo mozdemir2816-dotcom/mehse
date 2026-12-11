@@ -124,6 +124,10 @@ class AdminPanelProvider extends PanelProvider
                     ->icon('heroicon-o-cog-6-tooth')
                     ->visible(fn (): bool => ! (bool) auth()->user()?->hekimMi()),
                 // Tanıtım turu (11.12.2026, site denetimi 22.11 madde 18) — App\Livewire\TanitimTuru.
+                'geri-bildirim' => MenuItem::make()
+                    ->label('Görüş / Hata bildir')
+                    ->url(fn (): string => request()->fullUrlWithQuery(['geri_bildirim' => 1]))
+                    ->icon('heroicon-o-chat-bubble-left-ellipsis'),
                 'tanitim' => MenuItem::make()
                     ->label('Tanıtım turu')
                     ->url(fn (): string => request()->fullUrlWithQuery(['tanitim' => 1]))
@@ -198,6 +202,15 @@ class AdminPanelProvider extends PanelProvider
             ->renderHook(
                 PanelsRenderHook::BODY_END,
                 fn () => \Illuminate\Support\Facades\Blade::render('@livewire(\App\Livewire\TanitimTuru::class)'),
+            )
+            // Görüş / Hata bildir penceresi (11.12.2026) — düğme üst çubukta, kayıtlar GeriBildirimResource'ta.
+            ->renderHook(
+                PanelsRenderHook::BODY_END,
+                fn () => \Illuminate\Support\Facades\Blade::render('@livewire(\App\Livewire\GeriBildirimPenceresi::class)'),
+            )
+            ->renderHook(
+                PanelsRenderHook::USER_MENU_BEFORE,
+                fn () => view('filament.components.geri-bildirim-dugmesi'),
             )
             // Hızlı Notlarım çekmecesi (topbar, bildirim zilinin solunda).
             ->renderHook(
