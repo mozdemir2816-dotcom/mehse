@@ -143,6 +143,8 @@ return [
         'sss' => [
             ['Maden işyerlerinde Sağlık ve Güvenlik Dokümanı (SGD) nasıl takip edilir?', 'Maden İşyerlerinde İş Sağlığı ve Güvenliği Yönetmeliği gereği çalışma başlamadan önce hazırlanması zorunlu olan risk değerlendirmesi, acil durum ve ekipman kayıtları Mehse İSG üzerinde sürüm kilidiyle saklanır.'],
             ['İş makinesi operatörlerinin belge geçerlilikleri otomatik hatırlatılır mı?', 'Evet, çalışan kartındaki MYK, SRC, Psikoteknik ve Operatörlük belge geçerlilik tarihleri Yasal Takvim üzerinden otomatik uyarı üretir.'],
+            ['Maden çalışanlarının İSG eğitimi kaç saat olmalıdır?', 'Çalışanların İş Sağlığı ve Güvenliği Eğitimlerinin Usul ve Esasları Hakkında Yönetmelik uyarınca çok tehlikeli sınıftaki işyerlerinde her çalışan en az 16 saat eğitim alır ve eğitim yılda en az bir kez yenilenir. Mehse İSG eğitim katılım formlarını, sınavları ve yenileme tarihlerini çalışan bazında izler.'],
+            ['Taş ocağında iş makinelerinin periyodik kontrolleri nasıl takip edilir?', 'Ekskavatör, yükleyici, kaya kamyonu ve kırıcı gibi ekipmanlar İş Ekipmanları Yönetmeliği\'ne göre yetkili kişilerce periyodik kontrolden geçirilmelidir. Mehse İSG Ekipman & Periyodik Kontrol ekranında son muayene tarihinden bir sonraki kontrolü hesaplar, süresi yaklaşanları uyarır ve her makine için talimat, günlük kontrol çizelgesi ve tebliğ evrakını tek PDF olarak basar.'],
         ],
     ],
 
@@ -168,6 +170,8 @@ return [
         'sss' => [
             ['Tersane ve enerji tesislerinde kapalı alan / sıcak iş izinleri nasıl yönetilir?', 'İş İzin Formu (PTW) modülünde ön kontrol maddeleri tamamlanmadan ve "uygun değil" kalemler giderilmeden izin onaylanmaz.'],
             ['Yabancı veya dış ziyaretçiler sahaya girmeden İSG brifingi alabilir mi?', 'Evet, Ziyaretçi QR Brifing & Bilgi Testi kilidi ile ziyaretçi testi geçmeden kapı geçiş onayı açılmaz.'],
+            ['Patlamadan Korunma Dokümanı (PKD) ne zaman hazırlanmalıdır?', 'Çalışanların Patlayıcı Ortamların Tehlikelerinden Korunması Hakkında Yönetmelik uyarınca patlayıcı ortam oluşabilecek işyerlerinde işveren, işe başlamadan önce PKD hazırlatır; işyerinde, ekipmanda ya da çalışma düzeninde önemli bir değişiklik olduğunda doküman güncellenir. Mehse İSG\'de PKD Sicili ekranı bölge sınıflandırmasını ve gözden geçirme tarihlerini kayıt altında tutar.'],
+            ['Elektrik tesisatı ve topraklama ölçümleri ne sıklıkla yapılır?', 'İş Ekipmanlarının Kullanımında Sağlık ve Güvenlik Şartları Yönetmeliği Ek-III\'e göre elektrik iç tesisatı, topraklama tesisatı ve yıldırımdan korunma tesisatı yılda bir kez periyodik kontrolden geçirilir. Bu kontroller Mehse İSG\'de ekipman olarak tanımlanır, sonraki tarih otomatik hesaplanır ve rapor bekleyenler uyarı listesine düşer.'],
         ],
     ],
 
@@ -192,6 +196,8 @@ return [
         'sss' => [
             ['Gıda işletmelerinde hijyen ve İSG eğitimleri tek panelden yönetilebilir mi?', 'Evet, Canlı QR Sınav ve Uzaktan Eğitim modüllerinde Temel İSG yanında 4 saatlik İşyeri ve Gıda Hijyeni sertifikaları üretilir.'],
             ['Revir, ecza dolabı SKT ve aşı takibi mevcut mu?', 'Evet, Sağlık Gözetimi ekranındaki Revir/Protokol Defteri, Ecza Dolabı SKT ve Aşı Takibi sekmelerinden tüm hekim/DSP süreçleri izlenir.'],
+            ['Temizlik ve dezenfeksiyon kimyasalları için hangi belgeler gerekir?', 'Her kimyasal için tedarikçiden güncel Güvenlik Bilgi Formu (SDS/GBF) alınmalı, kimyasal risk değerlendirmesinde ele alınmalı ve çalışanlar bilgilendirilmelidir. Mehse İSG Kimyasal Sicili\'nde SDS\'leri saklar, her kimyasal için kullanıldığı alana asılacak tek sayfalık MSDS özeti afişi hazırlar ve tebliğ evrakını basar.'],
+            ['Gıda fabrikamızın tehlike sınıfı nasıl belirlenir?', 'Tehlike sınıfı, İşyeri Tehlike Sınıfları Tebliği eki listede işyerinin SGK\'ya bildirilen NACE koduna göre belirlenir; gıda imalatı faaliyetlerinin büyük bölümü "Tehlikeli" sınıftadır. Mehse İSG firma kartındaki NACE kodundan sınıfı otomatik getirir; eğitim süreleri ve yenileme aralıkları bu sınıfa göre hesaplanır.'],
         ],
     ],
 
