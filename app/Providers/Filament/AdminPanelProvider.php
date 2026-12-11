@@ -123,6 +123,11 @@ class AdminPanelProvider extends PanelProvider
                     ->url(fn (): string => Ayarlar::getUrl())
                     ->icon('heroicon-o-cog-6-tooth')
                     ->visible(fn (): bool => ! (bool) auth()->user()?->hekimMi()),
+                // Tanıtım turu (11.12.2026, site denetimi 22.11 madde 18) — App\Livewire\TanitimTuru.
+                'tanitim' => MenuItem::make()
+                    ->label('Tanıtım turu')
+                    ->url(fn (): string => request()->fullUrlWithQuery(['tanitim' => 1]))
+                    ->icon('heroicon-o-academic-cap'),
             ])
             // İki adımlı doğrulama (Google/Microsoft Authenticator) — isteğe bağlı;
             // kurulum Profil sayfasında, durum Güvenlik sayfasında.
@@ -188,6 +193,11 @@ class AdminPanelProvider extends PanelProvider
             ->renderHook(
                 PanelsRenderHook::BODY_END,
                 fn () => \Illuminate\Support\Facades\Blade::render('@livewire(\App\Livewire\GeminiEllePencere::class)'),
+            )
+            // Tanıtım turu: turu görmemiş kullanıcıda ilk açılışta başlar (11.12.2026).
+            ->renderHook(
+                PanelsRenderHook::BODY_END,
+                fn () => \Illuminate\Support\Facades\Blade::render('@livewire(\App\Livewire\TanitimTuru::class)'),
             )
             // Hızlı Notlarım çekmecesi (topbar, bildirim zilinin solunda).
             ->renderHook(

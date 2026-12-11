@@ -255,19 +255,22 @@
         .mehse-kkd-sablon { border: 1px dashed rgb(107 114 128 / .35); border-radius: .6rem; padding: .6rem .75rem; margin-bottom: .9rem; display: grid; gap: .5rem; }
         .mehse-kkd-sablon-satir { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
         .mehse-kkd-sablon-etiket { font-size: .76rem; font-weight: 700; color: rgb(75 85 99); }
-        .mehse-kkd-sablon-cip { display: inline-flex; align-items: stretch; border: 1px solid rgb(59 130 246 / .45); border-radius: 999px; background: rgb(59 130 246 / .06); overflow: hidden; }
-        .mehse-kkd-sablon-cip button { display: inline-flex; align-items: center; gap: .3rem; min-height: 36px; padding: 0 .7rem; font-size: .8rem; font-weight: 600; color: rgb(29 78 216); cursor: pointer; }
+        .mehse-kkd-sablon-cip { display: inline-flex; align-items: stretch; border: 1px solid color-mix(in oklab, var(--primary-500) 45%, transparent); border-radius: 999px; background: color-mix(in oklab, var(--primary-500) 7%, transparent); overflow: hidden; }
+        .mehse-kkd-sablon-cip button { display: inline-flex; min-width: 36px; justify-content: center; align-items: center; gap: .3rem; min-height: 36px; padding: 0 .7rem; font-size: .8rem; font-weight: 600; color: var(--primary-700); cursor: pointer; }
+        .dark .mehse-kkd-sablon-cip button { color: var(--primary-300); }
         .mehse-kkd-sablon-cip button small { font-weight: 500; color: rgb(75 85 99); }
-        .mehse-kkd-sablon-cip button:hover { background: rgb(59 130 246 / .12); }
-        .mehse-kkd-sablon-cip .mehse-kkd-sablon-sil { padding: 0 .5rem; color: rgb(107 114 128); border-left: 1px solid rgb(59 130 246 / .3); }
+        .mehse-kkd-sablon-cip button:hover { background: color-mix(in oklab, var(--primary-500) 14%, transparent); }
+        .mehse-kkd-sablon-cip .mehse-kkd-sablon-sil { padding: 0 .5rem; color: rgb(107 114 128); border-left: 1px solid color-mix(in oklab, var(--primary-500) 30%, transparent); }
         .mehse-kkd-sablon-cip .mehse-kkd-sablon-sil:hover { color: rgb(185 28 28); background: rgb(254 226 226); }
         .mehse-kkd-sablon-girdi { min-height: 36px; min-width: 14rem; flex: 0 1 18rem; border-radius: .45rem; border: 1px solid rgb(107 114 128 / .35); padding: 0 .6rem; font-size: .85rem; background: transparent; }
         .mehse-secim-cubugu { position: sticky; bottom: .75rem; z-index: 20; margin-top: 1rem; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem;
-            padding: .65rem .9rem; border-radius: .8rem; border: 1px solid rgb(59 130 246 / .35); background: rgb(255 255 255 / .96);
+            padding: .65rem .9rem; border-radius: .8rem; border: 1px solid color-mix(in oklab, var(--primary-500) 40%, transparent); background: rgb(255 255 255 / .96);
             box-shadow: 0 8px 24px rgb(15 23 42 / .12); backdrop-filter: blur(6px); }
         .dark .mehse-secim-cubugu { background: rgb(17 24 39 / .96); }
         .mehse-secim-cubugu-ozet { display: flex; flex-wrap: wrap; align-items: center; gap: .9rem; font-size: .9rem; }
         .mehse-secim-cubugu-ozet > span { display: inline-flex; align-items: center; gap: .35rem; }
         .mehse-secim-cubugu-ozet .eksik { color: rgb(180 83 9); }
+        /* Telefonda alttaki sabit menünün üstünde dursun (mobil.css .mehse-pwa-bant ile aynı pay). */
+        @media (max-width: 1023px) { .mehse-secim-cubugu { bottom: calc(5rem + env(safe-area-inset-bottom, 0px)); } }
     </style>
 </x-filament-panels::page>
