@@ -1,5 +1,27 @@
 <!doctype html>
-<html lang="tr"><head><meta charset="utf-8">@include('pdf.ekipman._stil')</head>
+<html lang="tr"><head><meta charset="utf-8">@include('pdf.ekipman._stil')
+@php $sikistir = (int) ($sikistir ?? 0); @endphp
+@if ($sikistir >= 1)
+{{-- 11.12.2026: yalnız imza bölümü sonraki sayfaya taşıyorsa kademeli sıkıştırma (EkipmanTebligPaketi::talimatPdf). --}}
+<style>
+    h2 { margin: 5px 0 3px; padding: 3px 6px; }
+    li { margin: 0.6px 0; }
+    table.kunye { margin-top: 3px; }
+    .imza-blok { margin-top: 3px; }
+    table.imza { margin-top: 4px; }
+    table.imza td { height: 40px; padding: 3px 5px; }
+    table.imza td img { max-height: 32px; }
+    .dipnot { margin-top: 3px; }
+</style>
+@endif
+@if ($sikistir >= 2)
+<style>
+    body { font-size: {{ $sikistir >= 3 ? '8.1px' : '8.6px' }}; line-height: {{ $sikistir >= 3 ? '1.28' : '1.33' }}; }
+    h2 { font-size: 9px; }
+    table.imza td { height: {{ $sikistir >= 3 ? '34px' : '38px' }}; }
+</style>
+@endif
+</head>
 <body>
 @include('pdf.ekipman._antet', ['baslik' => $basligi])
 @php
@@ -24,6 +46,8 @@
     <h2>GÜVENLİ ÇALIŞMA KURALLARI</h2>
     <ol>@foreach ($talimat->maddeler as $m)<li>{{ $m }}</li>@endforeach</ol>
 @endif
+{{-- Taahhüt + imza bölünmez: imza yalnız başına sayfa başına düşmez. --}}
+<div class="imza-blok" style="page-break-inside: avoid">
 <p class="aciklama" style="margin-top:6px"><strong>Tebellüğ / Taahhüt:</strong> {{ $talimat->taahhutMetni() }}</p>
 
 <table class="imza">
@@ -34,6 +58,7 @@
         <td>Adı soyadı:<br>T.C. Kimlik No:<br>Yetki/Op. Belge No:<br>Tarih: ..../..../...... · İmza:</td>
     </tr>
 </table>
+</div>
 @if ($talimat->aciklama && str_contains($talimat->aciklama, 'Yapay zekâ'))
     <div class="dipnot">Bu talimat yapay zekâ taslağından hazırlanmıştır; İSG uzmanı tarafından gözden geçirilmelidir.</div>
 @endif

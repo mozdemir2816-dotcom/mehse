@@ -36,12 +36,12 @@ class EkipmanTebligPaketi
         $belgeler = [];
 
         if ($talimat = EkipmanKatalogu::firmaTalimati($e)) {
-            $belgeler["1-talimat-{$ad}.pdf"] = Pdf::loadView('pdf.ekipman.talimat', $ortak + [
+            $belgeler["1-talimat-{$ad}.pdf"] = static::talimatPdf($ortak + [
                 'talimat' => $talimat,
                 'basligi' => static::talimatBasligi($e),
                 'dokumanKodu' => $talimat->dokuman_no ?: static::kod($e, 'TLM'),
                 'revizyonTarihi' => ($talimat->revizyon_tarihi ?? $talimat->yayin_tarihi ?? $talimat->updated_at)->format('d.m.Y'),
-            ])->setPaper('a4')->output();
+            ]);
         }
 
         if ($form = EkipmanKatalogu::kontrolFormu($e->tip)) {
@@ -67,6 +67,35 @@ class EkipmanTebligPaketi
         }
 
         return $belgeler;
+    }
+
+    /**
+     * Talimat PDF'i (11.12.2026 kullanıcı kararı): yazı bir sayfaya sığıp yalnız imza / taahhüt bölümü
+     * sonraki sayfaya taşıyorsa, önce boşluklar daraltılır, gerekirse yazı hafifçe küçültülür; sayfa sayısı
+     * azalan ilk sürüm basılır. Yazının kendisi uzunsa (azalmıyorsa) ilk sürüm kalır, imza yazının sonunda durur.
+     *
+     * @param  array<string, mixed>  $veri
+     */
+    public static function talimatPdf(array $veri): string
+    {
+        $pdf = Pdf::loadView('pdf.ekipman.talimat', $veri + ['sikistir' => 0])->setPaper('a4')->output();
+        $sayfa = static::sayfaSayisi($pdf);
+
+        if ($sayfa > 1) {
+            foreach ([1, 2, 3] as $kademe) {
+                $deneme = Pdf::loadView('pdf.ekipman.talimat', $veri + ['sikistir' => $kademe])->setPaper('a4')->output();
+                if (static::sayfaSayisi($deneme) < $sayfa) {
+                    return $deneme;
+                }
+            }
+        }
+
+        return $pdf;
+    }
+
+    private static function sayfaSayisi(string $pdf): int
+    {
+        return (new \setasign\Fpdi\Fpdi)->setSourceFile(\setasign\Fpdi\PdfParser\StreamReader::createByString($pdf));
     }
 
     /** Belgeler tek ZIP; ekipman "imza bekliyor" olur (tebliğ edilmişse durumu bozulmaz). */
