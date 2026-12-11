@@ -67,7 +67,12 @@ class FaturaProfilTest extends TestCase
             ->call('kaydet')
             ->assertHasFormErrors(['vergi_no' => 'regex']);
 
-        $sayfa->set('data.vergi_no', '12345678901')->call('kaydet')->assertHasNoFormErrors();
+        // 11.12.2026: kontrol hanesi tutmayan TC reddedilir.
+        $sayfa->set('data.vergi_no', '11111111111')->call('kaydet')->assertHasFormErrors(['vergi_no']);
+        $this->assertTrue(\App\Support\KimlikNoDogrulayici::vknGecerli('4532187690'));
+        $this->assertFalse(\App\Support\KimlikNoDogrulayici::vknGecerli('4532187691'));
+
+        $sayfa->set('data.vergi_no', '10000000146')->call('kaydet')->assertHasNoFormErrors();
 
         $user->refresh();
         $this->assertSame('bireysel', $user->fatura_tipi);
@@ -127,8 +132,8 @@ class FaturaProfilTest extends TestCase
         $this->actingAs($this->uzman(['fatura_tipi' => 'kurumsal', 'fatura_unvan' => 'A Ltd.', 'vergi_dairesi' => 'Uludağ', 'vergi_no' => '4532187690']));
         $this->get('/admin/guvenlik')->assertSee('Müşteri: A Ltd. (Uludağ Vergi Dairesi, VKN/TCKN: 4532187690). Bildirim', false);
 
-        $this->actingAs($this->uzman(['fatura_tipi' => 'bireysel', 'fatura_unvan' => 'Ayşe Yılmaz', 'vergi_no' => '12345678901']));
-        $this->get('/admin/guvenlik')->assertSee('Müşteri: Ayşe Yılmaz (VKN/TCKN: 12345678901). Bildirim', false);
+        $this->actingAs($this->uzman(['fatura_tipi' => 'bireysel', 'fatura_unvan' => 'Ayşe Yılmaz', 'vergi_no' => '10000000146']));
+        $this->get('/admin/guvenlik')->assertSee('Müşteri: Ayşe Yılmaz (VKN/TCKN: 10000000146). Bildirim', false);
     }
 
     public function test_kayit_ekraninda_misafir_genel_tanimi_gorur(): void

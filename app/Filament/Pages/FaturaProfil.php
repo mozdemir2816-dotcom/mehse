@@ -108,6 +108,12 @@ class FaturaProfil extends Page
                                 ->inputMode('numeric')
                                 ->maxLength(11)
                                 ->regex(fn (Get $get): string => $kurumsal($get) ? '/^\d{10,11}$/' : '/^\d{11}$/')
+                                // 11.12.2026: kontrol hanesi denetimi (TC / VKN algoritması).
+                                ->rule(fn (Get $get) => function (string $attribute, $value, \Closure $fail) use ($get, $kurumsal) {
+                                    if (preg_match('/^\d{10,11}$/', (string) $value) && ! \App\Support\KimlikNoDogrulayici::faturaNoGecerli((string) $value, $kurumsal($get))) {
+                                        $fail(strlen((string) $value) === 10 ? 'Vergi numarası geçerli değil; rakamları kontrol edin.' : 'TC kimlik numarası geçerli değil; rakamları kontrol edin.');
+                                    }
+                                })
                                 ->validationMessages([
                                     'required' => 'Bu alan zorunludur.',
                                     'regex' => 'Yalnız rakam girin: vergi no 10, TC kimlik no 11 hanelidir.',
