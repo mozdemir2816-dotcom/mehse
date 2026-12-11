@@ -470,6 +470,84 @@ class DofOlustur extends Page
         $this->yeniOncelik = 'orta';
     }
 
+    /*
+    |--------------------------------------------------------------------------
+    | DÖF şablonlarım (site denetimi 22.11 madde 15, 11.12.2026)
+    |--------------------------------------------------------------------------
+    | Sık yazılan tespit + düzeltici faaliyet + öncelik + sorumlu, users.ayarlar['dof_sablonlari']'nda
+    | saklanır; "Şablondan doldur" elle giriş alanlarını doldurur (termin / fotoğraf her seferinde ayrı).
+    */
+
+    public const DOF_SABLON_SINIRI = 50;
+
+    public string $dofSablonSecimi = '';
+
+    /** @return array<int, array{tespit: string, oneri: ?string, oncelik: string, sorumlu: ?string}> */
+    #[Computed]
+    public function dofSablonlari(): array
+    {
+        $user = Filament::auth()->user();
+
+        return array_values((array) (((array) ($user?->ayarlar ?? []))['dof_sablonlari'] ?? []));
+    }
+
+    public function dofSablonKaydet(): void
+    {
+        $tespit = trim((string) $this->yeniTespit);
+        if ($tespit === '') {
+            Notification::make()->title('Önce tespiti yazın')->body('Şablon, elle giriş alanlarındaki tespit ve düzeltici faaliyetten oluşur.')->warning()->send();
+
+            return;
+        }
+
+        $sablonlar = collect($this->dofSablonlari)->reject(fn ($s) => mb_strtolower(trim($s['tespit'])) === mb_strtolower($tespit))->values();
+        if ($sablonlar->count() >= self::DOF_SABLON_SINIRI) {
+            Notification::make()->title('En çok '.self::DOF_SABLON_SINIRI.' DÖF şablonu kaydedilebilir')->body('Kullanmadığınız bir şablonu silin.')->warning()->send();
+
+            return;
+        }
+
+        $sablonlar->push([
+            'tespit' => mb_substr($tespit, 0, 1000),
+            'oneri' => filled($this->yeniOneri) ? mb_substr(trim((string) $this->yeniOneri), 0, 2000) : null,
+            'oncelik' => $this->yeniOncelik,
+            'sorumlu' => filled($this->yeniSorumlu) ? trim((string) $this->yeniSorumlu) : null,
+        ]);
+        \App\Support\KullaniciAyarlari::kaydet(Filament::auth()->user(), ['dof_sablonlari' => $sablonlar->sortBy('tespit', SORT_NATURAL | SORT_FLAG_CASE)->values()->all()]);
+        unset($this->dofSablonlari);
+
+        Notification::make()->title('DÖF şablonu kaydedildi')->body(\Illuminate\Support\Str::limit($tespit, 80))->success()->send();
+    }
+
+    public function updatedDofSablonSecimi(): void
+    {
+        $s = $this->dofSablonSecimi === '' ? null : ($this->dofSablonlari[(int) $this->dofSablonSecimi] ?? null);
+        if (! $s) {
+            return;
+        }
+
+        $this->yeniTespit = $s['tespit'];
+        $this->yeniOneri = $s['oneri'] ?? null;
+        $this->yeniOncelik = array_key_exists($s['oncelik'] ?? '', $this->oncelikler) ? $s['oncelik'] : 'orta';
+        $this->yeniSorumlu = $s['sorumlu'] ?? null;
+    }
+
+    public function dofSablonSil(): void
+    {
+        $sablonlar = $this->dofSablonlari;
+        $i = $this->dofSablonSecimi === '' ? null : (int) $this->dofSablonSecimi;
+        if ($i === null || ! isset($sablonlar[$i])) {
+            return;
+        }
+
+        unset($sablonlar[$i]);
+        \App\Support\KullaniciAyarlari::kaydet(Filament::auth()->user(), ['dof_sablonlari' => array_values($sablonlar)]);
+        unset($this->dofSablonlari);
+        $this->dofSablonSecimi = '';
+
+        Notification::make()->title('DÖF şablonu silindi')->success()->send();
+    }
+
     /** Hazır termin kısayolu (1 Hafta, 2 Hafta, 1 Ay, 2 Ay, 3 Ay, 6 Ay). */
     public function terminKisayolu(int $gun): void
     {

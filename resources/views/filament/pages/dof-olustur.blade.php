@@ -251,6 +251,24 @@
                 <span x-text="acik ? '▴' : '▾'">▾</span>
             </button>
             <div x-show="acik" x-cloak style="margin-top:.7rem">
+            {{-- DÖF şablonlarım (11.12.2026): seçilen şablon tespit / düzeltici faaliyet / öncelik / sorumluyu doldurur. --}}
+            <div class="mehse-dof-sablon">
+                <label for="dof-sablon-sec" class="mehse-etiket" style="margin:0">Şablondan doldur</label>
+                @if (count($this->dofSablonlari))
+                    <select id="dof-sablon-sec" wire:model.live="dofSablonSecimi" class="mehse-girdi-kompakt" style="flex:1 1 18rem;min-height:36px">
+                        <option value="">— Kayıtlı şablon seçin ({{ count($this->dofSablonlari) }}) —</option>
+                        @foreach ($this->dofSablonlari as $i => $s)
+                            <option value="{{ $i }}">{{ \Illuminate\Support\Str::limit($s['tespit'], 90) }}</option>
+                        @endforeach
+                    </select>
+                    @if ($dofSablonSecimi !== '')
+                        <x-filament::button size="sm" color="gray" icon="heroicon-o-trash" wire:click="dofSablonSil"
+                            wire:confirm="Seçili DÖF şablonu silinsin mi?">Şablonu sil</x-filament::button>
+                    @endif
+                @else
+                    <span class="mehse-soluk" style="font-size:.78rem">Henüz şablon yok. Sık yazdığınız bir tespiti doldurup alttaki "Şablon olarak kaydet" ile saklayın.</span>
+                @endif
+            </div>
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:.6rem">
                 <div style="grid-column:1/-1">
                     <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.4rem">
@@ -359,7 +377,12 @@
                 </div>
             </div>
 
-            <x-filament::button size="sm" color="danger" wire:click="maddeEkle" style="margin-top:.75rem">Madde Ekle</x-filament::button>
+            <div style="display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.75rem">
+                <x-filament::button size="sm" color="danger" wire:click="maddeEkle">Madde Ekle</x-filament::button>
+                <x-filament::button size="sm" color="gray" icon="heroicon-o-bookmark-square" wire:click="dofSablonKaydet"
+                    tooltip="Tespit, düzeltici faaliyet, öncelik ve sorumlu kaydedilir; termin ve fotoğraf kaydedilmez">Şablon olarak kaydet</x-filament::button>
+            </div>
+            <style>.mehse-dof-sablon{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;padding:.5rem .65rem;margin-bottom:.7rem;border-radius:.5rem;background:rgb(59 130 246 / .05);border:1px solid rgb(59 130 246 / .2)}</style>
             </div>
             </div>
 

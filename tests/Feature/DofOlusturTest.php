@@ -61,6 +61,34 @@ class DofOlusturTest extends TestCase
         $this->assertNull(session('dof_aktarim'));
     }
 
+    public function test_dof_sablonu_kaydedilir_doldurur_ve_silinir(): void
+    {
+        // Site denetimi 22.11 madde 15 (11.12.2026)
+        $firma = Firma::factory()->for($this->uzman)->create();
+
+        Livewire::test(DofSayfasi::class)->set('firmaId', $firma->id)
+            ->call('dofSablonKaydet')->assertNotified('Önce tespiti yazın')
+            ->set('yeniTespit', 'Pano kapağı açık')
+            ->set('yeniOneri', 'Pano kapağı kilitlenmeli')
+            ->set('yeniOncelik', 'yuksek')
+            ->set('yeniSorumlu', 'Bakım şefi')
+            ->call('dofSablonKaydet')->assertNotified('DÖF şablonu kaydedildi');
+
+        $this->assertCount(1, $this->uzman->fresh()->ayarlar['dof_sablonlari']);
+
+        Livewire::test(DofSayfasi::class)->set('firmaId', $firma->id)
+            ->assertSee('Pano kapağı açık')
+            ->set('dofSablonSecimi', '0')
+            ->assertSet('yeniTespit', 'Pano kapağı açık')
+            ->assertSet('yeniOneri', 'Pano kapağı kilitlenmeli')
+            ->assertSet('yeniOncelik', 'yuksek')
+            ->assertSet('yeniSorumlu', 'Bakım şefi')
+            ->call('dofSablonSil')
+            ->assertSet('dofSablonSecimi', '');
+
+        $this->assertSame([], $this->uzman->fresh()->ayarlar['dof_sablonlari']);
+    }
+
     public function test_madde_eklenir_ve_silinir(): void
     {
         $firma = Firma::factory()->for($this->uzman)->create();

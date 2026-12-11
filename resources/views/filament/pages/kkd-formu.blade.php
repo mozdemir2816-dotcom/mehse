@@ -159,6 +159,33 @@
                 <x-filament::button size="xs" color="gray" wire:click="kkdSecimiTemizle">Temizle</x-filament::button>
             </div>
 
+            {{-- Şablonlarım (11.12.2026): uzmanın kendi KKD setleri, tüm firmalarda kullanılır. --}}
+            <div class="mehse-kkd-sablon">
+                <div class="mehse-kkd-sablon-satir">
+                    <span class="mehse-kkd-sablon-etiket">Şablonlarım:</span>
+                    @forelse ($this->kkdSablonlari as $i => $s)
+                        <span class="mehse-kkd-sablon-cip">
+                            <button type="button" wire:click="sablonUygula({{ $i }})" title="{{ count($s['kkdler'] ?? []) + count($s['matris'] ?? []) }} KKD — seçime ekler">
+                                <x-filament::icon icon="heroicon-m-bookmark" class="h-4 w-4" />{{ $s['ad'] }}
+                                <small>{{ count($s['kkdler'] ?? []) + count($s['matris'] ?? []) }}</small>
+                            </button>
+                            <button type="button" class="mehse-kkd-sablon-sil" wire:click="sablonSil({{ $i }})"
+                                wire:confirm="&quot;{{ $s['ad'] }}&quot; şablonu silinsin mi?" aria-label="{{ $s['ad'] }} şablonunu sil">
+                                <x-filament::icon icon="heroicon-m-x-mark" class="h-4 w-4" />
+                            </button>
+                        </span>
+                    @empty
+                        <span class="mehse-soluk">Henüz şablon yok. Sık kullandığınız KKD setini seçip aşağıdan kaydedin.</span>
+                    @endforelse
+                </div>
+                <form wire:submit="sablonKaydet" class="mehse-kkd-sablon-satir">
+                    <label for="kkd-sablon-ad" class="sr-only">Şablon adı</label>
+                    <input id="kkd-sablon-ad" type="text" wire:model="yeniSablonAdi" maxlength="60"
+                        placeholder="Şablon adı (örn. Kaynakçı)" class="mehse-kkd-sablon-girdi">
+                    <x-filament::button type="submit" size="sm" color="gray" icon="heroicon-o-bookmark-square">Seçimi şablon olarak kaydet</x-filament::button>
+                </form>
+            </div>
+
             @foreach ($this->kategoriler as $anahtar => $kategori)
                 <details style="margin-bottom:.6rem" open>
                     <summary style="cursor:pointer;font-weight:700;font-size:.85rem;color:{{ $mavi }};margin-bottom:.4rem">
@@ -200,7 +227,47 @@
                 </table>
             </x-filament::section>
         @endif
+
+        {{-- Yapışkan seçim özeti (site denetimi 22.11 madde 14, 11.12.2026): sayfa uzunken de
+             kaç çalışan / KKD seçildiği görünür, PDF tek tıkla alınır. --}}
+        @php
+            $calisanSayisi = count($secilenCalisanIdler) + count($manuelCalisanlar);
+            $kkdSayisi = count($secilenKkdler) + count($matristenGelenKkdler);
+        @endphp
+        <div class="mehse-secim-cubugu" role="region" aria-label="Seçim özeti">
+            <div class="mehse-secim-cubugu-ozet" aria-live="polite">
+                <span class="{{ $calisanSayisi ? '' : 'eksik' }}"><x-filament::icon icon="heroicon-m-user-group" class="h-5 w-5" /><strong>{{ $calisanSayisi }}</strong> çalışan</span>
+                <span class="{{ $kkdSayisi ? '' : 'eksik' }}"><x-filament::icon icon="heroicon-m-shield-check" class="h-5 w-5" /><strong>{{ $kkdSayisi }}</strong> KKD</span>
+                @if ($calisanSayisi && $kkdSayisi)
+                    <span class="mehse-soluk">→ {{ $calisanSayisi }} sayfa teslim tutanağı</span>
+                @else
+                    <span class="mehse-soluk">{{ ! $calisanSayisi ? 'Çalışan seçin' : 'KKD seçin' }}</span>
+                @endif
+            </div>
+            <x-filament::button icon="heroicon-o-document-arrow-down" wire:click="mountAction('pdf')"
+                :disabled="! ($calisanSayisi && $kkdSayisi)">PDF Oluştur (Kaydet)</x-filament::button>
+        </div>
     @else
         @include('filament.components.firma-sec-bos')
     @endif
+
+    <style>
+        .mehse-kkd-sablon { border: 1px dashed rgb(107 114 128 / .35); border-radius: .6rem; padding: .6rem .75rem; margin-bottom: .9rem; display: grid; gap: .5rem; }
+        .mehse-kkd-sablon-satir { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+        .mehse-kkd-sablon-etiket { font-size: .76rem; font-weight: 700; color: rgb(75 85 99); }
+        .mehse-kkd-sablon-cip { display: inline-flex; align-items: stretch; border: 1px solid rgb(59 130 246 / .45); border-radius: 999px; background: rgb(59 130 246 / .06); overflow: hidden; }
+        .mehse-kkd-sablon-cip button { display: inline-flex; align-items: center; gap: .3rem; min-height: 36px; padding: 0 .7rem; font-size: .8rem; font-weight: 600; color: rgb(29 78 216); cursor: pointer; }
+        .mehse-kkd-sablon-cip button small { font-weight: 500; color: rgb(75 85 99); }
+        .mehse-kkd-sablon-cip button:hover { background: rgb(59 130 246 / .12); }
+        .mehse-kkd-sablon-cip .mehse-kkd-sablon-sil { padding: 0 .5rem; color: rgb(107 114 128); border-left: 1px solid rgb(59 130 246 / .3); }
+        .mehse-kkd-sablon-cip .mehse-kkd-sablon-sil:hover { color: rgb(185 28 28); background: rgb(254 226 226); }
+        .mehse-kkd-sablon-girdi { min-height: 36px; min-width: 14rem; flex: 0 1 18rem; border-radius: .45rem; border: 1px solid rgb(107 114 128 / .35); padding: 0 .6rem; font-size: .85rem; background: transparent; }
+        .mehse-secim-cubugu { position: sticky; bottom: .75rem; z-index: 20; margin-top: 1rem; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem;
+            padding: .65rem .9rem; border-radius: .8rem; border: 1px solid rgb(59 130 246 / .35); background: rgb(255 255 255 / .96);
+            box-shadow: 0 8px 24px rgb(15 23 42 / .12); backdrop-filter: blur(6px); }
+        .dark .mehse-secim-cubugu { background: rgb(17 24 39 / .96); }
+        .mehse-secim-cubugu-ozet { display: flex; flex-wrap: wrap; align-items: center; gap: .9rem; font-size: .9rem; }
+        .mehse-secim-cubugu-ozet > span { display: inline-flex; align-items: center; gap: .35rem; }
+        .mehse-secim-cubugu-ozet .eksik { color: rgb(180 83 9); }
+    </style>
 </x-filament-panels::page>

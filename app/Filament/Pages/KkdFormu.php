@@ -247,6 +247,86 @@ class KkdFormu extends Page
         $this->secilenKkdler = [];
     }
 
+    /*
+    |--------------------------------------------------------------------------
+    | KKD şablonlarım (site denetimi 22.11 madde 13, 11.12.2026)
+    |--------------------------------------------------------------------------
+    | Uzmanın kendi KKD setleri (ör. "Kaynakçı", "Boyacı") users.ayarlar['kkd_sablonlari']'nda
+    | saklanır; tüm firmalarında tek tıkla uygulanır. Ad aynıysa üzerine yazılır.
+    */
+
+    public const SABLON_SINIRI = 20;
+
+    public ?string $yeniSablonAdi = null;
+
+    /** @return array<int, array{ad: string, kkdler: array<int, string>, matris: array<int, array<string, string>>}> */
+    #[Computed]
+    public function kkdSablonlari(): array
+    {
+        $user = Filament::auth()->user();
+
+        return array_values((array) (((array) ($user?->ayarlar ?? []))['kkd_sablonlari'] ?? []));
+    }
+
+    public function sablonKaydet(): void
+    {
+        $ad = trim((string) $this->yeniSablonAdi);
+        if ($ad === '') {
+            Notification::make()->title('Şablona bir ad verin')->body('Örn. Kaynakçı, Boyacı, Forklift operatörü.')->warning()->send();
+
+            return;
+        }
+        if (! $this->secilenKkdler && ! $this->matristenGelenKkdler) {
+            Notification::make()->title('Önce KKD seçin')->body('Şablon, şu an seçili KKD\'lerden oluşur.')->warning()->send();
+
+            return;
+        }
+
+        $sablonlar = collect($this->kkdSablonlari)->reject(fn ($s) => mb_strtolower($s['ad']) === mb_strtolower($ad))->values();
+        if ($sablonlar->count() >= self::SABLON_SINIRI) {
+            Notification::make()->title('En çok '.self::SABLON_SINIRI.' şablon kaydedilebilir')->body('Kullanmadığınız bir şablonu silin.')->warning()->send();
+
+            return;
+        }
+
+        $sablonlar->push(['ad' => mb_substr($ad, 0, 60), 'kkdler' => array_values($this->secilenKkdler), 'matris' => array_values($this->matristenGelenKkdler)]);
+        \App\Support\KullaniciAyarlari::kaydet(Filament::auth()->user(), ['kkd_sablonlari' => $sablonlar->sortBy('ad', SORT_NATURAL | SORT_FLAG_CASE)->values()->all()]);
+        unset($this->kkdSablonlari);
+        $this->yeniSablonAdi = null;
+
+        Notification::make()->title('"'.$ad.'" şablonu kaydedildi')->success()->send();
+    }
+
+    public function sablonUygula(int $i): void
+    {
+        $s = $this->kkdSablonlari[$i] ?? null;
+        if (! $s) {
+            return;
+        }
+
+        $this->secilenKkdler = array_values(array_unique([...$this->secilenKkdler, ...($s['kkdler'] ?? [])]));
+        $mevcut = collect($this->matristenGelenKkdler)->pluck('ad')->map(fn ($a) => mb_strtolower((string) $a));
+        foreach ($s['matris'] ?? [] as $m) {
+            if (! $mevcut->contains(mb_strtolower((string) ($m['ad'] ?? '')))) {
+                $this->matristenGelenKkdler[] = $m;
+            }
+        }
+
+        Notification::make()->title('"'.$s['ad'].'" şablonu uygulandı')->success()->send();
+    }
+
+    public function sablonSil(int $i): void
+    {
+        $sablonlar = $this->kkdSablonlari;
+        if (! isset($sablonlar[$i])) {
+            return;
+        }
+
+        unset($sablonlar[$i]);
+        \App\Support\KullaniciAyarlari::kaydet(Filament::auth()->user(), ['kkd_sablonlari' => array_values($sablonlar)]);
+        unset($this->kkdSablonlari);
+    }
+
     /** Sektöre veya tehlike sınıfına göre hazır EN standartlı KKD setini tek tıkla seçer. */
     public function sektorKkdPaketiUygula(string $paket): void
     {

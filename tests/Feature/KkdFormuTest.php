@@ -47,6 +47,45 @@ class KkdFormuTest extends TestCase
         $this->assertStringStartsWith('KKD-'.now()->year.'-', $form->form_no);
     }
 
+    public function test_kkd_sablonu_kaydedilir_baska_firmada_uygulanir_ve_silinir(): void
+    {
+        // Site denetimi 22.11 madde 13 (11.12.2026)
+        $a = Firma::factory()->for($this->uzman)->create();
+        $b = Firma::factory()->for($this->uzman)->create();
+        $ilkKkd = config('isg.kkd.kategoriler.bas_yuz.maddeler.0.ad');
+
+        Livewire::test(KkdSayfasi::class)->set('firmaId', $a->id)
+            ->call('sablonKaydet')->assertNotified('Şablona bir ad verin')
+            ->set('yeniSablonAdi', 'Kaynakçı')->call('sablonKaydet')->assertNotified('Önce KKD seçin')
+            ->call('kkdToggle', 'bas_yuz', $ilkKkd)
+            ->call('sablonKaydet')->assertNotified('"Kaynakçı" şablonu kaydedildi')
+            ->assertSee('Kaynakçı');
+
+        $this->assertSame(['bas_yuz|'.$ilkKkd], $this->uzman->fresh()->ayarlar['kkd_sablonlari'][0]['kkdler']);
+
+        Livewire::test(KkdSayfasi::class)->set('firmaId', $b->id)
+            ->assertSet('secilenKkdler', [])
+            ->call('sablonUygula', 0)
+            ->assertSet('secilenKkdler', ['bas_yuz|'.$ilkKkd])
+            ->call('sablonSil', 0);
+
+        $this->assertSame([], $this->uzman->fresh()->ayarlar['kkd_sablonlari']);
+    }
+
+    public function test_secim_cubugu_calisan_ve_kkd_sayisini_gosterir(): void
+    {
+        // Site denetimi 22.11 madde 14 (11.12.2026)
+        $firma = Firma::factory()->for($this->uzman)->create();
+        $calisan = Calisan::factory()->for($firma)->create();
+
+        Livewire::test(KkdSayfasi::class)->set('firmaId', $firma->id)
+            ->assertSee('Çalışan seçin')
+            ->call('calisanToggle', $calisan->id)
+            ->assertSee('KKD seçin')
+            ->call('kkdToggle', 'bas_yuz', config('isg.kkd.kategoriler.bas_yuz.maddeler.0.ad'))
+            ->assertSee('1 sayfa teslim tutanağı');
+    }
+
     public function test_kategorinin_tumunu_sec(): void
     {
         $firma = Firma::factory()->for($this->uzman)->create();
