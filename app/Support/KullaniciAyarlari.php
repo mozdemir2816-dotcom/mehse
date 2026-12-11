@@ -27,7 +27,7 @@ class KullaniciAyarlari
     public const VARSAYILAN_TEMA = 'pano';
 
     public const TEMALAR = [
-        'pano' => 'Pano',
+        'pano' => 'Modern Kurumsal', // 11.12.2026: tema seçicideki adla aynı (eskiden "Pano")
         'klasik' => 'Klasik',
         'material' => 'Google Material',
         'windows11' => 'Windows 11',

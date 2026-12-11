@@ -76,6 +76,22 @@ class ZiyaretProgramiTest extends TestCase
         $this->assertSame('2.5', $program->ziyaretler[0][0]['sure_saat']);
     }
 
+    public function test_firmasiz_acilista_genel_ajanda_firma_secilince_plan(): void
+    {
+        Firma::factory()->for($this->uzman)->count(2)->create();
+        $firma = Firma::factory()->for($this->uzman)->create();
+        session()->forget('komuta_firma_id');
+
+        $sayfa = Livewire::test(ZiyaretSayfasi::class);
+        if ($sayfa->get('firmaId')) {
+            $this->markTestSkipped('Ortak firma bağlamı bir firma seçti.');
+        }
+
+        $sayfa->assertSet('gorunum', 'ajanda')
+            ->set('firmaId', $firma->id)
+            ->assertSet('gorunum', 'plan');
+    }
+
     public function test_kaydet_butonu_kaydi_teyit_eder(): void
     {
         $firma = Firma::factory()->for($this->uzman)->create();

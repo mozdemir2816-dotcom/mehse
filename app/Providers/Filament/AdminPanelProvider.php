@@ -106,6 +106,8 @@ class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path('admin')
             // Üst barda arama kutusu: Ctrl+K (Mac'te ⌘K) ile açılır, kutuda ipucu görünür.
+            // 11.12.2026: üst arama sayfa adlarını da bulur ("Sayfalar" grubu, eş anlamlılarla).
+            ->globalSearch(\App\Support\SayfaAramaSaglayicisi::class)
             ->globalSearchKeyBindings(['ctrl+k', 'command+k'])
             ->globalSearchFieldKeyBindingSuffix()
             ->login(\App\Filament\Auth\Login::class)

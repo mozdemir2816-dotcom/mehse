@@ -61,6 +61,9 @@ class ZiyaretProgrami extends Page
 
     public int $yil;
 
+    /** Firma seçilmeden açılıp Genel Ajanda'ya alındıysa (ilk firma seçiminde plan görünümüne döner). */
+    public bool $firmasizAcildi = false;
+
     public ?string $takvimAy = null;
 
     public ?string $takvimSeciliTarih = null;
@@ -100,6 +103,13 @@ class ZiyaretProgrami extends Page
         if ($firmaId = request()->integer('firma') ?: KomutaFirma::baslangic($this->firmalar)) {
             $this->firmaId = $firmaId;
             KomutaFirma::sec($firmaId);
+        }
+
+        // Site denetimi 22.11 madde 9 (11.12.2026): firma seçili değilken "Firma Bazlı Yıllık Plan" boş açılıyordu;
+        // adreste görünüm istenmemişse portföyün tamamını gösteren Genel Ajanda ile açılır.
+        if (! $this->firmaId && ! request()->has('gorunum')) {
+            $this->gorunum = 'ajanda';
+            $this->firmasizAcildi = true;
         }
 
         // Ana sayfa widget'ından gelen bağlantı: ?yil=2026&ay=10 (1–12).
@@ -313,6 +323,11 @@ class ZiyaretProgrami extends Page
     public function updatedFirmaId(): void
     {
         KomutaFirma::sec($this->firmaId);
+        // Firmasız açılışta Genel Ajanda'ya alınmıştı: firma seçilince o firmanın yıllık planı açılır.
+        if ($this->firmasizAcildi && $this->firmaId) {
+            $this->firmasizAcildi = false;
+            $this->gorunum = 'plan';
+        }
         unset($this->firma, $this->yasalDakika, $this->ayKritikGorevleri, $this->program, $this->takvimGunler, $this->yillikPlan, $this->yapilacaklar, $this->aylikYapilacakSayilari);
         $this->takvimAy = null;
     }
