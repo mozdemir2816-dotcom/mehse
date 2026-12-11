@@ -1359,7 +1359,7 @@
                                         </td>
                                         <td style="text-align:center;padding:.45rem .6rem;font-weight:600;white-space:nowrap">{{ $om['hiyerarsi_etiket'] }}</td>
                                         <td style="padding:.45rem .6rem;color:rgb(71 85 105)">{{ \Illuminate\Support\Str::limit($om['oneri'], 85) }}</td>
-                                        <td style="text-align:center;padding:.45rem .6rem;white-space:nowrap">{{ $om['termin'] }}</td>
+                                        <td style="text-align:center;padding:.45rem .6rem;white-space:nowrap">{{ \App\Support\TerminBicimi::goster($om['termin']) }}</td>
                                     </tr>
                                 @endforeach
                             </tbody>

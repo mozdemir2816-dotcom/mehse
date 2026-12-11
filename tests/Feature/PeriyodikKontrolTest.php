@@ -51,6 +51,26 @@ class PeriyodikKontrolTest extends TestCase
         $this->assertSame('2027-03-15', $e->sonraki_vize_tarihi->toDateString());
     }
 
+    public function test_termin_listesi_periyodik_muayenesi_olmayanlari_gostermez(): void
+    {
+        // Site denetimi 22.11 madde 10 (11.12.2026)
+        IsEkipmani::create(['firma_id' => $this->firma->id, 'kategori' => 'basincli_kap', 'ekipman_adi' => 'Kompresör', 'muayene_periyodu_ay' => 12, 'son_muayene_tarihi' => now()->subMonths(2)->toDateString(), 'sonuc' => 'uygun']);
+        IsEkipmani::create(['firma_id' => $this->firma->id, 'kategori' => 'diger_ekipman', 'ekipman_adi' => 'El Arabası', 'muayene_periyodu_ay' => 12]);
+
+        $sayfa = Livewire::test(PeriyodikKontrolSayfasi::class)->set('firmaId', null);
+        $this->assertSame(['Kompresör'], $sayfa->instance()->portfoyEkipmanlari->pluck('ekipman_adi')->all());
+
+        $sayfa->set('durumFiltre', 'muaf');
+        $this->assertSame(['El Arabası'], $sayfa->instance()->portfoyEkipmanlari->pluck('ekipman_adi')->all());
+    }
+
+    public function test_termin_bicimi_tarihi_gun_ay_yil_gosterir(): void
+    {
+        $this->assertSame('22.10.2026', \App\Support\TerminBicimi::goster('2026-10-22'));
+        $this->assertSame('Sürekli', \App\Support\TerminBicimi::goster('Sürekli'));
+        $this->assertSame('—', \App\Support\TerminBicimi::goster(null, '—'));
+    }
+
     public function test_vize_durumu_sonraki_tarihe_gore_belirlenir(): void
     {
         $gecerli = IsEkipmani::create(['firma_id' => $this->firma->id, 'kategori' => 'basincli_kap', 'ekipman_adi' => 'Kompresör', 'muayene_periyodu_ay' => 12, 'son_muayene_tarihi' => now()->subMonths(2)->toDateString(), 'sonuc' => 'uygun']);

@@ -610,7 +610,9 @@ class PeriyodikKontrol extends Page
             ->orderByRaw('sonraki_vize_tarihi is null')
             ->orderBy('sonraki_vize_tarihi')
             ->get()
-            ->filter(fn (IsEkipmani $e) => ! $this->durumFiltre || $e->vizeDurumu() === $this->durumFiltre)
+            // Site denetimi 22.11 madde 10 (11.12.2026): periyodik muayenesi olmayan ("muaf") makineler termin listesine
+            // girmez; yalnız durum filtresinde "Periyodik Muayene Yok" seçilince listelenir.
+            ->filter(fn (IsEkipmani $e) => $this->durumFiltre ? $e->vizeDurumu() === $this->durumFiltre : $e->vizeDurumu() !== 'muaf')
             ->filter(fn (IsEkipmani $e) => $aranan === '' || str_contains(
                 mb_strtolower(implode(' ', [$e->ekipman_adi, $e->seri_no, $e->konum, $e->marka_model, $e->firma?->unvan])),
                 $aranan,

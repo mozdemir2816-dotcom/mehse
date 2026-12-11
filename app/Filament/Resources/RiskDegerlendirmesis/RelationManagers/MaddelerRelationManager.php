@@ -235,7 +235,8 @@ class MaddelerRelationManager extends RelationManager
                         default => 'gray',
                     })
                     ->toggleable(),
-                TextColumn::make('termin')->label('Termin')->placeholder('—')->toggleable(),
+                TextColumn::make('termin')->label('Termin')->placeholder('—')->toggleable()
+                    ->formatStateUsing(fn ($state) => \App\Support\TerminBicimi::goster($state)),
                 TextColumn::make('durum')->label('Durum')->badge()
                     ->formatStateUsing(fn (string $state) => config('isg.risk_madde_durumlari.'.$state, $state))
                     ->color(fn (string $state) => match ($state) {

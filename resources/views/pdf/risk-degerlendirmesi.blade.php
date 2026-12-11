@@ -449,7 +449,7 @@
             <td style="text-align:center"><b>{{ $dof['hiyerarsi_etiket'] }}</b></td>
             <td>{{ \Illuminate\Support\Str::limit($dof['oneri'], 115) }}</td>
             <td>{{ $dof['sorumlu'] }}</td>
-            <td>{{ $dof['termin'] }}</td>
+            <td>{{ \App\Support\TerminBicimi::goster($dof['termin']) }}</td>
             <td style="text-align:center">{{ $dof['duzey_kisa'] }} &rarr; <b>{{ $dof['son_duzey_kisa'] }}</b></td>
         </tr>
         @endforeach
