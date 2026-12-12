@@ -57,6 +57,7 @@ class BildirimTarayici
 
         $bulunan = $firmalar->flatMap(fn (Firma $f) => static::firmaBildirimleri($f, $kullanici))
             ->merge(static::genelBildirimler())
+            ->merge(static::yeniUyeBildirimleri($kullanici))
             ->keyBy('anahtar');
 
         $yeni = 0;
@@ -89,6 +90,66 @@ class BildirimTarayici
         if (! $son || Carbon::parse($son)->lt(now()->subMinutes(static::OTOMATIK_TARAMA_DK))) {
             static::tara($kullanici);
         }
+    }
+
+    /** Yeni üyenin kayıttan sonra yetki bekleme bildirimi bu kadar gün açık kalır (yetki verilince hemen kapanır). */
+    public const YENI_UYE_GUN = 30;
+
+    /**
+     * Yalnız sahip hesap: kendiliğinden açılan bireysel uzman hesapları hiçbir
+     * sayfa yetkisi tanımlanmamışsa "yetki bekliyor" bildirimi. Yetki verilince
+     * sonraki taramada çözüldü olur. Kayıt anında KayitOl → yeniUyeBildir() yazar.
+     *
+     * @return Collection<int, array<string, mixed>>
+     */
+    public static function yeniUyeBildirimleri(User $kullanici): Collection
+    {
+        if (! $kullanici->sahipMi()) {
+            return collect();
+        }
+
+        return User::query()
+            ->where('rol', 'uzman')
+            ->where('aktif', true)
+            ->where(fn ($q) => $q->whereNull('unvan')->orWhere('unvan', '!=', 'isyeri_hekimi'))
+            ->where('created_at', '>=', now()->subDays(static::YENI_UYE_GUN))
+            ->whereDoesntHave('sayfaYetkileri')
+            ->get()
+            ->map(fn (User $u) => static::yeniUyeSatiri($u));
+    }
+
+    /** Kayıt anında tüm sahip hesaplara bildirimi hemen yazar (saatlik taramayı beklemeden). */
+    public static function yeniUyeBildir(User $yeni): void
+    {
+        try {
+            User::query()->where('rol', 'sahip')->where('aktif', true)->each(function (User $sahip) use ($yeni): void {
+                $satir = static::yeniUyeSatiri($yeni);
+                Bildirim::updateOrCreate(
+                    ['user_id' => $sahip->id, 'anahtar' => $satir['anahtar']],
+                    [...$satir, 'okundu_at' => null, 'cozuldu_at' => null],
+                );
+                \Illuminate\Support\Facades\Cache::forget("mehse_zil_sayi:{$sahip->id}");
+            });
+        } catch (Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('Yeni üye panel bildirimi yazılamadı', ['hata' => $e->getMessage()]);
+        }
+    }
+
+    /** @return array<string, mixed> */
+    private static function yeniUyeSatiri(User $u): array
+    {
+        $sinif = config('isg.kayit.sertifika_siniflari')[$u->unvan] ?? $u->unvan;
+
+        return [
+            'anahtar' => 'genel:yeni_uye:'.$u->id,
+            'firma_id' => null,
+            'seviye' => 'uyari',
+            'baslik' => 'Yeni üye yetki bekliyor: '.$u->name,
+            'aciklama' => trim($u->email.' · '.($u->telefon ?: 'telefon yok').($sinif ? ' · '.$sinif : '')
+                .' — '.$u->created_at?->format('d.m.Y H:i').' tarihinde kayıt oldu. Kullanıcı Yönetimi\'nden sayfa ve firma yetkilerini tanımlayın.'),
+            'tarih' => $u->created_at?->toDateString(),
+            'url' => static::url(fn () => \App\Filament\Pages\KullaniciYonetimi::getUrl()),
+        ];
     }
 
     /**

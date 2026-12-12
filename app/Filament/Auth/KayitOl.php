@@ -97,6 +97,7 @@ class KayitOl extends Register
 
         // Sahibe haber: yeni hesap yetkisiz, erişim tanımlanmalı. Hata kaydı kesmez.
         app(\App\Support\YoneticiBildirimi::class)->yeniUyeKaydi($user);
+        \App\Support\BildirimTarayici::yeniUyeBildir($user);
 
         Notification::make()
             ->title('Kaydınız alındı')

@@ -153,4 +153,28 @@ class YoneticiBildirimiTest extends TestCase
 
         $this->assertDatabaseHas('users', ['email' => 'can@ornek.com']);
     }
+
+    public function test_yeni_uye_sahibin_bildirim_ziline_duser_ve_yetki_verilince_kapanir(): void
+    {
+        config(['services.telegram.bot_token' => null, 'isg.teklif_bildirim_eposta' => null]);
+        $sahip = \App\Models\User::factory()->create(['rol' => 'sahip', 'aktif' => true]);
+
+        $this->uyeKaydet();
+
+        $uye = \App\Models\User::query()->where('email', 'can@ornek.com')->firstOrFail();
+        $kayit = \App\Models\Bildirim::query()->where('user_id', $sahip->id)->where('anahtar', 'genel:yeni_uye:'.$uye->id)->first();
+        $this->assertNotNull($kayit);
+        $this->assertSame('Yeni üye yetki bekliyor: Can Uzman', $kayit->baslik);
+        $this->assertStringContainsString('kullanici-yonetimi', (string) $kayit->url);
+        $this->assertSame(1, \App\Models\Bildirim::okunmamisSayisi($sahip->id));
+        $this->assertDatabaseMissing('bildirimler', ['user_id' => $uye->id, 'anahtar' => 'genel:yeni_uye:'.$uye->id]);
+
+        // Tarama bildirimi kapatmaz; yetki verilince kapatır.
+        \App\Support\BildirimTarayici::tara($sahip);
+        $this->assertNull($kayit->fresh()->cozuldu_at);
+
+        $uye->sayfaYetkileri()->create(['sayfa_anahtari' => 'ana-sayfa']);
+        \App\Support\BildirimTarayici::tara($sahip);
+        $this->assertNotNull($kayit->fresh()->cozuldu_at);
+    }
 }
