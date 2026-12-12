@@ -114,4 +114,43 @@ class YoneticiBildirimiTest extends TestCase
 
         $this->assertSame(1, Basvuru::count());
     }
+
+    private function uyeKaydet(): void
+    {
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+
+        Livewire::test(\App\Filament\Auth\KayitOl::class)
+            ->fillForm([
+                'name' => 'Can Uzman', 'email' => 'can@ornek.com', 'telefon' => '05551112233', 'unvan' => 'b_sinifi',
+                'password' => 'GucluSifre123', 'passwordConfirmation' => 'GucluSifre123',
+                'yasal_onay_sozlesme' => true, 'yasal_onay_kvkk' => true,
+            ])
+            ->call('register')
+            ->assertHasNoFormErrors();
+    }
+
+    public function test_yeni_uye_kaydi_yoneticiye_eposta_ile_bildirilir(): void
+    {
+        config(['services.telegram.bot_token' => null, 'isg.teklif_bildirim_eposta' => 'sahip@example.test', 'mail.default' => 'array']);
+
+        $this->uyeKaydet();
+
+        $mesajlar = app('mailer')->getSymfonyTransport()->messages();
+        $this->assertCount(1, $mesajlar);
+        $eposta = $mesajlar->first()->getOriginalMessage();
+        $this->assertSame('sahip@example.test', $eposta->getTo()[0]->getAddress());
+        $this->assertSame('Yeni üye kaydı — Can Uzman', $eposta->getSubject());
+        $this->assertStringContainsString('• E-posta: can@ornek.com', $eposta->getTextBody());
+        $this->assertStringContainsString('/admin/kullanici-yonetimi', $eposta->getTextBody());
+    }
+
+    public function test_uye_bildirimi_patlasa_da_kayit_tamamlanir(): void
+    {
+        config(['services.telegram.bot_token' => null, 'isg.teklif_bildirim_eposta' => 'sahip@example.test']);
+        Mail::shouldReceive('raw')->andThrow(new \RuntimeException('SMTP kapalı'));
+
+        $this->uyeKaydet();
+
+        $this->assertDatabaseHas('users', ['email' => 'can@ornek.com']);
+    }
 }

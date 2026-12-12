@@ -95,6 +95,9 @@ class KayitOl extends Register
             'incelendi_at' => now(),
         ]);
 
+        // Sahibe haber: yeni hesap yetkisiz, erişim tanımlanmalı. Hata kaydı kesmez.
+        app(\App\Support\YoneticiBildirimi::class)->yeniUyeKaydi($user);
+
         Notification::make()
             ->title('Kaydınız alındı')
             ->body('Yönetici size erişim tanımladıktan sonra ilgili sayfaları görebileceksiniz.')
