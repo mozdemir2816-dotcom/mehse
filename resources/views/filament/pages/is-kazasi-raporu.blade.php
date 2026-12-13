@@ -1,5 +1,5 @@
 @php
-    $kirmizi = '#dc2626';
+    $kirmizi = 'var(--mt-tehlike, #dc2626)';
     $lbl = 'font-weight:600;font-size:.82rem;display:block;margin-bottom:.25rem';
     $inp = 'width:100%;padding:.45rem .6rem;border-radius:.45rem;border:1px solid rgb(107 114 128 / .35);background:transparent;font-size:.82rem';
     $ozet = $this->onizleme;

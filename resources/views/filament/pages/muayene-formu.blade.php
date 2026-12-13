@@ -1,5 +1,5 @@
 @php
-    $teal = 'rgb(14 116 144)';
+    $teal = 'var(--mt-turkuaz, rgb(14 116 144))';
     $kutu = 'border:1px solid rgb(107 114 128 / .3);border-radius:.75rem;padding:1rem';
     $girdi = 'margin-top:.3rem;width:100%;padding:.5rem .75rem;border-radius:.5rem;border:1px solid rgb(107 114 128 / .35);background:transparent';
     $kucukGirdi = 'width:100%;padding:.3rem .45rem;border-radius:.4rem;border:1px solid rgb(107 114 128 / .3);background:transparent;font-size:.78rem';

@@ -1,8 +1,8 @@
 @php
-    $mor = 'rgb(37 99 235)';
-    $yesil = 'rgb(34 197 94)';
-    $kirmizi = 'rgb(239 68 68)';
-    $sari = 'rgb(234 179 8)';
+    $mor = 'var(--mt-vurgu, rgb(37 99 235))';
+    $yesil = 'var(--mt-basari, rgb(34 197 94))';
+    $kirmizi = 'var(--mt-tehlike-parlak, rgb(239 68 68))';
+    $sari = 'var(--mt-uyari, rgb(234 179 8))';
     $kutu = 'border:1px solid rgb(107 114 128 / .3);border-radius:.75rem;padding:1rem';
 @endphp
 

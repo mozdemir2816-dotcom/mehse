@@ -1,5 +1,5 @@
 @php
-    $mor = 'rgb(37 99 235)';
+    $mor = 'var(--mt-vurgu, rgb(37 99 235))';
     $inp = 'margin-top:.3rem;width:100%;padding:.5rem .75rem;border-radius:.5rem;border:1px solid rgb(107 114 128 / .35);background:transparent';
     $lbl = 'font-weight:600;font-size:.82rem';
     $kutu = 'border:1px solid rgb(107 114 128 / .3);border-radius:.75rem;padding:1rem';

@@ -3,13 +3,13 @@
     $u = $this->kullanici;
     $o = $this->ozet;
     $gorsel = $this->gorselDurumu();
-    $mor = 'rgb(37 99 235)';
+    $mor = 'var(--mt-vurgu, rgb(37 99 235))';
     $indigo = 'rgb(99 102 241)';
     $turkuaz = 'rgb(20 184 166)';
-    $yesil = 'rgb(34 197 94)';
-    $sari = 'rgb(245 158 11)';
-    $kirmizi = 'rgb(239 68 68)';
-    $gri = 'rgb(95 87 112)';
+    $yesil = 'var(--mt-basari, rgb(34 197 94))';
+    $sari = 'var(--mt-uyari, rgb(245 158 11))';
+    $kirmizi = 'var(--mt-tehlike-parlak, rgb(239 68 68))';
+    $gri = 'var(--mt-metin-soluk, rgb(95 87 112))';
     $kutu = 'border:1px solid rgb(128 116 148 / .3);border-radius:.75rem;padding:1rem';
     // Kartlar: yuvarlak köşe + yumuşak gölge (Profilim yeniden tasarımı, 29.10.2026).
     $golge = 'border:1px solid rgb(128 116 148 / .2);border-radius:1rem;padding:1rem;box-shadow:0 1px 3px rgb(15 23 42 / .08)';

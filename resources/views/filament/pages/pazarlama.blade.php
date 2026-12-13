@@ -1,8 +1,8 @@
 @php
-    $mavi = '#2563EB';
-    $yesil = '#16A34A';
-    $sari = '#D97706';
-    $kirmizi = '#DC2626';
+    $mavi = 'var(--mt-vurgu, #2563EB)';
+    $yesil = 'var(--mt-basari, #16A34A)';
+    $sari = 'var(--mt-uyari, #D97706)';
+    $kirmizi = 'var(--mt-tehlike, #DC2626)';
     $kutu = 'background:#FFFFFF;border:1px solid #E2E8F0;border-radius:12px;padding:1rem';
 @endphp
 <x-filament-panels::page>

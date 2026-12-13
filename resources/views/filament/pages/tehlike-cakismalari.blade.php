@@ -1,6 +1,6 @@
 @php
-    $mor = 'rgb(37 99 235)';
-    $kirmizi = 'rgb(239 68 68)';
+    $mor = 'var(--mt-vurgu, rgb(37 99 235))';
+    $kirmizi = 'var(--mt-tehlike-parlak, rgb(239 68 68))';
     $kutu = 'border:1px solid rgb(107 114 128 / .3);border-radius:.75rem;padding:1rem';
     $cakismalar = $this->cakismalar();
 @endphp

@@ -1,7 +1,7 @@
 @php
     $renkler = ['bos' => '#374151', 'planlandi' => '#b45309', 'tamamlandi' => '#10b981'];
     $etiketler = ['bos' => 'Boş', 'planlandi' => 'Planlandı', 'tamamlandi' => 'Tamamlandı'];
-    $mor = 'rgb(37 99 235)';
+    $mor = 'var(--mt-vurgu, rgb(37 99 235))';
     $p = $this->plan;
     $kilit = $this->kilitAyIndeksi;
     $egitimKategorileri = config('isg.yillik_plan.egitim_kategorileri');
@@ -101,8 +101,8 @@
                 $cizgi = 'border:1px solid rgb(148 163 184 / .28)';
                 $th = $cizgi.';padding:.4rem .35rem;font-size:.69rem;font-weight:700;text-align:center;background:rgb(241 245 249)';
                 $td = $cizgi.';padding:.38rem .45rem;vertical-align:top';
-                $pRenk = '#b45309';
-                $gRenk = '#15803d';
+                $pRenk = 'var(--mt-uyari, #b45309)';
+                $gRenk = 'var(--mt-basari, #15803d)';
                 $anaKonular = collect($p->faaliyetler ?? [])->pluck('ana_konu')->filter()->unique()->values();
             @endphp
 

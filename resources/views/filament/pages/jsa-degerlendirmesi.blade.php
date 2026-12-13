@@ -1,5 +1,5 @@
 @php
-    $mor = 'rgb(37 99 235)';
+    $mor = 'var(--mt-vurgu, rgb(37 99 235))';
     $riskRozet = fn ($seviye) => match (\App\Models\JsaSablonu::riskRengi($seviye)) {
         'kritik' => '#7f1d1d', 'yuksek' => '#dc2626', 'orta' => '#b45309', 'dusuk' => '#15803d', default => '#9ca3af',
     };

@@ -1,7 +1,7 @@
 @php
     $cfg = config('isg.e_recetem');
-    $yesil = 'rgb(34 197 94)';
-    $mavi = 'rgb(37 99 235)';
+    $yesil = 'var(--mt-basari, rgb(34 197 94))';
+    $mavi = 'var(--mt-vurgu, rgb(37 99 235))';
     $grad = 'linear-gradient(135deg, rgb(37 99 235), rgb(14 165 233))';
     $kutu = 'border:1px solid rgb(107 114 128 / .3);border-radius:.75rem;padding:1rem';
 @endphp

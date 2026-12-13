@@ -1,5 +1,5 @@
 @php
-    $kirmizi = 'rgb(220 38 38)';
+    $kirmizi = 'var(--mt-tehlike, rgb(220 38 38))';
     $kutu = 'border:1px solid rgb(107 114 128 / .3);border-radius:.75rem;padding:1rem';
 @endphp
 

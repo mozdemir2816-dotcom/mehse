@@ -1,5 +1,5 @@
 @php
-    $mavi = 'rgb(37 99 235)';
+    $mavi = 'var(--mt-vurgu, rgb(37 99 235))';
     $kutu = 'border:1px solid rgb(107 114 128 / .3);border-radius:.75rem;padding:1rem';
     $grad = 'linear-gradient(135deg, rgb(37 99 235), rgb(29 78 216))';
 @endphp

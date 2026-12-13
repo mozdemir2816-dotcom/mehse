@@ -1,5 +1,5 @@
 @php
-    $turuncu = 'rgb(194 65 12)';
+    $turuncu = 'var(--mt-uyari, rgb(194 65 12))';
     $kutu = 'border:1px solid rgb(107 114 128 / .3);border-radius:.75rem;padding:1rem';
     // Kontrol listesi maddeleri kompakt (02.11.2026: dikey kaydırma ~yarıya)
     $madde_kutu = 'border:1px solid rgb(107 114 128 / .25);border-radius:.6rem;padding:.45rem .7rem';

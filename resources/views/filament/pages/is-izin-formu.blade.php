@@ -1,7 +1,7 @@
 @php
-    $turuncu = 'rgb(245 158 11)';
-    $yesil = 'rgb(4 120 87)';
-    $mor = 'rgb(37 99 235)';
+    $turuncu = 'var(--mt-uyari, rgb(245 158 11))';
+    $yesil = 'var(--mt-basari-koyu, rgb(4 120 87))';
+    $mor = 'var(--mt-vurgu, rgb(37 99 235))';
     $inp = 'margin-top:.3rem;width:100%;padding:.5rem .75rem;border-radius:.5rem;border:1px solid rgb(107 114 128 / .35);background:transparent';
     $lbl = 'font-weight:600;font-size:.82rem';
 

@@ -1,5 +1,5 @@
 @php
-    $altin = '#2563EB';
+    $altin = 'var(--mt-vurgu, #2563EB)';
     $kutu = 'border:1px solid rgb(107 114 128 / .3);border-radius:.75rem;padding:1rem';
     $icerik = $this->icerik;
     $coklu = $this->cokluEgiticiMi;

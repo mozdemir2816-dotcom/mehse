@@ -1,5 +1,5 @@
 @php
-    $teal = 'rgb(14 116 144)';
+    $teal = 'var(--mt-turkuaz, rgb(14 116 144))';
     $girdi = 'margin-top:.3rem;width:100%;padding:.5rem .75rem;border-radius:.5rem;border:1px solid rgb(107 114 128 / .35);background:transparent';
 @endphp
 

@@ -1,5 +1,5 @@
 @php
-    $mavi = 'rgb(59 130 246)';
+    $mavi = 'var(--mt-vurgu-parlak, rgb(59 130 246))';
     $kutu = 'border:1px solid rgb(107 114 128 / .3);border-radius:.75rem;padding:1rem';
 @endphp
 

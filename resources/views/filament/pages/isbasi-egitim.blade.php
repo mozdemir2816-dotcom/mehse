@@ -1,5 +1,5 @@
 @php
-    $yesil = 'rgb(4 120 87)';
+    $yesil = 'var(--mt-basari-koyu, rgb(4 120 87))';
 @endphp
 
 <x-filament-panels::page>

@@ -4,8 +4,8 @@
     $ileriEtiket = \App\Filament\Pages\RiskSihirbazi::ILERI_ETIKET;
     $sorular = config('isg.risk_ai.sorular', []);
     $sektorler = config('isg.risk_ai.sektorler', []);
-    $mor = 'rgb(37 99 235)';
-    $yesil = 'rgb(22 163 74)';
+    $mor = 'var(--mt-vurgu, rgb(37 99 235))';
+    $yesil = 'var(--mt-basari, rgb(22 163 74))';
     $grad = 'linear-gradient(90deg, rgb(37 99 235), rgb(29 78 216))';
     $kutu = 'border:1px solid rgb(148 163 184 / .32);border-radius:.75rem';
 @endphp

@@ -1,8 +1,8 @@
 {{-- Genel Ajanda: portföy takvimi (eski Saha Takvimi) — Concerns\PortfoyAjandasi --}}
 @php
-    $mor = 'rgb(37 99 235)';
-    $yesil = 'rgb(34 197 94)';
-    $mavi = 'rgb(29 78 216)';
+    $mor = 'var(--mt-vurgu, rgb(37 99 235))';
+    $yesil = 'var(--mt-basari, rgb(34 197 94))';
+    $mavi = 'var(--mt-vurgu, rgb(29 78 216))';
     $kutu = 'border:1px solid rgb(128 116 148 / .3);border-radius:.75rem;padding:1rem';
     $ozet = $this->ozet;
     $gunler = $this->gunlukGruplar;

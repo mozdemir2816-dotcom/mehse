@@ -5,8 +5,8 @@
     $afisler = config('isg.acil_durum.afisler');
     $sablonlar = config('isg.acil_durum.word_sablonlari');
     $ornekMetinler = config('isg.acil_durum.ornek_metinler', []);
-    $mor = 'rgb(37 99 235)';
-    $kirmizi = 'rgb(239 68 68)';
+    $mor = 'var(--mt-vurgu, rgb(37 99 235))';
+    $kirmizi = 'var(--mt-tehlike-parlak, rgb(239 68 68))';
     $kutu = 'border:1px solid rgb(107 114 128 / .3);border-radius:.75rem;padding:1rem';
     $alan = 'width:100%;padding:.45rem .6rem;border-radius:.45rem;border:1px solid rgb(107 114 128 / .35);background:transparent;font-size:.82rem';
     $lb = 'display:block;font-size:.78rem;font-weight:600;margin-bottom:.2rem';

@@ -1,5 +1,5 @@
 @php
-    $mor = 'rgb(168 85 247)';
+    $mor = 'var(--mt-mor, rgb(168 85 247))';
     $kutu = 'border:1px solid rgb(107 114 128 / .3);border-radius:.75rem;padding:1rem';
 @endphp
 

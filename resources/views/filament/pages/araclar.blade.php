@@ -1,5 +1,5 @@
 @php
-    $turuncu = '#2563EB';
+    $turuncu = 'var(--mt-vurgu, #2563EB)';
     $kutu = 'background:#FFFFFF;border:1px solid #E2E8F0;border-radius:12px;padding:1rem';
     $girdi = 'margin-top:.3rem;width:100%;padding:.5rem .75rem;border-radius:8px;border:1px solid #CBD5E1;background:#FFFFFF';
 @endphp

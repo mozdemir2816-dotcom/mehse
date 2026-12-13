@@ -1,6 +1,6 @@
 <x-filament-widgets::widget>
     @php
-        $mor = 'rgb(37 99 235)';
+        $mor = 'var(--mt-vurgu, rgb(37 99 235))';
         $durumRenk = ['bos' => 'rgb(156 163 175)', 'planlandi' => 'rgb(180 83 9)', 'tamamlandi' => 'rgb(21 128 61)'];
         $durumEtiket = ['bos' => 'Boş', 'planlandi' => 'Planlandı', 'tamamlandi' => 'Tamamlandı'];
 
