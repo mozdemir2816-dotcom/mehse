@@ -1,11 +1,11 @@
 @php
     $sekmeler = \App\Filament\Pages\KontrolMerkezi::SEKMELER;
-    $mor = '#2563EB';
-    $turkuaz = '#2563EB';
-    $yesil = '#059669';
-    $kirmizi = '#DC2626';
-    $sari = '#D97706';
-    $gri = '#64748B';
+    $mor = 'var(--mt-vurgu, #2563EB)';
+    $turkuaz = 'var(--mt-vurgu, #2563EB)';
+    $yesil = 'var(--mt-basari, #059669)';
+    $kirmizi = 'var(--mt-tehlike, #DC2626)';
+    $sari = 'var(--mt-uyari, #D97706)';
+    $gri = 'var(--mt-metin-soluk, #64748B)';
     $kutu = 'background:rgb(128 116 148 / .03);border:1px solid rgb(128 116 148 / .24);border-radius:12px;padding:1rem;box-shadow:0 1px 2px rgb(15 23 42 / .04)';
 @endphp
 
