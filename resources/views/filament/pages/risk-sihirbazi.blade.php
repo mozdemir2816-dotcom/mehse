@@ -14,31 +14,31 @@
     <style>
         .rs-top-card { background: var(--fi-body-bg, #fff); border: 1px solid rgb(148 163 184 / .28); border-radius: .85rem; padding: .6rem .95rem; box-shadow: 0 1px 3px rgb(15 23 42 / .05); }
         .dark .rs-top-card, .dark .rs-surface { background: rgb(24 24 27 / .85); border-color: rgb(255 255 255 / .1); }
-        .rs-surface { background: #fff; border: 1px solid rgb(148 163 184 / .28); border-radius: .85rem; padding: 1rem 1.1rem; box-shadow: 0 1px 2px rgb(15 23 42 / .04); }
+        .rs-surface { background: var(--mt-yuzey, #fff); border: 1px solid rgb(148 163 184 / .28); border-radius: .85rem; padding: 1rem 1.1rem; box-shadow: 0 1px 2px rgb(15 23 42 / .04); }
         .rs-label { display: block; font-size: .72rem; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; color: rgb(100 116 139); margin-bottom: .3rem; }
         .rs-control { width: 100%; padding: .52rem .72rem; border-radius: .55rem; border: 1px solid rgb(148 163 184 / .42); background: var(--fi-body-bg, #fff); color: inherit; font-size: .86rem; line-height: 1.35; transition: border-color .15s, box-shadow .15s; box-sizing: border-box; }
         .dark .rs-control { background: rgb(39 39 42 / .8); border-color: rgb(255 255 255 / .15); }
-        .rs-control:focus { outline: none; border-color: #2563eb; box-shadow: 0 0 0 3px rgb(37 99 235 / .14); }
+        .rs-control:focus { outline: none; border-color: var(--mt-vurgu, #2563eb); box-shadow: 0 0 0 3px rgb(37 99 235 / .14); }
         select.rs-control { appearance: auto; text-overflow: ellipsis; white-space: nowrap; overflow: hidden; padding-right: 1.75rem; height: 2.4rem; }
         textarea.rs-control { resize: vertical; min-height: 3.4rem; }
         .rs-method-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: .85rem; }
-        .rs-method-card { text-align: left; padding: 1.05rem; border-radius: .85rem; cursor: pointer; display: flex; flex-direction: column; gap: .6rem; height: 100%; border: 1.5px solid rgb(148 163 184 / .32); background: #fff; transition: transform .15s, border-color .15s, box-shadow .15s; position: relative; }
+        .rs-method-card { text-align: left; padding: 1.05rem; border-radius: .85rem; cursor: pointer; display: flex; flex-direction: column; gap: .6rem; height: 100%; border: 1.5px solid rgb(148 163 184 / .32); background: var(--mt-yuzey, #fff); transition: transform .15s, border-color .15s, box-shadow .15s; position: relative; }
         .dark .rs-method-card { background: rgb(24 24 27 / .85); border-color: rgb(255 255 255 / .12); }
         .rs-method-card:hover { transform: translateY(-2px); border-color: rgb(37 99 235 / .55); box-shadow: 0 6px 18px rgb(15 23 42 / .07); }
-        .rs-method-card.is-selected { border-color: #2563eb; background: rgb(37 99 235 / .05); box-shadow: 0 0 0 3px rgb(37 99 235 / .14); }
+        .rs-method-card.is-selected { border-color: var(--mt-vurgu, #2563eb); background: rgb(37 99 235 / .05); box-shadow: 0 0 0 3px rgb(37 99 235 / .14); }
         .rs-method-icon { width: 2.4rem; height: 2.4rem; border-radius: .65rem; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
         .rs-method-list { margin: auto 0 0; padding: .55rem 0 0; list-style: none; border-top: 1px dashed rgb(148 163 184 / .28); display: flex; flex-direction: column; gap: .25rem; font-size: .75rem; color: rgb(100 116 139); }
         .rs-method-list li { display: flex; align-items: flex-start; gap: .38rem; }
-        .rs-method-list li::before { content: '✓'; color: #16a34a; font-weight: 800; flex-shrink: 0; }
+        .rs-method-list li::before { content: '✓'; color: var(--mt-basari, #16a34a); font-weight: 800; flex-shrink: 0; }
         .rs-kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .65rem; margin-bottom: .9rem; }
-        .rs-kpi-card { background: #fff; border: 1px solid rgb(148 163 184 / .26); border-top: 3px solid rgb(148 163 184 / .45); border-radius: .7rem; padding: .65rem .85rem; }
+        .rs-kpi-card { background: var(--mt-yuzey, #fff); border: 1px solid rgb(148 163 184 / .26); border-top: 3px solid rgb(148 163 184 / .45); border-radius: .7rem; padding: .65rem .85rem; }
         .dark .rs-kpi-card { background: rgb(24 24 27 / .8); border-color: rgb(255 255 255 / .1); }
-        .rs-hazard-card { background: #fff; border: 1px solid rgb(148 163 184 / .28); border-left-width: 4px; border-radius: .75rem; padding: .95rem 1.05rem; box-shadow: 0 1px 2px rgb(15 23 42 / .03); }
+        .rs-hazard-card { background: var(--mt-yuzey, #fff); border: 1px solid rgb(148 163 184 / .28); border-left-width: 4px; border-radius: .75rem; padding: .95rem 1.05rem; box-shadow: 0 1px 2px rgb(15 23 42 / .03); }
         .dark .rs-hazard-card { background: rgb(24 24 27 / .85); border-color: rgb(255 255 255 / .1); }
         .rs-score-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: .65rem; align-items: end; margin-top: .75rem; padding-top: .75rem; border-top: 1px dashed rgb(148 163 184 / .28); }
-        .rs-paper { background: #fff; border: 1px solid rgb(148 163 184 / .35); border-radius: .85rem; overflow: hidden; box-shadow: 0 4px 16px rgb(15 23 42 / .06); }
+        .rs-paper { background: var(--mt-yuzey, #fff); border: 1px solid rgb(148 163 184 / .35); border-radius: .85rem; overflow: hidden; box-shadow: 0 4px 16px rgb(15 23 42 / .06); }
         .dark .rs-paper { background: rgb(24 24 27 / .9); border-color: rgb(255 255 255 / .12); }
-        .rs-paper-head { background: linear-gradient(135deg, #0f172a, #1e3a8a); color: #fff; padding: 1rem 1.15rem; display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; }
+        .rs-paper-head { background: linear-gradient(135deg, var(--mt-metin-koyu, #0f172a), var(--mt-vurgu-koyu, #1e3a8a)); color: #fff; padding: 1rem 1.15rem; display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; }
         .rs-pill-chip { display: inline-flex; align-items: center; gap: .3rem; padding: .22rem .58rem; border-radius: 9999px; font-size: .72rem; font-weight: 600; }
     </style>
 
@@ -48,7 +48,7 @@
     <div class="rs-top-card">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex-wrap:wrap;margin-bottom:.45rem">
             <div style="display:flex;align-items:center;gap:.65rem">
-                <div style="width:2.2rem;height:2.2rem;border-radius:.6rem;background:rgb(37 99 235 / .12);color:#2563eb;display:flex;align-items:center;justify-content:center;flex-shrink:0">
+                <div style="width:2.2rem;height:2.2rem;border-radius:.6rem;background:rgb(37 99 235 / .12);color:var(--mt-vurgu, #2563eb);display:flex;align-items:center;justify-content:center;flex-shrink:0">
                     <x-filament::icon icon="heroicon-o-shield-check" style="width:1.25rem;height:1.25rem"/>
                 </div>
                 <div>
@@ -58,7 +58,7 @@
             </div>
             <div style="display:flex;align-items:center;gap:.5rem">
                 @if (count($secilenler) > 0)
-                    <span class="rs-pill-chip" style="background:rgb(37 99 235 / .1);color:#2563eb">{{ count($secilenler) }} risk maddesi</span>
+                    <span class="rs-pill-chip" style="background:rgb(37 99 235 / .1);color:var(--mt-vurgu, #2563eb)">{{ count($secilenler) }} risk maddesi</span>
                 @endif
                 <x-filament::button color="gray" size="xs" icon="heroicon-o-arrow-path"
                     wire:click="sifirla" wire:confirm="Tüm sihirbaz verileri sıfırlansın mı?">
@@ -79,10 +79,10 @@
                         <span style="width:1.65rem;height:1.65rem;border-radius:9999px;display:flex;align-items:center;justify-content:center;font-size:.75rem;font-weight:800;color:#fff;background:{{ $renk }};flex-shrink:0">
                             {{ $tamam ? '✓' : $no }}
                         </span>
-                        <span style="font-size:.76rem;color:{{ $aktif ? '#1d4ed8' : ($tamam ? 'inherit' : 'rgb(100 116 139)') }};font-weight:{{ $aktif ? 700 : 500 }}">{{ $ad }}</span>
+                        <span style="font-size:.76rem;color:{{ $aktif ? 'var(--mt-vurgu, #1d4ed8)' : ($tamam ? 'inherit' : 'rgb(100 116 139)') }};font-weight:{{ $aktif ? 700 : 500 }}">{{ $ad }}</span>
                     </button>
                     @if (! $loop->last)
-                        <span style="height:2px;flex:1;min-width:12px;margin:0 .2rem;border-radius:2px;background:{{ $tamam ? '#16a34a' : 'rgb(148 163 184 / .28)' }}"></span>
+                        <span style="height:2px;flex:1;min-width:12px;margin:0 .2rem;border-radius:2px;background:{{ $tamam ? 'var(--mt-basari, #16a34a)' : 'rgb(148 163 184 / .28)' }}"></span>
                     @endif
                 </div>
             @endforeach
@@ -113,7 +113,7 @@
                             </select>
                         </div>
                         @if (empty($this->firmalar))
-                            <p style="margin-top:.35rem;font-size:.8rem;color:#b45309">
+                            <p style="margin-top:.35rem;font-size:.8rem;color:var(--mt-uyari, #b45309)">
                                 Henüz firma yok — önce <a href="{{ \App\Filament\Resources\Firmas\FirmaResource::getUrl() }}" style="text-decoration:underline">Firmalar</a>'dan ekleyin.
                             </p>
                         @endif
@@ -154,12 +154,12 @@
                                 <div style="min-width:210px;max-width:260px;flex:0 1 240px">
                                     <div style="display:flex;justify-content:space-between;align-items:center;font-size:.75rem;margin-bottom:.3rem">
                                         <span style="font-weight:700;color:rgb(71 85 105)">Md.6 Ekip Hazırlığı</span>
-                                        <span style="font-weight:800;color:{{ $hazirlik['hazir_rol'] >= 6 ? '#15803d' : ($hazirlik['hazir_rol'] >= 4 ? '#b45309' : '#b91c1c') }}">
+                                        <span style="font-weight:800;color:{{ $hazirlik['hazir_rol'] >= 6 ? 'var(--mt-basari, #15803d)' : ($hazirlik['hazir_rol'] >= 4 ? 'var(--mt-uyari, #b45309)' : 'var(--mt-tehlike-koyu, #b91c1c)') }}">
                                             {{ $hazirlik['hazir_rol'] }} / {{ $hazirlik['toplam_rol'] }} rol
                                         </span>
                                     </div>
                                     <div style="height:6px;border-radius:9999px;background:rgb(148 163 184 / .25);overflow:hidden">
-                                        <div style="height:100%;width:{{ $rolYuzde }}%;border-radius:9999px;background:{{ $hazirlik['hazir_rol'] >= 6 ? '#16a34a' : ($hazirlik['hazir_rol'] >= 4 ? '#d97706' : '#dc2626') }}"></div>
+                                        <div style="height:100%;width:{{ $rolYuzde }}%;border-radius:9999px;background:{{ $hazirlik['hazir_rol'] >= 6 ? 'var(--mt-basari, #16a34a)' : ($hazirlik['hazir_rol'] >= 4 ? 'var(--mt-uyari, #d97706)' : 'var(--mt-tehlike, #dc2626)') }}"></div>
                                     </div>
                                 </div>
                             @endif
@@ -167,9 +167,9 @@
 
                         @if ($hazirlik && ! empty($hazirlik['eksik_roller']))
                             <div style="margin-top:.75rem;padding-top:.65rem;border-top:1px dashed rgb(148 163 184 / .3);display:flex;flex-wrap:wrap;align-items:center;gap:.35rem">
-                                <span style="font-size:.72rem;font-weight:700;color:#b45309;margin-right:.2rem">Eksik Md.6 Roller:</span>
+                                <span style="font-size:.72rem;font-weight:700;color:var(--mt-uyari, #b45309);margin-right:.2rem">Eksik Md.6 Roller:</span>
                                 @foreach ($hazirlik['eksik_roller'] as $eksikRol)
-                                    <span class="rs-pill-chip" style="background:rgb(245 158 11 / .12);color:#92400e;border:1px solid rgb(245 158 11 / .3)">{{ $eksikRol }}</span>
+                                    <span class="rs-pill-chip" style="background:rgb(245 158 11 / .12);color:var(--mt-uyari-koyu, #92400e);border:1px solid rgb(245 158 11 / .3)">{{ $eksikRol }}</span>
                                 @endforeach
                             </div>
                         @endif
@@ -177,12 +177,12 @@
                         @if ($hazirlik && $hazirlik['mevcut_rd'])
                             <div style="margin-top:.75rem;padding:.7rem .9rem;border-radius:.65rem;border:1px solid rgb(37 99 235 / .22);background:rgb(37 99 235 / .04);display:flex;align-items:center;justify-content:space-between;gap:.75rem;flex-wrap:wrap">
                                 <div style="font-size:.8rem">
-                                    <div style="font-weight:700;color:#1e3a8a">
+                                    <div style="font-weight:700;color:var(--mt-vurgu-koyu, #1e3a8a)">
                                         Mevcut Geçerli Rapor: {{ $hazirlik['mevcut_rd']->belge_no }}
                                         <span style="font-weight:500;color:rgb(100 116 139)">(v{{ $hazirlik['mevcut_rd']->revizyon_no ?? '0' }} · {{ $hazirlik['mevcut_rd_madde'] }} madde · Geçerlilik: {{ $hazirlik['mevcut_rd']->gecerlilik_tarihi?->format('d.m.Y') ?? '—' }})</span>
                                     </div>
                                     @if (! empty($hazirlik['revizyon_gerekceleri']))
-                                        <div style="color:#b91c1c;font-weight:600;margin-top:.2rem;font-size:.76rem">
+                                        <div style="color:var(--mt-tehlike-koyu, #b91c1c);font-weight:600;margin-top:.2rem;font-size:.76rem">
                                             Md.12 Yasal Yenileme Tetikleyicisi: {{ implode(', ', $hazirlik['revizyon_gerekceleri']) }}
                                         </div>
                                     @endif
@@ -232,15 +232,15 @@
                         class="rs-method-card {{ $secili ? 'is-selected' : '' }}"
                         @style(['opacity:.55' => ! $y['hazir']])>
                         <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:.65rem;width:100%">
-                            <div class="rs-method-icon" style="background:{{ $y['zemin'] ?? 'rgb(37 99 235 / .1)' }};color:{{ $y['renk'] ?? '#2563eb' }}">
+                            <div class="rs-method-icon" style="background:{{ $y['zemin'] ?? 'rgb(37 99 235 / .1)' }};color:{{ $y['renk'] ?? 'var(--mt-vurgu, #2563eb)' }}">
                                 <x-filament::icon :icon="$y['ikon'] ?? 'heroicon-o-sparkles'" style="width:1.25rem;height:1.25rem"/>
                             </div>
                             <div style="display:flex;align-items:center;gap:.35rem">
                                 @if ($y['onerilen'])
-                                    <span class="rs-pill-chip" style="background:#dcfce7;color:#15803d;font-size:.66rem;letter-spacing:.03em">ÖNERİLEN</span>
+                                    <span class="rs-pill-chip" style="background:var(--mt-basari-zemin, #dcfce7);color:var(--mt-basari, #15803d);font-size:.66rem;letter-spacing:.03em">ÖNERİLEN</span>
                                 @endif
                                 @if ($secili)
-                                    <span style="width:1.35rem;height:1.35rem;border-radius:9999px;background:#2563eb;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:.72rem;font-weight:800">✓</span>
+                                    <span style="width:1.35rem;height:1.35rem;border-radius:9999px;background:var(--mt-vurgu, #2563eb);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:.72rem;font-weight:800">✓</span>
                                 @endif
                             </div>
                         </div>
@@ -258,7 +258,7 @@
             </div>
 
             @if ($yontemSecim)
-                <div style="margin-top:1rem;border:1px solid rgb(37 99 235 / .28);border-radius:.65rem;padding:.7rem 1rem;font-size:.83rem;background:rgb(37 99 235 / .05);color:#1e3a8a">
+                <div style="margin-top:1rem;border:1px solid rgb(37 99 235 / .28);border-radius:.65rem;padding:.7rem 1rem;font-size:.83rem;background:rgb(37 99 235 / .05);color:var(--mt-vurgu-koyu, #1e3a8a)">
                     <strong>{{ $yontemler[$yontemSecim]['ad'] }}</strong> seçildi — devam etmek için aşağıdaki <strong>"{{ $ileriEtiket[2] }}"</strong> butonuna tıklayın.
                 </div>
             @endif
@@ -609,7 +609,7 @@
                                 <x-filament::input.wrapper :valid="! $errors->has('aiEkipmanAdi')">
                                     <x-filament::input type="text" wire:model="aiEkipmanAdi" placeholder="Örn. Ultrasonik kaynak makinesi, Kumlama kabini, Şerit testere" maxlength="120" />
                                 </x-filament::input.wrapper>
-                                @error('aiEkipmanAdi') <div style="color:#b91c1c;font-size:.78rem;margin-top:.25rem">{{ $message }}</div> @enderror
+                                @error('aiEkipmanAdi') <div style="color:var(--mt-tehlike-koyu, #b91c1c);font-size:.78rem;margin-top:.25rem">{{ $message }}</div> @enderror
                             </div>
                             <x-filament::button type="submit" icon="heroicon-o-plus" wire:loading.attr="disabled" wire:target="aiOzelEkipmanEkle">Ekle</x-filament::button>
                         </form>
@@ -620,7 +620,7 @@
                         @if ($aiOzelSonuc)
                             <div wire:loading.remove wire:target="aiOzelEkipmanEkle" style="margin-top:.6rem;font-size:.82rem">{{ $aiOzelSonuc }}</div>
                         @elseif ($aiEkipmanHata)
-                            <div wire:loading.remove wire:target="aiOzelEkipmanEkle" style="margin-top:.6rem;font-size:.82rem;color:#b45309">{{ $aiEkipmanHata }}</div>
+                            <div wire:loading.remove wire:target="aiOzelEkipmanEkle" style="margin-top:.6rem;font-size:.82rem;color:var(--mt-uyari, #b45309)">{{ $aiEkipmanHata }}</div>
                         @endif
                     </div>
 
@@ -889,7 +889,7 @@
                 <div style="display:flex;flex-direction:column;gap:.75rem;max-width:28rem">
                     <input type="file" wire:model="excelDosya" accept=".xlsx,.xls,.csv"
                         style="padding:.5rem;border-radius:.5rem;border:1px solid rgb(107 114 128 / .35);background:transparent;font-size:.85rem">
-                    @error('excelDosya') <span style="color:#b91c1c;font-size:.8rem">{{ $message }}</span> @enderror
+                    @error('excelDosya') <span style="color:var(--mt-tehlike-koyu, #b91c1c);font-size:.8rem">{{ $message }}</span> @enderror
                     <div wire:loading wire:target="excelDosya" style="font-size:.8rem;color:rgb(107 114 128)">Yükleniyor…</div>
                     <x-filament::button icon="heroicon-o-magnifying-glass" wire:click="excelIceAktar" :disabled="! $excelDosya">
                         Dosyayı Tara ve Maddeleri Bul
@@ -973,7 +973,7 @@
                 <div style="display:flex;flex-direction:column;gap:.75rem;max-width:28rem">
                     <input type="file" wire:model="pdfDosya" accept=".pdf"
                         style="padding:.5rem;border-radius:.5rem;border:1px solid rgb(107 114 128 / .35);background:transparent;font-size:.85rem">
-                    @error('pdfDosya') <span style="color:#b91c1c;font-size:.8rem">{{ $message }}</span> @enderror
+                    @error('pdfDosya') <span style="color:var(--mt-tehlike-koyu, #b91c1c);font-size:.8rem">{{ $message }}</span> @enderror
                     <div wire:loading wire:target="pdfDosya,pdfIceAktar" style="font-size:.8rem;color:rgb(107 114 128)">
                         Okunuyor… (büyük belgelerde birkaç dakika sürebilir)
                     </div>
@@ -1103,25 +1103,25 @@
             @else
                 {{-- Canlı KPI Şeridi --}}
                 <div class="rs-kpi-grid">
-                    <div class="rs-kpi-card" style="border-top-color:#2563eb">
+                    <div class="rs-kpi-card" style="border-top-color:var(--mt-vurgu, #2563eb)">
                         <div class="rs-label" style="margin-bottom:.15rem">Toplam Madde</div>
                         <div style="font-size:1.25rem;font-weight:800">{{ $ozet5['toplam'] }}</div>
                     </div>
-                    <div class="rs-kpi-card" style="border-top-color:#dc2626">
-                        <div class="rs-label" style="margin-bottom:.15rem;color:#b91c1c">Çok Yüksek / Yüksek</div>
-                        <div style="font-size:1.25rem;font-weight:800;color:#b91c1c">{{ $ozet5['yuksek_kritik'] }}</div>
+                    <div class="rs-kpi-card" style="border-top-color:var(--mt-tehlike, #dc2626)">
+                        <div class="rs-label" style="margin-bottom:.15rem;color:var(--mt-tehlike-koyu, #b91c1c)">Çok Yüksek / Yüksek</div>
+                        <div style="font-size:1.25rem;font-weight:800;color:var(--mt-tehlike-koyu, #b91c1c)">{{ $ozet5['yuksek_kritik'] }}</div>
                     </div>
-                    <div class="rs-kpi-card" style="border-top-color:#d97706">
-                        <div class="rs-label" style="margin-bottom:.15rem;color:#b45309">Orta / Önemli</div>
-                        <div style="font-size:1.25rem;font-weight:800;color:#b45309">{{ $ozet5['orta'] }}</div>
+                    <div class="rs-kpi-card" style="border-top-color:var(--mt-uyari, #d97706)">
+                        <div class="rs-label" style="margin-bottom:.15rem;color:var(--mt-uyari, #b45309)">Orta / Önemli</div>
+                        <div style="font-size:1.25rem;font-weight:800;color:var(--mt-uyari, #b45309)">{{ $ozet5['orta'] }}</div>
                     </div>
-                    <div class="rs-kpi-card" style="border-top-color:#16a34a">
-                        <div class="rs-label" style="margin-bottom:.15rem;color:#15803d">Hedef Risk Azaltma</div>
-                        <div style="font-size:1.25rem;font-weight:800;color:#15803d">%{{ $ozet5['risk_azaltma_yuzde'] }}</div>
+                    <div class="rs-kpi-card" style="border-top-color:var(--mt-basari, #16a34a)">
+                        <div class="rs-label" style="margin-bottom:.15rem;color:var(--mt-basari, #15803d)">Hedef Risk Azaltma</div>
+                        <div style="font-size:1.25rem;font-weight:800;color:var(--mt-basari, #15803d)">%{{ $ozet5['risk_azaltma_yuzde'] }}</div>
                     </div>
-                    <div class="rs-kpi-card" style="border-top-color:#64748b">
+                    <div class="rs-kpi-card" style="border-top-color:var(--mt-metin-soluk, #64748b)">
                         <div class="rs-label" style="margin-bottom:.15rem">Önlem Eksik</div>
-                        <div style="font-size:1.25rem;font-weight:800">{{ $ozet5['eksik_onlem'] }}@if($ozet5['puansiz'] > 0) <span style="font-size:.78rem;color:#dc2626">({{ $ozet5['puansiz'] }} puansız)</span>@endif</div>
+                        <div style="font-size:1.25rem;font-weight:800">{{ $ozet5['eksik_onlem'] }}@if($ozet5['puansiz'] > 0) <span style="font-size:.78rem;color:var(--mt-tehlike, #dc2626)">({{ $ozet5['puansiz'] }} puansız)</span>@endif</div>
                     </div>
                 </div>
 
@@ -1136,7 +1136,7 @@
                         ] as $fKey => $fAd)
                             @php $aktifF = $riskFiltre === $fKey; @endphp
                             <button type="button" wire:click="$set('riskFiltre', '{{ $fKey }}')"
-                                style="padding:.34rem .72rem;border-radius:9999px;font-size:.76rem;font-weight:600;cursor:pointer;border:1px solid {{ $aktifF ? '#2563eb' : 'rgb(148 163 184 / .4)' }};background:{{ $aktifF ? '#2563eb' : 'transparent' }};color:{{ $aktifF ? '#fff' : 'inherit' }};white-space:nowrap">
+                                style="padding:.34rem .72rem;border-radius:9999px;font-size:.76rem;font-weight:600;cursor:pointer;border:1px solid {{ $aktifF ? 'var(--mt-vurgu, #2563eb)' : 'rgb(148 163 184 / .4)' }};background:{{ $aktifF ? 'var(--mt-vurgu, #2563eb)' : 'transparent' }};color:{{ $aktifF ? '#fff' : 'inherit' }};white-space:nowrap">
                                 {{ $fAd }}
                             </button>
                         @endforeach
@@ -1219,7 +1219,7 @@
                             </div>
 
                             <button type="button" wire:click="maddeCikar('{{ $m['anahtar'] }}')" title="Maddeyi kaldır"
-                                style="width:1.9rem;height:1.9rem;border-radius:.45rem;border:1px solid rgb(220 38 38 / .25);background:rgb(220 38 38 / .06);color:#b91c1c;cursor:pointer;font-size:.9rem;font-weight:700;flex-shrink:0;display:flex;align-items:center;justify-content:center">✕</button>
+                                style="width:1.9rem;height:1.9rem;border-radius:.45rem;border:1px solid rgb(220 38 38 / .25);background:rgb(220 38 38 / .06);color:var(--mt-tehlike-koyu, #b91c1c);cursor:pointer;font-size:.9rem;font-weight:700;flex-shrink:0;display:flex;align-items:center;justify-content:center">✕</button>
                         </div>
 
                         {{-- HAZOP puansızdır: Olasılık / Frekans / Şiddet seçicileri ve puan şeridi --}}
@@ -1313,7 +1313,7 @@
                     <div style="display:flex;align-items:center;gap:.65rem;flex-wrap:wrap">
                         <div style="text-align:right">
                             <div style="font-size:.68rem;opacity:.8;text-transform:uppercase">Hedef Risk Azaltma</div>
-                            <div style="font-size:1.35rem;font-weight:900;color:#86efac">%{{ $ozet6['risk_azaltma_yuzde'] }}</div>
+                            <div style="font-size:1.35rem;font-weight:900;color:var(--mt-basari-kenar, #86efac)">%{{ $ozet6['risk_azaltma_yuzde'] }}</div>
                         </div>
                         <x-filament::button size="xs" color="gray" wire:click="$toggle('canliOnizlemeAcik')">
                             {{ $canliOnizlemeAcik ? 'Tabloyu Gizle' : 'Tabloyu Göster' }}
@@ -1383,7 +1383,7 @@
                             @forelse ($uyeler as $u)
                                 <div style="font-weight:700">{{ $u['ad_soyad'] }}@if (! empty($u['imza_gorseli'])) <span style="color:{{ $yesil }};font-weight:500;font-size:.72rem"> · imza hazır</span>@endif</div>
                             @empty
-                                <div style="color:#b45309;font-weight:600">Tanımlı değil</div>
+                                <div style="color:var(--mt-uyari, #b45309);font-weight:600">Tanımlı değil</div>
                             @endforelse
                         </div>
                     @endforeach
@@ -1392,7 +1392,7 @@
                     Ekip; firmaya atanan İSG profesyonelleri ve Atama Yazıları'ndan otomatik gelir. Eksik roller kayıttan sonra açılan sayfada da eklenebilir.
                 </p>
                 @if ($this->firma && empty($this->ekipOnizleme['Çalışan Temsilcisi'] ?? []))
-                    <div role="alert" style="margin-top:.65rem;padding:.65rem .85rem;border-radius:.6rem;border:1px solid rgb(220 38 38 / .35);background:rgb(220 38 38 / .06);font-size:.8rem;color:#b91c1c">
+                    <div role="alert" style="margin-top:.65rem;padding:.65rem .85rem;border-radius:.6rem;border:1px solid rgb(220 38 38 / .35);background:rgb(220 38 38 / .06);font-size:.8rem;color:var(--mt-tehlike-koyu, #b91c1c)">
                         <strong>Yasal Uyarı (Md.6):</strong> Çalışan temsilcisi imzası bulunmayan risk analizi teftişte geçersiz sayılabilir.
                         Çalışan temsilcisini <a href="{{ \App\Filament\Pages\CalisanTemsilcisiSecimi::getUrl(['firma' => $this->firma->id]) }}" style="text-decoration:underline;font-weight:700;color:inherit">Çalışan Temsilcisi Seçimi</a>
                         sayfasından belirleyebilirsiniz; PDF'te imza yeri noktalı çizgiyle açık bırakılır.
@@ -1401,7 +1401,7 @@
             </div>
 
             @unless ($this->tumMaddelerPuanli())
-                <div style="margin-top:1rem;padding:.65rem .9rem;border-radius:.6rem;border:1px solid rgb(220 38 38 / .35);background:rgb(220 38 38 / .06);color:#b91c1c;font-size:.84rem;font-weight:600">
+                <div style="margin-top:1rem;padding:.65rem .9rem;border-radius:.6rem;border:1px solid rgb(220 38 38 / .35);background:rgb(220 38 38 / .06);color:var(--mt-tehlike-koyu, #b91c1c);font-size:.84rem;font-weight:600">
                     Bazı maddelerin puanı eksik — kaydetmeden önce Adım 5'e dönüp "Puansız" filtresiyle tamamlayın.
                 </div>
             @endunless

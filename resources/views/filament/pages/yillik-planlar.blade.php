@@ -38,11 +38,11 @@
             $tamAylar = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
             $kilitAyAdi = $tamAylar[$kilit] ?? \App\Filament\Pages\YillikPlanlar::AYLAR[$kilit];
         @endphp
-        <div style="border:1px solid rgb(245 158 11 / .4);background:rgb(245 158 11 / .08);border-radius:.6rem;padding:.6rem .85rem;font-size:.8rem;color:#b45309">
+        <div style="border:1px solid rgb(245 158 11 / .4);background:rgb(245 158 11 / .08);border-radius:.6rem;padding:.6rem .85rem;font-size:.8rem;color:var(--mt-uyari, #b45309)">
             ⚠ Bu firmanın sözleşme başlangıcı (atanmış uzman tarihi) <strong>{{ $kilitAyAdi }}</strong> ayı — önceki aylar planda seçilemez ve otomatik doldurulmaz.
         </div>
     @elseif ($p && $kilit >= 12)
-        <div style="border:1px solid rgb(239 68 68 / .4);background:rgb(239 68 68 / .08);border-radius:.6rem;padding:.6rem .85rem;font-size:.8rem;color:#b91c1c">
+        <div style="border:1px solid rgb(239 68 68 / .4);background:rgb(239 68 68 / .08);border-radius:.6rem;padding:.6rem .85rem;font-size:.8rem;color:var(--mt-tehlike-koyu, #b91c1c)">
             ⚠ Bu firmanın sözleşme başlangıcı {{ $yil }} yılından sonra — bu yıl için plan ayları seçilemez.
         </div>
     @endif
@@ -107,23 +107,23 @@
             @endphp
 
             <style>
-                .ycp-card { background: #fff; border: 1px solid rgb(148 163 184 / .28); border-radius: .85rem; padding: .9rem 1.05rem; box-shadow: 0 1px 3px rgb(15 23 42 / .04); }
+                .ycp-card { background: var(--mt-yuzey, #fff); border: 1px solid rgb(148 163 184 / .28); border-radius: .85rem; padding: .9rem 1.05rem; box-shadow: 0 1px 3px rgb(15 23 42 / .04); }
                 .dark .ycp-card { background: rgb(24 24 27 / .88); border-color: rgb(255 255 255 / .1); }
                 .ycp-kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: .75rem; margin-bottom: .9rem; }
-                .ycp-kpi { background: #fff; border: 1px solid rgb(148 163 184 / .26); border-top: 3px solid #2563eb; border-radius: .8rem; padding: .75rem .95rem; }
+                .ycp-kpi { background: var(--mt-yuzey, #fff); border: 1px solid rgb(148 163 184 / .26); border-top: 3px solid var(--mt-vurgu, #2563eb); border-radius: .8rem; padding: .75rem .95rem; }
                 .dark .ycp-kpi { background: rgb(24 24 27 / .88); border-color: rgb(255 255 255 / .1); }
-                .ycp-sticky-1 { position: sticky; left: 0; z-index: 3; background: #fff; }
-                .ycp-sticky-2 { position: sticky; left: 2.2rem; z-index: 3; background: #fff; box-shadow: 3px 0 6px -3px rgb(15 23 42 / .12); }
+                .ycp-sticky-1 { position: sticky; left: 0; z-index: 3; background: var(--mt-yuzey, #fff); }
+                .ycp-sticky-2 { position: sticky; left: 2.2rem; z-index: 3; background: var(--mt-yuzey, #fff); box-shadow: 3px 0 6px -3px rgb(15 23 42 / .12); }
                 .dark .ycp-sticky-1, .dark .ycp-sticky-2 { background: rgb(24 24 27); }
                 .ycp-th-sticky { background: rgb(241 245 249) !important; z-index: 5 !important; }
                 .dark .ycp-th-sticky { background: rgb(39 39 42) !important; }
                 .ycp-bar-col { display: flex; flex-direction: column; align-items: center; gap: .25rem; cursor: pointer; padding: .35rem .2rem; border-radius: .55rem; border: 1px solid transparent; transition: background .15s, border-color .15s; }
                 .ycp-bar-col:hover { background: rgb(37 99 235 / .06); }
-                .ycp-bar-col.is-active { background: rgb(37 99 235 / .1); border-color: #2563eb; }
+                .ycp-bar-col.is-active { background: rgb(37 99 235 / .1); border-color: var(--mt-vurgu, #2563eb); }
                 .ycp-pill { display: inline-flex; align-items: center; gap: .3rem; padding: .24rem .62rem; border-radius: 9999px; font-size: .73rem; font-weight: 700; white-space: nowrap; }
-                .ycp-mini-btn { padding: .16rem .38rem; border-radius: .35rem; border: 1px solid rgb(100 116 139 / .45); background: #fff; font-size: .64rem; font-weight: 700; cursor: pointer; color: #334155; line-height: 1.2; }
-                .dark .ycp-mini-btn { background: rgb(39 39 42); color: #e2e8f0; border-color: rgb(148 163 184 / .35); }
-                .ycp-mini-btn:hover { background: rgb(37 99 235 / .1); border-color: #2563eb; color: #1d4ed8; }
+                .ycp-mini-btn { padding: .16rem .38rem; border-radius: .35rem; border: 1px solid rgb(100 116 139 / .45); background: var(--mt-yuzey, #fff); font-size: .64rem; font-weight: 700; cursor: pointer; color: var(--mt-metin-koyu, #334155); line-height: 1.2; }
+                .dark .ycp-mini-btn { background: rgb(39 39 42); color: var(--mt-kenar, #e2e8f0); border-color: rgb(148 163 184 / .35); }
+                .ycp-mini-btn:hover { background: rgb(37 99 235 / .1); border-color: var(--mt-vurgu, #2563eb); color: var(--mt-vurgu, #1d4ed8); }
                 /* [B6] İç dikey kaydırma kaldırıldı — yalnız yatay kaydırma + doğal sayfa akışı */
                 .ycp-table-wrap { overflow-x: auto; overflow-y: visible; border-radius: .65rem; border: 1px solid rgb(148 163 184 / .3); }
                 .ycp-table-wrap thead tr:first-child th { position: sticky; top: 0; z-index: 6; }
@@ -132,47 +132,47 @@
 
             {{-- 1. YALNIZ YILLIK ÇALIŞMA PLANI KPI ŞERİDİ (4 KART) --}}
             <div class="ycp-kpi-grid">
-                <div class="ycp-kpi" style="border-top-color:{{ $analiz['oran'] === null ? '#64748b' : ($analiz['oran'] >= 80 ? '#16a34a' : ($analiz['oran'] >= 50 ? '#d97706' : '#dc2626')) }}">
-                    <div style="font-size:.72rem;font-weight:700;text-transform:uppercase;color:#64748b">Çalışma Planı Gerçekleşme</div>
+                <div class="ycp-kpi" style="border-top-color:{{ $analiz['oran'] === null ? 'var(--mt-metin-soluk, #64748b)' : ($analiz['oran'] >= 80 ? 'var(--mt-basari, #16a34a)' : ($analiz['oran'] >= 50 ? 'var(--mt-uyari, #d97706)' : 'var(--mt-tehlike, #dc2626)')) }}">
+                    <div style="font-size:.72rem;font-weight:700;text-transform:uppercase;color:var(--mt-metin-soluk, #64748b)">Çalışma Planı Gerçekleşme</div>
                     <div style="display:flex;align-items:baseline;gap:.45rem;margin-top:.2rem">
-                        <span style="font-size:1.65rem;font-weight:900;color:{{ $analiz['oran'] === null ? '#64748b' : ($analiz['oran'] >= 80 ? '#15803d' : ($analiz['oran'] >= 50 ? '#b45309' : '#dc2626')) }}">
+                        <span style="font-size:1.65rem;font-weight:900;color:{{ $analiz['oran'] === null ? 'var(--mt-metin-soluk, #64748b)' : ($analiz['oran'] >= 80 ? 'var(--mt-basari, #15803d)' : ($analiz['oran'] >= 50 ? 'var(--mt-uyari, #b45309)' : 'var(--mt-tehlike, #dc2626)')) }}">
                             {{ $analiz['oran'] === null ? '—' : '%'.$analiz['oran'] }}
                         </span>
-                        <span style="font-size:.73rem;color:#64748b">({{ $analiz['gerceklesen'] }} / {{ $analiz['vadesi_gelen'] }} vadesi gelen)</span>
+                        <span style="font-size:.73rem;color:var(--mt-metin-soluk, #64748b)">({{ $analiz['gerceklesen'] }} / {{ $analiz['vadesi_gelen'] }} vadesi gelen)</span>
                     </div>
                     <div style="height:6px;border-radius:9999px;background:rgb(148 163 184 / .25);margin-top:.45rem;overflow:hidden">
-                        <div style="height:100%;width:{{ (int) ($analiz['oran'] ?? 0) }}%;background:{{ ($analiz['oran'] ?? 0) >= 80 ? '#16a34a' : (($analiz['oran'] ?? 0) >= 50 ? '#d97706' : '#dc2626') }};border-radius:9999px"></div>
+                        <div style="height:100%;width:{{ (int) ($analiz['oran'] ?? 0) }}%;background:{{ ($analiz['oran'] ?? 0) >= 80 ? 'var(--mt-basari, #16a34a)' : (($analiz['oran'] ?? 0) >= 50 ? 'var(--mt-uyari, #d97706)' : 'var(--mt-tehlike, #dc2626)') }};border-radius:9999px"></div>
                     </div>
                 </div>
 
-                <div class="ycp-kpi" style="border-top-color:#2563eb">
-                    <div style="font-size:.72rem;font-weight:700;text-transform:uppercase;color:#64748b">Toplam Planlanan (P)</div>
-                    <div style="font-size:1.65rem;font-weight:900;color:#1e3a8a;margin-top:.2rem">{{ $analiz['planlanan_toplam'] }}</div>
-                    <div style="font-size:.73rem;color:#64748b">{{ $analiz['satir_sayisi'] }} faaliyet · {{ count($analiz['kategoriler']) }} ana konu</div>
+                <div class="ycp-kpi" style="border-top-color:var(--mt-vurgu, #2563eb)">
+                    <div style="font-size:.72rem;font-weight:700;text-transform:uppercase;color:var(--mt-metin-soluk, #64748b)">Toplam Planlanan (P)</div>
+                    <div style="font-size:1.65rem;font-weight:900;color:var(--mt-vurgu-koyu, #1e3a8a);margin-top:.2rem">{{ $analiz['planlanan_toplam'] }}</div>
+                    <div style="font-size:.73rem;color:var(--mt-metin-soluk, #64748b)">{{ $analiz['satir_sayisi'] }} faaliyet · {{ count($analiz['kategoriler']) }} ana konu</div>
                 </div>
 
-                <div class="ycp-kpi" style="border-top-color:#16a34a">
-                    <div style="font-size:.72rem;font-weight:700;text-transform:uppercase;color:#64748b">Gerçekleşen (G)</div>
-                    <div style="font-size:1.65rem;font-weight:900;color:#15803d;margin-top:.2rem">{{ $analiz['gerceklesen'] }}</div>
-                    <div style="font-size:.73rem;color:#64748b">Yıllık genel ilerleme: {{ $analiz['yillik_oran'] !== null ? '%'.$analiz['yillik_oran'] : '—' }}</div>
+                <div class="ycp-kpi" style="border-top-color:var(--mt-basari, #16a34a)">
+                    <div style="font-size:.72rem;font-weight:700;text-transform:uppercase;color:var(--mt-metin-soluk, #64748b)">Gerçekleşen (G)</div>
+                    <div style="font-size:1.65rem;font-weight:900;color:var(--mt-basari, #15803d);margin-top:.2rem">{{ $analiz['gerceklesen'] }}</div>
+                    <div style="font-size:.73rem;color:var(--mt-metin-soluk, #64748b)">Yıllık genel ilerleme: {{ $analiz['yillik_oran'] !== null ? '%'.$analiz['yillik_oran'] : '—' }}</div>
                 </div>
 
-                <div class="ycp-kpi" style="border-top-color:{{ $analiz['geciken'] > 0 ? '#dc2626' : '#16a34a' }}">
-                    <div style="font-size:.72rem;font-weight:700;text-transform:uppercase;color:#64748b">Geciken Faaliyet (●)</div>
-                    <div style="font-size:1.65rem;font-weight:900;color:{{ $analiz['geciken'] > 0 ? '#dc2626' : '#15803d' }};margin-top:.2rem">{{ $analiz['geciken'] }}</div>
-                    <div style="font-size:.73rem;color:#64748b">{{ $analiz['geciken'] > 0 ? 'Vadesi geçmiş açık P hücresi' : 'Tüm vadesi gelenler tamamlandı' }}</div>
+                <div class="ycp-kpi" style="border-top-color:{{ $analiz['geciken'] > 0 ? 'var(--mt-tehlike, #dc2626)' : 'var(--mt-basari, #16a34a)' }}">
+                    <div style="font-size:.72rem;font-weight:700;text-transform:uppercase;color:var(--mt-metin-soluk, #64748b)">Geciken Faaliyet (●)</div>
+                    <div style="font-size:1.65rem;font-weight:900;color:{{ $analiz['geciken'] > 0 ? 'var(--mt-tehlike, #dc2626)' : 'var(--mt-basari, #15803d)' }};margin-top:.2rem">{{ $analiz['geciken'] }}</div>
+                    <div style="font-size:.73rem;color:var(--mt-metin-soluk, #64748b)">{{ $analiz['geciken'] > 0 ? 'Vadesi geçmiş açık P hücresi' : 'Tüm vadesi gelenler tamamlandı' }}</div>
                 </div>
             </div>
 
             {{-- 2. YASAL KÜNYE, 31 ARALIK GEÇERLİLİK, KURUL ONAYI & MEVZUAT REHBERİ ŞERİDİ --}}
             <div class="ycp-card" style="margin-bottom:.9rem;padding:.65rem .95rem;display:flex;align-items:center;justify-content:space-between;gap:.65rem;flex-wrap:wrap">
                 <div style="display:flex;align-items:center;gap:.45rem;flex-wrap:wrap;font-size:.77rem">
-                    <span class="ycp-pill" style="background:rgb(37 99 235 / .1);color:#1d4ed8">{{ $belgeNo }}</span>
+                    <span class="ycp-pill" style="background:rgb(37 99 235 / .1);color:var(--mt-vurgu, #1d4ed8)">{{ $belgeNo }}</span>
                     <span class="ycp-pill" style="background:rgb(15 23 42 / .07);color:inherit">Geçerlilik Sonu: 31.12.{{ $yil }}</span>
                     @if ($kurulOnay)
-                        <span class="ycp-pill" style="background:{{ str_contains($kurulOnay, 'bekleniyor') ? 'rgb(245 158 11 / .14)' : 'rgb(22 163 74 / .12)' }};color:{{ str_contains($kurulOnay, 'bekleniyor') ? '#92400e' : '#166534' }}">{{ $kurulOnay }}</span>
+                        <span class="ycp-pill" style="background:{{ str_contains($kurulOnay, 'bekleniyor') ? 'rgb(245 158 11 / .14)' : 'rgb(22 163 74 / .12)' }};color:{{ str_contains($kurulOnay, 'bekleniyor') ? 'var(--mt-uyari-koyu, #92400e)' : 'var(--mt-basari-koyu, #166534)' }}">{{ $kurulOnay }}</span>
                     @endif
-                    <span class="ycp-pill" style="background:rgb(148 163 184 / .14);color:#475569;font-family:monospace">SHA-256: {{ $belgeHashKisa }}</span>
+                    <span class="ycp-pill" style="background:rgb(148 163 184 / .14);color:var(--mt-metin, #475569);font-family:monospace">SHA-256: {{ $belgeHashKisa }}</span>
                 </div>
                 <div style="display:flex;gap:.45rem;flex-wrap:wrap">
                     <x-filament::button size="xs" color="gray" icon="heroicon-o-chart-bar" wire:click="$toggle('analitikPanelAcik')">
@@ -187,7 +187,7 @@
             {{-- 6331 MEVZUAT REHBERİ (AÇILIR KART — İSG SUITE'TEN) --}}
             @if ($mevzuatRehberiAcik)
                 <div class="ycp-card" style="margin-bottom:.9rem;border-color:rgb(37 99 235 / .35);background:rgb(37 99 235 / .03)">
-                    <div style="font-weight:800;font-size:.88rem;color:#1e3a8a;margin-bottom:.5rem">6331 Sayılı Kanun & Yönetmelikler — Yıllık Çalışma Planı Müfettiş Kontrol Listesi</div>
+                    <div style="font-weight:800;font-size:.88rem;color:var(--mt-vurgu-koyu, #1e3a8a);margin-bottom:.5rem">6331 Sayılı Kanun & Yönetmelikler — Yıllık Çalışma Planı Müfettiş Kontrol Listesi</div>
                     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:.6rem;font-size:.77rem;line-height:1.45">
                         <div><strong>• Hazırlama & İmza (İGU Yön. m.9/2-ç, İH Yön. m.9/2-ç):</strong> Yıl başlamadan (veya atanma tarihinde) hazırlanır; <strong>İşveren + İGU + İşyeri Hekimi</strong> tarafından ad-soyad ve belge no ile imzalanır.</div>
                         <div><strong>• Geçerlilik Kuralı:</strong> Hangi tarihte hazırlanırsa hazırlansın ait olduğu takvim yılının <strong>31 Aralık</strong> tarihinde sona erer ve Yıllık Değerlendirme Raporu ile kıyaslanır.</div>
@@ -205,12 +205,12 @@
                         <div style="display:flex;justify-content:space-between;align-items:center;gap:.5rem;margin-bottom:.65rem;flex-wrap:wrap">
                             <div>
                                 <div style="font-weight:800;font-size:.86rem">12 Aylık Planlanan (P) vs Gerçekleşen (G)</div>
-                                <div style="font-size:.72rem;color:#64748b">Aya tıklayarak tabloyu o aya filtreleyebilirsiniz</div>
+                                <div style="font-size:.72rem;color:var(--mt-metin-soluk, #64748b)">Aya tıklayarak tabloyu o aya filtreleyebilirsiniz</div>
                             </div>
                             <div style="display:flex;gap:.5rem;font-size:.7rem;font-weight:700">
-                                <span style="color:#d97706">■ Planlı</span>
-                                <span style="color:#16a34a">■ Gerçekleşen</span>
-                                <span style="color:#dc2626">■ Geciken</span>
+                                <span style="color:var(--mt-uyari, #d97706)">■ Planlı</span>
+                                <span style="color:var(--mt-basari, #16a34a)">■ Gerçekleşen</span>
+                                <span style="color:var(--mt-tehlike, #dc2626)">■ Geciken</span>
                             </div>
                         </div>
                         <div style="display:grid;grid-template-columns:repeat(12,1fr);gap:.2rem;align-items:end;height:132px;padding-top:.4rem">
@@ -225,16 +225,16 @@
                                 <button type="button" wire:click="calismaAySec({{ $a['ay'] }})"
                                     class="ycp-bar-col {{ $seciliMi ? 'is-active' : '' }}"
                                     title="{{ $kilitAy ? $a['ad'].' — Sözleşme başlangıcı öncesi (kilitli)' : $a['ad'].': '.$a['planlanan'].' Planlı · '.$a['gerceklesen'].' Gerçekleşen · '.$a['geciken'].' Geciken' }}">
-                                    <span style="font-size:.62rem;font-weight:700;color:{{ $kilitAy ? '#94a3b8' : ($a['geciken'] > 0 ? '#dc2626' : '#64748b') }}">{{ $kilitAy ? '—' : ($a['planlanan'] ?: '') }}</span>
+                                    <span style="font-size:.62rem;font-weight:700;color:{{ $kilitAy ? 'var(--mt-metin-silik, #94a3b8)' : ($a['geciken'] > 0 ? 'var(--mt-tehlike, #dc2626)' : 'var(--mt-metin-soluk, #64748b)') }}">{{ $kilitAy ? '—' : ($a['planlanan'] ?: '') }}</span>
                                     <div style="display:flex;align-items:flex-end;gap:2px;height:86px">
                                         @if ($kilitAy)
-                                            <div style="width:18px;height:4px;border-radius:2px;background:#cbd5e1"></div>
+                                            <div style="width:18px;height:4px;border-radius:2px;background:var(--mt-kenar-koyu, #cbd5e1)"></div>
                                         @else
-                                            <div style="width:9px;height:{{ $a['planlanan'] > 0 ? max(4, $pYuk) : 0 }}px;border-radius:3px 3px 0 0;background:{{ $a['geciken'] > 0 ? '#fca5a5' : '#fbbf24' }}"></div>
-                                            <div style="width:9px;height:{{ $a['gerceklesen'] > 0 ? max(4, $gYuk) : 0 }}px;border-radius:3px 3px 0 0;background:#16a34a"></div>
+                                            <div style="width:9px;height:{{ $a['planlanan'] > 0 ? max(4, $pYuk) : 0 }}px;border-radius:3px 3px 0 0;background:{{ $a['geciken'] > 0 ? 'var(--mt-tehlike-kenar, #fca5a5)' : 'var(--mt-uyari-parlak, #fbbf24)' }}"></div>
+                                            <div style="width:9px;height:{{ $a['gerceklesen'] > 0 ? max(4, $gYuk) : 0 }}px;border-radius:3px 3px 0 0;background:var(--mt-basari, #16a34a)"></div>
                                         @endif
                                     </div>
-                                    <span style="font-size:.66rem;font-weight:{{ $a['ay'] === $buAyIndeks || $seciliMi ? 800 : 600 }};color:{{ $kilitAy ? '#94a3b8' : ($seciliMi ? '#1d4ed8' : ($a['ay'] === $buAyIndeks ? '#2563eb' : '#475569')) }}">{{ $a['ad'] }}</span>
+                                    <span style="font-size:.66rem;font-weight:{{ $a['ay'] === $buAyIndeks || $seciliMi ? 800 : 600 }};color:{{ $kilitAy ? 'var(--mt-metin-silik, #94a3b8)' : ($seciliMi ? 'var(--mt-vurgu, #1d4ed8)' : ($a['ay'] === $buAyIndeks ? 'var(--mt-vurgu, #2563eb)' : 'var(--mt-metin, #475569)')) }}">{{ $a['ad'] }}</span>
                                 </button>
                             @endforeach
                         </div>
@@ -244,7 +244,7 @@
                     <div class="ycp-card" style="display:flex;flex-direction:column;gap:.65rem">
                         <div style="display:flex;justify-content:space-between;align-items:center">
                             <div style="font-weight:800;font-size:.86rem">Kategori & Sorumlu Analizi</div>
-                            <span style="font-size:.71rem;color:#64748b">Tıklayarak filtreleyin</span>
+                            <span style="font-size:.71rem;color:var(--mt-metin-soluk, #64748b)">Tıklayarak filtreleyin</span>
                         </div>
 
                         <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.38rem">
@@ -252,9 +252,9 @@
                                 @php $aktifS = $calismaSorumlu === $rolAd; @endphp
                                 <button type="button" wire:click="$set('calismaSorumlu', '{{ $aktifS ? '' : $rolAd }}')"
                                     class="ycp-pill"
-                                    style="justify-content:space-between;cursor:pointer;border:1px solid {{ $aktifS ? '#2563eb' : 'rgb(148 163 184 / .35)' }};background:{{ $aktifS ? '#2563eb' : 'transparent' }};color:{{ $aktifS ? '#fff' : 'inherit' }};font-size:.7rem">
+                                    style="justify-content:space-between;cursor:pointer;border:1px solid {{ $aktifS ? 'var(--mt-vurgu, #2563eb)' : 'rgb(148 163 184 / .35)' }};background:{{ $aktifS ? 'var(--mt-vurgu, #2563eb)' : 'transparent' }};color:{{ $aktifS ? '#fff' : 'inherit' }};font-size:.7rem">
                                     <span>{{ $rolAd }}</span>
-                                    <span>{{ $rVeri['gerceklesen'] }}/{{ $rVeri['planlanan'] }}@if ($rVeri['geciken'] > 0) <strong style="color:{{ $aktifS ? '#fecaca' : '#dc2626' }}">({{ $rVeri['geciken'] }}!)</strong>@endif</span>
+                                    <span>{{ $rVeri['gerceklesen'] }}/{{ $rVeri['planlanan'] }}@if ($rVeri['geciken'] > 0) <strong style="color:{{ $aktifS ? 'var(--mt-tehlike-kenar, #fecaca)' : 'var(--mt-tehlike, #dc2626)' }}">({{ $rVeri['geciken'] }}!)</strong>@endif</span>
                                 </button>
                             @endforeach
                         </div>
@@ -263,13 +263,13 @@
                             @foreach ($analiz['kategoriler'] as $kat)
                                 @php $aktifK = $calismaAnaKonu === $kat['ad']; $kOran = (int) ($kat['oran'] ?? 0); @endphp
                                 <button type="button" wire:click="$set('calismaAnaKonu', '{{ $aktifK ? '' : addslashes($kat['ad']) }}')"
-                                    style="text-align:left;background:{{ $aktifK ? 'rgb(37 99 235 / .08)' : 'rgb(248 250 252 / .6)' }};border:1px solid {{ $aktifK ? '#2563eb' : 'rgb(148 163 184 / .2)' }};border-radius:.45rem;padding:.3rem .45rem;cursor:pointer">
+                                    style="text-align:left;background:{{ $aktifK ? 'rgb(37 99 235 / .08)' : 'rgb(248 250 252 / .6)' }};border:1px solid {{ $aktifK ? 'var(--mt-vurgu, #2563eb)' : 'rgb(148 163 184 / .2)' }};border-radius:.45rem;padding:.3rem .45rem;cursor:pointer">
                                     <div style="display:flex;justify-content:space-between;gap:.3rem;font-size:.67rem;font-weight:700;margin-bottom:.2rem">
                                         <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ $kat['ad'] }}</span>
-                                        <span style="color:{{ $kat['geciken'] > 0 ? '#dc2626' : '#15803d' }};white-space:nowrap">{{ $kat['gerceklesen'] }}/{{ $kat['planlanan'] }} (%{{ $kOran }})</span>
+                                        <span style="color:{{ $kat['geciken'] > 0 ? 'var(--mt-tehlike, #dc2626)' : 'var(--mt-basari, #15803d)' }};white-space:nowrap">{{ $kat['gerceklesen'] }}/{{ $kat['planlanan'] }} (%{{ $kOran }})</span>
                                     </div>
                                     <div style="height:4px;border-radius:9999px;background:rgb(148 163 184 / .24);overflow:hidden">
-                                        <div style="height:100%;width:{{ $kOran }}%;background:{{ $kOran >= 80 ? '#16a34a' : ($kOran >= 40 ? '#2563eb' : '#d97706') }};border-radius:9999px"></div>
+                                        <div style="height:100%;width:{{ $kOran }}%;background:{{ $kOran >= 80 ? 'var(--mt-basari, #16a34a)' : ($kOran >= 40 ? 'var(--mt-vurgu, #2563eb)' : 'var(--mt-uyari, #d97706)') }};border-radius:9999px"></div>
                                     </div>
                                 </button>
                             @endforeach
@@ -300,14 +300,14 @@
                         ] as $fk => $fad)
                             @php $af = $calismaFiltre === $fk; @endphp
                             <button type="button" wire:click="$set('calismaFiltre', '{{ $fk }}')"
-                                style="padding:.3rem .68rem;border-radius:9999px;font-size:.74rem;font-weight:700;cursor:pointer;border:1px solid {{ $af ? '#2563eb' : 'rgb(148 163 184 / .4)' }};background:{{ $af ? '#2563eb' : '#fff' }};color:{{ $af ? '#fff' : '#334155' }}">
+                                style="padding:.3rem .68rem;border-radius:9999px;font-size:.74rem;font-weight:700;cursor:pointer;border:1px solid {{ $af ? 'var(--mt-vurgu, #2563eb)' : 'rgb(148 163 184 / .4)' }};background:{{ $af ? 'var(--mt-vurgu, #2563eb)' : '#fff' }};color:{{ $af ? '#fff' : 'var(--mt-metin-koyu, #334155)' }}">
                                 {{ $fad }}
                             </button>
                         @endforeach
 
                         @if ($calismaSeciliAy !== null || $calismaAnaKonu !== '' || $calismaSorumlu !== '' || $calismaArama !== '' || $calismaFiltre !== 'hepsi')
                             <button type="button" wire:click="calismaFiltreTemizle"
-                                style="padding:.28rem .58rem;border-radius:9999px;font-size:.72rem;font-weight:700;cursor:pointer;border:1px solid rgb(220 38 38 / .35);background:rgb(220 38 38 / .07);color:#b91c1c">
+                                style="padding:.28rem .58rem;border-radius:9999px;font-size:.72rem;font-weight:700;cursor:pointer;border:1px solid rgb(220 38 38 / .35);background:rgb(220 38 38 / .07);color:var(--mt-tehlike-koyu, #b91c1c)">
                                 Filtreyi Temizle ✕
                             </button>
                         @endif
@@ -338,7 +338,7 @@
                                 <th rowspan="2" style="{{ $th }};width:1.9rem">No</th>
                                 <th rowspan="2" style="{{ $th }};min-width:13.5rem;text-align:left">Ana Konu, Planlanan Faaliyet, Periyot & Sorumlu</th>
                                 @foreach (['OCA', 'ŞUB', 'MAR', 'NİS', 'MAY', 'HAZ', 'TEM', 'AĞU', 'EYL', 'EKİ', 'KAS', 'ARA'] as $ayIdx => $ay)
-                                    <th colspan="2" style="{{ $th }};padding:.25rem .05rem;{{ $ayIdx === $buAyIndeks ? 'background:rgb(37 99 235 / .14);color:#1d4ed8' : '' }}">{{ $ay }}</th>
+                                    <th colspan="2" style="{{ $th }};padding:.25rem .05rem;{{ $ayIdx === $buAyIndeks ? 'background:rgb(37 99 235 / .14);color:var(--mt-vurgu, #1d4ed8)' : '' }}">{{ $ay }}</th>
                                 @endforeach
                                 <th rowspan="2" style="{{ $th }};width:9.5rem;text-align:left">Mevzuat Dayanağı / Kayıt-Kanıt / Açıklama</th>
                                 <th rowspan="2" style="{{ $th }};width:4.4rem">Durum</th>
@@ -354,15 +354,15 @@
                         <tbody>
                             @forelse ($filtreliFaaliyetler as $fi => $f)
                                 <tr>
-                                    <td style="{{ $td }};text-align:center;font-weight:700;color:#64748b">{{ $fi + 1 }}</td>
+                                    <td style="{{ $td }};text-align:center;font-weight:700;color:var(--mt-metin-soluk, #64748b)">{{ $fi + 1 }}</td>
                                     <td style="{{ $td }}">
                                         {{-- [H7] Kategori rozetleri üstte, 12A/3A/6A/1Y kısayolları sabit alt satırda — tutarlı satır ritmi --}}
                                         <div style="display:flex;align-items:center;gap:.25rem;flex-wrap:wrap;margin-bottom:.16rem">
                                             @if (filled($f['ana_konu'] ?? null))
-                                                <span style="display:inline-block;font-size:.6rem;font-weight:800;letter-spacing:.03em;color:#1e40af;background:rgb(37 99 235 / .09);padding:.06rem .38rem;border-radius:9999px">{{ $f['ana_konu'] }}</span>
+                                                <span style="display:inline-block;font-size:.6rem;font-weight:800;letter-spacing:.03em;color:var(--mt-vurgu-koyu, #1e40af);background:rgb(37 99 235 / .09);padding:.06rem .38rem;border-radius:9999px">{{ $f['ana_konu'] }}</span>
                                             @endif
                                             @if ($f['elle'] ?? false)
-                                                <span style="display:inline-block;font-size:.58rem;font-weight:700;color:#b45309;background:rgb(217 119 6 / .12);padding:.04rem .34rem;border-radius:9999px">✎ Elle</span>
+                                                <span style="display:inline-block;font-size:.58rem;font-weight:700;color:var(--mt-uyari, #b45309);background:rgb(217 119 6 / .12);padding:.04rem .34rem;border-radius:9999px">✎ Elle</span>
                                             @endif
                                         </div>
                                         <button type="button" wire:click="faaliyetDuzenleAc({{ $fi }})" title="Satırı düzenlemek için tıklayın"
@@ -370,7 +370,7 @@
                                             {{ $f['faaliyet'] ?? '' }}
                                         </button>
                                         <div style="display:flex;align-items:center;justify-content:space-between;gap:.35rem;flex-wrap:wrap;margin-top:.2rem">
-                                            <div style="font-size:.64rem;color:#64748b">
+                                            <div style="font-size:.64rem;color:var(--mt-metin-soluk, #64748b)">
                                                 <strong>Periyot:</strong> {{ $f['frekans'] ?? '—' }} · <strong>Sorumlu:</strong> {{ $f['sorumlu'] ?? '—' }}
                                             </div>
                                             <div style="display:inline-flex;gap:.16rem;flex-wrap:nowrap">
@@ -409,15 +409,15 @@
                                             default => 'background:#f1f5f9;color:#64748b',
                                         };
                                     @endphp
-                                    <td style="{{ $td }};font-size:.64rem;color:#475569;line-height:1.3">
+                                    <td style="{{ $td }};font-size:.64rem;color:var(--mt-metin, #475569);line-height:1.3">
                                         {{ \Illuminate\Support\Str::limit($f['yasal_gereklilik'] ?? '', 95) }}
                                         @if ($kurulMuaf)
-                                            <div style="margin-top:.18rem;padding:.18rem .35rem;border-radius:.35rem;background:#eef2ff;color:#3730a3;font-size:.62rem;font-weight:600;line-height:1.25">
+                                            <div style="margin-top:.18rem;padding:.18rem .35rem;border-radius:.35rem;background:var(--mt-vurgu-zemin, #eef2ff);color:var(--mt-vurgu-koyu, #3730a3);font-size:.62rem;font-weight:600;line-height:1.25">
                                                 ℹ️ {{ \App\Models\YillikPlan::KURUL_MUAF_ACIKLAMA }}
                                             </div>
                                         @endif
                                         @if (filled($f['kayit_notu'] ?? null))
-                                            <div style="margin-top:.14rem;color:#1e293b"><strong>Not:</strong> {{ $f['kayit_notu'] }}</div>
+                                            <div style="margin-top:.14rem;color:var(--mt-metin-koyu, #1e293b)"><strong>Not:</strong> {{ $f['kayit_notu'] }}</div>
                                         @endif
                                     </td>
                                     <td style="{{ $td }};text-align:center;vertical-align:middle">
@@ -427,39 +427,39 @@
                                         <button type="button" wire:click="faaliyetDuzenleAc({{ $fi }})" title="Satırı düzenle" class="ycp-mini-btn">✎</button>
                                         <button type="button" wire:click="faaliyetTasi({{ $fi }}, -1)" title="Yukarı taşı" class="ycp-mini-btn">↑</button>
                                         <button type="button" wire:click="faaliyetTasi({{ $fi }}, 1)" title="Aşağı taşı" class="ycp-mini-btn">↓</button>
-                                        <button type="button" wire:click="faaliyetSil({{ $fi }})" wire:confirm="Bu faaliyet plandan silinsin mi?" title="Sil" class="ycp-mini-btn" style="color:#b91c1c;border-color:rgb(220 38 38 / .35)">✕</button>
+                                        <button type="button" wire:click="faaliyetSil({{ $fi }})" wire:confirm="Bu faaliyet plandan silinsin mi?" title="Sil" class="ycp-mini-btn" style="color:var(--mt-tehlike-koyu, #b91c1c);border-color:rgb(220 38 38 / .35)">✕</button>
                                     </td>
                                 </tr>
                                 @if ($duzenlenenSatirIndex === $fi)
                                     <tr>
-                                        <td colspan="29" style="padding:.8rem .95rem;background:rgb(37 99 235 / .05);border:2px solid #2563eb">
+                                        <td colspan="29" style="padding:.8rem .95rem;background:rgb(37 99 235 / .05);border:2px solid var(--mt-vurgu, #2563eb)">
                                             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.55rem">
-                                                <strong style="font-size:.82rem;color:#1e3a8a">Faaliyet Satırı #{{ $fi + 1 }} — Satır İçi Düzenleme</strong>
-                                                <button type="button" wire:click="faaliyetDuzenleIptal" style="border:none;background:none;cursor:pointer;color:#475569;font-weight:700;font-size:.76rem">✕ Kapat</button>
+                                                <strong style="font-size:.82rem;color:var(--mt-vurgu-koyu, #1e3a8a)">Faaliyet Satırı #{{ $fi + 1 }} — Satır İçi Düzenleme</strong>
+                                                <button type="button" wire:click="faaliyetDuzenleIptal" style="border:none;background:none;cursor:pointer;color:var(--mt-metin, #475569);font-weight:700;font-size:.76rem">✕ Kapat</button>
                                             </div>
                                             <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.55rem">
                                                 <div>
-                                                    <label style="display:block;font-size:.66rem;font-weight:700;color:#475569;margin-bottom:.15rem">ANA KONU</label>
+                                                    <label style="display:block;font-size:.66rem;font-weight:700;color:var(--mt-metin, #475569);margin-bottom:.15rem">ANA KONU</label>
                                                     <input type="text" wire:model="duzenleAnaKonu" list="ana-konu-listesi" class="mehse-girdi-kompakt" style="width:100%">
                                                 </div>
                                                 <div style="grid-column:span 2">
-                                                    <label style="display:block;font-size:.66rem;font-weight:700;color:#475569;margin-bottom:.15rem">PLANLANAN FAALİYET</label>
+                                                    <label style="display:block;font-size:.66rem;font-weight:700;color:var(--mt-metin, #475569);margin-bottom:.15rem">PLANLANAN FAALİYET</label>
                                                     <input type="text" wire:model="duzenleFaaliyet" class="mehse-girdi-kompakt" style="width:100%">
                                                 </div>
                                                 <div>
-                                                    <label style="display:block;font-size:.66rem;font-weight:700;color:#475569;margin-bottom:.15rem">PERİYOT</label>
+                                                    <label style="display:block;font-size:.66rem;font-weight:700;color:var(--mt-metin, #475569);margin-bottom:.15rem">PERİYOT</label>
                                                     <input type="text" wire:model="duzenleFrekans" class="mehse-girdi-kompakt" style="width:100%">
                                                 </div>
                                                 <div>
-                                                    <label style="display:block;font-size:.66rem;font-weight:700;color:#475569;margin-bottom:.15rem">SORUMLU</label>
+                                                    <label style="display:block;font-size:.66rem;font-weight:700;color:var(--mt-metin, #475569);margin-bottom:.15rem">SORUMLU</label>
                                                     <input type="text" wire:model="duzenleSorumlu" class="mehse-girdi-kompakt" style="width:100%">
                                                 </div>
                                                 <div>
-                                                    <label style="display:block;font-size:.66rem;font-weight:700;color:#475569;margin-bottom:.15rem">KAYIT / NOT</label>
+                                                    <label style="display:block;font-size:.66rem;font-weight:700;color:var(--mt-metin, #475569);margin-bottom:.15rem">KAYIT / NOT</label>
                                                     <input type="text" wire:model="duzenleKayitNotu" class="mehse-girdi-kompakt" style="width:100%">
                                                 </div>
                                                 <div style="grid-column:1/-1">
-                                                    <label style="display:block;font-size:.66rem;font-weight:700;color:#475569;margin-bottom:.15rem">MEVZUAT DAYANAĞI</label>
+                                                    <label style="display:block;font-size:.66rem;font-weight:700;color:var(--mt-metin, #475569);margin-bottom:.15rem">MEVZUAT DAYANAĞI</label>
                                                     <input type="text" wire:model="duzenleMevzuat" class="mehse-girdi-kompakt" style="width:100%">
                                                 </div>
                                             </div>
@@ -472,7 +472,7 @@
                                 @endif
                             @empty
                                 <tr>
-                                    <td colspan="29" style="padding:1.2rem;text-align:center;color:#64748b">
+                                    <td colspan="29" style="padding:1.2rem;text-align:center;color:var(--mt-metin-soluk, #64748b)">
                                         Seçili filtre veya arama kriteriyle eşleşen faaliyet bulunamadı.
                                     </td>
                                 </tr>
@@ -540,91 +540,91 @@
             @endphp
 
             <style>
-                .yep-card { background: #fff; border: 1px solid rgb(148 163 184 / .28); border-radius: .85rem; padding: .9rem 1.05rem; box-shadow: 0 1px 3px rgb(15 23 42 / .04); }
+                .yep-card { background: var(--mt-yuzey, #fff); border: 1px solid rgb(148 163 184 / .28); border-radius: .85rem; padding: .9rem 1.05rem; box-shadow: 0 1px 3px rgb(15 23 42 / .04); }
                 .dark .yep-card { background: rgb(24 24 27 / .88); border-color: rgb(255 255 255 / .1); }
                 .yep-kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: .75rem; margin-bottom: .85rem; }
-                .yep-kpi { background: #fff; border: 1px solid rgb(148 163 184 / .26); border-top: 3px solid #2563eb; border-radius: .8rem; padding: .75rem .95rem; }
+                .yep-kpi { background: var(--mt-yuzey, #fff); border: 1px solid rgb(148 163 184 / .26); border-top: 3px solid var(--mt-vurgu, #2563eb); border-radius: .8rem; padding: .75rem .95rem; }
                 .dark .yep-kpi { background: rgb(24 24 27 / .88); border-color: rgb(255 255 255 / .1); }
                 .yep-bar-col { display: flex; flex-direction: column; align-items: center; gap: .25rem; cursor: pointer; padding: .35rem .2rem; border-radius: .55rem; border: 1px solid transparent; transition: background .15s, border-color .15s; }
                 .yep-bar-col:hover { background: rgb(37 99 235 / .06); }
                 .yep-bar-col.aktif { background: rgb(37 99 235 / .1); border-color: rgb(37 99 235 / .45); }
-                .yep-pill { padding: .24rem .62rem; border-radius: 9999px; font-size: .73rem; font-weight: 600; cursor: pointer; border: 1px solid rgb(148 163 184 / .38); background: #fff; color: #334155; transition: all .12s; }
-                .dark .yep-pill { background: rgb(39 39 42); color: #e2e8f0; border-color: rgb(255 255 255 / .14); }
-                .yep-pill.aktif { background: #1e3a8a; color: #fff; border-color: #1e3a8a; }
+                .yep-pill { padding: .24rem .62rem; border-radius: 9999px; font-size: .73rem; font-weight: 600; cursor: pointer; border: 1px solid rgb(148 163 184 / .38); background: var(--mt-yuzey, #fff); color: var(--mt-metin-koyu, #334155); transition: all .12s; }
+                .dark .yep-pill { background: rgb(39 39 42); color: var(--mt-kenar, #e2e8f0); border-color: rgb(255 255 255 / .14); }
+                .yep-pill.aktif { background: var(--mt-vurgu-koyu, #1e3a8a); color: #fff; border-color: var(--mt-vurgu-koyu, #1e3a8a); }
                 .yep-row:hover { background: rgb(37 99 235 / .035); }
                 .yep-cell { width: 1.55rem; height: 1.55rem; border-radius: .35rem; font-size: .68rem; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; border: 1px solid transparent; transition: transform .1s, box-shadow .1s; }
                 .yep-cell:not(:disabled):hover { transform: scale(1.08); box-shadow: 0 1px 4px rgb(15 23 42 / .18); }
                 .yep-seg { display: inline-flex; border: 1px solid rgb(148 163 184 / .35); border-radius: .45rem; overflow: hidden; background: rgb(248 250 252); }
-                .yep-seg button { border: none; background: transparent; padding: .16rem .38rem; font-size: .66rem; font-weight: 700; cursor: pointer; color: #475569; line-height: 1.2; transition: background .12s, color .12s; }
+                .yep-seg button { border: none; background: transparent; padding: .16rem .38rem; font-size: .66rem; font-weight: 700; cursor: pointer; color: var(--mt-metin, #475569); line-height: 1.2; transition: background .12s, color .12s; }
                 .yep-seg button + button { border-left: 1px solid rgb(148 163 184 / .25); }
-                .yep-seg button.secili-uzaktan { background: #1d4ed8; color: #fff; }
-                .yep-seg button.secili-yuz_yuze { background: #b45309; color: #fff; }
-                .yep-seg button.secili-karma { background: #6d28d9; color: #fff; }
+                .yep-seg button.secili-uzaktan { background: var(--mt-vurgu, #1d4ed8); color: #fff; }
+                .yep-seg button.secili-yuz_yuze { background: var(--mt-uyari, #b45309); color: #fff; }
+                .yep-seg button.secili-karma { background: var(--mt-mor, #6d28d9); color: #fff; }
                 .yep-seg button:disabled { opacity: .4; cursor: not-allowed; }
             </style>
 
             {{-- 1) 4 ADET YEP KPI KARTI --}}
             <div class="yep-kpi-grid">
-                <div class="yep-kpi" style="border-top-color:{{ $eAnaliz['oran'] === null ? '#64748b' : ($eAnaliz['oran'] >= 80 ? '#15803d' : ($eAnaliz['oran'] >= 50 ? '#b45309' : '#dc2626')) }}">
-                    <div style="font-size:.7rem;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.03em">Eğitim Gerçekleşme Oranı</div>
+                <div class="yep-kpi" style="border-top-color:{{ $eAnaliz['oran'] === null ? 'var(--mt-metin-soluk, #64748b)' : ($eAnaliz['oran'] >= 80 ? 'var(--mt-basari, #15803d)' : ($eAnaliz['oran'] >= 50 ? 'var(--mt-uyari, #b45309)' : 'var(--mt-tehlike, #dc2626)')) }}">
+                    <div style="font-size:.7rem;font-weight:700;color:var(--mt-metin-soluk, #64748b);text-transform:uppercase;letter-spacing:.03em">Eğitim Gerçekleşme Oranı</div>
                     <div style="display:flex;align-items:baseline;justify-content:space-between;margin-top:.2rem">
-                        <span style="font-size:1.55rem;font-weight:800;color:{{ $eAnaliz['oran'] === null ? '#64748b' : ($eAnaliz['oran'] >= 80 ? '#15803d' : ($eAnaliz['oran'] >= 50 ? '#b45309' : '#dc2626')) }}">
+                        <span style="font-size:1.55rem;font-weight:800;color:{{ $eAnaliz['oran'] === null ? 'var(--mt-metin-soluk, #64748b)' : ($eAnaliz['oran'] >= 80 ? 'var(--mt-basari, #15803d)' : ($eAnaliz['oran'] >= 50 ? 'var(--mt-uyari, #b45309)' : 'var(--mt-tehlike, #dc2626)')) }}">
                             {{ $eAnaliz['oran'] === null ? '—' : '%'.$eAnaliz['oran'] }}
                         </span>
-                        <span style="font-size:.7rem;font-weight:600;color:#475569">Yıllık: {{ $eAnaliz['yillik_oran'] !== null ? '%'.$eAnaliz['yillik_oran'] : '—' }}</span>
+                        <span style="font-size:.7rem;font-weight:600;color:var(--mt-metin, #475569)">Yıllık: {{ $eAnaliz['yillik_oran'] !== null ? '%'.$eAnaliz['yillik_oran'] : '—' }}</span>
                     </div>
-                    <div style="font-size:.71rem;color:#64748b;margin-top:.15rem">{{ $eAnaliz['gerceklesen'] }} G / {{ $eAnaliz['vadesi_gelen'] }} vadesi gelen ({{ $eAnaliz['planlanan_toplam'] }} P)</div>
+                    <div style="font-size:.71rem;color:var(--mt-metin-soluk, #64748b);margin-top:.15rem">{{ $eAnaliz['gerceklesen'] }} G / {{ $eAnaliz['vadesi_gelen'] }} vadesi gelen ({{ $eAnaliz['planlanan_toplam'] }} P)</div>
                 </div>
 
-                <div class="yep-kpi" style="border-top-color:#1d4ed8">
-                    <div style="font-size:.7rem;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.03em">RG 02.04.2026 Toplam Süre</div>
+                <div class="yep-kpi" style="border-top-color:var(--mt-vurgu, #1d4ed8)">
+                    <div style="font-size:.7rem;font-weight:700;color:var(--mt-metin-soluk, #64748b);text-transform:uppercase;letter-spacing:.03em">RG 02.04.2026 Toplam Süre</div>
                     <div style="display:flex;align-items:baseline;justify-content:space-between;margin-top:.2rem">
-                        <span style="font-size:1.45rem;font-weight:800;color:#1e3a8a">{{ \App\Support\YillikEgitimPlanlayici::saatMetni($egitimOzet['ilk_toplam']) }}</span>
-                        <span style="font-size:.69rem;font-weight:700;color:#0f766e">{{ $egitimOzet['tehlike_etiketi'] }}</span>
+                        <span style="font-size:1.45rem;font-weight:800;color:var(--mt-vurgu-koyu, #1e3a8a)">{{ \App\Support\YillikEgitimPlanlayici::saatMetni($egitimOzet['ilk_toplam']) }}</span>
+                        <span style="font-size:.69rem;font-weight:700;color:var(--mt-turkuaz, #0f766e)">{{ $egitimOzet['tehlike_etiketi'] }}</span>
                     </div>
-                    <div style="font-size:.71rem;color:#475569;margin-top:.15rem">
-                        <strong style="color:#1d4ed8">💻 {{ \App\Support\YillikEgitimPlanlayici::saatMetni($egitimOzet['ilk_online']) }}</strong> Online +
-                        <strong style="color:#b45309">🏫 {{ \App\Support\YillikEgitimPlanlayici::saatMetni($egitimOzet['ilk_yuz_yuze']) }}</strong> YY
+                    <div style="font-size:.71rem;color:var(--mt-metin, #475569);margin-top:.15rem">
+                        <strong style="color:var(--mt-vurgu, #1d4ed8)">💻 {{ \App\Support\YillikEgitimPlanlayici::saatMetni($egitimOzet['ilk_online']) }}</strong> Online +
+                        <strong style="color:var(--mt-uyari, #b45309)">🏫 {{ \App\Support\YillikEgitimPlanlayici::saatMetni($egitimOzet['ilk_yuz_yuze']) }}</strong> YY
                         · Tekrar {{ \App\Support\YillikEgitimPlanlayici::saatMetni($egitimOzet['tekrar_toplam']) }}
                     </div>
                 </div>
 
-                <div class="yep-kpi" style="border-top-color:#7c3aed">
-                    <div style="font-size:.7rem;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.03em">Konu & Yöntem Dağılımı</div>
-                    <div style="font-size:1.45rem;font-weight:800;color:#1e293b;margin-top:.2rem">{{ $eAnaliz['satir_sayisi'] }} <span style="font-size:.82rem;font-weight:600;color:#64748b">Eğitim Konusu</span></div>
-                    <div style="font-size:.71rem;color:#64748b;margin-top:.15rem">
-                        <span style="color:#1d4ed8;font-weight:700">{{ $eAnaliz['yontemler']['uzaktan']['satir'] }} Online</span> ·
-                        <span style="color:#b45309;font-weight:700">{{ $eAnaliz['yontemler']['yuz_yuze']['satir'] }} Yüz Yüze</span> ·
-                        <span style="color:#6d28d9;font-weight:700">{{ $eAnaliz['yontemler']['karma']['satir'] }} Karma</span>
+                <div class="yep-kpi" style="border-top-color:var(--mt-mor, #7c3aed)">
+                    <div style="font-size:.7rem;font-weight:700;color:var(--mt-metin-soluk, #64748b);text-transform:uppercase;letter-spacing:.03em">Konu & Yöntem Dağılımı</div>
+                    <div style="font-size:1.45rem;font-weight:800;color:var(--mt-metin-koyu, #1e293b);margin-top:.2rem">{{ $eAnaliz['satir_sayisi'] }} <span style="font-size:.82rem;font-weight:600;color:var(--mt-metin-soluk, #64748b)">Eğitim Konusu</span></div>
+                    <div style="font-size:.71rem;color:var(--mt-metin-soluk, #64748b);margin-top:.15rem">
+                        <span style="color:var(--mt-vurgu, #1d4ed8);font-weight:700">{{ $eAnaliz['yontemler']['uzaktan']['satir'] }} Online</span> ·
+                        <span style="color:var(--mt-uyari, #b45309);font-weight:700">{{ $eAnaliz['yontemler']['yuz_yuze']['satir'] }} Yüz Yüze</span> ·
+                        <span style="color:var(--mt-mor, #6d28d9);font-weight:700">{{ $eAnaliz['yontemler']['karma']['satir'] }} Karma</span>
                     </div>
                 </div>
 
-                <div class="yep-kpi" style="border-top-color:{{ $eAnaliz['geciken'] > 0 ? '#dc2626' : '#15803d' }}">
-                    <div style="font-size:.7rem;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.03em">Geciken Eğitim</div>
+                <div class="yep-kpi" style="border-top-color:{{ $eAnaliz['geciken'] > 0 ? 'var(--mt-tehlike, #dc2626)' : 'var(--mt-basari, #15803d)' }}">
+                    <div style="font-size:.7rem;font-weight:700;color:var(--mt-metin-soluk, #64748b);text-transform:uppercase;letter-spacing:.03em">Geciken Eğitim</div>
                     <div style="display:flex;align-items:baseline;justify-content:space-between;margin-top:.2rem">
-                        <span style="font-size:1.55rem;font-weight:800;color:{{ $eAnaliz['geciken'] > 0 ? '#dc2626' : '#15803d' }}">{{ $eAnaliz['geciken'] }}</span>
+                        <span style="font-size:1.55rem;font-weight:800;color:{{ $eAnaliz['geciken'] > 0 ? 'var(--mt-tehlike, #dc2626)' : 'var(--mt-basari, #15803d)' }}">{{ $eAnaliz['geciken'] }}</span>
                         @if ($eAnaliz['geciken'] > 0)
-                            <button type="button" wire:click="$set('egitimFiltre', 'geciken')" style="font-size:.68rem;font-weight:700;color:#dc2626;background:rgb(239 68 68 / .1);border:1px solid rgb(239 68 68 / .3);border-radius:9999px;padding:.12rem .5rem;cursor:pointer">Gecikenleri Gör →</button>
+                            <button type="button" wire:click="$set('egitimFiltre', 'geciken')" style="font-size:.68rem;font-weight:700;color:var(--mt-tehlike, #dc2626);background:rgb(239 68 68 / .1);border:1px solid rgb(239 68 68 / .3);border-radius:9999px;padding:.12rem .5rem;cursor:pointer">Gecikenleri Gör →</button>
                         @endif
                     </div>
-                    <div style="font-size:.71rem;color:#64748b;margin-top:.15rem">Ayı geçmiş bekleyen P hücresi (kırmızı nokta ●)</div>
+                    <div style="font-size:.71rem;color:var(--mt-metin-soluk, #64748b);margin-top:.15rem">Ayı geçmiş bekleyen P hücresi (kırmızı nokta ●)</div>
                 </div>
             </div>
 
             {{-- 2) BELGE KÜNYESİ & RG 02.04.2026 UYUM ŞERİDİ --}}
             <div class="yep-card" style="margin-bottom:.85rem;padding:.62rem .9rem;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.55rem;font-size:.74rem">
                 <div style="display:flex;flex-wrap:wrap;align-items:center;gap:.45rem">
-                    <span style="font-weight:800;color:#1e3a8a;background:rgb(37 99 235 / .1);padding:.18rem .55rem;border-radius:9999px">🎓 {{ $yepBelgeNo }}</span>
-                    <span style="color:#475569">Geçerlilik: <strong>31.12.{{ $yil }}</strong></span>
+                    <span style="font-weight:800;color:var(--mt-vurgu-koyu, #1e3a8a);background:rgb(37 99 235 / .1);padding:.18rem .55rem;border-radius:9999px">🎓 {{ $yepBelgeNo }}</span>
+                    <span style="color:var(--mt-metin, #475569)">Geçerlilik: <strong>31.12.{{ $yil }}</strong></span>
                     @if ($egitimOzet['uyumlu'])
-                        <span style="color:#15803d;background:rgb(22 163 74 / .1);padding:.16rem .5rem;border-radius:9999px;font-weight:700">✓ RG 02.04.2026 Uyumlu</span>
+                        <span style="color:var(--mt-basari, #15803d);background:rgb(22 163 74 / .1);padding:.16rem .5rem;border-radius:9999px;font-weight:700">✓ RG 02.04.2026 Uyumlu</span>
                     @else
-                        <span style="color:#b91c1c;background:rgb(239 68 68 / .12);padding:.16rem .5rem;border-radius:9999px;font-weight:700">⚠ Mevzuat Uyarısı</span>
+                        <span style="color:var(--mt-tehlike-koyu, #b91c1c);background:rgb(239 68 68 / .12);padding:.16rem .5rem;border-radius:9999px;font-weight:700">⚠ Mevzuat Uyarısı</span>
                     @endif
                     @if ($kurulOnay)
-                        <span style="color:#0f766e;background:rgb(15 118 110 / .1);padding:.16rem .5rem;border-radius:9999px;font-weight:600">🏛️ {{ $kurulOnay }}</span>
+                        <span style="color:var(--mt-turkuaz, #0f766e);background:rgb(15 118 110 / .1);padding:.16rem .5rem;border-radius:9999px;font-weight:600">🏛️ {{ $kurulOnay }}</span>
                     @endif
-                    <span style="font-family:monospace;font-size:.68rem;color:#64748b" title="SHA-256 Belge Bütünlük Özeti">SHA-256: {{ $yepHashKisa }}</span>
+                    <span style="font-family:monospace;font-size:.68rem;color:var(--mt-metin-soluk, #64748b)" title="SHA-256 Belge Bütünlük Özeti">SHA-256: {{ $yepHashKisa }}</span>
                 </div>
                 <div style="display:flex;flex-wrap:wrap;align-items:center;gap:.35rem">
                     @if (\App\Filament\Pages\UzaktanEgitimAtama::canAccess())
@@ -647,11 +647,11 @@
                     <div class="yep-card">
                         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.55rem;gap:.4rem;flex-wrap:wrap">
                             <div>
-                                <div style="font-size:.82rem;font-weight:800;color:#0f172a">📅 12 Aylık Eğitim Dağılımı (Planlanan / Gerçekleşen)</div>
-                                <div style="font-size:.69rem;color:#64748b">Bir aya tıklayarak tabloyu o ayda planlanan eğitimlere filtreleyin</div>
+                                <div style="font-size:.82rem;font-weight:800;color:var(--mt-metin-koyu, #0f172a)">📅 12 Aylık Eğitim Dağılımı (Planlanan / Gerçekleşen)</div>
+                                <div style="font-size:.69rem;color:var(--mt-metin-soluk, #64748b)">Bir aya tıklayarak tabloyu o ayda planlanan eğitimlere filtreleyin</div>
                             </div>
                             @if ($egitimSeciliAy !== null)
-                                <button type="button" wire:click="egitimAySec(null)" style="font-size:.68rem;font-weight:700;color:#1d4ed8;background:rgb(37 99 235 / .1);border:none;border-radius:9999px;padding:.15rem .5rem;cursor:pointer">
+                                <button type="button" wire:click="egitimAySec(null)" style="font-size:.68rem;font-weight:700;color:var(--mt-vurgu, #1d4ed8);background:rgb(37 99 235 / .1);border:none;border-radius:9999px;padding:.15rem .5rem;cursor:pointer">
                                     {{ \App\Filament\Pages\YillikPlanlar::AYLAR[$egitimSeciliAy] }} filtresini kaldır ✕
                                 </button>
                             @endif
@@ -665,27 +665,27 @@
                                 @endphp
                                 <div wire:click="egitimAySec({{ $a['ay'] }})" class="yep-bar-col {{ $seciliMi ? 'aktif' : '' }}"
                                     title="{{ $a['ad'] }}: {{ $a['planlanan'] }} Planlı, {{ $a['gerceklesen'] }} Gerçekleşen{{ $a['geciken'] ? ', '.$a['geciken'].' Geciken' : '' }}">
-                                    <div style="font-size:.62rem;font-weight:700;color:{{ $a['geciken'] > 0 ? '#dc2626' : '#475569' }}">{{ $a['planlanan'] ?: '' }}</div>
+                                    <div style="font-size:.62rem;font-weight:700;color:{{ $a['geciken'] > 0 ? 'var(--mt-tehlike, #dc2626)' : 'var(--mt-metin, #475569)' }}">{{ $a['planlanan'] ?: '' }}</div>
                                     <div style="display:flex;align-items:flex-end;gap:2px;height:82px">
-                                        <div style="width:9px;height:{{ $a['planlanan'] ? $pYuk : 2 }}px;background:{{ $a['geciken'] > 0 ? '#f87171' : '#f59e0b' }};border-radius:3px 3px 0 0"></div>
-                                        <div style="width:9px;height:{{ $gYuk ?: 2 }}px;background:{{ $gYuk ? '#10b981' : 'rgb(148 163 184 / .25)' }};border-radius:3px 3px 0 0"></div>
+                                        <div style="width:9px;height:{{ $a['planlanan'] ? $pYuk : 2 }}px;background:{{ $a['geciken'] > 0 ? 'var(--mt-tehlike-parlak, #f87171)' : 'var(--mt-uyari-parlak, #f59e0b)' }};border-radius:3px 3px 0 0"></div>
+                                        <div style="width:9px;height:{{ $gYuk ?: 2 }}px;background:{{ $gYuk ? 'var(--mt-basari-parlak, #10b981)' : 'rgb(148 163 184 / .25)' }};border-radius:3px 3px 0 0"></div>
                                     </div>
-                                    <div style="font-size:.65rem;font-weight:{{ $a['ay'] === $buAyIndeks ? '800' : '600' }};color:{{ $a['ay'] === $buAyIndeks ? '#1d4ed8' : '#64748b' }}">{{ $a['ad'] }}</div>
+                                    <div style="font-size:.65rem;font-weight:{{ $a['ay'] === $buAyIndeks ? '800' : '600' }};color:{{ $a['ay'] === $buAyIndeks ? 'var(--mt-vurgu, #1d4ed8)' : 'var(--mt-metin-soluk, #64748b)' }}">{{ $a['ad'] }}</div>
                                 </div>
                             @endforeach
                         </div>
-                        <div style="display:flex;gap:.85rem;justify-content:center;margin-top:.4rem;font-size:.68rem;color:#64748b">
-                            <span><span style="display:inline-block;width:8px;height:8px;background:#f59e0b;border-radius:2px;margin-right:3px"></span>Planlanan (P)</span>
-                            <span><span style="display:inline-block;width:8px;height:8px;background:#10b981;border-radius:2px;margin-right:3px"></span>Gerçekleşen (G)</span>
-                            <span><span style="display:inline-block;width:8px;height:8px;background:#f87171;border-radius:2px;margin-right:3px"></span>Geciken Ay</span>
+                        <div style="display:flex;gap:.85rem;justify-content:center;margin-top:.4rem;font-size:.68rem;color:var(--mt-metin-soluk, #64748b)">
+                            <span><span style="display:inline-block;width:8px;height:8px;background:var(--mt-uyari-parlak, #f59e0b);border-radius:2px;margin-right:3px"></span>Planlanan (P)</span>
+                            <span><span style="display:inline-block;width:8px;height:8px;background:var(--mt-basari-parlak, #10b981);border-radius:2px;margin-right:3px"></span>Gerçekleşen (G)</span>
+                            <span><span style="display:inline-block;width:8px;height:8px;background:var(--mt-tehlike-parlak, #f87171);border-radius:2px;margin-right:3px"></span>Geciken Ay</span>
                         </div>
                     </div>
 
                     <div class="yep-card">
                         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.5rem">
-                            <div style="font-size:.82rem;font-weight:800;color:#0f172a">📚 5 Bölüm Bazlı Eğitim İlerlemesi</div>
+                            <div style="font-size:.82rem;font-weight:800;color:var(--mt-metin-koyu, #0f172a)">📚 5 Bölüm Bazlı Eğitim İlerlemesi</div>
                             @if ($egitimKategoriFiltre !== '')
-                                <button type="button" wire:click="$set('egitimKategoriFiltre', '')" style="font-size:.68rem;color:#1d4ed8;background:none;border:none;cursor:pointer;font-weight:700">Tüm bölümler</button>
+                                <button type="button" wire:click="$set('egitimKategoriFiltre', '')" style="font-size:.68rem;color:var(--mt-vurgu, #1d4ed8);background:none;border:none;cursor:pointer;font-weight:700">Tüm bölümler</button>
                             @endif
                         </div>
                         <div style="display:flex;flex-direction:column;gap:.45rem">
@@ -697,11 +697,11 @@
                                 <div wire:click="$set('egitimKategoriFiltre', '{{ $aktifKat ? '' : $kat['kod'] }}')"
                                     style="cursor:pointer;padding:.28rem .45rem;border-radius:.45rem;background:{{ $aktifKat ? 'rgb(37 99 235 / .09)' : 'rgb(248 250 252)' }};border:1px solid {{ $aktifKat ? 'rgb(37 99 235 / .4)' : 'rgb(148 163 184 / .2)' }}">
                                     <div style="display:flex;justify-content:space-between;font-size:.71rem;margin-bottom:.2rem;gap:.35rem">
-                                        <span style="font-weight:700;color:#1e293b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ $kat['ad'] }} <span style="font-weight:500;color:#64748b">({{ $kat['satir'] }} konu · {{ \App\Support\YillikEgitimPlanlayici::saatMetni($kat['saat']) }})</span></span>
-                                        <span style="font-weight:800;color:{{ $oran >= 80 ? '#15803d' : ($oran >= 50 ? '#b45309' : '#475569') }};white-space:nowrap">{{ $kat['gerceklesen'] }}/{{ $kat['planlanan'] }} ({{ $kat['oran'] !== null ? '%'.$kat['oran'] : '—' }})</span>
+                                        <span style="font-weight:700;color:var(--mt-metin-koyu, #1e293b);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ $kat['ad'] }} <span style="font-weight:500;color:var(--mt-metin-soluk, #64748b)">({{ $kat['satir'] }} konu · {{ \App\Support\YillikEgitimPlanlayici::saatMetni($kat['saat']) }})</span></span>
+                                        <span style="font-weight:800;color:{{ $oran >= 80 ? 'var(--mt-basari, #15803d)' : ($oran >= 50 ? 'var(--mt-uyari, #b45309)' : 'var(--mt-metin, #475569)') }};white-space:nowrap">{{ $kat['gerceklesen'] }}/{{ $kat['planlanan'] }} ({{ $kat['oran'] !== null ? '%'.$kat['oran'] : '—' }})</span>
                                     </div>
                                     <div style="height:5px;border-radius:9999px;background:rgb(148 163 184 / .25);overflow:hidden">
-                                        <div style="height:100%;width:{{ min(100, $oran) }}%;background:{{ $oran >= 80 ? '#10b981' : ($oran >= 50 ? '#f59e0b' : '#3b82f6') }};border-radius:9999px"></div>
+                                        <div style="height:100%;width:{{ min(100, $oran) }}%;background:{{ $oran >= 80 ? 'var(--mt-basari-parlak, #10b981)' : ($oran >= 50 ? 'var(--mt-uyari-parlak, #f59e0b)' : 'var(--mt-vurgu-parlak, #3b82f6)') }};border-radius:9999px"></div>
                                     </div>
                                 </div>
                             @endforeach
@@ -746,7 +746,7 @@
                                 Aynı İş Grubundaki Firmalara Eşitle ({{ $this->ayniIsGrubuFirmaSayisi }} firma)
                             </x-filament::button>
                             @if ($this->firmaEgitimOzelMi)
-                                <span style="font-size:.72rem;font-weight:700;padding:.18rem .55rem;border-radius:9999px;background:rgb(180 83 9 / .12);color:#92400e">🔒 Yalnız Bu Firmaya Özel</span>
+                                <span style="font-size:.72rem;font-weight:700;padding:.18rem .55rem;border-radius:9999px;background:rgb(180 83 9 / .12);color:var(--mt-uyari-koyu, #92400e)">🔒 Yalnız Bu Firmaya Özel</span>
                                 <x-filament::button size="xs" color="gray" wire:click="firmaOzelDurumuDegistir(false)">Gruba Geri Aç</x-filament::button>
                             @else
                                 <x-filament::button size="xs" color="warning" outlined wire:click="firmaOzelDurumuDegistir(true)">
@@ -763,7 +763,7 @@
                                 </div>
                                 <div style="display:flex;flex-wrap:wrap;align-items:center;gap:.4rem">
                                     <button type="button" wire:click="$toggle('tumIsKalemleriniGoster')"
-                                        style="font-size:.72rem;color:#2563eb;text-decoration:underline;background:none;border:none;cursor:pointer">
+                                        style="font-size:.72rem;color:var(--mt-vurgu, #2563eb);text-decoration:underline;background:none;border:none;cursor:pointer">
                                         {{ $tumIsKalemleriniGoster ? 'Yalnız bu sektörün iş kalemlerini göster' : 'Diğer sektör iş kalemlerini göster' }}
                                     </button>
                                     <x-filament::button size="xs" color="success" icon="heroicon-o-check-circle" wire:click="isKalemleriniPlanaUygula">
@@ -781,7 +781,7 @@
                                 @if ($goster)
                                     <div style="margin-bottom:.4rem">
                                         <div style="font-size:.7rem;font-weight:700;color:rgb(71 85 105);margin-bottom:.25rem">
-                                            {{ $grupAdi }}@if ($grupAdi === $anaGrupAd) <span style="font-weight:600;color:#0f766e">· Öncelikli Grup</span>@endif
+                                            {{ $grupAdi }}@if ($grupAdi === $anaGrupAd) <span style="font-weight:600;color:var(--mt-turkuaz, #0f766e)">· Öncelikli Grup</span>@endif
                                         </div>
                                         <div style="display:flex;flex-wrap:wrap;gap:.3rem">
                                             @foreach ($kalemler as $kAnahtar => $kVeri)
@@ -791,8 +791,8 @@
                                                 @endphp
                                                 <button type="button" wire:click="isKalemiToggle('{{ $kAnahtar }}')"
                                                     title="{{ $kVeri['egitim_konusu'] }}"
-                                                    style="padding:.22rem .58rem;border-radius:9999px;cursor:pointer;font-size:.73rem;font-weight:{{ $aktif ? '700' : '500' }};border:1px solid {{ $aktif ? '#047857' : 'rgb(107 114 128 / .35)' }};background:{{ $aktif ? 'rgb(16 185 129 / .14)' : '#fff' }};color:{{ $aktif ? '#065f46' : '#334155' }}">
-                                                    {{ $aktif ? '✓ ' : '+ ' }}{{ $kVeri['ad'] }}@if ($otomatikSantiye) <span style="margin-left:.2rem;font-size:.65rem;padding:.05rem .35rem;border-radius:9999px;background:rgb(217 119 6 / .15);color:#92400e">Otomatik</span>@endif
+                                                    style="padding:.22rem .58rem;border-radius:9999px;cursor:pointer;font-size:.73rem;font-weight:{{ $aktif ? '700' : '500' }};border:1px solid {{ $aktif ? 'var(--mt-basari-koyu, #047857)' : 'rgb(107 114 128 / .35)' }};background:{{ $aktif ? 'rgb(16 185 129 / .14)' : '#fff' }};color:{{ $aktif ? 'var(--mt-basari-koyu, #065f46)' : 'var(--mt-metin-koyu, #334155)' }}">
+                                                    {{ $aktif ? '✓ ' : '+ ' }}{{ $kVeri['ad'] }}@if ($otomatikSantiye) <span style="margin-left:.2rem;font-size:.65rem;padding:.05rem .35rem;border-radius:9999px;background:rgb(217 119 6 / .15);color:var(--mt-uyari-koyu, #92400e)">Otomatik</span>@endif
                                                 </button>
                                             @endforeach
                                         </div>
@@ -803,7 +803,7 @@
                     @endif
 
                     @if (! empty($egitimOzet['uyarilar']))
-                        <ul style="margin:.55rem 0 0;padding-left:1.1rem;font-size:.75rem;color:#b91c1c">
+                        <ul style="margin:.55rem 0 0;padding-left:1.1rem;font-size:.75rem;color:var(--mt-tehlike-koyu, #b91c1c)">
                             @foreach ($egitimOzet['uyarilar'] as $uyari)
                                 <li>{{ $uyari }}</li>
                             @endforeach
@@ -825,10 +825,10 @@
                 <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem;margin-bottom:.65rem">
                     <div style="display:flex;flex-wrap:wrap;align-items:center;gap:.32rem">
                         <button type="button" wire:click="$set('egitimFiltre', 'hepsi')" class="yep-pill {{ $egitimFiltre === 'hepsi' ? 'aktif' : '' }}">Hepsi ({{ $eAnaliz['satir_sayisi'] }})</button>
-                        <button type="button" wire:click="$set('egitimFiltre', 'uzaktan')" class="yep-pill {{ $egitimFiltre === 'uzaktan' ? 'aktif' : '' }}" style="{{ $egitimFiltre === 'uzaktan' ? 'background:#1d4ed8;border-color:#1d4ed8' : 'color:#1d4ed8' }}">💻 Online ({{ $eAnaliz['yontemler']['uzaktan']['satir'] }})</button>
-                        <button type="button" wire:click="$set('egitimFiltre', 'yuz_yuze')" class="yep-pill {{ $egitimFiltre === 'yuz_yuze' ? 'aktif' : '' }}" style="{{ $egitimFiltre === 'yuz_yuze' ? 'background:#b45309;border-color:#b45309' : 'color:#b45309' }}">🏫 Yüz Yüze ({{ $eAnaliz['yontemler']['yuz_yuze']['satir'] }})</button>
-                        <button type="button" wire:click="$set('egitimFiltre', 'karma')" class="yep-pill {{ $egitimFiltre === 'karma' ? 'aktif' : '' }}" style="{{ $egitimFiltre === 'karma' ? 'background:#6d28d9;border-color:#6d28d9' : 'color:#6d28d9' }}">🔀 Karma ({{ $eAnaliz['yontemler']['karma']['satir'] }})</button>
-                        <button type="button" wire:click="$set('egitimFiltre', 'geciken')" class="yep-pill {{ $egitimFiltre === 'geciken' ? 'aktif' : '' }}" style="{{ $egitimFiltre === 'geciken' ? 'background:#dc2626;border-color:#dc2626' : ($eAnaliz['geciken'] > 0 ? 'color:#dc2626;border-color:rgb(239 68 68 / .4)' : '') }}">● Gecikenler ({{ $eAnaliz['geciken'] }})</button>
+                        <button type="button" wire:click="$set('egitimFiltre', 'uzaktan')" class="yep-pill {{ $egitimFiltre === 'uzaktan' ? 'aktif' : '' }}" style="{{ $egitimFiltre === 'uzaktan' ? 'background:var(--mt-vurgu, #1d4ed8);border-color:var(--mt-vurgu, #1d4ed8)' : 'color:var(--mt-vurgu, #1d4ed8)' }}">💻 Online ({{ $eAnaliz['yontemler']['uzaktan']['satir'] }})</button>
+                        <button type="button" wire:click="$set('egitimFiltre', 'yuz_yuze')" class="yep-pill {{ $egitimFiltre === 'yuz_yuze' ? 'aktif' : '' }}" style="{{ $egitimFiltre === 'yuz_yuze' ? 'background:var(--mt-uyari, #b45309);border-color:var(--mt-uyari, #b45309)' : 'color:var(--mt-uyari, #b45309)' }}">🏫 Yüz Yüze ({{ $eAnaliz['yontemler']['yuz_yuze']['satir'] }})</button>
+                        <button type="button" wire:click="$set('egitimFiltre', 'karma')" class="yep-pill {{ $egitimFiltre === 'karma' ? 'aktif' : '' }}" style="{{ $egitimFiltre === 'karma' ? 'background:var(--mt-mor, #6d28d9);border-color:var(--mt-mor, #6d28d9)' : 'color:var(--mt-mor, #6d28d9)' }}">🔀 Karma ({{ $eAnaliz['yontemler']['karma']['satir'] }})</button>
+                        <button type="button" wire:click="$set('egitimFiltre', 'geciken')" class="yep-pill {{ $egitimFiltre === 'geciken' ? 'aktif' : '' }}" style="{{ $egitimFiltre === 'geciken' ? 'background:var(--mt-tehlike, #dc2626);border-color:var(--mt-tehlike, #dc2626)' : ($eAnaliz['geciken'] > 0 ? 'color:var(--mt-tehlike, #dc2626);border-color:rgb(239 68 68 / .4)' : '') }}">● Gecikenler ({{ $eAnaliz['geciken'] }})</button>
                         <button type="button" wire:click="$set('egitimFiltre', 'bu_ay')" class="yep-pill {{ $egitimFiltre === 'bu_ay' ? 'aktif' : '' }}">Bu Ay ({{ \App\Filament\Pages\YillikPlanlar::AYLAR[$buAyIndeks] }})</button>
                     </div>
 
@@ -842,7 +842,7 @@
                             @endforeach
                         </select>
                         @if ($egitimFiltre !== 'hepsi' || $egitimArama !== '' || $egitimKategoriFiltre !== '' || $egitimSeciliAy !== null)
-                            <button type="button" wire:click="egitimFiltreTemizle" class="yep-pill" style="color:#dc2626">Temizle ✕</button>
+                            <button type="button" wire:click="egitimFiltreTemizle" class="yep-pill" style="color:var(--mt-tehlike, #dc2626)">Temizle ✕</button>
                         @endif
                     </div>
                 </div>
@@ -883,7 +883,7 @@
                                 <th style="{{ $th }};width:4.2rem">Süre</th>
                                 <th style="{{ $th }};width:6.8rem;text-align:left">Eğitici</th>
                                 @foreach (\App\Filament\Pages\YillikPlanlar::AYLAR as $ai => $ay)
-                                    <th style="{{ $th }};width:2.1rem;{{ $ai === $buAyIndeks ? 'background:rgb(219 234 254);color:#1e3a8a;' : '' }}">
+                                    <th style="{{ $th }};width:2.1rem;{{ $ai === $buAyIndeks ? 'background:rgb(219 234 254);color:var(--mt-vurgu-koyu, #1e3a8a);' : '' }}">
                                         {{ $ay }}
                                     </th>
                                 @endforeach
@@ -908,32 +908,32 @@
                                     $duzenlemede = $duzenlenenEgitimIndex === $ei;
                                 @endphp
                                 <tr class="yep-row" wire:key="egitim-satir-{{ $ei }}">
-                                    <td style="{{ $td }};text-align:center;color:#64748b;font-weight:700">{{ $ei + 1 }}</td>
+                                    <td style="{{ $td }};text-align:center;color:var(--mt-metin-soluk, #64748b);font-weight:700">{{ $ei + 1 }}</td>
                                     <td style="{{ $td }}">
                                         <div style="display:flex;align-items:center;gap:.3rem;flex-wrap:wrap;margin-bottom:.12rem">
-                                            <span style="font-size:.63rem;font-weight:700;padding:.04rem .4rem;border-radius:9999px;background:rgb(37 99 235 / .09);color:#1e3a8a">
+                                            <span style="font-size:.63rem;font-weight:700;padding:.04rem .4rem;border-radius:9999px;background:rgb(37 99 235 / .09);color:var(--mt-vurgu-koyu, #1e3a8a)">
                                                 {{ $egitimKategorileri[$katKod] ?? 'Diğer' }}
                                             </span>
                                             @if (filled($e['hedef_kitle'] ?? null))
-                                                <span style="font-size:.63rem;font-weight:700;padding:.04rem .4rem;border-radius:9999px;background:rgb(15 118 110 / .11);color:#0f766e">👷 {{ $e['hedef_kitle'] }}</span>
+                                                <span style="font-size:.63rem;font-weight:700;padding:.04rem .4rem;border-radius:9999px;background:rgb(15 118 110 / .11);color:var(--mt-turkuaz, #0f766e)">👷 {{ $e['hedef_kitle'] }}</span>
                                             @endif
                                             @if ($e['elle'] ?? false)
-                                                <span style="font-size:.6rem;font-weight:700;padding:.04rem .36rem;border-radius:9999px;background:rgb(217 119 6 / .12);color:#b45309">✎ Elle</span>
+                                                <span style="font-size:.6rem;font-weight:700;padding:.04rem .36rem;border-radius:9999px;background:rgb(217 119 6 / .12);color:var(--mt-uyari, #b45309)">✎ Elle</span>
                                             @endif
                                         </div>
                                         <button type="button" wire:click="egitimDuzenleAc({{ $ei }})" title="Satırı düzenlemek için tıklayın"
-                                            style="display:block;width:100%;text-align:left;background:none;border:none;padding:0;font-weight:700;color:#0f172a;line-height:1.28;cursor:pointer">
+                                            style="display:block;width:100%;text-align:left;background:none;border:none;padding:0;font-weight:700;color:var(--mt-metin-koyu, #0f172a);line-height:1.28;cursor:pointer">
                                             {{ $e['konu'] ?? '' }}
                                         </button>
                                         @if (filled($satirHedef))
-                                            <div style="font-size:.66rem;color:#64748b;margin-top:.1rem;line-height:1.25">{{ \Illuminate\Support\Str::limit($satirHedef, 125) }}</div>
+                                            <div style="font-size:.66rem;color:var(--mt-metin-soluk, #64748b);margin-top:.1rem;line-height:1.25">{{ \Illuminate\Support\Str::limit($satirHedef, 125) }}</div>
                                         @endif
                                     </td>
                                     <td style="{{ $td }};text-align:center;white-space:nowrap">
                                         @if ($zorunluYy)
                                             <button type="button" wire:click="egitimYontemDegistir({{ $ei }})"
                                                 title="RG 02.04.2026 Md.12/3 & Md.7 gereği yüz yüze zorunlu"
-                                                style="padding:.18rem .52rem;border-radius:9999px;font-size:.68rem;font-weight:700;border:1px solid rgb(217 119 6 / .4);background:rgb(217 119 6 / .12);color:#b45309;cursor:not-allowed">
+                                                style="padding:.18rem .52rem;border-radius:9999px;font-size:.68rem;font-weight:700;border:1px solid rgb(217 119 6 / .4);background:rgb(217 119 6 / .12);color:var(--mt-uyari, #b45309);cursor:not-allowed">
                                                 🏫 Yüz Yüze 🔒
                                             </button>
                                         @else
@@ -955,7 +955,7 @@
                                     </td>
                                     <td style="{{ $td }}">
                                         <select x-on:change="$wire.egitimYeriGuncelle({{ $ei }}, $event.target.value)"
-                                            style="width:100%;font-size:.69rem;padding:.18rem .28rem;border-radius:.38rem;border:1px solid rgb(148 163 184 / .35);background:transparent;color:#334155">
+                                            style="width:100%;font-size:.69rem;padding:.18rem .28rem;border-radius:.38rem;border:1px solid rgb(148 163 184 / .35);background:transparent;color:var(--mt-metin-koyu, #334155)">
                                             @foreach (\App\Support\YillikEgitimPlanlayici::EGITIM_YERLERI as $yerKod => $yerAd)
                                                 <option value="{{ $yerKod }}" @selected($egitimYeri === $yerKod)>{{ $yerAd }}</option>
                                             @endforeach
@@ -964,8 +964,8 @@
                                             @endif
                                         </select>
                                     </td>
-                                    <td style="{{ $td }};text-align:center;color:#334155;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums">{{ $sureMetin }}</td>
-                                    <td style="{{ $td }};color:#475569;font-size:.7rem">{{ $e['egitici'] ?? '—' }}</td>
+                                    <td style="{{ $td }};text-align:center;color:var(--mt-metin-koyu, #334155);font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums">{{ $sureMetin }}</td>
+                                    <td style="{{ $td }};color:var(--mt-metin, #475569);font-size:.7rem">{{ $e['egitici'] ?? '—' }}</td>
                                     @foreach (($e['aylar'] ?? array_fill(0, 12, 'bos')) as $ai => $durum)
                                         @php
                                             $kilitli = $ai < $kilit;
@@ -986,11 +986,11 @@
                                         </td>
                                     @endforeach
                                     <td style="{{ $td }};text-align:center;white-space:nowrap">
-                                        <button type="button" wire:click="egitimDuzenleAc({{ $ei }})" title="Satırı düzenle" style="background:none;border:none;cursor:pointer;color:#2563eb;font-size:.78rem;padding:0 2px">✎</button>
-                                        <button type="button" wire:click="egitimTasi({{ $ei }}, -1)" title="Yukarı taşı" style="background:none;border:none;cursor:pointer;color:#64748b;font-size:.72rem;padding:0 1px">↑</button>
-                                        <button type="button" wire:click="egitimTasi({{ $ei }}, 1)" title="Aşağı taşı" style="background:none;border:none;cursor:pointer;color:#64748b;font-size:.72rem;padding:0 1px">↓</button>
+                                        <button type="button" wire:click="egitimDuzenleAc({{ $ei }})" title="Satırı düzenle" style="background:none;border:none;cursor:pointer;color:var(--mt-vurgu, #2563eb);font-size:.78rem;padding:0 2px">✎</button>
+                                        <button type="button" wire:click="egitimTasi({{ $ei }}, -1)" title="Yukarı taşı" style="background:none;border:none;cursor:pointer;color:var(--mt-metin-soluk, #64748b);font-size:.72rem;padding:0 1px">↑</button>
+                                        <button type="button" wire:click="egitimTasi({{ $ei }}, 1)" title="Aşağı taşı" style="background:none;border:none;cursor:pointer;color:var(--mt-metin-soluk, #64748b);font-size:.72rem;padding:0 1px">↓</button>
                                         @if (($e['kategori'] ?? null) === 'ise_ozgu' && blank($e['kutuphane_anahtari'] ?? null))
-                                            <button type="button" wire:click="mountAction('kutuphaneyeKaydet', { index: {{ $ei }} })" title="Kütüphaneye kaydet" style="color:#b45309;cursor:pointer;background:none;border:none;padding:0 2px">★</button>
+                                            <button type="button" wire:click="mountAction('kutuphaneyeKaydet', { index: {{ $ei }} })" title="Kütüphaneye kaydet" style="color:var(--mt-uyari, #b45309);cursor:pointer;background:none;border:none;padding:0 2px">★</button>
                                         @endif
                                         <button type="button" wire:click="egitimSil({{ $ei }})" class="mehse-sil-dugme" title="Satırı sil">✕</button>
                                     </td>
@@ -998,10 +998,10 @@
                                 @if ($duzenlemede)
                                     <tr wire:key="egitim-duzenle-{{ $ei }}" style="background:rgb(239 246 255 / .8)">
                                         <td colspan="19" style="{{ $cizgi }};padding:.7rem .85rem">
-                                            <div style="font-size:.74rem;font-weight:800;color:#1e3a8a;margin-bottom:.45rem">✎ {{ $ei + 1 }}. Eğitim Satırını Düzenle</div>
+                                            <div style="font-size:.74rem;font-weight:800;color:var(--mt-vurgu-koyu, #1e3a8a);margin-bottom:.45rem">✎ {{ $ei + 1 }}. Eğitim Satırını Düzenle</div>
                                             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:.45rem;margin-bottom:.45rem">
                                                 <div>
-                                                    <label style="font-size:.66rem;font-weight:700;color:#475569">Bölüm</label>
+                                                    <label style="font-size:.66rem;font-weight:700;color:var(--mt-metin, #475569)">Bölüm</label>
                                                     <select wire:model="duzenleEgitimKategori" class="mehse-girdi-kompakt">
                                                         @foreach ($egitimKategorileri as $kKod => $kAd)
                                                             <option value="{{ $kKod }}">{{ $kAd }}</option>
@@ -1009,11 +1009,11 @@
                                                     </select>
                                                 </div>
                                                 <div style="grid-column:span 2">
-                                                    <label style="font-size:.66rem;font-weight:700;color:#475569">Eğitim Konusu</label>
+                                                    <label style="font-size:.66rem;font-weight:700;color:var(--mt-metin, #475569)">Eğitim Konusu</label>
                                                     <input type="text" wire:model="duzenleEgitimKonu" class="mehse-girdi-kompakt">
                                                 </div>
                                                 <div>
-                                                    <label style="font-size:.66rem;font-weight:700;color:#475569">Eğitim Yöntemi</label>
+                                                    <label style="font-size:.66rem;font-weight:700;color:var(--mt-metin, #475569)">Eğitim Yöntemi</label>
                                                     <select wire:model="duzenleEgitimYontem" class="mehse-girdi-kompakt">
                                                         @foreach (\App\Support\YillikEgitimPlanlayici::YONTEMLER as $yKod => $yAd)
                                                             <option value="{{ $yKod }}">{{ $yAd }}</option>
@@ -1021,34 +1021,34 @@
                                                     </select>
                                                 </div>
                                                 <div>
-                                                    <label style="font-size:.66rem;font-weight:700;color:#475569">Eğitim Yeri</label>
+                                                    <label style="font-size:.66rem;font-weight:700;color:var(--mt-metin, #475569)">Eğitim Yeri</label>
                                                     <input type="text" wire:model="duzenleEgitimYeri" list="yep-yer-onerileri" class="mehse-girdi-kompakt">
                                                 </div>
                                                 <div>
-                                                    <label style="font-size:.66rem;font-weight:700;color:#475569">Süre (Saat)</label>
+                                                    <label style="font-size:.66rem;font-weight:700;color:var(--mt-metin, #475569)">Süre (Saat)</label>
                                                     <input type="number" step="0.25" wire:model="duzenleEgitimSure" class="mehse-girdi-kompakt">
                                                 </div>
                                                 <div>
-                                                    <label style="font-size:.66rem;font-weight:700;color:#475569">Eğitici</label>
+                                                    <label style="font-size:.66rem;font-weight:700;color:var(--mt-metin, #475569)">Eğitici</label>
                                                     <input type="text" wire:model="duzenleEgitimEgitici" class="mehse-girdi-kompakt">
                                                 </div>
                                                 <div>
-                                                    <label style="font-size:.66rem;font-weight:700;color:#475569">Katılımcılar / Hedef Kitle</label>
+                                                    <label style="font-size:.66rem;font-weight:700;color:var(--mt-metin, #475569)">Katılımcılar / Hedef Kitle</label>
                                                     <input type="text" wire:model="duzenleEgitimHedefKitle" class="mehse-girdi-kompakt">
                                                 </div>
                                                 <div style="grid-column:span 2">
-                                                    <label style="font-size:.66rem;font-weight:700;color:#475569">Eğitim Hedefi / Not</label>
+                                                    <label style="font-size:.66rem;font-weight:700;color:var(--mt-metin, #475569)">Eğitim Hedefi / Not</label>
                                                     <input type="text" wire:model="duzenleEgitimHedef" class="mehse-girdi-kompakt">
                                                 </div>
                                             </div>
                                             <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.45rem">
                                                 <div style="display:flex;flex-wrap:wrap;align-items:center;gap:.3rem;font-size:.69rem">
-                                                    <span style="font-weight:700;color:#475569">Hızlı Periyot:</span>
+                                                    <span style="font-weight:700;color:var(--mt-metin, #475569)">Hızlı Periyot:</span>
                                                     <button type="button" wire:click="egitimPeriyotUygula({{ $ei }}, 'aylik')" class="yep-pill">12A (Aylık)</button>
                                                     <button type="button" wire:click="egitimPeriyotUygula({{ $ei }}, 'uc_aylik')" class="yep-pill">3A (Çeyrek)</button>
                                                     <button type="button" wire:click="egitimPeriyotUygula({{ $ei }}, 'alti_aylik')" class="yep-pill">6A (Yarıyıl)</button>
                                                     <button type="button" wire:click="egitimPeriyotUygula({{ $ei }}, 'yillik')" class="yep-pill">1Y (Yıllık)</button>
-                                                    <button type="button" wire:click="egitimPeriyotUygula({{ $ei }}, 'temizle')" class="yep-pill" style="color:#dc2626">P Temizle</button>
+                                                    <button type="button" wire:click="egitimPeriyotUygula({{ $ei }}, 'temizle')" class="yep-pill" style="color:var(--mt-tehlike, #dc2626)">P Temizle</button>
                                                 </div>
                                                 <div style="display:flex;gap:.4rem">
                                                     <x-filament::button size="xs" color="gray" wire:click="egitimDuzenleIptal">Vazgeç</x-filament::button>
@@ -1060,7 +1060,7 @@
                                 @endif
                             @empty
                                 <tr>
-                                    <td colspan="19" style="padding:1.4rem;text-align:center;color:#64748b">
+                                    <td colspan="19" style="padding:1.4rem;text-align:center;color:var(--mt-metin-soluk, #64748b)">
                                         Aktif filtrelere uyan eğitim konusu bulunamadı.
                                     </td>
                                 </tr>
@@ -1130,69 +1130,69 @@
 
             <style>
                 .ydr-kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: .75rem; margin-bottom: .85rem; }
-                .ydr-kpi { background: #fff; border: 1px solid rgb(148 163 184 / .26); border-top: 3px solid #2563eb; border-radius: .8rem; padding: .75rem .95rem; }
+                .ydr-kpi { background: var(--mt-yuzey, #fff); border: 1px solid rgb(148 163 184 / .26); border-top: 3px solid var(--mt-vurgu, #2563eb); border-radius: .8rem; padding: .75rem .95rem; }
                 .dark .ydr-kpi { background: rgb(24 24 27 / .88); border-color: rgb(255 255 255 / .1); }
-                .ydr-card { background: #fff; border: 1px solid rgb(148 163 184 / .28); border-radius: .85rem; padding: .68rem .95rem; margin-bottom: .85rem; }
+                .ydr-card { background: var(--mt-yuzey, #fff); border: 1px solid rgb(148 163 184 / .28); border-radius: .85rem; padding: .68rem .95rem; margin-bottom: .85rem; }
                 .dark .ydr-card { background: rgb(24 24 27 / .88); border-color: rgb(255 255 255 / .1); }
-                .ydr-pill { padding: .24rem .62rem; border-radius: 9999px; font-size: .73rem; font-weight: 600; cursor: pointer; border: 1px solid rgb(148 163 184 / .38); background: #fff; color: #334155; }
-                .dark .ydr-pill { background: rgb(39 39 42); color: #e2e8f0; border-color: rgb(255 255 255 / .14); }
-                .ydr-pill.aktif { background: #1e3a8a; color: #fff; border-color: #1e3a8a; }
+                .ydr-pill { padding: .24rem .62rem; border-radius: 9999px; font-size: .73rem; font-weight: 600; cursor: pointer; border: 1px solid rgb(148 163 184 / .38); background: var(--mt-yuzey, #fff); color: var(--mt-metin-koyu, #334155); }
+                .dark .ydr-pill { background: rgb(39 39 42); color: var(--mt-kenar, #e2e8f0); border-color: rgb(255 255 255 / .14); }
+                .ydr-pill.aktif { background: var(--mt-vurgu-koyu, #1e3a8a); color: #fff; border-color: var(--mt-vurgu-koyu, #1e3a8a); }
                 .ydr-row:hover { background: rgb(37 99 235 / .03); }
             </style>
 
             {{-- 1) 4 ADET PLAN ↔ GERÇEKLEŞEN YDR KPI KARTI --}}
             <div class="ydr-kpi-grid">
-                <div class="ydr-kpi" style="border-top-color:#1e3a8a">
-                    <div style="font-size:.7rem;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.03em">Yıllık Çalışma Planı (YÇP)</div>
+                <div class="ydr-kpi" style="border-top-color:var(--mt-vurgu-koyu, #1e3a8a)">
+                    <div style="font-size:.7rem;font-weight:700;color:var(--mt-metin-soluk, #64748b);text-transform:uppercase;letter-spacing:.03em">Yıllık Çalışma Planı (YÇP)</div>
                     <div style="display:flex;align-items:baseline;justify-content:space-between;margin-top:.2rem">
-                        <span style="font-size:1.55rem;font-weight:800;color:{{ $ycpAnaliz['oran'] === null ? '#64748b' : ($ycpAnaliz['oran'] >= 80 ? '#15803d' : ($ycpAnaliz['oran'] >= 50 ? '#b45309' : '#dc2626')) }}">
+                        <span style="font-size:1.55rem;font-weight:800;color:{{ $ycpAnaliz['oran'] === null ? 'var(--mt-metin-soluk, #64748b)' : ($ycpAnaliz['oran'] >= 80 ? 'var(--mt-basari, #15803d)' : ($ycpAnaliz['oran'] >= 50 ? 'var(--mt-uyari, #b45309)' : 'var(--mt-tehlike, #dc2626)')) }}">
                             {{ $ycpAnaliz['oran'] !== null ? '%'.$ycpAnaliz['oran'] : '—' }}
                         </span>
-                        <span style="font-size:.7rem;font-weight:700;color:#475569">{{ $ycpAnaliz['gerceklesen'] }} G / {{ $ycpAnaliz['planlanan_toplam'] }} P</span>
+                        <span style="font-size:.7rem;font-weight:700;color:var(--mt-metin, #475569)">{{ $ycpAnaliz['gerceklesen'] }} G / {{ $ycpAnaliz['planlanan_toplam'] }} P</span>
                     </div>
-                    <div style="font-size:.71rem;color:#64748b;margin-top:.15rem">{{ $ycpAnaliz['satir_sayisi'] }} faaliyet · {{ $ycpAnaliz['geciken'] }} geciken</div>
+                    <div style="font-size:.71rem;color:var(--mt-metin-soluk, #64748b);margin-top:.15rem">{{ $ycpAnaliz['satir_sayisi'] }} faaliyet · {{ $ycpAnaliz['geciken'] }} geciken</div>
                 </div>
 
-                <div class="ydr-kpi" style="border-top-color:#0f766e">
-                    <div style="font-size:.7rem;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.03em">Yıllık Eğitim Planı (YEP)</div>
+                <div class="ydr-kpi" style="border-top-color:var(--mt-turkuaz, #0f766e)">
+                    <div style="font-size:.7rem;font-weight:700;color:var(--mt-metin-soluk, #64748b);text-transform:uppercase;letter-spacing:.03em">Yıllık Eğitim Planı (YEP)</div>
                     <div style="display:flex;align-items:baseline;justify-content:space-between;margin-top:.2rem">
-                        <span style="font-size:1.55rem;font-weight:800;color:{{ $yepAnaliz['oran'] === null ? '#64748b' : ($yepAnaliz['oran'] >= 80 ? '#15803d' : ($yepAnaliz['oran'] >= 50 ? '#b45309' : '#dc2626')) }}">
+                        <span style="font-size:1.55rem;font-weight:800;color:{{ $yepAnaliz['oran'] === null ? 'var(--mt-metin-soluk, #64748b)' : ($yepAnaliz['oran'] >= 80 ? 'var(--mt-basari, #15803d)' : ($yepAnaliz['oran'] >= 50 ? 'var(--mt-uyari, #b45309)' : 'var(--mt-tehlike, #dc2626)')) }}">
                             {{ $yepAnaliz['oran'] !== null ? '%'.$yepAnaliz['oran'] : '—' }}
                         </span>
-                        <span style="font-size:.7rem;font-weight:700;color:#475569">{{ $yepAnaliz['gerceklesen'] }} G / {{ $yepAnaliz['planlanan_toplam'] }} P</span>
+                        <span style="font-size:.7rem;font-weight:700;color:var(--mt-metin, #475569)">{{ $yepAnaliz['gerceklesen'] }} G / {{ $yepAnaliz['planlanan_toplam'] }} P</span>
                     </div>
-                    <div style="font-size:.71rem;color:#64748b;margin-top:.15rem">{{ $yepAnaliz['satir_sayisi'] }} konu · {{ $yepAnaliz['geciken'] }} geciken</div>
+                    <div style="font-size:.71rem;color:var(--mt-metin-soluk, #64748b);margin-top:.15rem">{{ $yepAnaliz['satir_sayisi'] }} konu · {{ $yepAnaliz['geciken'] }} geciken</div>
                 </div>
 
-                <div class="ydr-kpi" style="border-top-color:#15803d">
-                    <div style="font-size:.7rem;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.03em">Sistemden Otomatik Dolan</div>
+                <div class="ydr-kpi" style="border-top-color:var(--mt-basari, #15803d)">
+                    <div style="font-size:.7rem;font-weight:700;color:var(--mt-metin-soluk, #64748b);text-transform:uppercase;letter-spacing:.03em">Sistemden Otomatik Dolan</div>
                     <div style="display:flex;align-items:baseline;justify-content:space-between;margin-top:.2rem">
-                        <span style="font-size:1.55rem;font-weight:800;color:#15803d">{{ $ydrAnaliz['otomatik'] }} <span style="font-size:.85rem;color:#64748b">/ {{ $ydrAnaliz['toplam'] }}</span></span>
-                        <span style="font-size:.72rem;font-weight:700;color:#15803d">Doluluk %{{ $ydrAnaliz['doluluk_orani'] }}</span>
+                        <span style="font-size:1.55rem;font-weight:800;color:var(--mt-basari, #15803d)">{{ $ydrAnaliz['otomatik'] }} <span style="font-size:.85rem;color:var(--mt-metin-soluk, #64748b)">/ {{ $ydrAnaliz['toplam'] }}</span></span>
+                        <span style="font-size:.72rem;font-weight:700;color:var(--mt-basari, #15803d)">Doluluk %{{ $ydrAnaliz['doluluk_orani'] }}</span>
                     </div>
-                    <div style="font-size:.71rem;color:#64748b;margin-top:.15rem">14+ İSG modülünden gerçek kayıt verisi</div>
+                    <div style="font-size:.71rem;color:var(--mt-metin-soluk, #64748b);margin-top:.15rem">14+ İSG modülünden gerçek kayıt verisi</div>
                 </div>
 
-                <div class="ydr-kpi" style="border-top-color:#d97706">
-                    <div style="font-size:.7rem;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.03em">Elle &amp; Kayıt Bekleyen</div>
+                <div class="ydr-kpi" style="border-top-color:var(--mt-uyari, #d97706)">
+                    <div style="font-size:.7rem;font-weight:700;color:var(--mt-metin-soluk, #64748b);text-transform:uppercase;letter-spacing:.03em">Elle &amp; Kayıt Bekleyen</div>
                     <div style="display:flex;align-items:baseline;justify-content:space-between;margin-top:.2rem">
-                        <span style="font-size:1.45rem;font-weight:800;color:#b45309">{{ $ydrAnaliz['elle'] }} <span style="font-size:.78rem;color:#64748b">elle</span></span>
-                        <span style="font-size:.85rem;font-weight:700;color:#64748b">{{ $ydrAnaliz['sablon'] }} şablon</span>
+                        <span style="font-size:1.45rem;font-weight:800;color:var(--mt-uyari, #b45309)">{{ $ydrAnaliz['elle'] }} <span style="font-size:.78rem;color:var(--mt-metin-soluk, #64748b)">elle</span></span>
+                        <span style="font-size:.85rem;font-weight:700;color:var(--mt-metin-soluk, #64748b)">{{ $ydrAnaliz['sablon'] }} şablon</span>
                     </div>
-                    <div style="font-size:.71rem;color:#64748b;margin-top:.15rem">Elle düzenlemeler yenilemede korunur</div>
+                    <div style="font-size:.71rem;color:var(--mt-metin-soluk, #64748b);margin-top:.15rem">Elle düzenlemeler yenilemede korunur</div>
                 </div>
             </div>
 
             {{-- 2) BELGE KÜNYESİ & HIZLI "VERİLERİMİ GETİR" ŞERİDİ --}}
             <div class="ydr-card" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.55rem;font-size:.74rem">
                 <div style="display:flex;flex-wrap:wrap;align-items:center;gap:.45rem">
-                    <span style="font-weight:800;color:#1e3a8a;background:rgb(37 99 235 / .1);padding:.18rem .55rem;border-radius:9999px">📋 {{ $ydrBelgeNo }}</span>
-                    <span style="color:#475569">Dönem: <strong>{{ $ydKunye['donem'] }}</strong></span>
-                    <span style="color:#475569">Çalışan: <strong>E:{{ $ydKunye['erkek'] }} / K:{{ $ydKunye['kadin'] }} / T:{{ $ydKunye['toplam'] }}</strong> (Genç {{ $ydKunye['genc'] }} · Çocuk {{ $ydKunye['cocuk'] }})</span>
+                    <span style="font-weight:800;color:var(--mt-vurgu-koyu, #1e3a8a);background:rgb(37 99 235 / .1);padding:.18rem .55rem;border-radius:9999px">📋 {{ $ydrBelgeNo }}</span>
+                    <span style="color:var(--mt-metin, #475569)">Dönem: <strong>{{ $ydKunye['donem'] }}</strong></span>
+                    <span style="color:var(--mt-metin, #475569)">Çalışan: <strong>E:{{ $ydKunye['erkek'] }} / K:{{ $ydKunye['kadin'] }} / T:{{ $ydKunye['toplam'] }}</strong> (Genç {{ $ydKunye['genc'] }} · Çocuk {{ $ydKunye['cocuk'] }})</span>
                     @if ($kurulOnay)
-                        <span style="color:#0f766e;background:rgb(15 118 110 / .1);padding:.16rem .5rem;border-radius:9999px;font-weight:600">🏛️ {{ $kurulOnay }}</span>
+                        <span style="color:var(--mt-turkuaz, #0f766e);background:rgb(15 118 110 / .1);padding:.16rem .5rem;border-radius:9999px;font-weight:600">🏛️ {{ $kurulOnay }}</span>
                     @endif
-                    <span style="font-family:monospace;font-size:.68rem;color:#64748b">SHA-256: {{ $ydrHashKisa }}</span>
+                    <span style="font-family:monospace;font-size:.68rem;color:var(--mt-metin-soluk, #64748b)">SHA-256: {{ $ydrHashKisa }}</span>
                 </div>
                 <div style="display:flex;flex-wrap:wrap;gap:.38rem">
                     <x-filament::button size="xs" color="primary" icon="heroicon-o-sparkles" wire:click="degerlendirmeSistemdenHizliYenile">
@@ -1216,14 +1216,14 @@
                 <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.45rem;margin-bottom:.65rem">
                     <div style="display:flex;flex-wrap:wrap;gap:.32rem">
                         <button type="button" wire:click="$set('ydFiltre', 'hepsi')" class="ydr-pill {{ $ydFiltre === 'hepsi' ? 'aktif' : '' }}">Hepsi ({{ $ydrAnaliz['calisma_sayisi'] }})</button>
-                        <button type="button" wire:click="$set('ydFiltre', 'otomatik')" class="ydr-pill {{ $ydFiltre === 'otomatik' ? 'aktif' : '' }}" style="{{ $ydFiltre === 'otomatik' ? 'background:#15803d;border-color:#15803d' : 'color:#15803d' }}">● Sistemden Dolanlar</button>
-                        <button type="button" wire:click="$set('ydFiltre', 'elle')" class="ydr-pill {{ $ydFiltre === 'elle' ? 'aktif' : '' }}" style="{{ $ydFiltre === 'elle' ? 'background:#b45309;border-color:#b45309' : 'color:#b45309' }}">✎ Elle Düzenlenenler</button>
+                        <button type="button" wire:click="$set('ydFiltre', 'otomatik')" class="ydr-pill {{ $ydFiltre === 'otomatik' ? 'aktif' : '' }}" style="{{ $ydFiltre === 'otomatik' ? 'background:var(--mt-basari, #15803d);border-color:var(--mt-basari, #15803d)' : 'color:var(--mt-basari, #15803d)' }}">● Sistemden Dolanlar</button>
+                        <button type="button" wire:click="$set('ydFiltre', 'elle')" class="ydr-pill {{ $ydFiltre === 'elle' ? 'aktif' : '' }}" style="{{ $ydFiltre === 'elle' ? 'background:var(--mt-uyari, #b45309);border-color:var(--mt-uyari, #b45309)' : 'color:var(--mt-uyari, #b45309)' }}">✎ Elle Düzenlenenler</button>
                         <button type="button" wire:click="$set('ydFiltre', 'sablon')" class="ydr-pill {{ $ydFiltre === 'sablon' ? 'aktif' : '' }}">Şablon / Kayıt Bekleyen</button>
                     </div>
                     <div style="display:flex;align-items:center;gap:.35rem">
                         <input type="text" wire:model.live.debounce.250ms="ydArama" placeholder="Çalışma, yöntem, sonuç ara…" class="mehse-girdi-kompakt" style="width:205px;font-size:.74rem">
                         @if ($ydFiltre !== 'hepsi' || $ydArama !== '')
-                            <button type="button" wire:click="ydFiltreTemizle" class="ydr-pill" style="color:#dc2626">Temizle ✕</button>
+                            <button type="button" wire:click="ydFiltreTemizle" class="ydr-pill" style="color:var(--mt-tehlike, #dc2626)">Temizle ✕</button>
                         @endif
                     </div>
                 </div>
@@ -1246,17 +1246,17 @@
                             @forelse ($filtreliYd as $di => $d)
                                 @php $no++; @endphp
                                 <tr class="ydr-row" wire:key="yd-{{ $ydRevizyon }}-{{ $di }}" style="vertical-align:top">
-                                    <td style="padding:.4rem .4rem;text-align:center;color:#64748b;font-weight:700;border-bottom:1px solid rgb(148 163 184 / .18)">{{ $no }}</td>
+                                    <td style="padding:.4rem .4rem;text-align:center;color:var(--mt-metin-soluk, #64748b);font-weight:700;border-bottom:1px solid rgb(148 163 184 / .18)">{{ $no }}</td>
                                     <td style="padding:.22rem;border-bottom:1px solid rgb(148 163 184 / .18)"><input type="text" value="{{ $d['tarih'] ?? '' }}" placeholder="… / … / …" x-on:change="$wire.degerlendirmeGuncelle({{ $di }}, 'tarih', $event.target.value)" style="{{ $ydGirdi }}"></td>
                                     <td style="padding:.22rem;border-bottom:1px solid rgb(148 163 184 / .18)">
                                         <textarea rows="2" x-on:change="$wire.degerlendirmeGuncelle({{ $di }}, 'calisma', $event.target.value)" style="{{ $ydGirdi }};font-weight:700">{{ $d['calisma'] ?? '' }}</textarea>
                                         <div style="margin-top:.16rem;padding-left:.1rem">
                                             @if ($d['otomatik'] ?? false)
-                                                <span style="font-size:.64rem;padding:.06rem .42rem;border-radius:9999px;background:rgb(22 163 74 / .12);color:#15803d;font-weight:700">● Sistemden</span>
+                                                <span style="font-size:.64rem;padding:.06rem .42rem;border-radius:9999px;background:rgb(22 163 74 / .12);color:var(--mt-basari, #15803d);font-weight:700">● Sistemden</span>
                                             @elseif ($d['elle'] ?? false)
-                                                <span style="font-size:.64rem;padding:.06rem .42rem;border-radius:9999px;background:rgb(217 119 6 / .13);color:#b45309;font-weight:700">✎ Elle</span>
+                                                <span style="font-size:.64rem;padding:.06rem .42rem;border-radius:9999px;background:rgb(217 119 6 / .13);color:var(--mt-uyari, #b45309);font-weight:700">✎ Elle</span>
                                             @else
-                                                <span style="font-size:.64rem;padding:.06rem .42rem;border-radius:9999px;background:rgb(148 163 184 / .16);color:#475569;font-weight:600">Şablon</span>
+                                                <span style="font-size:.64rem;padding:.06rem .42rem;border-radius:9999px;background:rgb(148 163 184 / .16);color:var(--mt-metin, #475569);font-weight:600">Şablon</span>
                                             @endif
                                         </div>
                                     </td>
@@ -1272,7 +1272,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="7" style="padding:1.3rem;text-align:center;color:#64748b">Aktif filtreye uyan çalışma satırı bulunamadı.</td>
+                                    <td colspan="7" style="padding:1.3rem;text-align:center;color:var(--mt-metin-soluk, #64748b)">Aktif filtreye uyan çalışma satırı bulunamadı.</td>
                                 </tr>
                             @endforelse
                         </tbody>
@@ -1286,18 +1286,18 @@
 
                 @if ($ydSatirlar->where('tur', 'genel')->isNotEmpty())
                     <div style="margin-top:1.1rem;padding:.75rem .9rem;border-radius:.7rem;background:rgb(248 250 252);border:1px solid rgb(148 163 184 / .28)">
-                        <div style="font-weight:800;font-size:.82rem;color:#1e3a8a;margin-bottom:.45rem">📌 Genel Sonuç, İyileştirme Kararları ve Gelecek Yıl Önerileri</div>
+                        <div style="font-weight:800;font-size:.82rem;color:var(--mt-vurgu-koyu, #1e3a8a);margin-bottom:.45rem">📌 Genel Sonuç, İyileştirme Kararları ve Gelecek Yıl Önerileri</div>
                         <table style="width:100%;border-collapse:collapse;font-size:.75rem">
                             @foreach (($p->degerlendirmeler ?? []) as $di => $d)
                                 @continue(($d['tur'] ?? 'calisma') !== 'genel')
                                 <tr wire:key="ydg-{{ $ydRevizyon }}-{{ $di }}" style="border-bottom:1px solid rgb(148 163 184 / .18);vertical-align:top">
-                                    <td style="padding:.22rem;width:16rem;color:#0f172a">
+                                    <td style="padding:.22rem;width:16rem;color:var(--mt-metin-koyu, #0f172a)">
                                         <input type="text" value="{{ $d['calisma'] ?? '' }}" x-on:change="$wire.degerlendirmeGuncelle({{ $di }}, 'calisma', $event.target.value)" style="{{ $ydGirdi }};font-weight:700">
                                         <div style="margin-top:.14rem;padding-left:.1rem">
                                             @if ($d['otomatik'] ?? false)
-                                                <span style="font-size:.64rem;color:#15803d;font-weight:600">● sistemden</span>
+                                                <span style="font-size:.64rem;color:var(--mt-basari, #15803d);font-weight:600">● sistemden</span>
                                             @elseif ($d['elle'] ?? false)
-                                                <span style="font-size:.64rem;color:#b45309;font-weight:600">✎ elle</span>
+                                                <span style="font-size:.64rem;color:var(--mt-uyari, #b45309);font-weight:600">✎ elle</span>
                                             @endif
                                         </div>
                                     </td>

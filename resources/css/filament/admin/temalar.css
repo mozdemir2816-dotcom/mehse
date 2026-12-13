@@ -476,6 +476,75 @@ html[data-mehse-tema="windows11"] {
     --metric-orange: #9D5D00;
     --metric-purple: #8764B8;
 
+    /* Ekran renk değişkenleri (13.12.2026 pilot). Ekranlarda var(--mt-*, #eski) olarak kullanılır;
+       yalnız bu temada tanımlı olduğu için diğer temalar eski rengi gösterir.
+       Bkz. docs/superpowers/specs/2026-12-13-windows11-tema-pilot-design.md */
+    --mt-metin-koyu: #1A1A1A;
+    --mt-metin: #3B3B3B;
+    --mt-metin-soluk: #5D5D5D;
+    --mt-metin-silik: #767676;
+    --mt-kenar: #E5E5E5;
+    --mt-kenar-koyu: #D1D1D1;
+    --mt-yuzey: #FFFFFF;
+    --mt-yuzey-2: #F7F7F7;
+    --mt-vurgu: #005FB8;
+    --mt-vurgu-koyu: #003E92;
+    --mt-vurgu-zemin: #EBF3FB;
+    --mt-vurgu-kenar: #99C2EB;
+    --mt-vurgu-parlak: #0078D4;
+    --mt-basari: #0F7B0F;
+    --mt-basari-koyu: #0B5A0B;
+    --mt-basari-zemin: #DFF6DD;
+    --mt-basari-kenar: #A9DFA4;
+    --mt-basari-parlak: #13A10E;
+    --mt-uyari: #9D5D00;
+    --mt-uyari-koyu: #6F4300;
+    --mt-uyari-zemin: #FFF4CE;
+    --mt-uyari-kenar: #F2D58A;
+    --mt-uyari-parlak: #FFB900;
+    --mt-tehlike: #C42B1C;
+    --mt-tehlike-koyu: #9F1F14;
+    --mt-tehlike-zemin: #FDE7E9;
+    --mt-tehlike-kenar: #F1B5B0;
+    --mt-tehlike-parlak: #E81123;
+    --mt-mor: #8764B8;
+    --mt-turkuaz: #03787C;
+
+    /* Panel düğme/rozet renk ölçekleri (Filament success/danger/warning) — Fluent tonları. */
+    --success-50: #EEF8EE;
+    --success-100: #DFF6DD;
+    --success-200: #BDE8BA;
+    --success-300: #8FD48A;
+    --success-400: #5DBB57;
+    --success-500: #2E9F27;
+    --success-600: #0F7B0F;
+    --success-700: #0B640B;
+    --success-800: #094F09;
+    --success-900: #073B07;
+    --success-950: #042504;
+    --danger-50: #FDF3F2;
+    --danger-100: #FDE7E9;
+    --danger-200: #F8C6C1;
+    --danger-300: #F09A92;
+    --danger-400: #E5685C;
+    --danger-500: #D43F31;
+    --danger-600: #C42B1C;
+    --danger-700: #A12316;
+    --danger-800: #7E1B11;
+    --danger-900: #5C140C;
+    --danger-950: #3A0C07;
+    --warning-50: #FFFAEB;
+    --warning-100: #FFF4CE;
+    --warning-200: #FFE69A;
+    --warning-300: #FFD45C;
+    --warning-400: #FFB900;
+    --warning-500: #E39A00;
+    --warning-600: #B87A00;
+    --warning-700: #9D5D00;
+    --warning-800: #7A4800;
+    --warning-900: #5C3600;
+    --warning-950: #3A2200;
+
     --primary-50: #EBF3FB;
     --primary-100: #CCE0F5;
     --primary-200: #99C2EB;
@@ -497,7 +566,7 @@ html[data-mehse-tema="windows11"] {
             radial-gradient(1200px 600px at 0% 0%, #E8EEF7 0%, transparent 60%),
             radial-gradient(900px 500px at 100% 0%, #F1ECF4 0%, transparent 55%),
             #F3F3F3 !important;
-        background-attachment: fixed !important;
+        background-attachment: fixed;
     }
 
     /* NavigationView: Mica tonunda OPAK zemin (04.10.2026: saydamken telefonda
@@ -619,7 +688,7 @@ html[data-mehse-tema="windows11"] {
 
     .fi-topbar .fi-btn.fi-outlined {
         background: rgb(255 255 255 / .7) !important;
-        border-color: rgb(0 0 0 / .0578) !important;
+        border-color: rgb(0 0 0 / .0578);
         color: #1A1A1A !important;
     }
 

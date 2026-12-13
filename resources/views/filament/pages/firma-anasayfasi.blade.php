@@ -144,7 +144,7 @@
                     <div style="font-size:.8rem;color:rgb(107 114 128);margin-top:.25rem">Belge / Çalışma</div>
                 </a>
                 <div style="{{ $kart }};cursor:pointer" wire:click="$toggle('mevzuatAcik')">
-                    <div style="font-size:1.7rem;font-weight:800;line-height:1.1;color:{{ $v['kpi']['tamamlanan_yukumluluk'] >= 10 ? '#15803d' : '#b45309' }}">
+                    <div style="font-size:1.7rem;font-weight:800;line-height:1.1;color:{{ $v['kpi']['tamamlanan_yukumluluk'] >= 10 ? 'var(--mt-basari, #15803d)' : 'var(--mt-uyari, #b45309)' }}">
                         {{ $v['kpi']['tamamlanan_yukumluluk'] }} / {{ $v['kpi']['toplam_yukumluluk'] }}
                     </div>
                     <div style="font-size:.8rem;color:rgb(107 114 128);margin-top:.25rem">Mevzuat Uyumu (14 kalem)</div>
@@ -185,7 +185,7 @@
                                 border:1px solid {{ $adim['tamam'] ? 'rgb(21 128 61 / .35)' : 'rgb(107 114 128 / .24)' }};
                                 background:{{ $adim['tamam'] ? 'rgb(21 128 61 / .06)' : 'transparent' }}">
                             <span style="width:1.35rem;height:1.35rem;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;font-size:.75rem;font-weight:800;flex:none;
-                                background:{{ $adim['tamam'] ? '#15803d' : 'rgb(107 114 128 / .18)' }};color:{{ $adim['tamam'] ? '#fff' : 'inherit' }}">
+                                background:{{ $adim['tamam'] ? 'var(--mt-basari, #15803d)' : 'rgb(107 114 128 / .18)' }};color:{{ $adim['tamam'] ? '#fff' : 'inherit' }}">
                                 {{ $adim['tamam'] ? '✓' : $adim['no'] }}
                             </span>
                             <div style="min-width:0">
@@ -210,7 +210,7 @@
                     <div>
                         <span style="font-weight:800;font-size:.95rem">📊 İSG Göstergeleri &amp; Aylık Hizmet Süresi</span>
                         <span style="font-size:.76rem;color:rgb(107 114 128);margin-left:.45rem">
-                            Bu ay: <strong style="color:{{ $eksikDk === 0 ? '#15803d' : '#b45309' }}">{{ $gercekDk }} / {{ $v['sureler']['igu_dk'] }} dk (%{{ $dkYuzde }})</strong>
+                            Bu ay: <strong style="color:{{ $eksikDk === 0 ? 'var(--mt-basari, #15803d)' : 'var(--mt-uyari, #b45309)' }}">{{ $gercekDk }} / {{ $v['sureler']['igu_dk'] }} dk (%{{ $dkYuzde }})</strong>
                             @if ($eksikDk > 0) · {{ $eksikDk }} dk eksik @else · ✓ Yasal süre tamam @endif
                             · {{ $v['sureler']['bu_ay_ziyaret'] }} ziyaret/denetim
                         </span>
@@ -233,7 +233,7 @@
                         </div>
                         <div style="padding:.6rem .75rem;border-radius:.55rem;border:1px solid rgb(107 114 128 / .2)">
                             <div style="font-size:.72rem;color:rgb(107 114 128)">Açık Saha Bulgusu / DÖF</div>
-                            <div style="font-size:1.1rem;font-weight:800;color:{{ $v['kpi']['acik_bulgu'] > 0 ? '#b91c1c' : '#15803d' }}">{{ $v['kpi']['acik_bulgu'] }} açık · {{ $v['kpi']['dof'] }} DÖF</div>
+                            <div style="font-size:1.1rem;font-weight:800;color:{{ $v['kpi']['acik_bulgu'] > 0 ? 'var(--mt-tehlike-koyu, #b91c1c)' : 'var(--mt-basari, #15803d)' }}">{{ $v['kpi']['acik_bulgu'] }} açık · {{ $v['kpi']['dof'] }} DÖF</div>
                         </div>
                         <div style="padding:.6rem .75rem;border-radius:.55rem;border:1px solid rgb(107 114 128 / .2)">
                             <div style="font-size:.72rem;color:rgb(107 114 128)">İş Kazası / Ramak Kala</div>

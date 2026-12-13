@@ -62,8 +62,8 @@
                 <strong x-text="cevrimdisi ? '📡 Çevrimdışı Mod — yanıtlar cihazda güvenle saklanıyor' : '💾 Bu cihazda yerel çevrimdışı taslak kayıtlı'"></strong>
             </div>
             <div style="display:flex;gap:.45rem">
-                <button type="button" x-show="varMi" x-on:click="geriYukle()" style="padding:.28rem .65rem;border-radius:8px;border:1px solid #0284c7;background:#0284c7;color:#fff;font-weight:700;cursor:pointer;font-size:.76rem">Taslağı Geri Yükle</button>
-                <button type="button" x-show="varMi" x-on:click="sil()" style="padding:.28rem .65rem;border-radius:8px;border:1px solid #94a3b8;background:transparent;cursor:pointer;font-size:.76rem">Temizle</button>
+                <button type="button" x-show="varMi" x-on:click="geriYukle()" style="padding:.28rem .65rem;border-radius:8px;border:1px solid var(--mt-vurgu, #0284c7);background:var(--mt-vurgu, #0284c7);color:#fff;font-weight:700;cursor:pointer;font-size:.76rem">Taslağı Geri Yükle</button>
+                <button type="button" x-show="varMi" x-on:click="sil()" style="padding:.28rem .65rem;border-radius:8px;border:1px solid var(--mt-metin-silik, #94a3b8);background:transparent;cursor:pointer;font-size:.76rem">Temizle</button>
             </div>
         </div>
     @endif
@@ -271,10 +271,10 @@
         {{-- CANLI SONUÇ --}}
         <div style="{{ $kutu }};background:rgb(234 88 12 / .05);display:flex;gap:2rem;align-items:center;flex-wrap:wrap">
             <div><strong style="font-size:1.3rem">%{{ $canli['yuzde'] }}</strong> <span style="font-size:.8rem;color:rgb(107 114 128)">uygunluk</span></div>
-            <div style="font-size:.85rem">Uygun: <strong style="color:#15803d">{{ $canli['uygun'] }}</strong></div>
+            <div style="font-size:.85rem">Uygun: <strong style="color:var(--mt-basari, #15803d)">{{ $canli['uygun'] }}</strong></div>
             <div style="font-size:.85rem">Uygun Değil: <strong class="mehse-hata">{{ $canli['uygun_degil'] }}</strong></div>
             @if ($canli['kritik_var'])
-                <div style="font-size:.8rem;color:#b91c1c;font-weight:600">⚠ Kritik uygunsuzluk var</div>
+                <div style="font-size:.8rem;color:var(--mt-tehlike-koyu, #b91c1c);font-weight:600">⚠ Kritik uygunsuzluk var</div>
             @endif
         </div>
 
@@ -303,7 +303,7 @@
                             <div style="display:flex;gap:.5rem;align-items:baseline;flex-wrap:wrap;margin-bottom:.3rem">
                                 <span style="font-size:.75rem;font-weight:700;color:rgb(107 114 128)">{{ $kod }}</span>
                                 @if ($madde['kritik'])
-                                    <span style="font-size:.75rem;font-weight:700;padding:.1rem .4rem;border-radius:.3rem;color:#b91c1c;background:rgb(220 38 38 / .1)">KRİTİK</span>
+                                    <span style="font-size:.75rem;font-weight:700;padding:.1rem .4rem;border-radius:.3rem;color:var(--mt-tehlike-koyu, #b91c1c);background:rgb(220 38 38 / .1)">KRİTİK</span>
                                 @endif
                                 @if (! empty($madde['fk_kategori']))
                                     <span style="font-size:.75rem;font-weight:600;padding:.1rem .4rem;border-radius:.3rem;background:rgb(107 114 128 / .12)">{{ $madde['fk_kategori'] }}</span>
@@ -316,14 +316,14 @@
                             <div style="display:flex;gap:.45rem;flex-wrap:wrap">
                                 <button type="button" wire:click="cevapVer('{{ $kod }}','uygun')"
                                     style="padding:.48rem .85rem;min-height:2.4rem;border-radius:.5rem;cursor:pointer;font-size:.8rem;font-weight:600;
-                                        border:1px solid {{ $cevap['sonuc'] === 'uygun' ? '#15803d' : 'rgb(107 114 128 / .3)' }};
+                                        border:1px solid {{ $cevap['sonuc'] === 'uygun' ? 'var(--mt-basari, #15803d)' : 'rgb(107 114 128 / .3)' }};
                                         background:{{ $cevap['sonuc'] === 'uygun' ? 'rgb(22 163 74 / .1)' : 'transparent' }};
-                                        color:{{ $cevap['sonuc'] === 'uygun' ? '#15803d' : 'inherit' }}">✓ Uygun</button>
+                                        color:{{ $cevap['sonuc'] === 'uygun' ? 'var(--mt-basari, #15803d)' : 'inherit' }}">✓ Uygun</button>
                                 <button type="button" wire:click="cevapVer('{{ $kod }}','uygun_degil')"
                                     style="padding:.48rem .85rem;min-height:2.4rem;border-radius:.5rem;cursor:pointer;font-size:.8rem;font-weight:600;
-                                        border:1px solid {{ $cevap['sonuc'] === 'uygun_degil' ? '#dc2626' : 'rgb(107 114 128 / .3)' }};
+                                        border:1px solid {{ $cevap['sonuc'] === 'uygun_degil' ? 'var(--mt-tehlike, #dc2626)' : 'rgb(107 114 128 / .3)' }};
                                         background:{{ $cevap['sonuc'] === 'uygun_degil' ? 'rgb(220 38 38 / .1)' : 'transparent' }};
-                                        color:{{ $cevap['sonuc'] === 'uygun_degil' ? '#dc2626' : 'inherit' }}">✕ Uygun Değil</button>
+                                        color:{{ $cevap['sonuc'] === 'uygun_degil' ? 'var(--mt-tehlike, #dc2626)' : 'inherit' }}">✕ Uygun Değil</button>
                                 @if ($madde['uygulanamaz_izni'])
                                     <button type="button" wire:click="cevapVer('{{ $kod }}','uygulanamaz')"
                                         style="padding:.48rem .85rem;min-height:2.4rem;border-radius:.5rem;cursor:pointer;font-size:.8rem;font-weight:600;
@@ -334,7 +334,7 @@
 
                             @if ($cevap['sonuc'] === 'uygun_degil')
                                 <div style="margin-top:.6rem">
-                                    <label style="font-size:.75rem;font-weight:600;color:#b91c1c">Uygunsuzluk açıklaması <span class="mehse-hata">*</span></label>
+                                    <label style="font-size:.75rem;font-weight:600;color:var(--mt-tehlike-koyu, #b91c1c)">Uygunsuzluk açıklaması <span class="mehse-hata">*</span></label>
                                     <textarea wire:model="cevaplar.{{ $anahtar }}.aciklama" rows="2"
                                         style="width:100%;margin-top:.2rem;padding:.4rem .6rem;border-radius:.4rem;border:1px solid rgb(220 38 38 / .4);background:transparent;font-size:.8rem"></textarea>
                                     @if (! empty($madde['oneri']))
@@ -396,7 +396,7 @@
                                     <span style="position:relative;display:inline-block">
                                         <img alt="Denetim fotoğrafı" src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($yol) }}" style="width:44px;height:44px;object-fit:cover;border-radius:.3rem;border:1px solid rgb(107 114 128 / .4)">
                                         <button type="button" wire:click="kayitliFotoSil('{{ $kod }}', {{ $fi }})" wire:confirm="Bu kayıtlı fotoğraf kalıcı olarak silinsin mi?" title="Bu fotoğrafı kaldır"
-                                            style="position:absolute;top:-6px;right:-6px;width:16px;height:16px;border-radius:999px;border:none;background:#ef4444;color:#fff;font-size:.68rem;line-height:16px;cursor:pointer;padding:0">✕</button>
+                                            style="position:absolute;top:-6px;right:-6px;width:16px;height:16px;border-radius:999px;border:none;background:var(--mt-tehlike-parlak, #ef4444);color:#fff;font-size:.68rem;line-height:16px;cursor:pointer;padding:0">✕</button>
                                     </span>
                                 @endforeach
                                 @foreach ($yuklenenFotolar as $yf)
@@ -405,7 +405,7 @@
                                 <input type="file" wire:model="fotoYuklemeleri.{{ $anahtar }}" accept="image/*" multiple style="font-size:.75rem">
                                 @if ($yuklenenFotolar || $kayitliFotolar)
                                     <button type="button" wire:click="fotoKaldir('{{ $kod }}')"
-                                        style="color:#b91c1c;background:none;border:none;cursor:pointer;font-size:.75rem">✕ kaldır</button>
+                                        style="color:var(--mt-tehlike-koyu, #b91c1c);background:none;border:none;cursor:pointer;font-size:.75rem">✕ kaldır</button>
                                 @endif
                             </div>
                         </div>

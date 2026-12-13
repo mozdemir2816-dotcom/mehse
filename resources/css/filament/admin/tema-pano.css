@@ -11,7 +11,7 @@
      Orta (#854D0E/#FEF9C3), Düşük (#166534/#DCFCE7), Bilgi (#1E40AF/#DBEAFE)
    ========================================================================== */
 
-html[data-mehse-tema],
+html[data-mehse-tema]:not(:where([data-mehse-tema="windows11"])),
 html[data-mehse-tema="pano"] {
     /* Marka ve Ana Aksiyon Tokenları */
     --kurumsal-lacivert: #0F2A44;

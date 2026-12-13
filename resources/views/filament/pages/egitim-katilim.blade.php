@@ -12,19 +12,19 @@
 
     {{-- "Bugün Ne Yapmalıyım?" — İşe Başlama Eğitimi Eksik Çalışanlar Öncelik Kuyruğu (E5) --}}
     @if ($this->firma && $this->iseBaslamaEksik->isNotEmpty())
-        <div style="border-left:4px solid #dc2626;background:rgb(220 38 38/.06);border-radius:.75rem;padding:.75rem 1rem;margin-bottom:.75rem;font-size:.82rem">
+        <div style="border-left:4px solid var(--mt-tehlike, #dc2626);background:rgb(220 38 38/.06);border-radius:.75rem;padding:.75rem 1rem;margin-bottom:.75rem;font-size:.82rem">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap">
-                <strong style="color:#b91c1c">🚨 Bugün Ne Yapmalıyım? — {{ $this->iseBaslamaEksik->count() }} aktif çalışanın İşe Başlama / Temel İSG Eğitimi eksik</strong>
-                <span style="font-size:.74rem;color:#7f1d1d">6331 m.17 · Öncelik: Kırmızı</span>
+                <strong style="color:var(--mt-tehlike-koyu, #b91c1c)">🚨 Bugün Ne Yapmalıyım? — {{ $this->iseBaslamaEksik->count() }} aktif çalışanın İşe Başlama / Temel İSG Eğitimi eksik</strong>
+                <span style="font-size:.74rem;color:var(--mt-tehlike-koyu, #7f1d1d)">6331 m.17 · Öncelik: Kırmızı</span>
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:.35rem;margin-top:.45rem">
                 @foreach ($this->iseBaslamaEksik->take(10) as $c)
-                    <span style="padding:.15rem .55rem;border-radius:999px;background:#fee2e2;color:#991b1b;font-size:.74rem;font-weight:600">
+                    <span style="padding:.15rem .55rem;border-radius:999px;background:var(--mt-tehlike-zemin, #fee2e2);color:var(--mt-tehlike-koyu, #991b1b);font-size:.74rem;font-weight:600">
                         {{ $c->ad_soyad }}@if ($c->ise_giris) ({{ $c->ise_giris->format('d.m.Y') }})@endif
                     </span>
                 @endforeach
                 @if ($this->iseBaslamaEksik->count() > 10)
-                    <span style="font-size:.74rem;color:#991b1b;font-weight:700">+{{ $this->iseBaslamaEksik->count() - 10 }} kişi daha</span>
+                    <span style="font-size:.74rem;color:var(--mt-tehlike-koyu, #991b1b);font-weight:700">+{{ $this->iseBaslamaEksik->count() - 10 }} kişi daha</span>
                 @endif
             </div>
         </div>
@@ -141,12 +141,12 @@
                     <label class="mehse-etiket" style="margin-bottom:0">
                         Çalışan Grubu / İş Kolu <span style="font-weight:400;color:rgb(107 114 128)">(isteğe bağlı)</span>
                         @if ($this->firma && filled($this->firma->is_kalemleri) && ! $tumIsKalemleriGoster)
-                            <span style="margin-left:.35rem;padding:.1rem .45rem;border-radius:9999px;font-size:.7rem;font-weight:700;background:rgb(16 185 129 / .12);color:#047857">Firmanın seçili iş kalemleri ({{ count($this->firma->is_kalemleri) }})</span>
+                            <span style="margin-left:.35rem;padding:.1rem .45rem;border-radius:9999px;font-size:.7rem;font-weight:700;background:rgb(16 185 129 / .12);color:var(--mt-basari-koyu, #047857)">Firmanın seçili iş kalemleri ({{ count($this->firma->is_kalemleri) }})</span>
                         @endif
                     </label>
                     @if ($this->firma)
                         <button type="button" wire:click="$toggle('tumIsKalemleriGoster')"
-                            style="font-size:.74rem;color:#2563eb;text-decoration:underline;background:none;border:none;cursor:pointer">
+                            style="font-size:.74rem;color:var(--mt-vurgu, #2563eb);text-decoration:underline;background:none;border:none;cursor:pointer">
                             {{ $tumIsKalemleriGoster ? (filled($this->firma->is_kalemleri) ? 'Yalnız firmanın iş kalemlerini göster' : 'Yalnız bu sektörün iş kalemlerini göster') : 'Tüm sektör iş kalemlerini göster' }}
                         </button>
                     @endif
@@ -188,7 +188,7 @@
                         Tarihi veya ders saatini boş bırakırsanız belgede kalemle doldurulacak boşluk çıkar.
                     </p>
                     @if ($this->sureYasalUyarisi)
-                        <div style="margin-top:.4rem;padding:.45rem .65rem;border-radius:.45rem;border:1px solid rgb(217 119 6 / .6);background:rgb(217 119 6 / .08);color:#b45309;font-size:.78rem">
+                        <div style="margin-top:.4rem;padding:.45rem .65rem;border-radius:.45rem;border:1px solid rgb(217 119 6 / .6);background:rgb(217 119 6 / .08);color:var(--mt-uyari, #b45309);font-size:.78rem">
                             ⚠ {{ $this->sureYasalUyarisi }}
                         </div>
                     @endif
@@ -265,7 +265,7 @@
         @if ($baslikAnahtari === 'genel' && ($icerik['saat'] ?? null))
             <div style="{{ $kutu }};margin-top:1rem;background:rgb(16 185 129 / .06);border-color:rgb(16 185 129 / .3);font-size:.82rem">
                 @if (filled($icerik['oturum_notu'] ?? null))
-                    <div style="margin-bottom:.4rem;padding:.4rem .6rem;border-radius:.45rem;background:rgb(37 99 235 / .09);border:1px solid rgb(37 99 235 / .28);color:#1e3a8a;font-weight:600">
+                    <div style="margin-bottom:.4rem;padding:.4rem .6rem;border-radius:.45rem;background:rgb(37 99 235 / .09);border:1px solid rgb(37 99 235 / .28);color:var(--mt-vurgu-koyu, #1e3a8a);font-weight:600">
                         {{ $icerik['oturum_notu'] }}
                     </div>
                 @endif
@@ -434,7 +434,7 @@
                 <x-filament::button size="sm" color="gray" wire:click="excelSablonIndir">Şablon İndir</x-filament::button>
             </div>
             @if ($excelHatalar)
-                <div style="margin-top:.5rem;font-size:.78rem;color:#b45309">
+                <div style="margin-top:.5rem;font-size:.78rem;color:var(--mt-uyari, #b45309)">
                     @foreach ($excelHatalar as $h) <div>{{ $h }}</div> @endforeach
                 </div>
             @endif

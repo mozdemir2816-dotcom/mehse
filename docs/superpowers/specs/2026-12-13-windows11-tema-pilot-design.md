@@ -67,3 +67,17 @@ uygulayabilmek. Pilot beğenilirse yöntem diğer ekran/temalara yayılır veya 
 ## Uygulayıcıya bırakılanlar
 - Değişken adlarının son hali, tekil renklerin hangi gruba girdiği, `npm run build` ve commit bölünmesi.
 - Windows 11 değerleri Fluent paletinden seçildi; kontrast hesabında AA'yı tutmayan çıkarsa koyulaştırılır.
+
+## Uygulama sırasında çıkanlar (13.12.2026)
+- **Bulgu:** tema-pano.css'teki `html[data-mehse-tema],` seçicisi (dadb54f6, 07.12) pano değişkenlerini TÜM temalara
+  uyguluyordu; dosya temalar.css'ten sonra yüklendiği için Windows 11'in ana mavi/zemin/yazı değişkenleri eziliyordu.
+  Yalnız Windows 11 hariç tutuldu: `html[data-mehse-tema]:not(:where([data-mehse-tema="windows11"]))`
+  (`:where` ile seçicilik aynı kalır). Diğer temalar için davranış değişmedi.
+- Windows 11'e Filament success/danger/warning ölçekleri (Fluent tonları) eklendi; parlak yeşil düğmeler Windows yeşiline döndü.
+- `!important`: 69 adayın 67'si gerekli çıktı (Filament çekirdeği ve theme.css de `!important` kullanıyor);
+  yalnız 2'si kaldırıldı. Kalanı azaltmak theme.css'in yeniden düzenlenmesini gerektirir (ayrı iş).
+- Doğrulama: pano + klasik, 8 ekran, her öğenin hesaplanmış stili eski kodla aynı (yalnız 3 öğede içerik ölçümüne bağlı
+  kesirli piksel konum oynaması). Windows 11 `!important` temizliği sonrası hesaplanmış stiller birebir aynı.
+- Kontrast: `--mt-metin-silik` #767676'ya koyulaştırıldı (AA). Değişen ekranlara ait 66 test dosyası / 652 test geçti;
+  tam paket bellek yetersizliğinden yarıda kesildi.
+- Sonraki tur: sağ alt mevzuat düğmesi, portföy şeridi kırmızısı, kalan ekranlar.

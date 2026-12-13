@@ -47,13 +47,13 @@
 
     {{-- Tek satır 4 kart (telefonda gizli: telefonda yalnız evrak uyumu + ziyaret takvimi) --}}
     <div class="mehse-kokpit-kartlar mehse-mobilde-gizle">
-        <a href="{{ $portfoy['url'] }}" class="mehse-kokpit-kart" style="--ton:#0369A1">
+        <a href="{{ $portfoy['url'] }}" class="mehse-kokpit-kart" style="--ton:var(--mt-vurgu, #0369A1)">
             <span class="mehse-kokpit-kart-etiket"><x-filament::icon icon="heroicon-o-building-office-2" />Aktif Portföy</span>
             <span class="mehse-kokpit-kart-deger">{{ $portfoy['firma'] }} <small>firma</small> <span class="mehse-kokpit-ayrac">/</span> {{ $portfoy['calisan'] }} <small>çalışan</small></span>
             <span class="mehse-kokpit-kart-alt">Firma listesine git →</span>
         </a>
 
-        <div class="mehse-kokpit-kart" style="--ton:{{ $asim ? '#E11D48' : '#0369A1' }}" title="{{ $katipIpucu }}">
+        <div class="mehse-kokpit-kart" style="--ton:{{ $asim ? 'var(--mt-tehlike, #E11D48)' : 'var(--mt-vurgu, #0369A1)' }}" title="{{ $katipIpucu }}">
             <span class="mehse-kokpit-kart-etiket"><x-filament::icon icon="heroicon-o-clock" />İSG-KATİP Kapasitesi
                 <span class="mehse-kokpit-bilgi" aria-label="{{ $katipIpucu }}">ⓘ</span></span>
             <span class="mehse-kokpit-kart-deger">{{ $saatDk($sure['kullanilan_dk']) }} <small>/ {{ $kapasiteSaat }} sa</small>
@@ -69,7 +69,7 @@
 
         {{-- O12: hiçbir firmada bitiş tarihi yoksa "0 / Güncel" yanıltıcıydı → "Bilinmiyor" --}}
         @php $sozHicTarihYok = $portfoy['firma'] > 0 && $sozlesme['tarihsiz'] >= $portfoy['firma']; @endphp
-        <a href="{{ $sozlesme['url'] }}" class="mehse-kokpit-kart" style="--ton:{{ $sozlesme['geciken'] ? '#E11D48' : ($sozHicTarihYok ? '#64748B' : '#047857') }}">
+        <a href="{{ $sozlesme['url'] }}" class="mehse-kokpit-kart" style="--ton:{{ $sozlesme['geciken'] ? 'var(--mt-tehlike, #E11D48)' : ($sozHicTarihYok ? 'var(--mt-metin-soluk, #64748B)' : 'var(--mt-basari-koyu, #047857)') }}">
             <span class="mehse-kokpit-kart-etiket"><x-filament::icon icon="heroicon-o-document-text" />Sözleşme Durumu</span>
             @if ($sozHicTarihYok)
                 <span class="mehse-kokpit-kart-deger">Bilinmiyor</span>
@@ -88,7 +88,7 @@
         </a>
 
         {{-- Görev panosuyla aynı liste: sayılar panodaki "Günü geçen" / "Yaklaşan" ile birebir aynıdır --}}
-        <a href="{{ $kritik['url'] }}" class="mehse-kokpit-kart" style="--ton:{{ $kritik['geciken'] ? '#E11D48' : ($kritik['yaklasan'] ? '#b45309' : '#047857') }}"
+        <a href="{{ $kritik['url'] }}" class="mehse-kokpit-kart" style="--ton:{{ $kritik['geciken'] ? 'var(--mt-tehlike, #E11D48)' : ($kritik['yaklasan'] ? 'var(--mt-uyari, #b45309)' : 'var(--mt-basari-koyu, #047857)') }}"
            title="Görev panosundaki Günü geçen / Yaklaşan sütunlarıyla aynı sayım (firma başına görev)">
             <span class="mehse-kokpit-kart-etiket"><x-filament::icon icon="heroicon-o-exclamation-triangle" />Kritik Görevler (DÖF / Saha)</span>
             <span class="mehse-kokpit-kart-deger">{{ $kritik['geciken'] }} <small>günü geçen</small> <span class="mehse-kokpit-ayrac">/</span> {{ $kritik['yaklasan'] }} <small>yaklaşan</small></span>
@@ -118,7 +118,7 @@
                         <div style="font-size:.76rem;color:rgb(100 116 139);margin-top:.2rem">{{ $kpi['alt'] }}</div>
                         @if (! empty($kpi['rozet']))
                             <div style="margin-top:.3rem">
-                                <span style="display:inline-block;padding:.1rem .5rem;border-radius:9999px;background:#EA580C;color:#FFFFFF;font-size:.7rem;font-weight:800;letter-spacing:.01em">
+                                <span style="display:inline-block;padding:.1rem .5rem;border-radius:9999px;background:var(--mt-uyari, #EA580C);color:#FFFFFF;font-size:.7rem;font-weight:800;letter-spacing:.01em">
                                     🔔 {{ $kpi['rozet'] }}
                                 </span>
                             </div>

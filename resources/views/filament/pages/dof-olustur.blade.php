@@ -50,16 +50,16 @@
         @endif
 
         {{-- Sekmeler: Açık Kayıtlar / Kapatılanlar (Arşiv) --}}
-        <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:.85rem;padding-bottom:.65rem;border-bottom:1px solid #E2E8F0">
+        <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:.85rem;padding-bottom:.65rem;border-bottom:1px solid var(--mt-kenar, #E2E8F0)">
             <button type="button" wire:click="takipSekmeSec('acik')"
-                style="display:inline-flex;align-items:center;gap:.45rem;padding:.45rem .9rem;border-radius:.55rem;font-size:.82rem;font-weight:700;cursor:pointer;border:1px solid {{ $takipSekme === 'acik' ? '#1D4ED8' : '#CBD5E1' }};background:{{ $takipSekme === 'acik' ? '#EFF6FF' : '#FFFFFF' }};color:{{ $takipSekme === 'acik' ? '#1D4ED8' : '#475569' }}">
+                style="display:inline-flex;align-items:center;gap:.45rem;padding:.45rem .9rem;border-radius:.55rem;font-size:.82rem;font-weight:700;cursor:pointer;border:1px solid {{ $takipSekme === 'acik' ? 'var(--mt-vurgu, #1D4ED8)' : 'var(--mt-kenar-koyu, #CBD5E1)' }};background:{{ $takipSekme === 'acik' ? 'var(--mt-vurgu-zemin, #EFF6FF)' : '#FFFFFF' }};color:{{ $takipSekme === 'acik' ? 'var(--mt-vurgu, #1D4ED8)' : 'var(--mt-metin, #475569)' }}">
                 <span>Açık Kayıtlar</span>
-                <span style="padding:.06rem .45rem;border-radius:9999px;font-size:.72rem;background:{{ $takipSekme === 'acik' ? '#1D4ED8' : '#E2E8F0' }};color:{{ $takipSekme === 'acik' ? '#FFFFFF' : '#334155' }}">{{ $ozet['acik_madde'] }}</span>
+                <span style="padding:.06rem .45rem;border-radius:9999px;font-size:.72rem;background:{{ $takipSekme === 'acik' ? 'var(--mt-vurgu, #1D4ED8)' : 'var(--mt-kenar, #E2E8F0)' }};color:{{ $takipSekme === 'acik' ? '#FFFFFF' : 'var(--mt-metin-koyu, #334155)' }}">{{ $ozet['acik_madde'] }}</span>
             </button>
             <button type="button" wire:click="takipSekmeSec('kapali')"
-                style="display:inline-flex;align-items:center;gap:.45rem;padding:.45rem .9rem;border-radius:.55rem;font-size:.82rem;font-weight:700;cursor:pointer;border:1px solid {{ $takipSekme === 'kapali' ? '#15803D' : '#CBD5E1' }};background:{{ $takipSekme === 'kapali' ? '#DCFCE7' : '#FFFFFF' }};color:{{ $takipSekme === 'kapali' ? '#166534' : '#475569' }}">
+                style="display:inline-flex;align-items:center;gap:.45rem;padding:.45rem .9rem;border-radius:.55rem;font-size:.82rem;font-weight:700;cursor:pointer;border:1px solid {{ $takipSekme === 'kapali' ? 'var(--mt-basari, #15803D)' : 'var(--mt-kenar-koyu, #CBD5E1)' }};background:{{ $takipSekme === 'kapali' ? 'var(--mt-basari-zemin, #DCFCE7)' : '#FFFFFF' }};color:{{ $takipSekme === 'kapali' ? 'var(--mt-basari-koyu, #166534)' : 'var(--mt-metin, #475569)' }}">
                 <span>Kapatılanlar (Arşiv)</span>
-                <span style="padding:.06rem .45rem;border-radius:9999px;font-size:.72rem;background:{{ $takipSekme === 'kapali' ? '#15803D' : '#E2E8F0' }};color:{{ $takipSekme === 'kapali' ? '#FFFFFF' : '#334155' }}">{{ $ozet['kapanmis_madde'] }}</span>
+                <span style="padding:.06rem .45rem;border-radius:9999px;font-size:.72rem;background:{{ $takipSekme === 'kapali' ? 'var(--mt-basari, #15803D)' : 'var(--mt-kenar, #E2E8F0)' }};color:{{ $takipSekme === 'kapali' ? '#FFFFFF' : 'var(--mt-metin-koyu, #334155)' }}">{{ $ozet['kapanmis_madde'] }}</span>
             </button>
         </div>
 
@@ -101,7 +101,7 @@
                     </div>
                 @empty
                     <div style="display:flex;align-items:center;justify-content:center;gap:.45rem;font-size:.82rem;color:rgb(71 85 105);padding:.9rem">
-                        <x-filament::icon icon="heroicon-o-check-circle" style="width:1.1rem;height:1.1rem;color:#15803d;flex-shrink:0" />
+                        <x-filament::icon icon="heroicon-o-check-circle" style="width:1.1rem;height:1.1rem;color:var(--mt-basari, #15803d);flex-shrink:0" />
                         <span>Açık DÖF maddesi bulunmuyor.</span>
                     </div>
                 @endforelse
@@ -109,11 +109,11 @@
         @else
             <div style="display:flex;flex-direction:column;gap:.5rem;max-height:420px;overflow-y:auto">
                 @forelse ($this->kapanmisMaddelerFiltreli as $m)
-                    <div style="{{ $kutu }};background:#F8FAFC;display:flex;justify-content:space-between;align-items:start;gap:1rem;flex-wrap:wrap">
+                    <div style="{{ $kutu }};background:var(--mt-yuzey-2, #F8FAFC);display:flex;justify-content:space-between;align-items:start;gap:1rem;flex-wrap:wrap">
                         <div style="flex:1;min-width:220px">
-                            <div class="mehse-soluk">{{ $m['firma'] }} · {{ $m['belge_no'] }} · <strong style="color:#166534">🔒 Kilitli Arşiv (CLOSED)</strong></div>
+                            <div class="mehse-soluk">{{ $m['firma'] }} · {{ $m['belge_no'] }} · <strong style="color:var(--mt-basari-koyu, #166534)">🔒 Kilitli Arşiv (CLOSED)</strong></div>
                             <div style="font-weight:600;font-size:.85rem">{{ $m['tespit'] }}</div>
-                            <div style="margin-top:.3rem;font-size:.75rem;color:#475569">
+                            <div style="margin-top:.3rem;font-size:.75rem;color:var(--mt-metin, #475569)">
                                 @if ($m['closed_at'] ?? ($m['kapatma_tarihi'] ?? null))
                                     <strong>Kapanış:</strong> {{ \Illuminate\Support\Carbon::parse($m['closed_at'] ?? $m['kapatma_tarihi'])->timezone('Europe/Istanbul')->format('d.m.Y H:i') }}
                                 @endif
@@ -121,7 +121,7 @@
                                     · <strong>Kapatan:</strong> {{ $m['closed_by_name'] }}
                                 @endif
                                 @if ($m['kapatma_foto'] ?? null)
-                                    · <a href="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($m['kapatma_foto']) }}" target="_blank" style="color:#1D4ED8;font-weight:600;text-decoration:underline">📷 Kapanış Fotoğrafı</a>
+                                    · <a href="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($m['kapatma_foto']) }}" target="_blank" style="color:var(--mt-vurgu, #1D4ED8);font-weight:600;text-decoration:underline">📷 Kapanış Fotoğrafı</a>
                                 @endif
                                 @if ($m['kapatma_notu'] ?? null)
                                     <div>{{ $m['kapatma_notu'] }}</div>
@@ -160,7 +160,7 @@
                     <span style="font-size:.82rem;font-weight:700;color:{{ $tebligRenk['text'] }}">
                         {{ $aktifTeblig->teblig_no }} · {{ $aktifTeblig->kategoriEtiketi() }}
                     </span>
-                    <span style="font-size:.76rem;color:#475569">
+                    <span style="font-size:.76rem;color:var(--mt-metin, #475569)">
                         @if ($aktifTeblig->status === 'ACKNOWLEDGED' && $aktifTeblig->acknowledged_at)
                             Tebellüğ: {{ \App\Models\Teblig::trTarihSaat($aktifTeblig->acknowledged_at) }}
                         @elseif ($aktifTeblig->sent_at)
@@ -170,7 +170,7 @@
                     </span>
                 </div>
                 <a href="{{ \App\Filament\Pages\IsverenTebligleri::getUrl(['firma' => $aktifTeblig->company_id]) }}"
-                    style="font-size:.78rem;font-weight:700;color:#1D4ED8;text-decoration:underline;white-space:nowrap">
+                    style="font-size:.78rem;font-weight:700;color:var(--mt-vurgu, #1D4ED8);text-decoration:underline;white-space:nowrap">
                     Tebliğ Kaydını Görüntüle →
                 </a>
             </div>
@@ -371,7 +371,7 @@
                 <div style="grid-column:1/-1">
                     <label class="mehse-etiket">Fotoğraf Kanıtı (opsiyonel)</label><br>
                     @if ($yeniFoto)
-                        <img alt="Fotoğraf kanıtı" src="{{ $yeniFoto->temporaryUrl() }}" style="width:60px;height:60px;object-fit:cover;border-radius:.4rem;border:2px solid #dc2626;margin:.3rem 0;display:block">
+                        <img alt="Fotoğraf kanıtı" src="{{ $yeniFoto->temporaryUrl() }}" style="width:60px;height:60px;object-fit:cover;border-radius:.4rem;border:2px solid var(--mt-tehlike, #dc2626);margin:.3rem 0;display:block">
                     @endif
                     <input type="file" wire:model="yeniFoto" accept="image/*" style="margin-top:.2rem;font-size:.78rem">
                 </div>
@@ -405,7 +405,7 @@
                                     @if (! empty($m['foto_yolu']))
                                         <img alt="Madde fotoğrafı" src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($m['foto_yolu']) }}"
                                             style="width:40px;height:40px;object-fit:cover;border-radius:.3rem;border:1px solid rgb(107 114 128 / .4)">
-                                        <button type="button" wire:click="maddeFotoKaldir({{ $i }})" style="font-size:.75rem;color:#b91c1c;background:none;border:none;cursor:pointer">Fotoğrafı kaldır</button>
+                                        <button type="button" wire:click="maddeFotoKaldir({{ $i }})" style="font-size:.75rem;color:var(--mt-tehlike-koyu, #b91c1c);background:none;border:none;cursor:pointer">Fotoğrafı kaldır</button>
                                     @endif
                                     <label style="font-size:.75rem;color:rgb(14 165 233);cursor:pointer">
                                         <input type="file" accept="image/*" wire:model="maddeFotolari.{{ $i }}" style="display:none">
@@ -413,7 +413,7 @@
                                     </label>
                                     <span wire:loading wire:target="maddeFotolari.{{ $i }}" style="font-size:.75rem">yükleniyor…</span>
                                 </div>
-                                @error('maddeFotolari.'.$i) <div style="font-size:.75rem;color:#b91c1c">{{ $message }}</div> @enderror
+                                @error('maddeFotolari.'.$i) <div style="font-size:.75rem;color:var(--mt-tehlike-koyu, #b91c1c)">{{ $message }}</div> @enderror
                             </td>
                             <td style="padding:.3rem .5rem">
                                 {{ $this->oncelikler[$m['oncelik']] ?? $m['oncelik'] }}

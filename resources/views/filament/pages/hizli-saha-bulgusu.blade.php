@@ -26,23 +26,23 @@
             <div class="mehse-soluk">Toplam bulgu</div>
         </div>
         <div style="{{ $kutu }};border-radius:1rem">
-            <div style="font-size:1.4rem;font-weight:800;color:{{ $o['acik'] > 0 ? '#b45309' : 'inherit' }}">{{ $o['acik'] }}</div>
+            <div style="font-size:1.4rem;font-weight:800;color:{{ $o['acik'] > 0 ? 'var(--mt-uyari, #b45309)' : 'inherit' }}">{{ $o['acik'] }}</div>
             <div class="mehse-soluk">Açık</div>
             @if ($o['kritik'] > 0 || $o['gecikmis'] > 0)
                 <div style="display:flex;gap:.3rem;flex-wrap:wrap;margin-top:.3rem">
-                    @if ($o['kritik'] > 0)<span style="font-size:.75rem;font-weight:700;padding:.05rem .5rem;border-radius:9999px;background:rgb(220 38 38 / .12);color:#b91c1c">{{ $o['kritik'] }} kritik</span>@endif
-                    @if ($o['gecikmis'] > 0)<span style="font-size:.75rem;font-weight:700;padding:.05rem .5rem;border-radius:9999px;background:rgb(220 38 38 / .12);color:#b91c1c">{{ $o['gecikmis'] }} termini geçen</span>@endif
+                    @if ($o['kritik'] > 0)<span style="font-size:.75rem;font-weight:700;padding:.05rem .5rem;border-radius:9999px;background:rgb(220 38 38 / .12);color:var(--mt-tehlike-koyu, #b91c1c)">{{ $o['kritik'] }} kritik</span>@endif
+                    @if ($o['gecikmis'] > 0)<span style="font-size:.75rem;font-weight:700;padding:.05rem .5rem;border-radius:9999px;background:rgb(220 38 38 / .12);color:var(--mt-tehlike-koyu, #b91c1c)">{{ $o['gecikmis'] }} termini geçen</span>@endif
                 </div>
             @endif
         </div>
         <div style="{{ $kutu }};border-radius:1rem">
-            <div style="font-size:1.4rem;font-weight:800;color:{{ $o['kapandi'] > 0 ? '#15803d' : 'inherit' }}">{{ $o['kapandi'] }}</div>
+            <div style="font-size:1.4rem;font-weight:800;color:{{ $o['kapandi'] > 0 ? 'var(--mt-basari, #15803d)' : 'inherit' }}">{{ $o['kapandi'] }}</div>
             <div class="mehse-soluk">Kapatılan</div>
         </div>
         <div style="{{ $kutu }};border-radius:1rem">
-            <div style="font-size:1.4rem;font-weight:800;color:{{ $o['basari'] >= 75 ? '#15803d' : ($o['basari'] >= 40 ? '#b45309' : '#b91c1c') }}">%{{ $o['basari'] }}</div>
+            <div style="font-size:1.4rem;font-weight:800;color:{{ $o['basari'] >= 75 ? 'var(--mt-basari, #15803d)' : ($o['basari'] >= 40 ? 'var(--mt-uyari, #b45309)' : 'var(--mt-tehlike-koyu, #b91c1c)') }}">%{{ $o['basari'] }}</div>
             <div class="mehse-soluk">Başarı oranı</div>
-            <div style="height:5px;border-radius:9999px;background:rgb(107 114 128 / .2);margin-top:.3rem;overflow:hidden"><div style="height:100%;width:{{ max($o['basari'], 1) }}%;background:#15803d"></div></div>
+            <div style="height:5px;border-radius:9999px;background:rgb(107 114 128 / .2);margin-top:.3rem;overflow:hidden"><div style="height:100%;width:{{ max($o['basari'], 1) }}%;background:var(--mt-basari, #15803d)"></div></div>
         </div>
     </div>
 
@@ -62,7 +62,7 @@
                     <span style="font-size:.75rem">En fazla {{ config('isg.saha_bulgu.max_foto') }} fotoğraf</span>
                 </label>
                 <div wire:loading wire:target="yeniFotograflar" style="font-size:.78rem;color:rgb(107 114 128)">Yükleniyor…</div>
-                @if ($hata('yeniFotograflar.*'))<div style="color:#b91c1c;font-size:.75rem">{{ $hata('yeniFotograflar.*') }}</div>@endif
+                @if ($hata('yeniFotograflar.*'))<div style="color:var(--mt-tehlike-koyu, #b91c1c);font-size:.75rem">{{ $hata('yeniFotograflar.*') }}</div>@endif
 
                 <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.6rem">
                     @php $isaretDugme = 'position:absolute;left:0;right:0;bottom:0;background:rgb(0 0 0 / .6);color:#fff;border:none;border-radius:0 0 .4rem .4rem;font-size:.75rem;padding:.15rem 0;cursor:pointer'; @endphp
@@ -77,7 +77,7 @@
                         @php $fotoUrl = $f->temporaryUrl(); @endphp
                         <div style="position:relative">
                             <img alt="Bulgu fotoğrafı" src="{{ $fotoUrl }}" style="width:80px;height:80px;object-fit:cover;border-radius:.4rem">
-                            <button type="button" wire:click="fotoSil({{ $i }})" aria-label="Fotoğrafı kaldır" style="position:absolute;top:-6px;right:-6px;background:#ef4444;color:#fff;border:none;border-radius:50%;width:20px;height:20px;font-size:.75rem;cursor:pointer">✕</button>
+                            <button type="button" wire:click="fotoSil({{ $i }})" aria-label="Fotoğrafı kaldır" style="position:absolute;top:-6px;right:-6px;background:var(--mt-tehlike-parlak, #ef4444);color:#fff;border:none;border-radius:50%;width:20px;height:20px;font-size:.75rem;cursor:pointer">✕</button>
                             <button type="button" x-data x-on:click="$dispatch('foto-isaretle', { src: @js($fotoUrl), tur: 'yeni', index: {{ $i }} })" style="{{ $isaretDugme }}">✎ İşaretle</button>
                         </div>
                     @endforeach
@@ -113,7 +113,7 @@
                         <option value="{{ $id }}">{{ $ad }}</option>
                     @endforeach
                 </select>
-                @if ($hata('firmaId'))<div style="color:#b91c1c;font-size:.75rem">{{ $hata('firmaId') }}</div>@endif
+                @if ($hata('firmaId'))<div style="color:var(--mt-tehlike-koyu, #b91c1c);font-size:.75rem">{{ $hata('firmaId') }}</div>@endif
             </div>
             <div>
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:.4rem">
@@ -121,7 +121,7 @@
                     @include('filament.pages.partials.sesle-yaz', ['hedefModel' => 'uygunsuzluk'])
                 </div>
                 <textarea wire:model="uygunsuzluk" rows="3" placeholder="Ne gördünüz, hangi çalışanı veya süreci etkiliyor?" style="{{ $inp }}"></textarea>
-                @if ($hata('uygunsuzluk'))<div style="color:#b91c1c;font-size:.75rem">{{ $hata('uygunsuzluk') }}</div>@endif
+                @if ($hata('uygunsuzluk'))<div style="color:var(--mt-tehlike-koyu, #b91c1c);font-size:.75rem">{{ $hata('uygunsuzluk') }}</div>@endif
             </div>
         </div>
 
@@ -257,7 +257,7 @@
                 ['dagitDof', "DÖF Listesine Ekle", 'Kayıttan sonra DÖF Oluştur ekranı bulguyla açılır'],
                 ['dagitDefter', 'Onaylı Deftere Yaz', 'Firmanın Tespit-Öneri defterine madde olarak eklenir'],
             ] as [$alan, $ad, $ipucu])
-                <label title="{{ $ipucu }}" style="display:inline-flex;align-items:center;gap:.55rem;min-height:2.9rem;padding:0 1rem;border:1px solid rgb(107 114 128 / .35);border-radius:9999px;cursor:pointer;font-size:.85rem;font-weight:600;{{ $this->{$alan} ? 'background:rgb(2 132 199 / .1);border-color:#0284C7;color:#0369A1' : '' }}">
+                <label title="{{ $ipucu }}" style="display:inline-flex;align-items:center;gap:.55rem;min-height:2.9rem;padding:0 1rem;border:1px solid rgb(107 114 128 / .35);border-radius:9999px;cursor:pointer;font-size:.85rem;font-weight:600;{{ $this->{$alan} ? 'background:rgb(2 132 199 / .1);border-color:var(--mt-vurgu, #0284C7);color:var(--mt-vurgu, #0369A1)' : '' }}">
                     <input type="checkbox" wire:model.live="{{ $alan }}" style="width:1.2rem;height:1.2rem">
                     {{ $ad }}
                 </label>
@@ -297,10 +297,10 @@
                         <div style="border:1px solid rgb(107 114 128 / .18);border-radius:.55rem;padding:.45rem .65rem;font-size:.78rem">
                             <div style="display:flex;justify-content:space-between;font-weight:600">
                                 <span>{{ $sr['ad'] }}</span>
-                                <span style="color:#059669">%{{ $sr['oran'] }}</span>
+                                <span style="color:var(--mt-basari, #059669)">%{{ $sr['oran'] }}</span>
                             </div>
-                            <div style="height:5px;background:#e2e8f0;border-radius:999px;overflow:hidden;margin:.25rem 0">
-                                <div style="height:100%;width:{{ $sr['oran'] }}%;background:#059669"></div>
+                            <div style="height:5px;background:var(--mt-kenar, #e2e8f0);border-radius:999px;overflow:hidden;margin:.25rem 0">
+                                <div style="height:100%;width:{{ $sr['oran'] }}%;background:var(--mt-basari, #059669)"></div>
                             </div>
                             <div style="font-size:.71rem;color:rgb(107 114 128)">Açık: {{ $sr['acik'] }} · Kapalı: {{ $sr['kapali'] }}</div>
                         </div>
@@ -322,43 +322,43 @@
         </x-slot>
 
         {{-- Sekme Çubuğu: Açık Kayıtlar / Onay Bekleyenler / Ertelenenler / Kapatılanlar (Arşiv) --}}
-        <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:1rem;padding-bottom:.75rem;border-bottom:1px solid #E2E8F0">
+        <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:1rem;padding-bottom:.75rem;border-bottom:1px solid var(--mt-kenar, #E2E8F0)">
             <button type="button" wire:click="sekmeSec('acik')"
-                style="display:inline-flex;align-items:center;gap:.45rem;padding:.5rem .95rem;border-radius:.6rem;font-size:.82rem;font-weight:700;cursor:pointer;border:1px solid {{ $listeDurum === 'acik' ? '#1D4ED8' : '#CBD5E1' }};background:{{ $listeDurum === 'acik' ? '#EFF6FF' : '#FFFFFF' }};color:{{ $listeDurum === 'acik' ? '#1D4ED8' : '#475569' }}">
+                style="display:inline-flex;align-items:center;gap:.45rem;padding:.5rem .95rem;border-radius:.6rem;font-size:.82rem;font-weight:700;cursor:pointer;border:1px solid {{ $listeDurum === 'acik' ? 'var(--mt-vurgu, #1D4ED8)' : 'var(--mt-kenar-koyu, #CBD5E1)' }};background:{{ $listeDurum === 'acik' ? 'var(--mt-vurgu-zemin, #EFF6FF)' : '#FFFFFF' }};color:{{ $listeDurum === 'acik' ? 'var(--mt-vurgu, #1D4ED8)' : 'var(--mt-metin, #475569)' }}">
                 <span>Açık Kayıtlar</span>
-                <span style="padding:.08rem .48rem;border-radius:9999px;font-size:.72rem;background:{{ $listeDurum === 'acik' ? '#1D4ED8' : '#E2E8F0' }};color:{{ $listeDurum === 'acik' ? '#FFFFFF' : '#334155' }}">{{ $o['acik'] }}</span>
+                <span style="padding:.08rem .48rem;border-radius:9999px;font-size:.72rem;background:{{ $listeDurum === 'acik' ? 'var(--mt-vurgu, #1D4ED8)' : 'var(--mt-kenar, #E2E8F0)' }};color:{{ $listeDurum === 'acik' ? '#FFFFFF' : 'var(--mt-metin-koyu, #334155)' }}">{{ $o['acik'] }}</span>
             </button>
 
             @php $onayBekleyenSayi = $this->onayBekleyenSayisi; @endphp
             <button type="button" wire:click="sekmeSec('PENDING_APPROVAL')"
-                style="display:inline-flex;align-items:center;gap:.45rem;padding:.5rem .95rem;border-radius:.6rem;font-size:.82rem;font-weight:700;cursor:pointer;border:1px solid {{ $listeDurum === 'PENDING_APPROVAL' ? '#EA580C' : ($onayBekleyenSayi > 0 ? '#FDBA74' : '#CBD5E1') }};background:{{ $listeDurum === 'PENDING_APPROVAL' ? '#FFF7ED' : '#FFFFFF' }};color:{{ $listeDurum === 'PENDING_APPROVAL' ? '#C2410C' : '#475569' }}">
+                style="display:inline-flex;align-items:center;gap:.45rem;padding:.5rem .95rem;border-radius:.6rem;font-size:.82rem;font-weight:700;cursor:pointer;border:1px solid {{ $listeDurum === 'PENDING_APPROVAL' ? 'var(--mt-uyari, #EA580C)' : ($onayBekleyenSayi > 0 ? 'var(--mt-uyari-kenar, #FDBA74)' : 'var(--mt-kenar-koyu, #CBD5E1)') }};background:{{ $listeDurum === 'PENDING_APPROVAL' ? 'var(--mt-uyari-zemin, #FFF7ED)' : '#FFFFFF' }};color:{{ $listeDurum === 'PENDING_APPROVAL' ? 'var(--mt-uyari, #C2410C)' : 'var(--mt-metin, #475569)' }}">
                 <span>Onay Bekleyenler</span>
-                <span style="padding:.08rem .48rem;border-radius:9999px;font-size:.72rem;background:{{ $onayBekleyenSayi > 0 ? '#EA580C' : '#E2E8F0' }};color:{{ $onayBekleyenSayi > 0 ? '#FFFFFF' : '#334155' }}">{{ $onayBekleyenSayi }}</span>
+                <span style="padding:.08rem .48rem;border-radius:9999px;font-size:.72rem;background:{{ $onayBekleyenSayi > 0 ? 'var(--mt-uyari, #EA580C)' : 'var(--mt-kenar, #E2E8F0)' }};color:{{ $onayBekleyenSayi > 0 ? '#FFFFFF' : 'var(--mt-metin-koyu, #334155)' }}">{{ $onayBekleyenSayi }}</span>
             </button>
 
             @if (($o['ertelenen'] ?? 0) > 0 || $listeDurum === 'ertelendi')
                 <button type="button" wire:click="sekmeSec('ertelendi')"
-                    style="display:inline-flex;align-items:center;gap:.45rem;padding:.5rem .95rem;border-radius:.6rem;font-size:.82rem;font-weight:700;cursor:pointer;border:1px solid {{ $listeDurum === 'ertelendi' ? '#D97706' : '#CBD5E1' }};background:{{ $listeDurum === 'ertelendi' ? '#FFFBEB' : '#FFFFFF' }};color:{{ $listeDurum === 'ertelendi' ? '#B45309' : '#475569' }}">
+                    style="display:inline-flex;align-items:center;gap:.45rem;padding:.5rem .95rem;border-radius:.6rem;font-size:.82rem;font-weight:700;cursor:pointer;border:1px solid {{ $listeDurum === 'ertelendi' ? 'var(--mt-uyari, #D97706)' : 'var(--mt-kenar-koyu, #CBD5E1)' }};background:{{ $listeDurum === 'ertelendi' ? 'var(--mt-uyari-zemin, #FFFBEB)' : '#FFFFFF' }};color:{{ $listeDurum === 'ertelendi' ? 'var(--mt-uyari, #B45309)' : 'var(--mt-metin, #475569)' }}">
                     <span>Ertelenen</span>
-                    <span style="padding:.08rem .48rem;border-radius:9999px;font-size:.72rem;background:{{ $listeDurum === 'ertelendi' ? '#D97706' : '#E2E8F0' }};color:{{ $listeDurum === 'ertelendi' ? '#FFFFFF' : '#334155' }}">{{ $o['ertelenen'] ?? 0 }}</span>
+                    <span style="padding:.08rem .48rem;border-radius:9999px;font-size:.72rem;background:{{ $listeDurum === 'ertelendi' ? 'var(--mt-uyari, #D97706)' : 'var(--mt-kenar, #E2E8F0)' }};color:{{ $listeDurum === 'ertelendi' ? '#FFFFFF' : 'var(--mt-metin-koyu, #334155)' }}">{{ $o['ertelenen'] ?? 0 }}</span>
                 </button>
             @endif
 
             <button type="button" wire:click="sekmeSec('kapandi')"
-                style="display:inline-flex;align-items:center;gap:.45rem;padding:.5rem .95rem;border-radius:.6rem;font-size:.82rem;font-weight:700;cursor:pointer;border:1px solid {{ $listeDurum === 'kapandi' ? '#15803D' : '#CBD5E1' }};background:{{ $listeDurum === 'kapandi' ? '#DCFCE7' : '#FFFFFF' }};color:{{ $listeDurum === 'kapandi' ? '#166534' : '#475569' }}">
+                style="display:inline-flex;align-items:center;gap:.45rem;padding:.5rem .95rem;border-radius:.6rem;font-size:.82rem;font-weight:700;cursor:pointer;border:1px solid {{ $listeDurum === 'kapandi' ? 'var(--mt-basari, #15803D)' : 'var(--mt-kenar-koyu, #CBD5E1)' }};background:{{ $listeDurum === 'kapandi' ? 'var(--mt-basari-zemin, #DCFCE7)' : '#FFFFFF' }};color:{{ $listeDurum === 'kapandi' ? 'var(--mt-basari-koyu, #166534)' : 'var(--mt-metin, #475569)' }}">
                 <span>Kapatılanlar (Arşiv)</span>
-                <span style="padding:.08rem .48rem;border-radius:9999px;font-size:.72rem;background:{{ $listeDurum === 'kapandi' ? '#15803D' : '#E2E8F0' }};color:{{ $listeDurum === 'kapandi' ? '#FFFFFF' : '#334155' }}">{{ $o['kapandi'] }}</span>
+                <span style="padding:.08rem .48rem;border-radius:9999px;font-size:.72rem;background:{{ $listeDurum === 'kapandi' ? 'var(--mt-basari, #15803D)' : 'var(--mt-kenar, #E2E8F0)' }};color:{{ $listeDurum === 'kapandi' ? '#FFFFFF' : 'var(--mt-metin-koyu, #334155)' }}">{{ $o['kapandi'] }}</span>
             </button>
         </div>
 
         @if ($listeDurum === 'PENDING_APPROVAL')
-            <div style="margin-bottom:.85rem;padding:.65rem .9rem;border-radius:.6rem;border:1px solid #FDBA74;background:#FFF7ED;color:#9A3412;font-size:.79rem;line-height:1.45">
+            <div style="margin-bottom:.85rem;padding:.65rem .9rem;border-radius:.6rem;border:1px solid var(--mt-uyari-kenar, #FDBA74);background:var(--mt-uyari-zemin, #FFF7ED);color:var(--mt-uyari-koyu, #9A3412);font-size:.79rem;line-height:1.45">
                 <strong>İşveren Kanıt Onay Kuyruğu:</strong> İşverenin yüklediği düzeltme fotoğrafını (Sonrası) ilk tespit fotoğrafıyla (Öncesi) yan yana karşılaştırıp <strong>Onayla ve Kapat</strong> ile kalıcı arşive alabilir veya <strong>Reddet / Tekrar Düzeltme İste</strong> ile gerekçeli iade edebilirsiniz.
             </div>
         @endif
 
         @if ($listeDurum === 'kapandi')
-            <div style="margin-bottom:.85rem;padding:.65rem .9rem;border-radius:.6rem;border:1px solid #86EFAC;background:#F0FDF4;color:#166534;font-size:.79rem;line-height:1.45">
+            <div style="margin-bottom:.85rem;padding:.65rem .9rem;border-radius:.6rem;border:1px solid var(--mt-basari-kenar, #86EFAC);background:var(--mt-basari-zemin, #F0FDF4);color:var(--mt-basari-koyu, #166534);font-size:.79rem;line-height:1.45">
                 <strong>Kalıcı Arşiv (Salt Okunur):</strong> Kapatıldı (CLOSED) durumuna geçen kayıtlar kapanış zamanı, kapatan yetkili ve kapanış fotoğrafıyla birlikte kilitlenir; düzenlenemez, yeniden açılamaz ve silinemez. Her kayıt için dilediğiniz zaman <strong>PDF İndir</strong> alabilirsiniz.
             </div>
         @endif
@@ -369,12 +369,12 @@
                     <tr>@foreach ([$listeDurum === 'kapandi' ? 'Arşiv' : '', 'Bulgu', 'İşyeri / Bölüm', 'Uygunsuzluk', 'Risk / Durum', 'Sorumlu / Termin', $listeDurum === 'kapandi' ? 'Kapanış Kanıtı' : 'Kapatma', $listeDurum === 'kapandi' ? 'Çıktı' : ''] as $b)<th style="{{ $th }}">{{ $b }}</th>@endforeach</tr>
                     @foreach ($this->bulgular as $b)
                         @php $kapali = $b->kapaliMi(); @endphp
-                        <tr wire:key="bulgu-{{ $b->id }}" style="{{ $kapali ? 'background:#F8FAFC' : '' }}">
+                        <tr wire:key="bulgu-{{ $b->id }}" style="{{ $kapali ? 'background:var(--mt-yuzey-2, #F8FAFC)' : '' }}">
                             <td style="{{ $td }}">
                                 @if (! $kapali)
                                     <input type="checkbox" wire:model.live="secili" value="{{ $b->id }}" title="DÖF'e aktarmak için seç" style="width:1.1rem;height:1.1rem">
                                 @else
-                                    <span title="Kilitli Arşiv Kaydı (Düzenlenemez / Silinemez)" style="display:inline-flex;align-items:center;padding:.12rem .45rem;border-radius:9999px;background:#DCFCE7;color:#166534;font-size:.7rem;font-weight:700;white-space:nowrap">🔒 Kilitli</span>
+                                    <span title="Kilitli Arşiv Kaydı (Düzenlenemez / Silinemez)" style="display:inline-flex;align-items:center;padding:.12rem .45rem;border-radius:9999px;background:var(--mt-basari-zemin, #DCFCE7);color:var(--mt-basari-koyu, #166534);font-size:.7rem;font-weight:700;white-space:nowrap">🔒 Kilitli</span>
                                 @endif
                             </td>
                             <td style="{{ $td }};white-space:nowrap"><strong>{{ $b->bulgu_no }}</strong><div class="mehse-soluk">{{ $b->created_at?->format('d.m.Y') }}{{ match ($b->kaynak) { 'ai' => ' · AI', 'dosya' => ' · dosya', default => '' } }}@if (count($b->fotograflar ?? [])) · 📷 {{ count($b->fotograflar) }}@endif</div></td>
@@ -383,16 +383,16 @@
                             <td style="{{ $td }};white-space:nowrap">
                                 <span style="display:inline-block;color:#fff;background:{{ $b->oncelikRengi() }};border-radius:9999px;padding:.15rem .65rem;font-weight:700;font-size:.75rem">{{ $b->skor() }} · {{ $b->oncelikEtiketi() }}</span>
                                 @if ($b->kontrol_hiyerarsisi)
-                                    <div style="margin-top:.22rem"><span style="display:inline-block;font-size:.7rem;font-weight:700;padding:.05rem .45rem;border-radius:9999px;color:#fff;background:{{ \App\Models\SahaBulgusu::KONTROL_HIYERARSISI_RENK[$b->kontrol_hiyerarsisi] ?? '#475569' }}">{{ $b->kontrolHiyerarsisiEtiketi() }}</span></div>
+                                    <div style="margin-top:.22rem"><span style="display:inline-block;font-size:.7rem;font-weight:700;padding:.05rem .45rem;border-radius:9999px;color:#fff;background:{{ \App\Models\SahaBulgusu::KONTROL_HIYERARSISI_RENK[$b->kontrol_hiyerarsisi] ?? 'var(--mt-metin, #475569)' }}">{{ $b->kontrolHiyerarsisiEtiketi() }}</span></div>
                                 @endif
                                 @if ($b->isverenOnayiBekliyorMu())
-                                    <div style="margin-top:.22rem"><span style="display:inline-block;font-size:.7rem;font-weight:700;padding:.05rem .45rem;border-radius:9999px;background:#fef3c7;color:#92400e;border:1px solid #f59e0b">📩 İşveren Kanıtı Onay Bekliyor</span></div>
+                                    <div style="margin-top:.22rem"><span style="display:inline-block;font-size:.7rem;font-weight:700;padding:.05rem .45rem;border-radius:9999px;background:var(--mt-uyari-zemin, #fef3c7);color:var(--mt-uyari-koyu, #92400e);border:1px solid var(--mt-uyari-parlak, #f59e0b)">📩 İşveren Kanıtı Onay Bekliyor</span></div>
                                 @endif
                                 @if ($b->durum !== 'acik')
-                                    <div style="margin-top:.25rem"><span style="display:inline-block;font-size:.75rem;font-weight:700;padding:.05rem .5rem;border-radius:9999px;{{ $kapali ? 'background:rgb(22 163 74 / .14);color:#15803d' : 'background:rgb(217 119 6 / .14);color:#b45309' }}">{{ $kapali ? 'Kapatıldı (CLOSED)' : (\App\Models\SahaBulgusu::DURUMLAR[$b->durum] ?? $b->durum) }}</span></div>
+                                    <div style="margin-top:.25rem"><span style="display:inline-block;font-size:.75rem;font-weight:700;padding:.05rem .5rem;border-radius:9999px;{{ $kapali ? 'background:rgb(22 163 74 / .14);color:var(--mt-basari, #15803d)' : 'background:rgb(217 119 6 / .14);color:var(--mt-uyari, #b45309)' }}">{{ $kapali ? 'Kapatıldı (CLOSED)' : (\App\Models\SahaBulgusu::DURUMLAR[$b->durum] ?? $b->durum) }}</span></div>
                                 @endif
                             </td>
-                            <td style="{{ $td }};white-space:nowrap">{{ $b->sorumlu ?: '—' }}<div style="font-size:.75rem;color:{{ $b->terminGectiMi() ? '#dc2626' : 'rgb(107 114 128)' }}">{{ $b->termin?->format('d.m.Y') }}{{ $b->terminGectiMi() ? ' · geçti' : '' }}</div></td>
+                            <td style="{{ $td }};white-space:nowrap">{{ $b->sorumlu ?: '—' }}<div style="font-size:.75rem;color:{{ $b->terminGectiMi() ? 'var(--mt-tehlike, #dc2626)' : 'rgb(107 114 128)' }}">{{ $b->termin?->format('d.m.Y') }}{{ $b->terminGectiMi() ? ' · geçti' : '' }}</div></td>
                             <td style="{{ $td }};min-width:10rem">
                                 @if (! $kapali)
                                     @if ($b->isverenOnayiBekliyorMu())
@@ -402,32 +402,32 @@
                                             $gonderimNotu = $b->employer_note ?: $b->isveren_kapanis_notu;
                                             $gonderimZamani = ($b->submitted_for_approval_at ?? $b->isveren_kapanis_talebi_at)?->copy()->timezone('Europe/Istanbul')->format('d.m.Y H:i');
                                         @endphp
-                                        <div style="background:#fffbeb;border:1px solid #f59e0b;border-radius:.55rem;padding:.55rem .65rem;margin-bottom:.4rem;font-size:.75rem;min-width:17rem">
-                                            <div style="font-weight:700;color:#92400e;margin-bottom:.3rem">
+                                        <div style="background:var(--mt-uyari-zemin, #fffbeb);border:1px solid var(--mt-uyari-parlak, #f59e0b);border-radius:.55rem;padding:.55rem .65rem;margin-bottom:.4rem;font-size:.75rem;min-width:17rem">
+                                            <div style="font-weight:700;color:var(--mt-uyari-koyu, #92400e);margin-bottom:.3rem">
                                                 📩 {{ $b->isveren_kapanis_gonderen ?: 'İşveren' }} @if ($gonderimZamani)({{ $gonderimZamani }})@endif
                                             </div>
                                             @if (filled($gonderimNotu))
-                                                <div style="color:#451a03;margin-bottom:.4rem">{{ \Illuminate\Support\Str::limit((string) $gonderimNotu, 140) }}</div>
+                                                <div style="color:var(--mt-uyari-koyu, #451a03);margin-bottom:.4rem">{{ \Illuminate\Support\Str::limit((string) $gonderimNotu, 140) }}</div>
                                             @endif
                                             <div style="display:grid;grid-template-columns:1fr 1fr;gap:.4rem;margin-bottom:.45rem">
-                                                <div style="border:1px solid #e2e8f0;border-radius:.4rem;padding:.25rem;background:#fff;text-align:center">
-                                                    <div style="font-size:.66rem;font-weight:700;color:#b91c1c;margin-bottom:.2rem">ÖNCESİ (TESPİT)</div>
+                                                <div style="border:1px solid var(--mt-kenar, #e2e8f0);border-radius:.4rem;padding:.25rem;background:var(--mt-yuzey, #fff);text-align:center">
+                                                    <div style="font-size:.66rem;font-weight:700;color:var(--mt-tehlike-koyu, #b91c1c);margin-bottom:.2rem">ÖNCESİ (TESPİT)</div>
                                                     @if ($oncesiFoto)
                                                         <a href="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($oncesiFoto) }}" target="_blank">
                                                             <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($oncesiFoto) }}" alt="Öncesi" style="width:100%;height:72px;object-fit:cover;border-radius:.3rem">
                                                         </a>
                                                     @else
-                                                        <div style="height:72px;display:flex;align-items:center;justify-content:center;font-size:.68rem;color:#94a3b8">Fotoğraf yok</div>
+                                                        <div style="height:72px;display:flex;align-items:center;justify-content:center;font-size:.68rem;color:var(--mt-metin-silik, #94a3b8)">Fotoğraf yok</div>
                                                     @endif
                                                 </div>
-                                                <div style="border:1px solid #86efac;border-radius:.4rem;padding:.25rem;background:#fff;text-align:center">
-                                                    <div style="font-size:.66rem;font-weight:700;color:#15803d;margin-bottom:.2rem">SONRASI (KANIT)</div>
+                                                <div style="border:1px solid var(--mt-basari-kenar, #86efac);border-radius:.4rem;padding:.25rem;background:var(--mt-yuzey, #fff);text-align:center">
+                                                    <div style="font-size:.66rem;font-weight:700;color:var(--mt-basari, #15803d);margin-bottom:.2rem">SONRASI (KANIT)</div>
                                                     @if ($sonrasiUrl)
                                                         <a href="{{ $sonrasiUrl }}" target="_blank">
                                                             <img src="{{ $sonrasiUrl }}" alt="Sonrası" style="width:100%;height:72px;object-fit:cover;border-radius:.3rem">
                                                         </a>
                                                     @else
-                                                        <div style="height:72px;display:flex;align-items:center;justify-content:center;font-size:.68rem;color:#94a3b8">Kanıt yok</div>
+                                                        <div style="height:72px;display:flex;align-items:center;justify-content:center;font-size:.68rem;color:var(--mt-metin-silik, #94a3b8)">Kanıt yok</div>
                                                     @endif
                                                 </div>
                                             </div>
@@ -441,12 +441,12 @@
                                             </div>
                                         </div>
                                     @elseif ($b->reddedildiMi() && filled($b->rejection_reason))
-                                        <div style="font-size:.72rem;color:#991b1b;background:#fef2f2;border:1px solid #fecaca;border-radius:.4rem;padding:.35rem .5rem;margin-bottom:.35rem">
+                                        <div style="font-size:.72rem;color:var(--mt-tehlike-koyu, #991b1b);background:var(--mt-tehlike-zemin, #fef2f2);border:1px solid var(--mt-tehlike-kenar, #fecaca);border-radius:.4rem;padding:.35rem .5rem;margin-bottom:.35rem">
                                             <strong>✕ Reddedildi:</strong> {{ \Illuminate\Support\Str::limit((string) $b->rejection_reason, 90) }}
                                         </div>
                                     @elseif (! empty($b->isveren_ret_gecmisi))
                                         @php $sonRet = end($b->isveren_ret_gecmisi); @endphp
-                                        <div style="font-size:.71rem;color:#b91c1c;margin-bottom:.25rem">
+                                        <div style="font-size:.71rem;color:var(--mt-tehlike-koyu, #b91c1c);margin-bottom:.25rem">
                                             ↩ Son ret ({{ $sonRet['tarih'] ?? '' }}): {{ \Illuminate\Support\Str::limit((string) ($sonRet['neden'] ?? ''), 70) }}
                                         </div>
                                     @endif
@@ -456,7 +456,7 @@
                                         </x-filament::button>
                                     </div>
                                 @else
-                                    <div style="font-size:.76rem;line-height:1.45;color:#334155">
+                                    <div style="font-size:.76rem;line-height:1.45;color:var(--mt-metin-koyu, #334155)">
                                         <div><strong>Kapanış:</strong> {{ ($b->closed_at ?? $b->kapanis_tarihi)?->copy()->timezone('Europe/Istanbul')->format('d.m.Y H:i') ?? '—' }}</div>
                                         @if ($b->closed_by_name || $b->closedBy?->name)
                                             <div><strong>Kapatan:</strong> {{ $b->closed_by_name ?: $b->closedBy?->name }}</div>
@@ -470,7 +470,7 @@
                                         @php $arsivKanitUrl = $b->kanitFotoUrl() ?: ($b->kapanis_kaniti_dosya ? \Illuminate\Support\Facades\Storage::disk('public')->url($b->kapanis_kaniti_dosya) : null); @endphp
                                         @if ($arsivKanitUrl)
                                             <div style="margin-top:.25rem">
-                                                <a href="{{ $arsivKanitUrl }}" target="_blank" style="color:#1D4ED8;font-weight:600;text-decoration:underline">📷 Kapanış Fotoğrafını Gör</a>
+                                                <a href="{{ $arsivKanitUrl }}" target="_blank" style="color:var(--mt-vurgu, #1D4ED8);font-weight:600;text-decoration:underline">📷 Kapanış Fotoğrafını Gör</a>
                                             </div>
                                         @endif
                                         @if ($b->kapanis_notu)
