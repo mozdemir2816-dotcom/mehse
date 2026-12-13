@@ -535,4 +535,44 @@ class AiSahaAnaliziTest extends TestCase
         $this->assertLessThan(110, $kenar['green']);
         $this->assertGreaterThan(230, $renk(100, 150)['green']);
     }
+
+    /** 13.12.2026: "Hazır Rapor Yükle"ye saha gözlem tablosu (başlık satırlı) + fotoğraflar verilince bulgu olarak eklenir. */
+    public function test_hazir_rapor_yukle_saha_tablosunu_fotograflariyla_bulgu_ekler(): void
+    {
+        Storage::fake('public');
+        $firma = Firma::factory()->for($this->uzman)->create();
+        $k = new \PhpOffice\PhpSpreadsheet\Spreadsheet;
+        $k->getActiveSheet()->fromArray([
+            ['SAHA GÖZLEM RAPORU'],
+            ['Rapor Tarihi:', '13.12.2026'],
+            ['Fotoğraf No', 'Bina / Bölge', 'Tespit', 'Öneriler', 'Olasılık', 'Frekans', 'Şiddet'],
+            ['2', 'Şantiye', 'Kazı kenarında korkuluk yok', 'Korkuluk yapılmalı', '6', '6', '40'],
+            ['1', 'Şantiye', 'Kablo yerde ve hasarlı', 'Kablo değiştirilmeli', '3', '6', '15'],
+        ], null, 'A1');
+        $yol = tempnam(sys_get_temp_dir(), 'sg').'.xlsx';
+        (new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($k))->save($yol);
+
+        $sayfa = Livewire::test(SahaSayfasi::class)
+            ->set('firmaId', $firma->id)
+            ->callAction('hazirRaporYukle', data: [
+                'dosyalar' => [
+                    UploadedFile::fake()->createWithContent('saha.xlsx', file_get_contents($yol)),
+                    UploadedFile::fake()->image('1.jpg'),
+                    UploadedFile::fake()->image('2.jpg'),
+                ],
+                'tarih' => now()->toDateString(),
+            ])
+            ->assertHasNoActionErrors()
+            ->assertNoRedirect();
+
+        $b = $sayfa->get('bulgular');
+        $this->assertCount(2, $b);
+        $this->assertSame('Kazı kenarında korkuluk yok', $b[0]['tespit']);
+        $this->assertNotNull($b[0]['foto_yolu']);
+        $this->assertNotNull($b[1]['foto_yolu']);
+        $this->assertNotSame($b[0]['foto_yolu'], $b[1]['foto_yolu']);
+        $this->assertStringStartsWith('saha-analiz-foto/', $b[0]['foto_yolu']);
+        $this->assertSame(0, \App\Models\ArsivDosya::count());
+    }
+
 }

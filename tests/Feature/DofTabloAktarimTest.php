@@ -301,4 +301,40 @@ class DofTabloAktarimTest extends TestCase
             ->assertCount('maddeler', 0)
             ->assertNotified('Dosyada DÖF tablosu bulunamadı');
     }
+
+    /** 13.12.2026: "Hazır Rapor Yükle"de Excel'le birlikte seçilen fotoğraflar arşive ZIP'lenmez, maddelere bağlanır. */
+    public function test_hazir_rapor_yukle_excel_ve_fotograflari_birlikte_aktarir(): void
+    {
+        $firma = Firma::factory()->for($this->uzman)->create();
+        $k = new Spreadsheet;
+        $k->getActiveSheet()->fromArray([
+            ['DÖF TAKİP LİSTESİ'],
+            ['Fotoğraf No', 'Tespit', 'Öneri', 'Öncelik', 'İşaret X', 'İşaret Y', 'İşaret Çap'],
+            ['2', 'Raf sabitlenmemiş', 'Ankrajla sabitlenmeli', 'Kritik', '40', '50', '20'],
+            ['1', 'Yangın tüpünün önü kapalı', 'Önü boşaltılmalı', 'Yüksek', '', '', ''],
+        ], null, 'A1');
+        $yol = tempnam(sys_get_temp_dir(), 'dof').'.xlsx';
+        (new Xlsx($k))->save($yol);
+
+        $sayfa = Livewire::test(DofOlustur::class)
+            ->set('firmaId', $firma->id)
+            ->callAction('hazirRaporYukle', data: [
+                'dosyalar' => [
+                    UploadedFile::fake()->image('2.jpg', 400, 300),
+                    UploadedFile::fake()->createWithContent('dof.xlsx', file_get_contents($yol)),
+                    UploadedFile::fake()->image('1.jpg', 400, 300),
+                ],
+                'tarih' => now()->toDateString(),
+            ])
+            ->assertHasNoActionErrors();
+
+        $m = $sayfa->get('maddeler');
+        $this->assertCount(2, $m);
+        $this->assertNotNull($m[0]['foto_yolu']);
+        $this->assertNotNull($m[1]['foto_yolu']);
+        $this->assertStringStartsWith('dof-foto/', $m[1]['foto_yolu']);
+        Storage::disk('public')->assertExists($m[0]['foto_yolu']);
+        $this->assertSame(0, \App\Models\ArsivDosya::count());   // arşive ZIP olarak gitmedi
+    }
+
 }

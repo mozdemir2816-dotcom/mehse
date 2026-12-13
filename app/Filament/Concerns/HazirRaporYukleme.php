@@ -59,8 +59,8 @@ trait HazirRaporYukleme
                     ->multiple()
                     ->disk('public')->directory('arsiv/gecici'), static::hazirRaporUzantilari())
                     ->maxSize(20480)
-                    ->maxFiles(10)
-                    ->helperText('Birden fazla dosya seçerseniz tek ZIP olarak (yalnız fotoğraflarsa tek PDF) saklanır.')
+                    ->maxFiles(25)
+                    ->helperText('Birden fazla dosya seçerseniz tek ZIP olarak (yalnız fotoğraflarsa tek PDF) saklanır. Gemini\'nin DÖF / saha tablosunu yüklüyorsanız fotoğrafları da (1.jpg, 2.jpg…) birlikte seçin: Fotoğraf No\'ya göre maddelere yerleşir.')
                     ->required(),
                 DatePicker::make('tarih')->label('Rapor tarihi')->default(now())->required(),
                 Textarea::make('aciklama')->label('Not (opsiyonel)')->rows(1),
@@ -81,10 +81,19 @@ trait HazirRaporYukleme
         // DÖF tablosu formatındaki Word/Excel (ör. yapay zekaya hazırlatılan rapor)
         // olduğu gibi arşivlenmez; maddeler sisteme aktarılır ve çıktı sistemin
         // standart DÖF raporu olur (kullanıcı 08.10.2026: "yüklediğim gibi iniyor").
-        if ($tablo = $this->hazirRaporDofTablosu($data)) {
-            $this->dofTablosunuAktar($tablo);
+        // 13.12.2026: tabloyla birlikte seçilen fotoğraflar (Gemini'ye eklenenler) da
+        // Fotoğraf No'ya göre maddelere bağlanır; önceden birden çok dosya seçilince
+        // tablo okunmadan hepsi arşive ZIP olarak kaydediliyordu.
+        if ($parca = $this->hazirRaporTabloParcalari($data)) {
+            if ($this->hazirRaporOzelTablo($parca)) {
+                return;
+            }
 
-            return;
+            if ($tablo = $this->hazirRaporDofTablosu($parca)) {
+                $this->dofTablosunuAktar($tablo);
+
+                return;
+            }
         }
 
         $kategori = ArsivKurali::kategori($this->hazirRaporKategorisi());
@@ -114,29 +123,65 @@ trait HazirRaporYukleme
     }
 
     /**
-     * Tek dosya yüklenmişse ve DÖF tablosu (Tespit / Öneri sütunlu Word-Excel)
-     * içeriyorsa okunmuş sonucu döner; aksi halde null (normal arşivleme).
+     * Yüklenenler tek bir tablo (Word/Excel) ve isteğe bağlı fotoğraflardan oluşuyorsa
+     * parçalarını döner; aksi halde null (normal arşivleme).
+     *
+     * @return array{tablo: string, uzanti: string, fotolar: array<int, string>, adlar: array<string, string>}|null
+     */
+    protected function hazirRaporTabloParcalari(array $data): ?array
+    {
+        $yollar = array_values(array_filter((array) ($data['dosyalar'] ?? []), 'is_string'));
+        $adlar = (array) ($data['dosya_adlari'] ?? []);
+        $uzanti = fn (string $y) => strtolower(pathinfo((string) ($adlar[$y] ?? $y), PATHINFO_EXTENSION));
+
+        $tablolar = array_values(array_filter($yollar, fn ($y) => in_array($uzanti($y), ['docx', 'xlsx', 'xls'], true)));
+        $fotolar = array_values(array_filter($yollar, fn ($y) => in_array($uzanti($y), ['jpg', 'jpeg', 'png', 'webp'], true)));
+
+        if (count($tablolar) !== 1 || count($tablolar) + count($fotolar) !== count($yollar)
+            || ! Storage::disk('public')->exists($tablolar[0])) {
+            return null;
+        }
+
+        return ['tablo' => $tablolar[0], 'uzanti' => $uzanti($tablolar[0]), 'fotolar' => $fotolar, 'adlar' => $adlar];
+    }
+
+    /** Sayfaya özgü tablo biçimi (ör. saha gözlem tablosu) işlendiyse true. */
+    protected function hazirRaporOzelTablo(array $parca): bool
+    {
+        return false;
+    }
+
+    /**
+     * Fotoğrafları hedef klasöre taşır; özgün adlar yeni yollara göre döner.
+     *
+     * @return array{0: array<int, string>, 1: array<string, string>}
+     */
+    protected function hazirRaporFotolariniTasi(array $parca, string $klasor): array
+    {
+        $yollar = [];
+        $adlar = [];
+
+        foreach ($parca['fotolar'] as $eski) {
+            $yeni = $klasor.'/'.basename($eski);
+            if (Storage::disk('public')->exists($eski) && Storage::disk('public')->move($eski, $yeni)) {
+                $yollar[] = $yeni;
+                $adlar[$yeni] = (string) ($parca['adlar'][$eski] ?? basename($eski));
+            }
+        }
+
+        return [$yollar, $adlar];
+    }
+
+    /**
+     * Tablo DÖF biçimindeyse (Tespit / Öneri sütunlu) okunmuş sonucu döner, fotoğraflar
+     * Fotoğraf No'ya göre bağlanmış olarak; aksi halde null (normal arşivleme).
      *
      * @return array{bilgi: array<string, string>, maddeler: array<int, array<string, mixed>>}|null
      */
-    protected function hazirRaporDofTablosu(array $data): ?array
+    protected function hazirRaporDofTablosu(array $parca): ?array
     {
-        $yollar = array_values((array) ($data['dosyalar'] ?? []));
-
-        if (count($yollar) !== 1 || ! is_string($yollar[0])) {
-            return null;
-        }
-
-        $yol = $yollar[0];
-        $adi = (string) (((array) ($data['dosya_adlari'] ?? []))[$yol] ?? $yol);
-        $uzanti = strtolower(pathinfo($adi, PATHINFO_EXTENSION));
-
-        if (! in_array($uzanti, ['docx', 'xlsx', 'xls'], true) || ! Storage::disk('public')->exists($yol)) {
-            return null;
-        }
-
         try {
-            $sonuc = DofTabloOkuyucu::oku(Storage::disk('public')->path($yol), $uzanti);
+            $sonuc = DofTabloOkuyucu::oku(Storage::disk('public')->path($parca['tablo']), $parca['uzanti']);
         } catch (\Throwable $e) {
             report($e);
 
@@ -147,9 +192,21 @@ trait HazirRaporYukleme
             return null;
         }
 
-        Storage::disk('public')->delete($yol);
+        Storage::disk('public')->delete($parca['tablo']);
+        [$fotolar, $adlar] = $this->hazirRaporFotolariniTasi($parca, 'dof-foto');
+        $sonuc = DofTabloOkuyucu::fotograflariBagla($sonuc, $fotolar, $adlar, $this->dofIlkMaddeNo());
+
+        if ($uyari = \App\Support\SahaBulguExcelOkuyucu::fotoUyarisi($sonuc['fotosuz'], count($fotolar))) {
+            Notification::make()->title('Bazı maddeler fotoğrafsız eklendi')->body($uyari)->warning()->persistent()->send();
+        }
 
         return $sonuc;
+    }
+
+    /** Aktarılan ilk maddenin rapordaki numarası (çember numarası); DÖF Oluştur kendi listesine göre ezer. */
+    protected function dofIlkMaddeNo(): int
+    {
+        return 1;
     }
 
     /**

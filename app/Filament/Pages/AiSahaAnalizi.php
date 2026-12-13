@@ -923,6 +923,115 @@ class AiSahaAnalizi extends Page
         return 'saha_gozlem';
     }
 
+    /**
+     * "Saha gözlem" tablosundaki bulguları rapora ekler; fotoğraflar Fotoğraf No'ya göre bağlanır
+     * ve işaret varsa çemberlenir. "Excel'den Bulgu Ekle" ile "Hazır Rapor Yükle" ortak (13.12.2026).
+     *
+     * @param  array<int, string>  $fotolar  public diskteki yollar
+     * @param  array<string, string>  $adlar  yol => özgün dosya adı
+     */
+    public function exceldenBulgulariEkle(string $yol, array $fotolar, array $adlar = []): void
+    {
+        $esles = \App\Support\SahaBulguExcelOkuyucu::fotoEsle($fotolar, $adlar);
+
+        try {
+            $sonuc = \App\Support\SahaBulguExcelOkuyucu::oku($yol);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Storage::disk('public')->delete($fotolar);
+            Notification::make()->title('Dosya okunamadı')->body($e->getMessage())->danger()->send();
+
+            return;
+        }
+
+        if (! $sonuc['bulgular']) {
+            \Illuminate\Support\Facades\Storage::disk('public')->delete($fotolar);
+            Notification::make()->title('Tabloda bulgu bulunamadı')->body('İlk satırda "Tespit" başlıklı bir sütun olmalı.')->warning()->send();
+
+            return;
+        }
+
+        $bagli = 0;
+        $isaretlenen = 0;
+        $fotosuz = 0;
+        $havuza = $fotolar;
+        foreach ($sonuc['bulgular'] as $b) {
+            // Önce Excel satırına yapıştırılan fotoğraf, yoksa Fotoğraf No eşleşmesi.
+            $foto = ($b['foto_yolu'] ?? null) ?: ($b['foto_no'] ? ($esles[$b['foto_no']] ?? null) : null);
+            $bagli += $foto ? 1 : 0;
+            $fotosuz += ($b['foto_no'] && ! $foto) ? 1 : 0;
+            $havuza[] = $b['foto_yolu'] ?? null;
+
+            // Gemini işaret verdiyse uygunsuzluğun yeri fotoğrafın kopyasında çemberlenir;
+            // rapor işaretli kopyayı kullanır, havuzda orijinal kalır (14.11.2026).
+            if ($foto && ! empty($b['isaret'])) {
+                // Çemberin yanında maddenin rapordaki numarası: aynı fotoğrafta birden çok uygunsuzluk ayırt edilir.
+                $isaretli = \App\Support\FotoIsaretleyici::cember($foto, (float) $b['isaret']['x'], (float) $b['isaret']['y'], $b['isaret']['cap'] ? (float) $b['isaret']['cap'] : null, 'public', count($this->bulgular) + 1);
+                $isaretlenen += $isaretli ? 1 : 0;
+                $foto = $isaretli ?: $foto;
+            }
+
+            $this->bulgular[] = static::aiBulgusu($b, 'excel', $foto);
+        }
+
+        // Fotoğraflar rapor havuzuna girer (Gemini'de incelendiği için analiz edilmiş sayılır).
+        $havuza = array_values(array_unique(array_filter($havuza)));
+        foreach (array_slice($havuza, 0, max(0, static::MAX_HAVUZ - count($this->fotograflar))) as $yolu) {
+            $this->fotograflar[] = ['yol' => $yolu, 'analiz_edildi' => true];
+        }
+        $this->taslagiKaydet(sessiz: true);
+
+        $adet = count($sonuc['bulgular']);
+        $fotoNotu = match (true) {
+            $bagli === 0 => 'Fotoğraf bağlanmadı; fotoğrafları maddelere ayrıca ekleyebilirsiniz.',
+            $bagli === $adet => 'Tüm maddelere fotoğrafı bağlandı.',
+            default => $bagli.' maddeye fotoğraf bağlandı; '.($adet - $bagli).' maddede Fotoğraf No boş ya da o sırada fotoğraf yok.',
+        };
+
+        Notification::make()->title($adet.' bulgu eklendi')
+            ->body(($sonuc['atlanan'] ? $sonuc['atlanan'].' satır (tespit çok kısa) atlandı. ' : '').$fotoNotu
+                .($isaretlenen ? ' '.$isaretlenen.' maddede uygunsuzluğun yeri fotoğrafta çemberle işaretlendi.' : '').' Her maddeyi kontrol edip onaylayın.')
+            ->success()->send();
+
+        if ($uyari = \App\Support\SahaBulguExcelOkuyucu::fotoUyarisi($fotosuz, count($fotolar))) {
+            Notification::make()->title('Bazı maddeler fotoğrafsız eklendi')->body($uyari)->warning()->persistent()->send();
+        }
+    }
+
+    /**
+     * Hazır Rapor Yükle'ye "Saha gözlem" istemiyle hazırlanmış tablo (Olasılık / Bina sütunlu)
+     * verildiyse DÖF'e yönlendirmeden bulgu olarak eklenir; fotoğraflar birlikte bağlanır (13.12.2026).
+     */
+    protected function hazirRaporOzelTablo(array $parca): bool
+    {
+        if (! in_array($parca['uzanti'], ['xlsx', 'xls'], true) || $this->kilitliMi()) {
+            return false;
+        }
+
+        $tam = \Illuminate\Support\Facades\Storage::disk('public')->path($parca['tablo']);
+
+        try {
+            $bulgular = \App\Support\SahaBulguExcelOkuyucu::oku($tam)['bulgular'];
+        } catch (\Throwable) {
+            return false;
+        }
+
+        $sahaBicimi = collect($bulgular)->contains(fn (array $b) => ($b['olasilik'] ?? null) !== null || filled($b['bina_bolge'] ?? null));
+
+        if (! $bulgular || ! $sahaBicimi) {
+            return false;
+        }
+
+        [$fotolar, $adlar] = $this->hazirRaporFotolariniTasi($parca, 'saha-analiz-foto');
+
+        try {
+            $this->exceldenBulgulariEkle($tam, $fotolar, $adlar);
+        } finally {
+            \Illuminate\Support\Facades\Storage::disk('public')->delete($parca['tablo']);
+        }
+
+        return true;
+    }
+
     protected function getHeaderActions(): array
     {
         return [
@@ -972,72 +1081,14 @@ class AiSahaAnalizi extends Page
                         ->disk('public')->directory('saha-analiz-foto'),
                 ])
                 ->action(function (array $data): void {
-                    $yol = \Illuminate\Support\Facades\Storage::disk('local')->path($data['dosya']);
-                    $fotolar = array_values(array_filter((array) ($data['fotograflar'] ?? [])));
-                    $esles = \App\Support\SahaBulguExcelOkuyucu::fotoEsle($fotolar, (array) ($data['fotograf_adlari'] ?? []));
-
                     try {
-                        $sonuc = \App\Support\SahaBulguExcelOkuyucu::oku($yol);
-                    } catch (\Throwable $e) {
-                        \Illuminate\Support\Facades\Storage::disk('public')->delete($fotolar);
-                        Notification::make()->title('Dosya okunamadı')->body($e->getMessage())->danger()->send();
-
-                        return;
+                        $this->exceldenBulgulariEkle(
+                            \Illuminate\Support\Facades\Storage::disk('local')->path($data['dosya']),
+                            array_values(array_filter((array) ($data['fotograflar'] ?? []))),
+                            (array) ($data['fotograf_adlari'] ?? []),
+                        );
                     } finally {
                         \Illuminate\Support\Facades\Storage::disk('local')->delete($data['dosya']);
-                    }
-
-                    if (! $sonuc['bulgular']) {
-                        \Illuminate\Support\Facades\Storage::disk('public')->delete($fotolar);
-                        Notification::make()->title('Tabloda bulgu bulunamadı')->body('İlk satırda "Tespit" başlıklı bir sütun olmalı.')->warning()->send();
-
-                        return;
-                    }
-
-                    $bagli = 0;
-                    $isaretlenen = 0;
-                    $fotosuz = 0;
-                    $havuza = $fotolar;
-                    foreach ($sonuc['bulgular'] as $b) {
-                        // Önce Excel satırına yapıştırılan fotoğraf, yoksa Fotoğraf No eşleşmesi.
-                        $foto = ($b['foto_yolu'] ?? null) ?: ($b['foto_no'] ? ($esles[$b['foto_no']] ?? null) : null);
-                        $bagli += $foto ? 1 : 0;
-                        $fotosuz += ($b['foto_no'] && ! $foto) ? 1 : 0;
-                        $havuza[] = $b['foto_yolu'] ?? null;
-
-                        // Gemini işaret verdiyse uygunsuzluğun yeri fotoğrafın kopyasında çemberlenir;
-                        // rapor işaretli kopyayı kullanır, havuzda orijinal kalır (14.11.2026).
-                        if ($foto && ! empty($b['isaret'])) {
-                            // Çemberin yanında maddenin rapordaki numarası: aynı fotoğrafta birden çok uygunsuzluk ayırt edilir.
-                            $isaretli = \App\Support\FotoIsaretleyici::cember($foto, (float) $b['isaret']['x'], (float) $b['isaret']['y'], $b['isaret']['cap'] ? (float) $b['isaret']['cap'] : null, 'public', count($this->bulgular) + 1);
-                            $isaretlenen += $isaretli ? 1 : 0;
-                            $foto = $isaretli ?: $foto;
-                        }
-
-                        $this->bulgular[] = static::aiBulgusu($b, 'excel', $foto);
-                    }
-
-                    // Fotoğraflar rapor havuzuna girer (Gemini'de incelendiği için analiz edilmiş sayılır).
-                    $havuza = array_values(array_unique(array_filter($havuza)));
-                    foreach (array_slice($havuza, 0, max(0, static::MAX_HAVUZ - count($this->fotograflar))) as $yolu) {
-                        $this->fotograflar[] = ['yol' => $yolu, 'analiz_edildi' => true];
-                    }
-                    $this->taslagiKaydet(sessiz: true);
-
-                    $adet = count($sonuc['bulgular']);
-                    $fotoNotu = match (true) {
-                        $bagli === 0 => 'Fotoğraf bağlanmadı; fotoğrafları maddelere ayrıca ekleyebilirsiniz.',
-                        $bagli === $adet => 'Tüm maddelere fotoğrafı bağlandı.',
-                        default => $bagli.' maddeye fotoğraf bağlandı; '.($adet - $bagli).' maddede Fotoğraf No boş ya da o sırada fotoğraf yok.',
-                    };
-
-                    Notification::make()->title($adet.' bulgu eklendi')
-                        ->body(($sonuc['atlanan'] ? $sonuc['atlanan'].' satır (tespit çok kısa) atlandı. ' : '').$fotoNotu
-                            .($isaretlenen ? ' '.$isaretlenen.' maddede uygunsuzluğun yeri fotoğrafta çemberle işaretlendi.' : '').' Her maddeyi kontrol edip onaylayın.')
-                        ->success()->send();
-
-                    if ($uyari = \App\Support\SahaBulguExcelOkuyucu::fotoUyarisi($fotosuz, count($fotolar))) {
-                        Notification::make()->title('Bazı maddeler fotoğrafsız eklendi')->body($uyari)->warning()->persistent()->send();
                     }
                 }),
             $this->hazirRaporYukleAction(),

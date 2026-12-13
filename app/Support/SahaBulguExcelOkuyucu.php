@@ -55,8 +55,11 @@ class SahaBulguExcelOkuyucu
         foreach ($tablo as $sira => $satir) {
             $metinler = array_map(fn ($h) => trim((string) $h), $satir);
 
+            // Başlık satırı "Tespit" sütununu içeren ilk satırdır; üstündeki rapor başlığı,
+            // tarih vb. satırlar atlanır (13.12.2026 — Gemini Excel dosyasına başlık ekliyor).
             if ($harita === null) {
-                $harita = static::baslikHaritasi($metinler);
+                $bulunan = static::baslikHaritasi($metinler);
+                $harita = isset($bulunan['tespit']) ? $bulunan : null;
 
                 continue;
             }

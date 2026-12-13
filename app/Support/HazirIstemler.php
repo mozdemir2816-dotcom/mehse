@@ -122,7 +122,7 @@ class HazirIstemler
             return [
                 "Gemini'de yeni bir sohbet açın, Pro (Düşünme) modelini seçin. Önce saha fotoğraflarını sohbete ekleyin (en fazla 10), sonra istemi yapıştırıp gönderin.",
                 "Gemini'nin verdiği tabloyu kopyalayıp boş bir Excel sayfasına A1 hücresinden yapıştırın, .xlsx olarak kaydedin.",
-                "Yükleyin: {$yukle}. Fotoğraflar için iki yol var: (a) dosyalara 1.jpg, 2.jpg… diye Gemini'deki sırayla ad verip aynı pencerede seçin — Fotoğraf No'ya göre maddelere yerleşir; (b) fotoğrafı Excel'de maddenin satırına yapıştırın. Her uygunsuzluğun yeri fotoğrafta kırmızı çemberle kendiliğinden işaretlenir ve raporda işaretli fotoğraf kullanılır. Maddeler onay bekler; her birini kontrol edin.",
+                "Gemini fotoğrafları Excel'e koymaz, bu normaldir: fotoğrafları sisteme Excel'le BİRLİKTE siz seçersiniz. Yükleyin: {$yukle} (ya da 'Hazır Rapor Yükle'de Excel'i ve fotoğrafları birlikte seçin). Fotoğraflar için iki yol var: (a) dosyalara 1.jpg, 2.jpg… diye Gemini'deki sırayla ad verip aynı pencerede seçin — Fotoğraf No'ya göre maddelere yerleşir; (b) fotoğrafı Excel'de maddenin satırına yapıştırın. Her uygunsuzluğun yeri fotoğrafta kırmızı çemberle kendiliğinden işaretlenir ve raporda işaretli fotoğraf kullanılır. Maddeler onay bekler; her birini kontrol edin.",
             ];
         }
 
@@ -138,7 +138,7 @@ class HazirIstemler
             return [
                 "Gemini'de yeni bir sohbet açın, Pro (Düşünme) modelini seçin. Tespitlerinizi ek bilgiye yazın; isterseniz fotoğrafları da sohbete ekleyin, sonra istemi yapıştırın.",
                 "Gemini'nin verdiği tabloyu kopyalayıp boş bir Excel sayfasına A1 hücresinden yapıştırın, .xlsx olarak kaydedin.",
-                "Yükleyin: {$yukle}. Fotoğraf kullandıysanız: dosyalara 1.jpg, 2.jpg… diye ad verip aynı pencerede seçin (Fotoğraf No'ya göre yerleşir) ya da fotoğrafı Excel'de maddenin satırına yapıştırın. Her uygunsuzluğun yeri fotoğrafta madde numaralı kırmızı çemberle kendiliğinden işaretlenir. Sonra DÖF raporunu alın.",
+                "Gemini fotoğrafları Excel'e koymaz, bu normaldir: fotoğrafları sisteme Excel'le BİRLİKTE siz seçersiniz. Yükleyin: {$yukle} (ya da 'Hazır Rapor Yükle'de Excel'i ve fotoğrafları birlikte seçin). Fotoğraf kullandıysanız: dosyalara 1.jpg, 2.jpg… diye ad verip aynı pencerede seçin (Fotoğraf No'ya göre yerleşir) ya da fotoğrafı Excel'de maddenin satırına yapıştırın. Her uygunsuzluğun yeri fotoğrafta madde numaralı kırmızı çemberle kendiliğinden işaretlenir. Sonra DÖF raporunu alın.",
             ];
         }
 
@@ -286,6 +286,7 @@ class HazirIstemler
 
         return <<<METIN
         GÖREV: Bu sohbete eklediğim saha fotoğraflarını bir iş güvenliği uzmanı gözüyle incele ve İSG uygunsuzluklarını (en fazla {$adet} madde) tablo olarak çıkar. Ek bilgide not yazdıysam onları da madde yap.
+        - Fotoğrafların HER BİRİNİ, eklenme sırasıyla (1, 2, 3… son fotoğrafa kadar) tek tek incele; hiçbir fotoğrafı atlama. Bir fotoğrafta birden fazla uygunsuzluk varsa her biri ayrı satır olsun.
         - Yalnız fotoğrafta gerçekten görülen uygunsuzlukları yaz; tahmin ya da fotoğrafta olmayan bir şeyi uydurma. Aynı uygunsuzluğu tekrarlama.
         - Fotoğraf No: uygunsuzluğun görüldüğü fotoğrafın sırası (1, 2, 3…). Ek bilgiden gelen maddede boş bırak.
         - Bina / Bölge: görülebiliyorsa alan adı (Depo, Üretim Hattı, Çatı…), görülmüyorsa boş.
@@ -299,7 +300,7 @@ class HazirIstemler
         - İşaret Çap: çemberin içine alacağı alanın genişliği, fotoğraf genişliğinin yüzdesi (5–60; küçük nesne 8–15, merdiven/raf gibi büyük alan 25–45). Ek bilgiden gelen, fotoğrafı olmayan maddede üçünü de boş bırak.
         ÇIKTI: Yalnız bir TABLO ver, açıklama ekleme. İlk satır başlık; sütunlar tam olarak şu sırada ve şu adlarla:
         Fotoğraf No | Bina / Bölge | Fotoğraftaki Konum | Kategori | Tespit | Öneriler | Yasal Gerekçe | Olasılık | Frekans | Şiddet | İşaret X | İşaret Y | İşaret Çap
-        Hücrelerde satır sonu kullanma. Puan hücrelerine yalnız sayı yaz (ondalıkta virgül).
+        Başka sütun (Sıra No, Durum…), başlık satırı, özet sayfası ya da grafik ekleme; Excel dosyası istersem de tek sayfa, yalnız bu tablo. Fotoğrafları tabloya koymaya çalışma, Fotoğraf No yeterli. Hücrelerde satır sonu kullanma. Puan hücrelerine yalnız sayı yaz (ondalıkta virgül).
         METIN;
     }
 
@@ -324,7 +325,7 @@ class HazirIstemler
         - İşaret Çap: çemberin içine alacağı alanın genişliği, fotoğraf genişliğinin yüzdesi (5–60; küçük nesne 8–15, merdiven/raf gibi büyük alan 25–45). Fotoğrafı olmayan maddede üçünü de boş bırak.
         ÇIKTI: Yalnız bir TABLO ver, açıklama ekleme. İlk satır başlık; sütunlar tam olarak şu sırada ve şu adlarla:
         Fotoğraf No | Tespit | Öneri | Öncelik | Sorumlu | Termin | Dayanak | İşaret X | İşaret Y | İşaret Çap
-        Başka sütun (Sıra No, Durum…), başlık satırı, özet sayfası ya da grafik ekleme; Excel dosyası istersem de tek sayfa, yalnız bu tablo. Hücrelerde satır sonu kullanma. İşaret hücrelerine yalnız sayı yaz.
+        Başka sütun (Sıra No, Durum…), başlık satırı, özet sayfası ya da grafik ekleme; Excel dosyası istersem de tek sayfa, yalnız bu tablo. Fotoğrafları tabloya koymaya çalışma, Fotoğraf No yeterli. Hücrelerde satır sonu kullanma. İşaret hücrelerine yalnız sayı yaz.
         METIN;
     }
 

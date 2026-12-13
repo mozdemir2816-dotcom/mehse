@@ -85,6 +85,54 @@ class DofTabloOkuyucu
     }
 
     /**
+     * Yüklenen fotoğrafları tablodaki Fotoğraf No'ya göre maddelere bağlar (dosya adındaki numara,
+     * yoksa sıra); Gemini işaret verdiyse uygunsuzluğun yerine madde numaralı çember çizer;
+     * raporda kullanılmayan yüklemeleri siler. "Word/Excel'den Aktar" ile "Hazır Rapor Yükle"
+     * ortak kullanır (13.12.2026 — Hazır Rapor Yükle fotoğrafları bağlamıyordu).
+     *
+     * @param  array{bilgi: array, maddeler: array<int, array<string, mixed>>}  $sonuc
+     * @param  array<int, string>  $fotolar  public diskteki yollar
+     * @param  array<string, string>  $adlar  yol => özgün dosya adı
+     * @return array{bilgi: array, maddeler: array, isaretlenen: int, fotosuz: int}
+     */
+    public static function fotograflariBagla(array $sonuc, array $fotolar, array $adlar = [], int $ilkNo = 1): array
+    {
+        $fotolar = array_values(array_filter($fotolar));
+        $esles = SahaBulguExcelOkuyucu::fotoEsle($fotolar, $adlar);
+        $sonuc['isaretlenen'] = 0;
+        $sonuc['fotosuz'] = 0;
+
+        foreach ($sonuc['maddeler'] as $i => $m) {
+            // Excel/Word satırına yapıştırılmış fotoğraf varsa o korunur.
+            $foto = ($m['foto_no'] ?? null) ? ($esles[$m['foto_no']] ?? null) : null;
+
+            if ($foto && empty($m['foto_yolu'])) {
+                $sonuc['maddeler'][$i]['foto_yolu'] = $foto;
+            }
+
+            if (($m['foto_no'] ?? null) && empty($sonuc['maddeler'][$i]['foto_yolu'])) {
+                $sonuc['fotosuz']++;
+            }
+
+            $yol = $sonuc['maddeler'][$i]['foto_yolu'] ?? null;
+            if ($yol && ! empty($m['isaret'])) {
+                $isaretli = FotoIsaretleyici::cember($yol, $m['isaret']['x'], $m['isaret']['y'], $m['isaret']['cap'], 'public', $ilkNo + $i);
+                if ($isaretli) {
+                    $sonuc['maddeler'][$i]['foto_yolu'] = $isaretli;
+                    $sonuc['isaretlenen']++;
+                }
+            }
+        }
+
+        // Raporda kullanılmayan yüklemeler silinir (işaretli kopyası alınmış orijinal dahil).
+        Storage::disk('public')->delete(array_values(array_diff($fotolar, array_map(
+            fn (array $m) => $m['foto_yolu'] ?? null, $sonuc['maddeler'],
+        ))));
+
+        return $sonuc;
+    }
+
+    /**
      * @param  array<int, array<int, array<int, array{metin: string, resim: ?string}>>>  $tablolar
      * @return array{bilgi: array<string, string>, maddeler: array<int, array<string, mixed>>}
      */

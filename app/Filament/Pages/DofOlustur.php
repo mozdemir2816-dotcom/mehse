@@ -663,7 +663,6 @@ class DofOlustur extends Page
         }
 
         $fotolar = array_values(array_filter((array) ($data['fotograflar'] ?? [])));
-        $esles = \App\Support\SahaBulguExcelOkuyucu::fotoEsle($fotolar, (array) ($data['fotograf_adlari'] ?? []));
 
         if (! $sonuc['maddeler']) {
             Storage::disk('public')->delete($fotolar);
@@ -675,42 +674,21 @@ class DofOlustur extends Page
             return;
         }
 
-        // 14.11.2026: Fotoğraf No'ya göre — dosya adındaki numara (1.jpg) ya da yükleme sırası.
-        // Excel/Word satırına yapıştırılmış fotoğraf varsa o korunur.
-        $sira = count($this->maddeler);
-        $fotosuz = 0;
-        foreach ($sonuc['maddeler'] as $i => $m) {
-            $foto = ($m['foto_no'] ?? null) ? ($esles[$m['foto_no']] ?? null) : null;
-
-            if ($foto && empty($m['foto_yolu'])) {
-                $sonuc['maddeler'][$i]['foto_yolu'] = $foto;
-            }
-
-            if (($m['foto_no'] ?? null) && empty($sonuc['maddeler'][$i]['foto_yolu'])) {
-                $fotosuz++;
-            }
-
-            // Gemini işaret verdiyse uygunsuzluğun yeri fotoğrafın kopyasında madde
-            // numarasıyla çemberlenir (14.11.2026) — işverenin dikkatini çeker.
-            $yol = $sonuc['maddeler'][$i]['foto_yolu'] ?? null;
-            if ($yol && ! empty($m['isaret'])) {
-                $isaretli = \App\Support\FotoIsaretleyici::cember($yol, $m['isaret']['x'], $m['isaret']['y'], $m['isaret']['cap'], 'public', $sira + $i + 1);
-                if ($isaretli) {
-                    $sonuc['maddeler'][$i]['foto_yolu'] = $isaretli;
-                    $sonuc['isaretlenen'] = ($sonuc['isaretlenen'] ?? 0) + 1;
-                }
-            }
-        }
-        // Raporda kullanılmayan yüklemeler silinir (işaretli kopyası alınmış orijinal dahil).
-        Storage::disk('public')->delete(array_diff($fotolar, array_map(
-            fn (array $m) => $m['foto_yolu'] ?? null, $sonuc['maddeler'],
-        )));
+        // 14.11.2026: Fotoğraf No'ya göre fotoğraf + Gemini işaretiyle numaralı çember (ortak yardımcı, 13.12.2026).
+        $sonuc = DofTabloOkuyucu::fotograflariBagla($sonuc, $fotolar, (array) ($data['fotograf_adlari'] ?? []), $this->dofIlkMaddeNo());
+        $fotosuz = $sonuc['fotosuz'];
 
         $this->aktarimUygula($sonuc);
 
         if ($uyari = \App\Support\SahaBulguExcelOkuyucu::fotoUyarisi($fotosuz, count($fotolar))) {
             Notification::make()->title('Bazı maddeler fotoğrafsız eklendi')->body($uyari)->warning()->persistent()->send();
         }
+    }
+
+    /** Bu sayfada aktarılan ilk maddenin rapordaki numarası (çember numarası için). */
+    protected function dofIlkMaddeNo(): int
+    {
+        return count($this->maddeler) + 1;
     }
 
     /** "Hazır Rapor Yükle"ye DÖF tablosu verildiyse bu sayfada yönlendirmeden aktarılır. */
