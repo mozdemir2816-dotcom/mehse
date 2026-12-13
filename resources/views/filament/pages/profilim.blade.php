@@ -4,8 +4,8 @@
     $o = $this->ozet;
     $gorsel = $this->gorselDurumu();
     $mor = 'var(--mt-vurgu, rgb(37 99 235))';
-    $indigo = 'rgb(99 102 241)';
-    $turkuaz = 'rgb(20 184 166)';
+    $indigo = 'var(--mt-vurgu-parlak, rgb(99 102 241))';
+    $turkuaz = 'var(--mt-turkuaz, rgb(20 184 166))';
     $yesil = 'var(--mt-basari, rgb(34 197 94))';
     $sari = 'var(--mt-uyari, rgb(245 158 11))';
     $kirmizi = 'var(--mt-tehlike-parlak, rgb(239 68 68))';
@@ -188,7 +188,7 @@
             $enYuksekAkt = max(1, max($akt ?: [0]));
             $ilkGun = $akt ? \Illuminate\Support\Carbon::parse(array_key_first($akt)) : null;
             $bosluk = $ilkGun ? $ilkGun->dayOfWeekIso - 1 : 0;
-            $hRenk = ['rgb(128 116 148 / .18)', 'rgb(99 102 241 / .3)', 'rgb(99 102 241 / .55)', 'rgb(99 102 241 / .8)', 'rgb(99 102 241)'];
+            $hRenk = ['rgb(128 116 148 / .18)', 'var(--mt-isi-1, rgb(99 102 241 / .3))', 'var(--mt-isi-2, rgb(99 102 241 / .55))', 'var(--mt-isi-3, rgb(99 102 241 / .8))', 'var(--mt-vurgu-parlak, rgb(99 102 241))'];
             $toplam90 = array_sum($akt);
 
             // ---- Radar ----
@@ -252,7 +252,7 @@
                                 @php [$x, $y] = $noktaHesapla(100, $i); @endphp
                                 <line x1="{{ $merkez }}" y1="{{ $merkez }}" x2="{{ $x }}" y2="{{ $y }}" stroke="rgb(128 116 148 / .22)" stroke-width="0.5"/>
                             @endforeach
-                            <polygon points="{{ $poligon }}" fill="{{ $turkuaz }}" fill-opacity="0.25" stroke="{{ $turkuaz }}" stroke-width="1.5"/>
+                            <polygon points="{{ $poligon }}" fill-opacity="0.25" style="fill:{{ $turkuaz }};stroke:{{ $turkuaz }}" stroke-width="1.5"/>
                         </svg>
                         <div style="display:flex;flex-direction:column;gap:.3rem;flex:1;min-width:150px">
                             @foreach ($eksenler as $ad => $yuzde)
@@ -280,13 +280,13 @@
                     <svg viewBox="0 0 100 40" preserveAspectRatio="none" style="width:100%;height:110px;display:block">
                         <defs>
                             <linearGradient id="trendDolgu" x1="0" y1="0" x2="0" y2="1">
-                                <stop offset="0%" stop-color="{{ $indigo }}" stop-opacity=".3"/>
-                                <stop offset="100%" stop-color="{{ $indigo }}" stop-opacity="0"/>
+                                <stop offset="0%" style="stop-color:{{ $indigo }}" stop-opacity=".3"/>
+                                <stop offset="100%" style="stop-color:{{ $indigo }}" stop-opacity="0"/>
                             </linearGradient>
                         </defs>
                         @if ($alan)
                             <path d="{{ $alan }}" fill="url(#trendDolgu)"/>
-                            <path d="{{ $egri }}" fill="none" stroke="{{ $indigo }}" stroke-width="1.6" vector-effect="non-scaling-stroke" stroke-linecap="round"/>
+                            <path d="{{ $egri }}" fill="none" style="stroke:{{ $indigo }}" stroke-width="1.6" vector-effect="non-scaling-stroke" stroke-linecap="round"/>
                         @endif
                     </svg>
                 </div>

@@ -509,6 +509,10 @@ html[data-mehse-tema="windows11"] {
     --mt-tehlike-parlak: #E81123;
     --mt-mor: #8764B8;
     --mt-turkuaz: #03787C;
+    /* Profilim aktivite ısı haritası: Windows vurgu mavisinin (#0078D4) açıktan koyuya tonları. */
+    --mt-isi-1: rgb(0 120 212 / .3);
+    --mt-isi-2: rgb(0 120 212 / .55);
+    --mt-isi-3: rgb(0 120 212 / .8);
     /* Portföy şeridi (13.12, kullanıcı seçimi A): güncel firmalar açık yeşil, sorunlular koyu renkle öne çıkar. */
     --mt-serit-tamam: #C8E6C4;
     --mt-serit-tamam-kenar: inset 0 0 0 1px #A9DFA4;
