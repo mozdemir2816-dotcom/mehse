@@ -43,7 +43,7 @@
 
         @if ($this->firma)
             @if (! $this->firma->isyeriHekimi)
-                <p style="margin-top:.75rem;font-size:.78rem;color:#b45309">
+                <p style="margin-top:.75rem;font-size:.78rem;color:var(--mt-uyari, #b45309)">
                     Bu firmaya atanmış bir işyeri hekimi yok — meslek hastalığı tespiti genelde hekim
                     üzerinden yürüdüğü için "İSG Profesyonelleri" bölümünden atama yapmanız önerilir
                     (yine de sağlık kuruluşu veya sigortalının kendisi de bildirim kaynağı olabilir).
@@ -183,9 +183,9 @@
                             <td style="padding:.3rem .5rem">
                                 {{ $m->belge_no }} — {{ $m->calisan_ad_soyad }} ({{ $m->ogrenme_tarihi?->format('d.m.Y') }})
                                 @if ($m->suresiGectiMi())
-                                    <span style="color:#b91c1c;font-weight:600">· süre geçti</span>
+                                    <span style="color:var(--mt-tehlike-koyu, #b91c1c);font-weight:600">· süre geçti</span>
                                 @elseif (! $m->sgk_bildirimi_yapildi)
-                                    <span style="color:#b45309;font-weight:600">· bildirim bekliyor</span>
+                                    <span style="color:var(--mt-uyari, #b45309);font-weight:600">· bildirim bekliyor</span>
                                 @endif
                             </td>
                             <td style="padding:.3rem .5rem;text-align:right;white-space:nowrap">

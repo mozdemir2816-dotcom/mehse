@@ -61,7 +61,7 @@
             </div>
             <div style="border:1px solid rgb(107 114 128 / .25);border-radius:.6rem;padding:.7rem .85rem">
                 <div style="font-size:.75rem;color:rgb(107 114 128);font-weight:700">ASGARİ SÖNDÜRÜCÜ (Md.99/2)</div>
-                <div style="font-size:1.15rem;font-weight:800">{{ $h['ysc'] ? $h['ysc']['adet'].' adet 6 kg KKT' : '—' }}@if ($h['ysc']['uzman_adet'] ?? null) <span style="font-size:.85rem;color:#b91c1c">· uzman önerisi {{ $h['ysc']['uzman_adet'] }} adet</span>@endif</div>
+                <div style="font-size:1.15rem;font-weight:800">{{ $h['ysc'] ? $h['ysc']['adet'].' adet 6 kg KKT' : '—' }}@if ($h['ysc']['uzman_adet'] ?? null) <span style="font-size:.85rem;color:var(--mt-tehlike-koyu, #b91c1c)">· uzman önerisi {{ $h['ysc']['uzman_adet'] }} adet</span>@endif</div>
                 <div class="mehse-soluk">
                     @if ($h['ysc']) Her {{ $h['ysc']['birim'] }} m²'ye 1 adet, ulaşma ≤ 25 m{{ $h['ysc']['tekerlekli'] ? ' · tekerlekli: '.implode(', ', $h['ysc']['tekerlekli']) : '' }} @else Toplam kapalı alanı girin @endif
                 </div>
@@ -158,8 +158,8 @@
                 <div style="display:flex;gap:.5rem;align-items:start;margin-bottom:.3rem;font-size:.82rem">
                     <span style="font-weight:700;color:rgb(107 114 128)">{{ $i + 1 }}.</span>
                     <span style="flex:1">{{ $t['madde'] }}</span>
-                    <button type="button" wire:click="oncelikDegistir({{ $i }})" title="Önceliği değiştirmek için tıklayın" style="font-size:.75rem;color:{{ $t['oncelik'] === 'yuksek' ? '#dc2626' : '#b45309' }};font-weight:700;border:1px solid currentColor;border-radius:.3rem;padding:0 .35rem;background:none;cursor:pointer">{{ $t['oncelik'] === 'yuksek' ? 'Yüksek' : 'Orta' }} ⇄</button>
-                    <button type="button" wire:click="tespitSil({{ $i }})" style="color:#b91c1c;border:none;background:none;cursor:pointer">✕</button>
+                    <button type="button" wire:click="oncelikDegistir({{ $i }})" title="Önceliği değiştirmek için tıklayın" style="font-size:.75rem;color:{{ $t['oncelik'] === 'yuksek' ? 'var(--mt-tehlike, #dc2626)' : 'var(--mt-uyari, #b45309)' }};font-weight:700;border:1px solid currentColor;border-radius:.3rem;padding:0 .35rem;background:none;cursor:pointer">{{ $t['oncelik'] === 'yuksek' ? 'Yüksek' : 'Orta' }} ⇄</button>
+                    <button type="button" wire:click="tespitSil({{ $i }})" style="color:var(--mt-tehlike-koyu, #b91c1c);border:none;background:none;cursor:pointer">✕</button>
                 </div>
             @empty
                 <p style="font-size:.82rem;color:rgb(107 114 128)">Kütüphaneden tespit ekleyin.</p>

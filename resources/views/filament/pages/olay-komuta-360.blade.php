@@ -19,7 +19,7 @@
 
 <x-filament-panels::page>
     <style>
-        .okm { --okm-kenar: rgb(107 114 128 / .28); --okm-zemin: rgb(107 114 128 / .07); --okm-vurgu: var(--primary-600, #4f46e5); font-size: .88rem; }
+        .okm { --okm-kenar: rgb(107 114 128 / .28); --okm-zemin: rgb(107 114 128 / .07); --okm-vurgu: var(--primary-600, var(--mt-vurgu, #4f46e5)); font-size: .88rem; }
         .okm * { box-sizing: border-box; }
         .okm-filtre { display: flex; flex-wrap: wrap; gap: .75rem; align-items: end; margin-bottom: 1rem; }
         .okm-filtre label { display: block; font-size: .75rem; font-weight: 600; margin-bottom: .2rem; }
@@ -66,7 +66,7 @@
         .okm-ayrim { display: inline-flex; border: 1px solid var(--okm-kenar); border-radius: .5rem; overflow: hidden; }
         .okm-ayrim button { padding: .4rem .9rem; border: 0; background: none; color: inherit; font-weight: 600; font-size: .82rem; cursor: pointer; min-height: 2.4rem; }
         .okm-ayrim button[aria-pressed="true"] { background: var(--okm-vurgu); color: #fff; }
-        .okm-uyari { border-left: 4px solid #d97706; padding: .6rem .8rem; background: rgb(217 119 6 / .08); border-radius: .4rem; font-size: .8rem; }
+        .okm-uyari { border-left: 4px solid var(--mt-uyari, #d97706); padding: .6rem .8rem; background: rgb(217 119 6 / .08); border-radius: .4rem; font-size: .8rem; }
         .okm-link { color: var(--okm-vurgu); font-weight: 600; text-decoration: underline; }
         @media (prefers-reduced-motion: no-preference) { .okm-cubuk > i { transition: width .35s ease-out; } }
         @media print {
@@ -198,7 +198,7 @@
                         @foreach ($this->siddetler as $s)
                             <div class="okm-satir">
                                 <span>{{ $s['etiket'] }}</span>
-                                <div class="okm-cubuk"><i style="width:{{ $s['adet'] / $enBuyuk * 100 }}%;background:{{ $renkSonuc[$s['anahtar']] ?? '#64748b' }}"></i></div>
+                                <div class="okm-cubuk"><i style="width:{{ $s['adet'] / $enBuyuk * 100 }}%;background:{{ $renkSonuc[$s['anahtar']] ?? 'var(--mt-metin-soluk, #64748b)' }}"></i></div>
                                 <span>{{ $s['adet'] }}</span>
                             </div>
                         @endforeach
@@ -248,7 +248,7 @@
                                         <td>{{ config('isg.olay.tipler.'.$k->olay_tipi, '—') }}</td>
                                         <td>
                                             @if ($k->sonuc_turu)
-                                                <span class="okm-rozet" style="color:{{ $renkSonuc[$k->sonuc_turu] ?? '#64748b' }}">{{ config('isg.olay.sonuc_turleri.'.$k->sonuc_turu, $k->sonuc_turu) }}</span>
+                                                <span class="okm-rozet" style="color:{{ $renkSonuc[$k->sonuc_turu] ?? 'var(--mt-metin-soluk, #64748b)' }}">{{ config('isg.olay.sonuc_turleri.'.$k->sonuc_turu, $k->sonuc_turu) }}</span>
                                             @else — @endif
                                         </td>
                                         <td>{{ config('isg.olay.vucut_bolgeleri.'.$k->yaralanan_bolge.'.ad', '—') }}</td>
@@ -404,7 +404,7 @@
                             @forelse ($this->olaylar->take(60) as $k)
                                 <button type="button" class="okm-liste-btn" aria-pressed="{{ $this->incelenenOlayId === $k->id ? 'true' : 'false' }}" wire:click="$set('incelenenOlayId', {{ $k->id }})">
                                     <b>{{ $k->belge_no }}</b> · {{ $k->olay_tarihi?->format('d.m.Y') }}
-                                    @if ($k->balikKilcigiDoluMu()) <span class="okm-rozet" style="color:#0f766e;margin-left:.3rem">Kılçık dolu</span> @endif
+                                    @if ($k->balikKilcigiDoluMu()) <span class="okm-rozet" style="color:var(--mt-turkuaz, #0f766e);margin-left:.3rem">Kılçık dolu</span> @endif
                                     <br><span class="okm-not">{{ \Illuminate\Support\Str::limit($k->olay_ozeti, 90) }}</span>
                                 </button>
                             @empty
@@ -484,11 +484,11 @@
                                         <td>{{ $m['belge_no'] }}</td>
                                         <td>{{ $m['firma'] }}</td>
                                         <td style="max-width:34rem">{{ \Illuminate\Support\Str::limit($m['baslik'], 140) }}</td>
-                                        <td><span class="okm-rozet" style="color:{{ ['kritik' => '#dc2626', 'yuksek' => '#ea580c', 'orta' => '#d97706', 'dusuk' => '#0f766e'][$m['oncelik']] ?? '#64748b' }}">{{ config('isg.dof.oncelikler.'.$m['oncelik'], ucfirst($m['oncelik'])) }}</span></td>
+                                        <td><span class="okm-rozet" style="color:{{ ['kritik' => 'var(--mt-tehlike, #dc2626)', 'yuksek' => 'var(--mt-uyari, #ea580c)', 'orta' => 'var(--mt-uyari, #d97706)', 'dusuk' => 'var(--mt-turkuaz, #0f766e)'][$m['oncelik']] ?? 'var(--mt-metin-soluk, #64748b)' }}">{{ config('isg.dof.oncelikler.'.$m['oncelik'], ucfirst($m['oncelik'])) }}</span></td>
                                         <td>{{ $m['sorumlu'] }}</td>
                                         <td style="white-space:nowrap">
                                             @if ($m['termin']) {{ $m['termin']->format('d.m.Y') }} @else Derhal / belirsiz @endif
-                                            @if ($m['geciken']) <span class="okm-rozet" style="color:#dc2626;margin-left:.3rem">Gecikti</span> @endif
+                                            @if ($m['geciken']) <span class="okm-rozet" style="color:var(--mt-tehlike, #dc2626);margin-left:.3rem">Gecikti</span> @endif
                                         </td>
                                     </tr>
                                 @empty
@@ -576,7 +576,7 @@
                                 @foreach ($this->karne as $b)
                                     <tr>
                                         <td>{{ $b['bolum'] }}</td><td class="sayi">{{ $b['olay'] }}</td><td class="sayi">{{ $b['yaralanma'] }}</td><td class="sayi">%{{ $b['kapanis'] }}</td>
-                                        <td><span class="okm-rozet" style="color:{{ ['Riskli' => '#dc2626', 'İzleniyor' => '#d97706', 'Uyumlu' => '#0f766e'][$b['durum']] }}">{{ $b['durum'] }}</span></td>
+                                        <td><span class="okm-rozet" style="color:{{ ['Riskli' => 'var(--mt-tehlike, #dc2626)', 'İzleniyor' => 'var(--mt-uyari, #d97706)', 'Uyumlu' => 'var(--mt-turkuaz, #0f766e)'][$b['durum']] }}">{{ $b['durum'] }}</span></td>
                                     </tr>
                                 @endforeach
                             </tbody>

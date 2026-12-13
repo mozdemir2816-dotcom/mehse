@@ -37,7 +37,7 @@
 
     @if ($sekme === 'yenileme')
         @if (! $this->firma)
-            <p style="font-size:.85rem;color:#b45309">Çalışanların eğitim durumunu görmek için bir işyeri seçin.</p>
+            <p style="font-size:.85rem;color:var(--mt-uyari, #b45309)">Çalışanların eğitim durumunu görmek için bir işyeri seçin.</p>
         @else
             @php $o = $this->ozet; @endphp
             <div style="border:1px solid rgb(37 99 235 / .3);background:rgb(37 99 235 / .05);border-radius:.75rem;padding:.7rem 1rem;font-size:.82rem">
@@ -62,7 +62,7 @@
                 <x-slot name="heading">Bugün ne yapmalıyım?</x-slot>
                 <x-slot name="description">Kırmızılar önce, sarılar sonra. Sistem hiçbir eğitimi sizin yerinize tamamlanmış saymaz.</x-slot>
                 @if ($isler->isEmpty())
-                    <p style="font-size:.85rem;color:#15803d">Öncelikli işlem yok — aktif çalışanların temel eğitimi geçerli.</p>
+                    <p style="font-size:.85rem;color:var(--mt-basari, #15803d)">Öncelikli işlem yok — aktif çalışanların temel eğitimi geçerli.</p>
                 @else
                     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:.7rem">
                         @foreach ($isler as [$filtre, $sayi, $baslik, $aciklama, $url, $zemin, $cizgi])
@@ -93,11 +93,11 @@
                 <x-slot name="heading">Kimin eğitimi dolmuş? ({{ $this->gosterilenSatirlar->count() }})</x-slot>
                 <x-slot name="description">Uyumluluk: {{ $o['uyum'] !== null ? '%'.$o['uyum'] : '—' }} (geçerli + yaklaşan / aktif çalışan)</x-slot>
                 @if (count($this->secili) > 0)
-                    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:.6rem;background:#f1f5f9;border:1px solid #cbd5e1;border-radius:.75rem;padding:.6rem .9rem;margin-bottom:.7rem;font-size:.82rem">
+                    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:.6rem;background:var(--mt-yuzey-2, #f1f5f9);border:1px solid var(--mt-kenar-koyu, #cbd5e1);border-radius:.75rem;padding:.6rem .9rem;margin-bottom:.7rem;font-size:.82rem">
                         <strong>{{ count($this->secili) }} çalışan seçili</strong>
                         <x-filament::button size="sm" icon="heroicon-o-document-text" wire:click="topluTutanak">Seçilenlere Toplu Tutanak Oluştur</x-filament::button>
                         <x-filament::button size="sm" color="gray" icon="heroicon-o-computer-desktop" wire:click="topluUzaktan">Seçilenlere Uzaktan Eğitim Paketi Ata</x-filament::button>
-                        <button type="button" wire:click="secimiTemizle" style="background:none;border:0;color:#64748b;text-decoration:underline;cursor:pointer;font-size:.78rem">Seçimi temizle</button>
+                        <button type="button" wire:click="secimiTemizle" style="background:none;border:0;color:var(--mt-metin-soluk, #64748b);text-decoration:underline;cursor:pointer;font-size:.78rem">Seçimi temizle</button>
                     </div>
                 @endif
                 @if ($this->gosterilenSatirlar->isNotEmpty())
@@ -110,9 +110,9 @@
                                     <td style="{{ $td }}"><strong>{{ $s['calisan']->ad_soyad }}</strong><div class="mehse-soluk">{{ $s['calisan']->gorev }}</div></td>
                                     <td style="{{ $td }}">{{ $s['calisan']->departman ?: '—' }}</td>
                                     <td style="{{ $td }};white-space:nowrap">{{ $s['son_egitim']?->format('d.m.Y') ?? '—' }}@if ($s['kaynak'])<div class="mehse-soluk">{{ $s['kaynak'] }}</div>@endif</td>
-                                    <td style="{{ $td }};white-space:nowrap">{{ $s['yenileme']?->format('d.m.Y') ?? '—' }}@if ($s['kalan_gun'] !== null)<div class="mehse-soluk">{{ $s['kalan_gun'] < 0 ? abs($s['kalan_gun']).' gün geçti' : $s['kalan_gun'].' gün kaldı' }}</div>@endif@if ($s['ilk_son_tarih'])<div style="font-size:.75rem;color:{{ $s['ilk_kalan_gun'] < 0 ? '#b91c1c' : '#b45309' }}" title="Yönetmelik Md.8: temel eğitim işe başlamadan itibaren en geç 3 ay içinde">İşe girişten 3 ay: {{ $s['ilk_son_tarih']->format('d.m.Y') }} ({{ $s['ilk_kalan_gun'] < 0 ? abs($s['ilk_kalan_gun']).' gün geçti' : $s['ilk_kalan_gun'].' gün kaldı' }})</div>@endif</td>
-                                    <td style="{{ $td }}"><span style="font-size:.75rem;font-weight:700;color:{{ $durumRenk[$s['durum']] }}">{{ \App\Filament\Pages\EgitimYenilemeTakibi::durumEtiketi($s['durum']) }}</span>@if ($s['dorduncu_bekleniyor'])<div style="font-size:.75rem;color:#b45309">Uzaktan 1–3. konular tamam · 4. konu yüz yüze bekleniyor</div>@endif@if (! empty($s['tekrar_gerekli']))<div style="font-size:.75rem;color:#b91c1c;font-weight:600">⚠ {{ $s['tekrar_nedeni'] }}</div>@endif</td>
-                                    <td style="{{ $td }}">{!! $s['isbasi'] ? '<span style="color:#15803d">Var</span>' : '<span style="color:#b45309">Eksik</span>' !!}</td>
+                                    <td style="{{ $td }};white-space:nowrap">{{ $s['yenileme']?->format('d.m.Y') ?? '—' }}@if ($s['kalan_gun'] !== null)<div class="mehse-soluk">{{ $s['kalan_gun'] < 0 ? abs($s['kalan_gun']).' gün geçti' : $s['kalan_gun'].' gün kaldı' }}</div>@endif@if ($s['ilk_son_tarih'])<div style="font-size:.75rem;color:{{ $s['ilk_kalan_gun'] < 0 ? 'var(--mt-tehlike-koyu, #b91c1c)' : 'var(--mt-uyari, #b45309)' }}" title="Yönetmelik Md.8: temel eğitim işe başlamadan itibaren en geç 3 ay içinde">İşe girişten 3 ay: {{ $s['ilk_son_tarih']->format('d.m.Y') }} ({{ $s['ilk_kalan_gun'] < 0 ? abs($s['ilk_kalan_gun']).' gün geçti' : $s['ilk_kalan_gun'].' gün kaldı' }})</div>@endif</td>
+                                    <td style="{{ $td }}"><span style="font-size:.75rem;font-weight:700;color:{{ $durumRenk[$s['durum']] }}">{{ \App\Filament\Pages\EgitimYenilemeTakibi::durumEtiketi($s['durum']) }}</span>@if ($s['dorduncu_bekleniyor'])<div style="font-size:.75rem;color:var(--mt-uyari, #b45309)">Uzaktan 1–3. konular tamam · 4. konu yüz yüze bekleniyor</div>@endif@if (! empty($s['tekrar_gerekli']))<div style="font-size:.75rem;color:var(--mt-tehlike-koyu, #b91c1c);font-weight:600">⚠ {{ $s['tekrar_nedeni'] }}</div>@endif</td>
+                                    <td style="{{ $td }}">{!! $s['isbasi'] ? '<span style="color:var(--mt-basari, #15803d)">Var</span>' : '<span style="color:var(--mt-uyari, #b45309)">Eksik</span>' !!}</td>
                                 </tr>
                             @endforeach
                         </table>

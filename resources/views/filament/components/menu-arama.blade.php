@@ -227,15 +227,15 @@
 
 <style>
     .mehse-menu-favoriler { margin-top: .45rem; padding-top: .35rem; border-top: 1px solid color-mix(in srgb, var(--mehse-sb-metin, currentColor) 15%, transparent); }
-    .mehse-menu-favoriler-baslik { font-size: .68rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; opacity: .75; margin-bottom: .25rem; color: #f59e0b; }
+    .mehse-menu-favoriler-baslik { font-size: .68rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; opacity: .75; margin-bottom: .25rem; color: var(--mt-uyari-parlak, #f59e0b); }
     .mehse-menu-favoriler ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .15rem; }
     .mehse-menu-favoriler li { display: flex; align-items: center; justify-content: space-between; border-radius: .4rem; background: color-mix(in srgb, var(--mehse-sb-metin, currentColor) 7%, transparent); }
     .mehse-menu-favoriler a { flex: 1; padding: .3rem .55rem; font-size: .78rem; font-weight: 600; color: inherit; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .mehse-menu-favoriler button { background: none; border: none; color: inherit; opacity: .55; cursor: pointer; padding: .2rem .45rem; font-size: .85rem; }
-    .mehse-menu-favoriler button:hover { opacity: 1; color: #ef4444; }
+    .mehse-menu-favoriler button:hover { opacity: 1; color: var(--mt-tehlike-parlak, #ef4444); }
     .mehse-fav-btn { margin-left: auto; font-size: .85rem; opacity: 0; transition: opacity .15s, color .15s; cursor: pointer; padding: 0 .2rem; color: inherit; }
     .fi-sidebar-item-btn:hover .mehse-fav-btn, .mehse-fav-btn.aktif { opacity: .85; }
-    .mehse-fav-btn.aktif { color: #f59e0b; opacity: 1; }
+    .mehse-fav-btn.aktif { color: var(--mt-uyari-parlak, #f59e0b); opacity: 1; }
     .mehse-menu-arama { padding: 0 .5rem .5rem; color: var(--mehse-sb-metin, #fff); }
     .mehse-menu-arama input {
         width: 100%; font-size: .8rem; padding: .42rem .65rem; border-radius: .5rem;

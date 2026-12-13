@@ -30,7 +30,7 @@
                     <span class="acil-kpi-val" style="font-size:1.22rem;color:{{ $tRenk }}">
                         {{ $tPer['sonraki_tatbikat'] ? $tPer['sonraki_tatbikat']->format('d.m.Y') : 'Planlanmadı' }}
                     </span>
-                    <button type="button" wire:click="sonrakiDonemiPlanla" style="font-size:.69rem;font-weight:700;color:#1d4ed8;background:rgb(37 99 235 / .1);border:none;border-radius:9999px;padding:.15rem .5rem;cursor:pointer">
+                    <button type="button" wire:click="sonrakiDonemiPlanla" style="font-size:.69rem;font-weight:700;color:var(--mt-vurgu, #1d4ed8);background:rgb(37 99 235 / .1);border:none;border-radius:9999px;padding:.15rem .5rem;cursor:pointer">
                         + Sonraki Dönemi Planla
                     </button>
                 </div>
@@ -43,21 +43,21 @@
                 </div>
             </div>
 
-            <div class="acil-kpi" style="border-top-color:#15803d">
+            <div class="acil-kpi" style="border-top-color:var(--mt-basari, #15803d)">
                 <div class="acil-kpi-lbl">Kayıtlı Tatbikatlar</div>
-                <div class="acil-kpi-val">{{ $tOzet['toplam'] }} <span style="font-size:.82rem;font-weight:600;color:#64748b">kayıt</span></div>
+                <div class="acil-kpi-val">{{ $tOzet['toplam'] }} <span style="font-size:.82rem;font-weight:600;color:var(--mt-metin-soluk, #64748b)">kayıt</span></div>
                 <div class="acil-kpi-sub">{{ $tOzet['yapildi'] }} yapıldı · {{ $tOzet['planlandi'] }} planlandı · {{ $tOzet['gecikmis'] }} gecikmiş</div>
             </div>
 
-            <div class="acil-kpi" style="border-top-color:{{ $tOzet['takip'] > 0 ? '#d97706' : '#15803d' }}">
+            <div class="acil-kpi" style="border-top-color:{{ $tOzet['takip'] > 0 ? 'var(--mt-uyari, #d97706)' : 'var(--mt-basari, #15803d)' }}">
                 <div class="acil-kpi-lbl">Takip &amp; DÖF Bekleyen</div>
-                <div class="acil-kpi-val" style="color:{{ $tOzet['takip'] > 0 ? '#b45309' : '#15803d' }}">{{ $tOzet['takip'] }}</div>
+                <div class="acil-kpi-val" style="color:{{ $tOzet['takip'] > 0 ? 'var(--mt-uyari, #b45309)' : 'var(--mt-basari, #15803d)' }}">{{ $tOzet['takip'] }}</div>
                 <div class="acil-kpi-sub">Eksiklik / DÖF önerisi olan tatbikat tutanağı</div>
             </div>
 
-            <div class="acil-kpi" style="border-top-color:#2563eb">
+            <div class="acil-kpi" style="border-top-color:var(--mt-vurgu, #2563eb)">
                 <div class="acil-kpi-lbl">Aktif Form Başarı Skoru</div>
-                <div class="acil-kpi-val" style="color:#1e3a8a">{{ $aktifKontrolOran !== null ? '%'.$aktifKontrolOran : '—' }}</div>
+                <div class="acil-kpi-val" style="color:var(--mt-vurgu-koyu, #1e3a8a)">{{ $aktifKontrolOran !== null ? '%'.$aktifKontrolOran : '—' }}</div>
                 <div class="acil-kpi-sub">{{ $aktifKontrolToplam }} / {{ count($degerlendirmeler) }} kontrol maddesi yanıtlandı</div>
             </div>
         </div>
@@ -97,11 +97,11 @@
                 <button type="button" wire:click="senaryoSec('{{ $anahtar }}')"
                     class="acil-merkez-secenek"
                     style="position:relative;text-align:center;padding:.75rem;cursor:pointer;font-size:.8rem;
-                        border:2px solid {{ $secili ? '#e11d48' : '#e2e8f0' }};
-                        background:{{ $secili ? '#fff1f2' : '#fff' }};color:{{ $secili ? '#9f1239' : '#334155' }}">
+                        border:2px solid {{ $secili ? 'var(--mt-tehlike, #e11d48)' : 'var(--mt-kenar, #e2e8f0)' }};
+                        background:{{ $secili ? 'var(--mt-tehlike-zemin, #fff1f2)' : '#fff' }};color:{{ $secili ? 'var(--mt-tehlike-koyu, #9f1239)' : 'var(--mt-metin-koyu, #334155)' }}">
                     <span style="position:absolute;top:.35rem;left:.45rem;font-size:.9rem">{{ $secili ? '☑' : '☐' }}</span>
                     @if ($secili && count($secilenSenaryolar) > 1)
-                        <span style="position:absolute;top:.3rem;right:.45rem;font-size:.75rem;font-weight:700;background:#e11d48;color:#fff;border-radius:999px;padding:0 .4rem">{{ $no + 1 }}</span>
+                        <span style="position:absolute;top:.3rem;right:.45rem;font-size:.75rem;font-weight:700;background:var(--mt-tehlike, #e11d48);color:#fff;border-radius:999px;padding:0 .4rem">{{ $no + 1 }}</span>
                     @endif
                     <div style="font-weight:700">{{ $s['ad'] }}</div>
                     <div class="mehse-soluk">≈{{ $s['sure_dk'] }} dk</div>
@@ -184,7 +184,7 @@
                     <input type="number" min="0" wire:model.live.debounce.500ms="hedefTahliyeDk" placeholder="Senaryo seçince önerilen gelir"
                         class="mehse-girdi-kompakt mehse-tam">
                     @if ($tahliyeDk && $hedefTahliyeDk)
-                        <div style="font-size:.75rem;margin-top:.2rem;color:{{ $tahliyeDk <= $hedefTahliyeDk ? '#15803d' : '#dc2626' }}">
+                        <div style="font-size:.75rem;margin-top:.2rem;color:{{ $tahliyeDk <= $hedefTahliyeDk ? 'var(--mt-basari, #15803d)' : 'var(--mt-tehlike, #dc2626)' }}">
                             {{ $tahliyeDk <= $hedefTahliyeDk ? '✓ Tahliye hedef süre içinde' : '✗ Hedef süre '.($tahliyeDk - $hedefTahliyeDk).' dk aşıldı — DÖF önerisi ekleyin' }}
                         </div>
                     @endif
@@ -246,7 +246,7 @@
 
             @if ($this->calisanlar->isNotEmpty())
                 <div style="margin-bottom:.75rem;padding:.6rem .75rem;border-radius:.6rem;background:rgb(248 250 252);border:1px solid rgb(148 163 184 / .28)">
-                    <div style="font-weight:700;font-size:.76rem;color:#334155;margin-bottom:.4rem">Firma Çalışanlarından Hızlı Ekle ({{ $this->calisanlar->count() }} çalışan)</div>
+                    <div style="font-weight:700;font-size:.76rem;color:var(--mt-metin-koyu, #334155);margin-bottom:.4rem">Firma Çalışanlarından Hızlı Ekle ({{ $this->calisanlar->count() }} çalışan)</div>
                     <div style="display:grid;grid-template-columns:1.4fr 1.2fr auto;gap:.45rem;align-items:center">
                         <select wire:model="seciliEkipCalisanId" class="mehse-girdi-kompakt">
                             <option value="">— Çalışan seçin —</option>
@@ -366,7 +366,7 @@
                     <span>{{ $d['faaliyet'] }} — <strong>{{ $d['sorumlu'] ?: '—' }}</strong> — {{ $d['tarih'] ?: '—' }}</span>
                     <div style="display:flex;align-items:center;gap:.4rem;flex-shrink:0">
                         @if (filled($d['bulgu_id'] ?? null))
-                            <span style="font-size:.69rem;font-weight:700;padding:.12rem .48rem;border-radius:9999px;background:#dcfce7;color:#166534">✓ DÖF #{{ $d['bulgu_id'] }}</span>
+                            <span style="font-size:.69rem;font-weight:700;padding:.12rem .48rem;border-radius:9999px;background:var(--mt-basari-zemin, #dcfce7);color:var(--mt-basari-koyu, #166534)">✓ DÖF #{{ $d['bulgu_id'] }}</span>
                         @else
                             <x-filament::button size="xs" color="warning" outlined wire:click="dofHavuzunaAktar({{ $i }})">DÖF Havuzuna Aktar</x-filament::button>
                         @endif
@@ -407,17 +407,17 @@
                 <table class="mehse-tablo">
                     <thead>
                         <tr>
-                            <th style="padding:.3rem .5rem;text-align:left;font-size:.73rem;color:#64748b">Ad Soyad</th>
-                            <th style="padding:.3rem .5rem;text-align:left;font-size:.73rem;color:#64748b">T.C. Kimlik No</th>
-                            <th style="padding:.3rem .5rem;text-align:left;font-size:.73rem;color:#64748b">Görevi</th>
+                            <th style="padding:.3rem .5rem;text-align:left;font-size:.73rem;color:var(--mt-metin-soluk, #64748b)">Ad Soyad</th>
+                            <th style="padding:.3rem .5rem;text-align:left;font-size:.73rem;color:var(--mt-metin-soluk, #64748b)">T.C. Kimlik No</th>
+                            <th style="padding:.3rem .5rem;text-align:left;font-size:.73rem;color:var(--mt-metin-soluk, #64748b)">Görevi</th>
                             <th></th>
                         </tr>
                     </thead>
                     @foreach ($katilimcilar as $i => $k)
                         <tr>
                             <td style="padding:.25rem .5rem;font-weight:600">{{ $k['ad_soyad'] }}</td>
-                            <td style="padding:.25rem .5rem;color:#475569">{{ $k['tc'] ?? '—' }}</td>
-                            <td style="padding:.25rem .5rem;color:#475569">{{ $k['gorev'] ?? '—' }}</td>
+                            <td style="padding:.25rem .5rem;color:var(--mt-metin, #475569)">{{ $k['tc'] ?? '—' }}</td>
+                            <td style="padding:.25rem .5rem;color:var(--mt-metin, #475569)">{{ $k['gorev'] ?? '—' }}</td>
                             <td style="padding:.25rem .5rem;text-align:right">
                                 <button type="button" wire:click="katilimciSil({{ $i }})" class="mehse-sil-dugme">✕</button>
                             </td>
@@ -432,13 +432,13 @@
             <x-slot name="heading">10. Fotoğraflar ({{ count($mevcutFotograflar) + count($yeniFotograflar) }})</x-slot>
 
             @if ($mevcutFotograflar)
-                <div style="font-size:.75rem;font-weight:700;color:#334155;margin-bottom:.4rem">Kayıtlı Tatbikat Fotoğrafları ({{ count($mevcutFotograflar) }})</div>
+                <div style="font-size:.75rem;font-weight:700;color:var(--mt-metin-koyu, #334155);margin-bottom:.4rem">Kayıtlı Tatbikat Fotoğrafları ({{ count($mevcutFotograflar) }})</div>
                 <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:.6rem;margin-bottom:.8rem">
                     @foreach ($mevcutFotograflar as $mi => $mf)
                         <div wire:key="mevcut-foto-{{ $mi }}" style="position:relative;border:1px solid rgb(148 163 184 / .35);border-radius:.55rem;padding:.35rem;background:rgb(248 250 252)">
                             <img alt="Kayıtlı tatbikat fotoğrafı" src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($mf['yol']) }}" style="width:100%;height:92px;object-fit:cover;border-radius:.35rem">
                             <button type="button" wire:click="mevcutFotografSil({{ $mi }})" wire:confirm="Bu kayıtlı tatbikat fotoğrafı kalıcı olarak silinsin mi?" title="Fotoğrafı kaldır"
-                                style="position:absolute;top:2px;right:2px;background:#dc2626;color:#fff;border:none;border-radius:50%;width:20px;height:20px;font-size:.75rem;cursor:pointer;line-height:1">✕</button>
+                                style="position:absolute;top:2px;right:2px;background:var(--mt-tehlike, #dc2626);color:#fff;border:none;border-radius:50%;width:20px;height:20px;font-size:.75rem;cursor:pointer;line-height:1">✕</button>
                             <input type="text" value="{{ $mf['aciklama'] ?? '' }}" placeholder="Fotoğraf açıklaması (ör. Toplanma alanı)"
                                 x-on:change="$wire.mevcutFotografAciklama({{ $mi }}, $event.target.value)"
                                 class="mehse-girdi-kompakt" style="width:100%;margin-top:.3rem;font-size:.72rem;padding:.2rem .35rem">
@@ -448,14 +448,14 @@
             @endif
 
             @if ($yeniFotograflar)
-                <div style="font-size:.75rem;font-weight:700;color:#0f766e;margin-bottom:.4rem">Yeni Eklenecek Fotoğraflar ({{ count($yeniFotograflar) }})</div>
+                <div style="font-size:.75rem;font-weight:700;color:var(--mt-turkuaz, #0f766e);margin-bottom:.4rem">Yeni Eklenecek Fotoğraflar ({{ count($yeniFotograflar) }})</div>
                 <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:.75rem">
                     @foreach ($yeniFotograflar as $i => $dosya)
                         <div style="position:relative">
                             <img alt="Yüklenen fotoğraf" src="{{ $dosya->temporaryUrl() }}" style="width:74px;height:74px;object-fit:cover;border-radius:.4rem;border:1px solid rgb(107 114 128 / .3)">
                             <span style="position:absolute;bottom:2px;left:2px;background:rgb(0 0 0 / .65);color:#fff;border-radius:.25rem;padding:0 .3rem;font-size:.75rem;line-height:1.3">{{ $i + 1 }}</span>
                             <button type="button" wire:click="fotoSil({{ $i }})"
-                                style="position:absolute;top:-6px;right:-6px;background:#ef4444;color:#fff;border:none;border-radius:50%;width:18px;height:18px;font-size:.75rem;cursor:pointer;line-height:1">✕</button>
+                                style="position:absolute;top:-6px;right:-6px;background:var(--mt-tehlike-parlak, #ef4444);color:#fff;border:none;border-radius:50%;width:18px;height:18px;font-size:.75rem;cursor:pointer;line-height:1">✕</button>
                         </div>
                     @endforeach
                 </div>
@@ -528,7 +528,7 @@
                             <td style="{{ $td }}">{{ count($t->fotograflar ?? []) }}</td>
                             <td style="{{ $td }}">
                                 <span style="font-size:.75rem;padding:.1rem .5rem;border-radius:999px;white-space:nowrap;border:1px solid {{ $durumRenk[$t->durum] ?? 'rgb(107 114 128 / .45)' }}">{{ $t->durumEtiketi() }}</span>
-                                @if ($t->gecikmisMi())<div style="font-size:.75rem;color:#b91c1c">Planlanan tarih geçti</div>@endif
+                                @if ($t->gecikmisMi())<div style="font-size:.75rem;color:var(--mt-tehlike-koyu, #b91c1c)">Planlanan tarih geçti</div>@endif
                             </td>
                             <td style="{{ $td }};text-align:right;white-space:nowrap">
                                 @if ($t->durum === 'planlandi')

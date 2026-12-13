@@ -22,10 +22,10 @@
 
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:.6rem">
             @foreach ($this->ucluPaketKonulari as $pAnahtar => $p)
-                <div style="background:#fff;border:1px solid #e2e8f0;border-radius:.85rem;padding:.75rem .9rem;display:flex;flex-direction:column;justify-content:space-between;gap:.5rem">
+                <div style="background:var(--mt-yuzey, #fff);border:1px solid var(--mt-kenar, #e2e8f0);border-radius:.85rem;padding:.75rem .9rem;display:flex;flex-direction:column;justify-content:space-between;gap:.5rem">
                     <div>
-                        <span style="font-size:.68rem;font-weight:700;padding:.1rem .45rem;border-radius:9999px;background:rgb(16 185 129 / .12);color:#047857">{{ $p['kategori'] }}</span>
-                        <div style="font-weight:700;font-size:.84rem;color:#0f172a;margin-top:.3rem">{{ $p['ad'] }}</div>
+                        <span style="font-size:.68rem;font-weight:700;padding:.1rem .45rem;border-radius:9999px;background:rgb(16 185 129 / .12);color:var(--mt-basari-koyu, #047857)">{{ $p['kategori'] }}</span>
+                        <div style="font-weight:700;font-size:.84rem;color:var(--mt-metin-koyu, #0f172a);margin-top:.3rem">{{ $p['ad'] }}</div>
                     </div>
                     <div style="display:flex;flex-wrap:wrap;gap:.35rem">
                         <x-filament::button size="xs" color="success" icon="heroicon-o-archive-box-arrow-down" wire:click="ucluPaketIndir('{{ $pAnahtar }}')">3'lü Paket (ZIP)</x-filament::button>
@@ -53,18 +53,18 @@
 
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:.65rem">
             @forelse ($this->filtrelenmisKartlar as $anahtar => $kart)
-                <details style="background:#fff;border:1px solid #e2e8f0;border-radius:1rem;padding:.75rem .95rem">
-                    <summary style="cursor:pointer;font-weight:700;font-size:.85rem;color:#0f172a">
+                <details style="background:var(--mt-yuzey, #fff);border:1px solid var(--mt-kenar, #e2e8f0);border-radius:1rem;padding:.75rem .95rem">
+                    <summary style="cursor:pointer;font-weight:700;font-size:.85rem;color:var(--mt-metin-koyu, #0f172a)">
                         {{ $kart['baslik'] }}
-                        <span style="font-weight:500;font-size:.72rem;color:#64748b;white-space:nowrap">· 5 madde</span>
+                        <span style="font-weight:500;font-size:.72rem;color:var(--mt-metin-soluk, #64748b);white-space:nowrap">· 5 madde</span>
                     </summary>
-                    <ol style="margin:.55rem 0 .6rem 1.1rem;font-size:.8rem;color:#334155;line-height:1.45">
+                    <ol style="margin:.55rem 0 .6rem 1.1rem;font-size:.8rem;color:var(--mt-metin-koyu, #334155);line-height:1.45">
                         @foreach ($kart['maddeler'] as $m)<li style="margin-bottom:.28rem">{{ $m }}</li>@endforeach
                     </ol>
                     <x-filament::button size="xs" color="gray" icon="heroicon-o-arrow-down-tray" wire:click="imzaFoyu('{{ $anahtar }}')">İmza Föyü (PDF)</x-filament::button>
                 </details>
             @empty
-                <div style="grid-column:1/-1;text-align:center;color:#64748b;padding:1rem">Aramanızla eşleşen ToolBox kartı bulunamadı.</div>
+                <div style="grid-column:1/-1;text-align:center;color:var(--mt-metin-soluk, #64748b);padding:1rem">Aramanızla eşleşen ToolBox kartı bulunamadı.</div>
             @endforelse
         </div>
     </x-filament::section>

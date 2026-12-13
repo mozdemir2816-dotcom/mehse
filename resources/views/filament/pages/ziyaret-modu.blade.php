@@ -13,8 +13,8 @@
     <style>
         :root { --zm-kart: #fff; }
         .dark { --zm-kart: rgb(255 255 255 / .03); }
-        .zm-panel { background: #fff; color: #111827; }
-        .dark .zm-panel { background: #18181b; color: #f4f4f5; }
+        .zm-panel { background: var(--mt-yuzey, #fff); color: var(--mt-metin-koyu, #111827); }
+        .dark .zm-panel { background: var(--mt-metin-koyu, #18181b); color: var(--mt-yuzey-2, #f4f4f5); }
     </style>
 
     {{-- FİRMA SEÇİMİ --}}
@@ -24,7 +24,7 @@
                 <div style="{{ $baslik }};margin-bottom:.5rem">Bugün planlı ziyaretler</div>
                 <div style="display:flex;flex-direction:column;gap:.5rem">
                     @foreach ($this->bugunPlanli as $z)
-                        <button type="button" wire:click="firmaSec({{ $z['firma_id'] }})" style="{{ $kart }};text-align:left;cursor:pointer;color:inherit;border-left:4px solid {{ $z['durum'] === 'tamamlandi' ? '#15803d' : 'rgb(37 99 235)' }}">
+                        <button type="button" wire:click="firmaSec({{ $z['firma_id'] }})" style="{{ $kart }};text-align:left;cursor:pointer;color:inherit;border-left:4px solid {{ $z['durum'] === 'tamamlandi' ? 'var(--mt-basari, #15803d)' : 'rgb(37 99 235)' }}">
                             <div style="font-weight:700;font-size:1rem">{{ $z['unvan'] }}</div>
                             <div style="font-size:.82rem;{{ $soluk }}">{{ $z['amac'] ?: 'Saha ziyareti' }} · {{ $z['durum'] === 'tamamlandi' ? 'Tamamlandı' : 'Planlandı' }}</div>
                         </button>
@@ -46,7 +46,7 @@
                 <div style="font-weight:800;font-size:1.05rem;line-height:1.25">{{ $f->unvan }}</div>
                 <div style="font-size:.8rem;{{ $soluk }}">
                     {{ now()->translatedFormat('d F Y, l') }}
-                    @if ($z = $this->bugunkuZiyaret) · {{ $z['girdi']['amac'] ?: 'Saha ziyareti' }} · <strong style="color:{{ ($z['girdi']['durum'] ?? '') === 'tamamlandi' ? '#15803d' : 'rgb(37 99 235)' }}">{{ ($z['girdi']['durum'] ?? '') === 'tamamlandi' ? 'Tamamlandı' : 'Planlandı' }}</strong>@endif
+                    @if ($z = $this->bugunkuZiyaret) · {{ $z['girdi']['amac'] ?: 'Saha ziyareti' }} · <strong style="color:{{ ($z['girdi']['durum'] ?? '') === 'tamamlandi' ? 'var(--mt-basari, #15803d)' : 'rgb(37 99 235)' }}">{{ ($z['girdi']['durum'] ?? '') === 'tamamlandi' ? 'Tamamlandı' : 'Planlandı' }}</strong>@endif
                 </div>
             </div>
             <button type="button" wire:click="$set('firmaId', null)" style="background:none;border:1px solid rgb(107 114 128 / .3);border-radius:.5rem;padding:.35rem .6rem;cursor:pointer;color:inherit;font-size:.8rem">Değiştir</button>
@@ -55,7 +55,7 @@
         {{-- HIZLI AKSİYONLAR --}}
         <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem">
             <a href="{{ \App\Filament\Pages\AiSahaAnalizi::getUrl(['firma' => $f->id]) }}" style="{{ $buyukDugme }};background:rgb(37 99 235);color:#fff"><span style="font-size:1.4rem">📷</span>Saha Gözlemi</a>
-            <a href="{{ \App\Filament\Pages\HizliSahaBulgusu::getUrl(['firma' => $f->id]) }}" style="{{ $buyukDugme }};background:rgb(234 88 12 / .12);color:#c2410c;border:1px solid rgb(234 88 12 / .3)"><span style="font-size:1.4rem">⚠️</span>Hızlı Bulgu</a>
+            <a href="{{ \App\Filament\Pages\HizliSahaBulgusu::getUrl(['firma' => $f->id]) }}" style="{{ $buyukDugme }};background:rgb(234 88 12 / .12);color:var(--mt-uyari, #c2410c);border:1px solid rgb(234 88 12 / .3)"><span style="font-size:1.4rem">⚠️</span>Hızlı Bulgu</a>
             <a href="{{ \App\Filament\Pages\TespitOneriDefteri::getUrl(['firma' => $f->id]) }}" style="{{ $buyukDugme }};background:rgb(107 114 128 / .1);color:inherit;border:1px solid rgb(107 114 128 / .25)"><span style="font-size:1.4rem">📖</span>Tespit-Öneri</a>
         </div>
 
@@ -70,7 +70,7 @@
         <div style="{{ $kart }}" x-data="{ acik: @js($ilkAcik) }">
             <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:.5rem">
                 <span style="{{ $baslik }}">Bu ziyarette yapılacaklar · {{ \App\Models\ZiyaretProgrami::AYLAR[$plan['ay']] }}</span>
-                @if ($plan['maddeler'])<span style="font-size:.82rem;font-weight:700;color:{{ $yapilan === count($plan['maddeler']) ? '#15803d' : '#b45309' }}">{{ $yapilan }}/{{ count($plan['maddeler']) }}</span>@endif
+                @if ($plan['maddeler'])<span style="font-size:.82rem;font-weight:700;color:{{ $yapilan === count($plan['maddeler']) ? 'var(--mt-basari, #15803d)' : 'var(--mt-uyari, #b45309)' }}">{{ $yapilan }}/{{ count($plan['maddeler']) }}</span>@endif
             </div>
 
             @forelse ($gruplar as $kod => $g)
@@ -82,13 +82,13 @@
                             <span x-text="acik === '{{ $kod }}' ? '▾' : '▸'" style="width:1rem"></span>
                             {{ $g['ad'] }}
                         </span>
-                        <span style="font-size:.75rem;font-weight:700;padding:.1rem .6rem;border-radius:9999px;{{ $tamam ? 'background:rgb(22 163 74 / .14);color:#15803d' : 'background:rgb(217 119 6 / .14);color:#b45309' }}">{{ $g['yapilan'] }}/{{ $g['toplam'] }}</span>
+                        <span style="font-size:.75rem;font-weight:700;padding:.1rem .6rem;border-radius:9999px;{{ $tamam ? 'background:rgb(22 163 74 / .14);color:var(--mt-basari, #15803d)' : 'background:rgb(217 119 6 / .14);color:var(--mt-uyari, #b45309)' }}">{{ $g['yapilan'] }}/{{ $g['toplam'] }}</span>
                     </button>
 
                     <div x-show="acik === '{{ $kod }}'" x-cloak style="padding-bottom:.5rem">
                         @if (! $tamam)
                             <button type="button" wire:click="kategoriTumunuUygunIsaretle('{{ $kod }}')"
-                                style="min-height:2.75rem;padding:0 1rem;margin-bottom:.4rem;border-radius:9999px;border:1px solid rgb(22 163 74 / .5);background:rgb(22 163 74 / .08);color:#15803d;font-weight:700;font-size:.82rem;cursor:pointer">
+                                style="min-height:2.75rem;padding:0 1rem;margin-bottom:.4rem;border-radius:9999px;border:1px solid rgb(22 163 74 / .5);background:rgb(22 163 74 / .08);color:var(--mt-basari, #15803d);font-weight:700;font-size:.82rem;cursor:pointer">
                                 ✓ Tümünü Uygun İşaretle
                             </button>
                         @endif
@@ -102,7 +102,7 @@
                                 </span>
                                 @unless ($m['gerceklesti'])
                                     <button type="button" wire:click="planMaddesiUygunsuz('{{ $m['alan'] }}', {{ $m['index'] }})" title="Uygunsuz — bulgu kaydı aç" aria-label="Uygunsuzluk işaretle"
-                                        style="flex-shrink:0;min-width:2.75rem;min-height:2.75rem;border-radius:.6rem;border:1px solid rgb(234 88 12 / .4);background:rgb(234 88 12 / .08);color:#c2410c;font-size:1.05rem;cursor:pointer">⚠</button>
+                                        style="flex-shrink:0;min-width:2.75rem;min-height:2.75rem;border-radius:.6rem;border:1px solid rgb(234 88 12 / .4);background:rgb(234 88 12 / .08);color:var(--mt-uyari, #c2410c);font-size:1.05rem;cursor:pointer">⚠</button>
                                 @endunless
                             </div>
                         @endforeach
@@ -137,7 +137,7 @@
                     @include('filament.components.hizli-arsiv', ['kategori' => $anahtar])
                 </div>
             @empty
-                <p style="font-size:.85rem;color:#15803d">✓ Takip edilen tüm arşiv evrakları güncel.</p>
+                <p style="font-size:.85rem;color:var(--mt-basari, #15803d)">✓ Takip edilen tüm arşiv evrakları güncel.</p>
             @endforelse
             @if ($tamamlar->isNotEmpty())
                 <details style="margin-top:.4rem">
@@ -167,7 +167,7 @@
                         @endif
                         <div style="flex:1;min-width:0">
                             <div style="font-size:.9rem;font-weight:600">{{ \Illuminate\Support\Str::limit($b->uygunsuzluk, 110) }}</div>
-                            <div style="font-size:.75rem;color:{{ $b->terminGectiMi() ? '#dc2626' : 'rgb(107 114 128)' }}">
+                            <div style="font-size:.75rem;color:{{ $b->terminGectiMi() ? 'var(--mt-tehlike, #dc2626)' : 'rgb(107 114 128)' }}">
                                 {{ $b->bulgu_no }}@if ($b->bolum) · {{ $b->bolum }}@endif @if ($b->termin) · Termin {{ $b->termin->format('d.m.Y') }}@endif
                             </div>
                         </div>
@@ -186,7 +186,7 @@
                         <div style="flex:1;min-width:0">
                             <div style="font-size:.9rem;font-weight:600">{{ \Illuminate\Support\Str::limit((string) ($m['tespit'] ?? ''), 110) }}</div>
                             @php $terminGecti = filled($m['termin'] ?? null) && \Illuminate\Support\Carbon::parse($m['termin'])->lt(today()); @endphp
-                            <div style="font-size:.75rem;color:{{ $terminGecti ? '#dc2626' : 'rgb(107 114 128)' }}">
+                            <div style="font-size:.75rem;color:{{ $terminGecti ? 'var(--mt-tehlike, #dc2626)' : 'rgb(107 114 128)' }}">
                                 DÖF {{ $s['belge_no'] }}@if (filled($m['sorumlu'] ?? null)) · {{ $m['sorumlu'] }}@endif @if (filled($m['termin'] ?? null)) · Termin {{ \Illuminate\Support\Carbon::parse($m['termin'])->format('d.m.Y') }}@endif
                             </div>
                         </div>
@@ -196,7 +196,7 @@
             @endforeach
 
             @if (! $acikSayi)
-                <p style="font-size:.85rem;color:#15803d">✓ Açık uygunsuzluk yok.</p>
+                <p style="font-size:.85rem;color:var(--mt-basari, #15803d)">✓ Açık uygunsuzluk yok.</p>
             @endif
         </div>
 
@@ -209,7 +209,7 @@
                 <div style="{{ $baslik }};margin-bottom:.4rem">Diğer eksikler</div>
                 @foreach ($this->gorevler as $g)
                     <a href="{{ $g['url'] ?? '#' }}" style="display:flex;gap:.5rem;padding:.55rem 0;border-top:1px solid rgb(107 114 128 / .12);text-decoration:none;color:inherit">
-                        <span style="color:{{ $renk[$g['durum']] ?? '#6b7280' }};font-weight:700">{{ $g['durum'] === 'gecikmis' ? '⚠' : '◷' }}</span>
+                        <span style="color:{{ $renk[$g['durum']] ?? 'var(--mt-metin-soluk, #6b7280)' }};font-weight:700">{{ $g['durum'] === 'gecikmis' ? '⚠' : '◷' }}</span>
                         <span style="flex:1">
                             <span style="display:block;font-weight:600;font-size:.9rem">{{ $g['baslik'] }}</span>
                             <span style="display:block;font-size:.76rem;{{ $soluk }}">{{ $g['aciklama'] }}</span>
@@ -223,7 +223,7 @@
         {{-- ZİYARETİ BİTİR — bugünkü ziyaret zaten tamamlandıysa rapor düğmeleri (02.11.2026) --}}
         @if ($this->ziyaretTamamlandiMi())
             <div style="border:1px solid rgb(22 163 74 / .4);background:rgb(22 163 74 / .07);border-radius:.75rem;padding:.75rem;display:flex;flex-direction:column;gap:.5rem">
-                <div style="font-weight:700;color:#15803d;text-align:center">✅ Bugünkü ziyaret tamamlandı</div>
+                <div style="font-weight:700;color:var(--mt-basari, #15803d);text-align:center">✅ Bugünkü ziyaret tamamlandı</div>
                 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:.5rem">
                     <x-filament::button color="success" size="lg" icon="heroicon-o-chat-bubble-left-right" wire:click="$set('ozetAcik', true)">📲 Ziyaret Raporunu WhatsApp ile Gönder</x-filament::button>
                     <x-filament::button color="gray" size="lg" icon="heroicon-o-document-arrow-down" wire:click="ozetPdf">Ziyaret Raporu (PDF İndir)</x-filament::button>

@@ -103,21 +103,21 @@
                     <div style="display:flex;align-items:baseline;justify-content:space-between;margin-top:.25rem">
                         <span style="font-size:1.5rem;font-weight:800">{{ $ozet['toplam'] }}</span>
                         @if ($ozet['exproof'] > 0)
-                            <span style="font-size:.71rem;font-weight:700;padding:.12rem .45rem;border-radius:99px;background:rgb(234 179 8 / .16);color:#a16207">⚡ {{ $ozet['exproof'] }} Exproof</span>
+                            <span style="font-size:.71rem;font-weight:700;padding:.12rem .45rem;border-radius:99px;background:rgb(234 179 8 / .16);color:var(--mt-uyari, #a16207)">⚡ {{ $ozet['exproof'] }} Exproof</span>
                         @endif
                     </div>
                 </div>
                 <div style="{{ $kart }};padding:.8rem 1rem;border-color:rgb(21 128 61 / .28)">
-                    <div style="font-size:.72rem;font-weight:700;color:#15803d;text-transform:uppercase;letter-spacing:.04em">Uygun / Geçerli</div>
-                    <div style="font-size:1.5rem;font-weight:800;color:#15803d;margin-top:.25rem">{{ $ozet['uygun'] }}</div>
+                    <div style="font-size:.72rem;font-weight:700;color:var(--mt-basari, #15803d);text-transform:uppercase;letter-spacing:.04em">Uygun / Geçerli</div>
+                    <div style="font-size:1.5rem;font-weight:800;color:var(--mt-basari, #15803d);margin-top:.25rem">{{ $ozet['uygun'] }}</div>
                 </div>
                 <div style="{{ $kart }};padding:.8rem 1rem;border-color:rgb(217 119 6 / .28)">
-                    <div style="font-size:.72rem;font-weight:700;color:#b45309;text-transform:uppercase;letter-spacing:.04em">Yaklaşan / Muayene Eksik</div>
-                    <div style="font-size:1.5rem;font-weight:800;color:#b45309;margin-top:.25rem">{{ $ozet['yaklasan_eksik'] }}</div>
+                    <div style="font-size:.72rem;font-weight:700;color:var(--mt-uyari, #b45309);text-transform:uppercase;letter-spacing:.04em">Yaklaşan / Muayene Eksik</div>
+                    <div style="font-size:1.5rem;font-weight:800;color:var(--mt-uyari, #b45309);margin-top:.25rem">{{ $ozet['yaklasan_eksik'] }}</div>
                 </div>
                 <div style="{{ $kart }};padding:.8rem 1rem;border-color:{{ $ozet['kritik'] > 0 ? 'rgb(220 38 38 / .55)' : 'rgb(107 114 128 / .22)' }};background:{{ $ozet['kritik'] > 0 ? 'rgb(220 38 38 / .05)' : 'var(--fi-body-bg, transparent)' }}">
-                    <div style="font-size:.72rem;font-weight:700;color:#b91c1c;text-transform:uppercase;letter-spacing:.04em">Süresi Dolmuş / Kullanılamaz</div>
-                    <div style="font-size:1.5rem;font-weight:800;color:{{ $ozet['kritik'] > 0 ? '#b91c1c' : 'inherit' }};margin-top:.25rem">{{ $ozet['kritik'] }}</div>
+                    <div style="font-size:.72rem;font-weight:700;color:var(--mt-tehlike-koyu, #b91c1c);text-transform:uppercase;letter-spacing:.04em">Süresi Dolmuş / Kullanılamaz</div>
+                    <div style="font-size:1.5rem;font-weight:800;color:{{ $ozet['kritik'] > 0 ? 'var(--mt-tehlike-koyu, #b91c1c)' : 'inherit' }};margin-top:.25rem">{{ $ozet['kritik'] }}</div>
                 </div>
             </div>
 
@@ -192,12 +192,12 @@
                     @endif
 
                     @if ($topluOzet)
-                        <div style="margin-top:.75rem;padding:.6rem .85rem;border-radius:.55rem;background:rgb(21 128 61 / .1);border:1px solid rgb(21 128 61 / .3);font-size:.82rem;font-weight:700;color:#15803d">
+                        <div style="margin-top:.75rem;padding:.6rem .85rem;border-radius:.55rem;background:rgb(21 128 61 / .1);border:1px solid rgb(21 128 61 / .3);font-size:.82rem;font-weight:700;color:var(--mt-basari, #15803d)">
                             ✓ {{ $topluOzet }}
                         </div>
                     @endif
                     @if ($topluHatalar)
-                        <div style="margin-top:.6rem;padding:.65rem .85rem;border-radius:.55rem;background:rgb(220 38 38 / .08);border:1px solid rgb(220 38 38 / .28);font-size:.78rem;color:#b91c1c">
+                        <div style="margin-top:.6rem;padding:.65rem .85rem;border-radius:.55rem;background:rgb(220 38 38 / .08);border:1px solid rgb(220 38 38 / .28);font-size:.78rem;color:var(--mt-tehlike-koyu, #b91c1c)">
                             <strong>Atlanan / Hatalı Satırlar ({{ count($topluHatalar) }}):</strong>
                             <ul style="margin:.35rem 0 0 1.1rem;padding:0">
                                 @foreach (array_slice($topluHatalar, 0, 10) as $h)
@@ -248,7 +248,7 @@
                         </label>
                         @if ($filtreAktif)
                             <button type="button" wire:click="filtreTemizle"
-                                style="font-size:.75rem;font-weight:700;color:#b91c1c;background:none;border:none;cursor:pointer;padding:.2rem .35rem">
+                                style="font-size:.75rem;font-weight:700;color:var(--mt-tehlike-koyu, #b91c1c);background:none;border:none;cursor:pointer;padding:.2rem .35rem">
                                 ✕ Temizle
                             </button>
                         @endif
@@ -261,7 +261,7 @@
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:.75rem;flex-wrap:wrap">
                     <button type="button" wire:click="$toggle('yeniFormAcik')"
                         style="display:flex;align-items:center;gap:.5rem;background:none;border:none;cursor:pointer;padding:0;color:inherit;text-align:left">
-                        <span style="font-weight:800;font-size:.95rem;color:{{ $duzenlenenId ? '#b45309' : 'rgb(15 118 110)' }}">
+                        <span style="font-weight:800;font-size:.95rem;color:{{ $duzenlenenId ? 'var(--mt-uyari, #b45309)' : 'rgb(15 118 110)' }}">
                             {{ $yeniFormAcik ? '▼' : '▶' }} {{ $duzenlenenId ? '✎ Ekipman Kaydını Düzenle' : '+ Yeni ekipman ekle' }}
                         </span>
                         <span style="font-size:.74rem;color:rgb(107 114 128)">
@@ -290,7 +290,7 @@
                                 </div>
                                 <div class="me-ekp-grid4">
                                     <div style="grid-column: span 2">
-                                        <label style="{{ $lbl }}">Ekipman adı <span style="color:#dc2626">*</span></label>
+                                        <label style="{{ $lbl }}">Ekipman adı <span style="color:var(--mt-tehlike, #dc2626)">*</span></label>
                                         <input type="text" wire:model.live.debounce.250ms="ekipmanAdi" placeholder="Örn: Dizel Forklift 3 Ton, Hava Tankı 500 Lt" style="{{ $inp }}">
                                     </div>
                                     <div style="grid-column: span 2">
@@ -424,9 +424,9 @@
                                         <input type="text" wire:model.live.debounce.250ms="ekipnetNo" placeholder="K19004521" style="{{ $inp }}">
                                         @if (filled($ekipnetNo))
                                             @if (\App\Support\EkipmanPasaportUretici::ekipnetNoGecerliMi($ekipnetNo))
-                                                <span style="display:block;font-size:.69rem;color:#15803d;font-weight:700;margin-top:.2rem">✓ Geçerli EKİPNET formatı (Yön. m.7/5-6)</span>
+                                                <span style="display:block;font-size:.69rem;color:var(--mt-basari, #15803d);font-weight:700;margin-top:.2rem">✓ Geçerli EKİPNET formatı (Yön. m.7/5-6)</span>
                                             @else
-                                                <span style="display:block;font-size:.69rem;color:#b45309;margin-top:.2rem">Örnek biçim: K19004521 veya EKP-202601</span>
+                                                <span style="display:block;font-size:.69rem;color:var(--mt-uyari, #b45309);margin-top:.2rem">Örnek biçim: K19004521 veya EKP-202601</span>
                                             @endif
                                         @else
                                             <span style="{{ $hint }}">İş Ekipmanları Yön. m.7/5-6</span>
@@ -482,7 +482,7 @@
                                         <div style="font-size:.92rem;font-weight:800;margin-top:.1rem">{{ $durumOnizleme['etiket'] }}</div>
                                     </div>
                                     @if ($exproof === 'evet')
-                                        <span style="background:#facc15;color:#1e293b;font-size:.68rem;font-weight:900;padding:.2rem .45rem;border-radius:.35rem;letter-spacing:.03em">⚡ EXPROOF</span>
+                                        <span style="background:var(--mt-uyari-parlak, #facc15);color:var(--mt-metin-koyu, #1e293b);font-size:.68rem;font-weight:900;padding:.2rem .45rem;border-radius:.35rem;letter-spacing:.03em">⚡ EXPROOF</span>
                                     @endif
                                 </div>
 
@@ -524,7 +524,7 @@
                                             <div><span style="color:rgb(107 114 128)">Sonraki Vize:</span> <strong style="color:{{ $durumTema['text'] }}">{{ $this->onizlemeSonrakiVize ?? '—' }}</strong> <span style="font-size:.68rem;color:rgb(107 114 128)">({{ $muayenePeriyoduAy }} ay)</span></div>
                                             <div><span style="color:rgb(107 114 128)">EKİPNET No:</span> <strong style="font-family:ui-monospace,monospace">{{ $ekipnetNo ?: '—' }}</strong></div>
                                             @if ($exproof === 'evet' && filled($exproofEtiketi))
-                                                <div style="color:#a16207;font-weight:700;margin-top:.15rem">{{ $exproofEtiketi }}</div>
+                                                <div style="color:var(--mt-uyari, #a16207);font-weight:700;margin-top:.15rem">{{ $exproofEtiketi }}</div>
                                             @endif
                                         </div>
                                         {{-- QR MİNYATÜR ÇERÇEVESİ --}}
@@ -618,7 +618,7 @@
                                                 <span>{{ $e->ekipman_adi }}</span>
                                                 @if (($m['exproof'] ?? '') === 'evet')
                                                     <span title="{{ $m['exproof_etiketi'] ?: 'Exproof ekipman' }}"
-                                                        style="font-size:.66rem;font-weight:800;padding:.08rem .38rem;border-radius:.3rem;background:rgb(234 179 8 / .2);color:#a16207">
+                                                        style="font-size:.66rem;font-weight:800;padding:.08rem .38rem;border-radius:.3rem;background:rgb(234 179 8 / .2);color:var(--mt-uyari, #a16207)">
                                                         ⚡ Exproof
                                                     </span>
                                                 @endif
@@ -670,15 +670,15 @@
 
                                         <td style="padding:.6rem .5rem;vertical-align:top">
                                             @if ($kullanilamaz)
-                                                <span style="display:inline-block;font-size:.7rem;font-weight:900;padding:.18rem .5rem;border-radius:.35rem;background:#dc2626;color:#fff;letter-spacing:.03em">
+                                                <span style="display:inline-block;font-size:.7rem;font-weight:900;padding:.18rem .5rem;border-radius:.35rem;background:var(--mt-tehlike, #dc2626);color:#fff;letter-spacing:.03em">
                                                     ⛔ KULLANILAMAZ
                                                 </span>
                                             @elseif ($e->sonuc === 'sartli')
-                                                <span style="display:inline-block;font-size:.71rem;font-weight:800;padding:.16rem .48rem;border-radius:.35rem;background:rgb(217 119 6 / .15);color:#b45309">
+                                                <span style="display:inline-block;font-size:.71rem;font-weight:800;padding:.16rem .48rem;border-radius:.35rem;background:rgb(217 119 6 / .15);color:var(--mt-uyari, #b45309)">
                                                     ⚠ Şartlı Uygun
                                                 </span>
                                             @elseif ($e->sonuc === 'uygun')
-                                                <span style="display:inline-block;font-size:.71rem;font-weight:800;padding:.16rem .48rem;border-radius:.35rem;background:rgb(21 128 61 / .14);color:#15803d">
+                                                <span style="display:inline-block;font-size:.71rem;font-weight:800;padding:.16rem .48rem;border-radius:.35rem;background:rgb(21 128 61 / .14);color:var(--mt-basari, #15803d)">
                                                     ✓ Uygun
                                                 </span>
                                             @else
@@ -687,10 +687,10 @@
                                                 </span>
                                             @endif
                                             @if (filled($m['kusur_derecesi'] ?? null))
-                                                <div style="font-size:.7rem;margin-top:.18rem;color:{{ $m['kusur_derecesi'] === 'agir' ? '#b91c1c' : '#b45309' }}">
+                                                <div style="font-size:.7rem;margin-top:.18rem;color:{{ $m['kusur_derecesi'] === 'agir' ? 'var(--mt-tehlike-koyu, #b91c1c)' : 'var(--mt-uyari, #b45309)' }}">
                                                     {{ $m['kusur_derecesi'] === 'agir' ? 'Ağır kusur' : 'Hafif kusur' }}
                                                     @if (filled($m['kusur_giderildi'] ?? null))
-                                                        <span style="color:#15803d">· Giderildi ({{ \Carbon\Carbon::parse($m['kusur_giderildi'])->format('d.m.Y') }})</span>
+                                                        <span style="color:var(--mt-basari, #15803d)">· Giderildi ({{ \Carbon\Carbon::parse($m['kusur_giderildi'])->format('d.m.Y') }})</span>
                                                     @endif
                                                 </div>
                                             @endif
@@ -707,11 +707,11 @@
                                             @endif
                                             @if (filled($m['ysc_son_dolum'] ?? null))
                                                 @php $dolumVade = \Carbon\Carbon::parse($m['ysc_son_dolum'])->addYears(4); @endphp
-                                                <div style="font-size:.68rem;font-weight:700;color:{{ $dolumVade->isPast() ? '#b91c1c' : '#15803d' }}">YSC 4y Dolum: {{ $dolumVade->format('d.m.Y') }}</div>
+                                                <div style="font-size:.68rem;font-weight:700;color:{{ $dolumVade->isPast() ? 'var(--mt-tehlike-koyu, #b91c1c)' : 'var(--mt-basari, #15803d)' }}">YSC 4y Dolum: {{ $dolumVade->format('d.m.Y') }}</div>
                                             @endif
                                             @if (filled($m['ysc_son_hidrostatik'] ?? null))
                                                 @php $hidroVade = \Carbon\Carbon::parse($m['ysc_son_hidrostatik'])->addYears(10); @endphp
-                                                <div style="font-size:.68rem;font-weight:700;color:{{ $hidroVade->isPast() ? '#b91c1c' : '#15803d' }}">YSC 10y Hidro: {{ $hidroVade->format('d.m.Y') }}</div>
+                                                <div style="font-size:.68rem;font-weight:700;color:{{ $hidroVade->isPast() ? 'var(--mt-tehlike-koyu, #b91c1c)' : 'var(--mt-basari, #15803d)' }}">YSC 10y Hidro: {{ $hidroVade->format('d.m.Y') }}</div>
                                             @endif
                                         </td>
 
@@ -725,7 +725,7 @@
                                                 Düzenle
                                             </button>
                                             <button type="button" wire:click="sil({{ $e->id }})" wire:confirm="Bu ekipman ve muayene geçmişi silinsin mi?"
-                                                style="font-size:.73rem;font-weight:700;padding:.24rem .5rem;border-radius:.4rem;border:1px solid rgb(220 38 38 / .32);background:transparent;color:#b91c1c;cursor:pointer;margin-left:.25rem">
+                                                style="font-size:.73rem;font-weight:700;padding:.24rem .5rem;border-radius:.4rem;border:1px solid rgb(220 38 38 / .32);background:transparent;color:var(--mt-tehlike-koyu, #b91c1c);cursor:pointer;margin-left:.25rem">
                                                 Sil
                                             </button>
                                         </td>

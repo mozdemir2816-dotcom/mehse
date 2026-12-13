@@ -276,7 +276,7 @@
                             <img alt="Yüklenen fotoğraf" src="{{ $dosya->temporaryUrl() }}" style="width:70px;height:70px;object-fit:cover;border-radius:.4rem;border:1px solid rgb(107 114 128 / .3)">
                             <span style="position:absolute;bottom:2px;left:2px;background:rgb(0 0 0 / .65);color:#fff;border-radius:.25rem;padding:0 .3rem;font-size:.75rem;line-height:1.3">{{ $i + 1 }}</span>
                             <button type="button" wire:click="fotoSil({{ $i }})"
-                                style="position:absolute;top:-6px;right:-6px;background:#ef4444;color:#fff;border:none;border-radius:50%;width:18px;height:18px;font-size:.75rem;cursor:pointer;line-height:1">✕</button>
+                                style="position:absolute;top:-6px;right:-6px;background:var(--mt-tehlike-parlak, #ef4444);color:#fff;border:none;border-radius:50%;width:18px;height:18px;font-size:.75rem;cursor:pointer;line-height:1">✕</button>
                         </div>
                     @endforeach
                 </div>
@@ -359,7 +359,7 @@
                         @endphp
                         <button type="button" wire:click="ihlalIpcToggle('{{ addslashes($m['baslik']) }}', '{{ addslashes($m['aciklama']) }}')"
                             style="text-align:left;padding:.45rem .65rem;border-radius:.4rem;cursor:pointer;font-size:.8rem;
-                                border:1px solid {{ $secili ? '#b45309' : 'rgb(107 114 128 / .3)' }};
+                                border:1px solid {{ $secili ? 'var(--mt-uyari, #b45309)' : 'rgb(107 114 128 / .3)' }};
                                 background:{{ $secili ? 'rgb(180 83 9 / .08)' : 'transparent' }}">
                             <div style="display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap">
                                 <span>
@@ -372,7 +372,7 @@
                                     @endif
                                 </span>
                                 @if ($maddeTutar)
-                                    <span style="font-size:.74rem;font-weight:700;color:#b45309;background:rgb(180 83 9 / .12);padding:.1rem .45rem;border-radius:999px">
+                                    <span style="font-size:.74rem;font-weight:700;color:var(--mt-uyari, #b45309);background:rgb(180 83 9 / .12);padding:.1rem .45rem;border-radius:999px">
                                         2026 Referans: {{ number_format($maddeTutar, 0, ',', '.') }} TL
                                     </span>
                                 @endif
@@ -404,7 +404,7 @@
                     <div style="margin-bottom:.85rem;padding:.6rem .85rem;border-radius:.5rem;background:rgb(180 83 9 / .08);border:1px solid rgb(180 83 9 / .35);display:flex;justify-content:space-between;align-items:center;gap:.75rem;flex-wrap:wrap">
                         <div style="font-size:.8rem">
                             🧮 <strong>6331 m.26 ({{ config('isg.ipc_taban_tutarlar.yil') }} Yılı) Otomatik Hesaplanan Risk Tutarı:</strong>
-                            <span style="font-weight:800;color:#b45309">{{ number_format($hesaplananIpc, 2, ',', '.') }} TL</span>
+                            <span style="font-weight:800;color:var(--mt-uyari, #b45309)">{{ number_format($hesaplananIpc, 2, ',', '.') }} TL</span>
                             <span class="mehse-soluk">({{ $this->firma->tehlikeSinifiEtiketi() }} · Çarpan: {{ $this->ipcCarpani() }}x)</span>
                         </div>
                         <x-filament::button size="xs" color="warning" type="button" wire:click="yasalCezaTutariniUygula">
@@ -421,7 +421,7 @@
                     </div>
                     <div style="{{ $kutu }};text-align:center">
                         <div style="font-size:.78rem;color:rgb(107 114 128)">Peşin Ödeme Tutarı (%25 indirimli)</div>
-                        <div style="font-size:1.2rem;font-weight:800;color:#b45309">{{ $this->pesinOdemeTutari() !== null ? number_format($this->pesinOdemeTutari(), 2, ',', '.').' TL' : '—' }}</div>
+                        <div style="font-size:1.2rem;font-weight:800;color:var(--mt-uyari, #b45309)">{{ $this->pesinOdemeTutari() !== null ? number_format($this->pesinOdemeTutari(), 2, ',', '.').' TL' : '—' }}</div>
                     </div>
                 </div>
 

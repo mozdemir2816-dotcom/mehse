@@ -10,10 +10,10 @@
             </label>
             <span wire:loading wire:target="kapanisFoto.{{ $an }}" style="font-size:.78rem;color:rgb(107 114 128)">Yükleniyor…</span>
             <button type="button" wire:click="{{ $kapat }}" wire:loading.attr="disabled"
-                style="margin-left:auto;min-height:2.4rem;padding:0 1rem;border-radius:.55rem;border:none;background:#15803d;color:#fff;font-weight:700;cursor:pointer">✓ Giderildi</button>
+                style="margin-left:auto;min-height:2.4rem;padding:0 1rem;border-radius:.55rem;border:none;background:var(--mt-basari, #15803d);color:#fff;font-weight:700;cursor:pointer">✓ Giderildi</button>
         </div>
     </div>
 @else
     <button type="button" wire:click="kapanisAc('{{ $an }}')"
-        style="margin-top:.45rem;min-height:2.3rem;padding:0 .85rem;border-radius:.55rem;border:1px solid rgb(22 163 74 / .45);background:transparent;color:#15803d;font-weight:600;font-size:.85rem;cursor:pointer">✓ Giderildi olarak kapat</button>
+        style="margin-top:.45rem;min-height:2.3rem;padding:0 .85rem;border-radius:.55rem;border:1px solid rgb(22 163 74 / .45);background:transparent;color:var(--mt-basari, #15803d);font-weight:600;font-size:.85rem;cursor:pointer">✓ Giderildi olarak kapat</button>
 @endif

@@ -32,6 +32,6 @@
     @endforeach
 </svg>
 <div style="display:flex;gap:1rem;font-size:.75rem;margin-top:.3rem">
-    <span><i style="display:inline-block;width:.7rem;height:.7rem;border-radius:2px;background:var(--primary-600,#4f46e5);vertical-align:-1px"></i> Olay</span>
-    <span><i style="display:inline-block;width:.9rem;height:2px;background:#dc2626;vertical-align:3px"></i> Kayıtlı yaralanma</span>
+    <span><i style="display:inline-block;width:.7rem;height:.7rem;border-radius:2px;background:var(--primary-600,var(--mt-vurgu, #4f46e5));vertical-align:-1px"></i> Olay</span>
+    <span><i style="display:inline-block;width:.9rem;height:2px;background:var(--mt-tehlike, #dc2626);vertical-align:3px"></i> Kayıtlı yaralanma</span>
 </div>

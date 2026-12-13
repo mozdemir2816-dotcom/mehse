@@ -237,7 +237,7 @@
                 style="width:100%;min-width:0;padding:.28rem .35rem;border-radius:8px;border:1px solid rgb(148 163 184/.35);background:rgb(148 163 184/.1);color:inherit;font-size:.68rem;font-weight:700;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center">
                 <span x-text="konumYukleniyor ? 'Konum…' : (konumAktif ? '● Konum' : '○ Konum')"></span>
             </button>
-            <div x-show="durumMetni" x-text="durumMetni" :style="durumHata ? 'color:#fca5a5' : 'opacity:.85'" style="grid-column:1/-1;font-size:.66rem;line-height:1.25"></div>
+            <div x-show="durumMetni" x-text="durumMetni" :style="durumHata ? 'color:var(--mt-tehlike-kenar, #fca5a5)' : 'opacity:.85'" style="grid-column:1/-1;font-size:.66rem;line-height:1.25"></div>
         </div>
 
         <div class="mehse-sidebar-alt-kart">

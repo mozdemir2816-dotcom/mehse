@@ -12,22 +12,22 @@
 
     {{-- PORTFÖY FİNANS ÖZET KARTLARI --}}
     <div class="mehse-kpi-4">
-        <div style="{{ $kutu }};border-left:3.5px solid #2563eb">
-            <div style="font-size:.72rem;text-transform:uppercase;letter-spacing:.03em;color:#64748b;font-weight:700">Aylık Sözleşme Cirosu (KDV Dahil)</div>
-            <div style="font-size:1.45rem;font-weight:800;color:#2563eb;margin-top:.25rem;font-variant-numeric:tabular-nums">{{ number_format($p['aylik_ciro'], 2, ',', '.') }} ₺</div>
-            <div style="font-size:.72rem;color:#64748b;margin-top:.15rem;font-variant-numeric:tabular-nums">KDV Hariç Net: <strong>{{ number_format($p['aylik_ciro_net'] ?? 0, 2, ',', '.') }} ₺</strong></div>
+        <div style="{{ $kutu }};border-left:3.5px solid var(--mt-vurgu, #2563eb)">
+            <div style="font-size:.72rem;text-transform:uppercase;letter-spacing:.03em;color:var(--mt-metin-soluk, #64748b);font-weight:700">Aylık Sözleşme Cirosu (KDV Dahil)</div>
+            <div style="font-size:1.45rem;font-weight:800;color:var(--mt-vurgu, #2563eb);margin-top:.25rem;font-variant-numeric:tabular-nums">{{ number_format($p['aylik_ciro'], 2, ',', '.') }} ₺</div>
+            <div style="font-size:.72rem;color:var(--mt-metin-soluk, #64748b);margin-top:.15rem;font-variant-numeric:tabular-nums">KDV Hariç Net: <strong>{{ number_format($p['aylik_ciro_net'] ?? 0, 2, ',', '.') }} ₺</strong></div>
         </div>
-        <div style="{{ $kutu }};border-left:3.5px solid {{ $p['toplam_alacak'] > 0 ? '#dc2626' : '#059669' }}">
-            <div style="font-size:.72rem;text-transform:uppercase;letter-spacing:.03em;color:#64748b;font-weight:700">Toplam Açık Alacak (Bakiye)</div>
-            <div style="font-size:1.45rem;font-weight:800;color:{{ $p['toplam_alacak'] > 0 ? '#dc2626' : '#059669' }};margin-top:.25rem;font-variant-numeric:tabular-nums">{{ number_format($p['toplam_alacak'], 2, ',', '.') }} ₺</div>
+        <div style="{{ $kutu }};border-left:3.5px solid {{ $p['toplam_alacak'] > 0 ? 'var(--mt-tehlike, #dc2626)' : 'var(--mt-basari, #059669)' }}">
+            <div style="font-size:.72rem;text-transform:uppercase;letter-spacing:.03em;color:var(--mt-metin-soluk, #64748b);font-weight:700">Toplam Açık Alacak (Bakiye)</div>
+            <div style="font-size:1.45rem;font-weight:800;color:{{ $p['toplam_alacak'] > 0 ? 'var(--mt-tehlike, #dc2626)' : 'var(--mt-basari, #059669)' }};margin-top:.25rem;font-variant-numeric:tabular-nums">{{ number_format($p['toplam_alacak'], 2, ',', '.') }} ₺</div>
         </div>
-        <div style="{{ $kutu }};border-left:3.5px solid #059669">
-            <div style="font-size:.72rem;text-transform:uppercase;letter-spacing:.03em;color:#64748b;font-weight:700">Bu Ay Tahsilat</div>
-            <div style="font-size:1.45rem;font-weight:800;color:#059669;margin-top:.25rem;font-variant-numeric:tabular-nums">{{ number_format($p['bu_ay_tahsilat'], 2, ',', '.') }} ₺</div>
+        <div style="{{ $kutu }};border-left:3.5px solid var(--mt-basari, #059669)">
+            <div style="font-size:.72rem;text-transform:uppercase;letter-spacing:.03em;color:var(--mt-metin-soluk, #64748b);font-weight:700">Bu Ay Tahsilat</div>
+            <div style="font-size:1.45rem;font-weight:800;color:var(--mt-basari, #059669);margin-top:.25rem;font-variant-numeric:tabular-nums">{{ number_format($p['bu_ay_tahsilat'], 2, ',', '.') }} ₺</div>
         </div>
-        <div style="{{ $kutu }};border-left:3.5px solid {{ $p['borclu_firma_sayisi'] > 0 ? '#d97706' : '#059669' }}">
-            <div style="font-size:.72rem;text-transform:uppercase;letter-spacing:.03em;color:#64748b;font-weight:700">Açık Bakiyeli Firma</div>
-            <div style="font-size:1.45rem;font-weight:800;color:{{ $p['borclu_firma_sayisi'] > 0 ? '#d97706' : '#059669' }};margin-top:.25rem;font-variant-numeric:tabular-nums">{{ $p['borclu_firma_sayisi'] }} firma</div>
+        <div style="{{ $kutu }};border-left:3.5px solid {{ $p['borclu_firma_sayisi'] > 0 ? 'var(--mt-uyari, #d97706)' : 'var(--mt-basari, #059669)' }}">
+            <div style="font-size:.72rem;text-transform:uppercase;letter-spacing:.03em;color:var(--mt-metin-soluk, #64748b);font-weight:700">Açık Bakiyeli Firma</div>
+            <div style="font-size:1.45rem;font-weight:800;color:{{ $p['borclu_firma_sayisi'] > 0 ? 'var(--mt-uyari, #d97706)' : 'var(--mt-basari, #059669)' }};margin-top:.25rem;font-variant-numeric:tabular-nums">{{ $p['borclu_firma_sayisi'] }} firma</div>
         </div>
     </div>
 
@@ -58,8 +58,8 @@
                     </div>
                     <div style="margin-top:.65rem;font-size:.8rem;color:rgb(107 114 128)">
                         Toplam Borç: <strong>{{ number_format($cari['toplam_borc'], 2, ',', '.') }} ₺</strong> ·
-                        Tahsilat: <strong style="color:#15803d">{{ number_format($cari['toplam_tahsilat'], 2, ',', '.') }} ₺</strong> ·
-                        Bakiye: <strong style="color:{{ $cari['bakiye'] > 0 ? '#dc2626' : '#15803d' }}">{{ number_format($cari['bakiye'], 2, ',', '.') }} ₺</strong>
+                        Tahsilat: <strong style="color:var(--mt-basari, #15803d)">{{ number_format($cari['toplam_tahsilat'], 2, ',', '.') }} ₺</strong> ·
+                        Bakiye: <strong style="color:{{ $cari['bakiye'] > 0 ? 'var(--mt-tehlike, #dc2626)' : 'var(--mt-basari, #15803d)' }}">{{ number_format($cari['bakiye'], 2, ',', '.') }} ₺</strong>
                     </div>
                 </div>
 
@@ -100,14 +100,14 @@
                                 <td style="padding:.4rem">
                                     <span style="font-size:.72rem;font-weight:700;padding:.1rem .45rem;border-radius:999px;
                                         background:{{ $h['tur'] === 'tahsilat' ? 'rgb(22 163 74 / .14)' : 'rgb(220 38 38 / .12)' }};
-                                        color:{{ $h['tur'] === 'tahsilat' ? '#15803d' : '#dc2626' }}">
+                                        color:{{ $h['tur'] === 'tahsilat' ? 'var(--mt-basari, #15803d)' : 'var(--mt-tehlike, #dc2626)' }}">
                                         {{ $h['tur'] === 'tahsilat' ? 'Tahsilat' : 'Borç' }}
                                     </span>
                                 </td>
                                 <td style="padding:.4rem">{{ $h['aciklama'] }}</td>
                                 <td style="padding:.4rem;text-align:right;font-weight:700">{{ number_format((float) $h['tutar'], 2, ',', '.') }} ₺</td>
                                 <td style="padding:.4rem;text-align:right">
-                                    <button type="button" wire:click="hareketSil('{{ $h['id'] }}')" wire:confirm="Bu cari hareket kalıcı olarak silinecek. Emin misiniz?" wire:loading.attr="disabled" style="border:none;background:none;color:#dc2626;cursor:pointer;font-size:.8rem" title="Sil">✕</button>
+                                    <button type="button" wire:click="hareketSil('{{ $h['id'] }}')" wire:confirm="Bu cari hareket kalıcı olarak silinecek. Emin misiniz?" wire:loading.attr="disabled" style="border:none;background:none;color:var(--mt-tehlike, #dc2626);cursor:pointer;font-size:.8rem" title="Sil">✕</button>
                                 </td>
                             </tr>
                         @empty
@@ -148,17 +148,17 @@
                                 {{ $s['kdv_dahil_aylik'] > 0 ? number_format($s['kdv_dahil_aylik'], 2, ',', '.').' ₺' : '—' }}
                             </td>
                             <td style="padding:.45rem;text-align:right;font-variant-numeric:tabular-nums">{{ number_format($s['toplam_borc'], 2, ',', '.') }} ₺</td>
-                            <td style="padding:.45rem;text-align:right;font-variant-numeric:tabular-nums;color:#15803d">{{ number_format($s['toplam_tahsilat'], 2, ',', '.') }} ₺</td>
-                            <td style="padding:.5rem;text-align:right;font-variant-numeric:tabular-nums;font-weight:700;color:{{ $s['bakiye'] > 0.01 ? '#dc2626' : '#059669' }}">
+                            <td style="padding:.45rem;text-align:right;font-variant-numeric:tabular-nums;color:var(--mt-basari, #15803d)">{{ number_format($s['toplam_tahsilat'], 2, ',', '.') }} ₺</td>
+                            <td style="padding:.5rem;text-align:right;font-variant-numeric:tabular-nums;font-weight:700;color:{{ $s['bakiye'] > 0.01 ? 'var(--mt-tehlike, #dc2626)' : 'var(--mt-basari, #059669)' }}">
                                 {{ number_format($s['bakiye'], 2, ',', '.') }} ₺
                             </td>
                             <td style="padding:.5rem .5rem .5rem 1.25rem;text-align:right;white-space:nowrap">
                                 <button type="button" wire:click="firmaSec({{ $s['firma_id'] }})"
-                                    style="font-size:.77rem;font-weight:700;color:#2563eb;border:none;background:none;cursor:pointer;margin-right:.65rem">
+                                    style="font-size:.77rem;font-weight:700;color:var(--mt-vurgu, #2563eb);border:none;background:none;cursor:pointer;margin-right:.65rem">
                                     Yönet
                                 </button>
                                 <button type="button" wire:click="ekstrePdf({{ $s['firma_id'] }})"
-                                    style="font-size:.76rem;font-weight:600;color:#475569;border:none;background:none;cursor:pointer">
+                                    style="font-size:.76rem;font-weight:600;color:var(--mt-metin, #475569);border:none;background:none;cursor:pointer">
                                     PDF Ekstre
                                 </button>
                             </td>

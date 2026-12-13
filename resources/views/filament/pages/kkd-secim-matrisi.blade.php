@@ -92,7 +92,7 @@
                                         @if (filled($s['is_kalemi'] ?? null))
                                             <x-filament::button size="xs" color="gray" icon="heroicon-o-document-check" wire:click="kkdFormunaGec({{ $i }})" title="Bu iş kaleminin KKD listesiyle Zimmet Formu aç">Zimmet</x-filament::button>
                                         @endif
-                                        <button type="button" wire:click="satirSil({{ $i }})" style="color:#b91c1c;background:none;border:none;cursor:pointer;font-size:1rem;margin-left:.25rem">✕</button>
+                                        <button type="button" wire:click="satirSil({{ $i }})" style="color:var(--mt-tehlike-koyu, #b91c1c);background:none;border:none;cursor:pointer;font-size:1rem;margin-left:.25rem">✕</button>
                                     </td>
                                 </tr>
                             @endforeach

@@ -14,7 +14,7 @@
             <x-filament::input.wrapper :valid="! $errors->has('aiEkipmanAdi')">
                 <x-filament::input type="text" wire:model="aiEkipmanAdi" placeholder="Örn. Plastik enjeksiyon makinesi, Şerit testere, Kumlama kabini" maxlength="120" />
             </x-filament::input.wrapper>
-            @error('aiEkipmanAdi') <div style="color:#b91c1c;font-size:.78rem;margin-top:.25rem">{{ $message }}</div> @enderror
+            @error('aiEkipmanAdi') <div style="color:var(--mt-tehlike-koyu, #b91c1c);font-size:.78rem;margin-top:.25rem">{{ $message }}</div> @enderror
         </div>
         <x-filament::button type="submit" icon="heroicon-o-sparkles" wire:loading.attr="disabled" wire:target="aiEkipmanUret">
             Maddeleri Üret
@@ -73,7 +73,7 @@
                             <span aria-hidden="true" class="mehse-soluk-metin">→</span>
                             <x-filament::badge size="sm" :color="$kabul ? 'success' : 'warning'" title="{{ $son['duzey'] }}">Önlem Sonrası Risk: {{ $sonMetin }}</x-filament::badge>
                             @unless ($kabul)
-                                <span style="font-size:.75rem;color:#b45309">Şiddet/frekans çok yüksek: olasılık en alta inse de kabul edilebilir seviyeye inmiyor — ek mühendislik önlemi gerekir.</span>
+                                <span style="font-size:.75rem;color:var(--mt-uyari, #b45309)">Şiddet/frekans çok yüksek: olasılık en alta inse de kabul edilebilir seviyeye inmiyor — ek mühendislik önlemi gerekir.</span>
                             @endunless
                         </span>
                     </span>

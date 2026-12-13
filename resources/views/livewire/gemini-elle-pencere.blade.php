@@ -15,11 +15,11 @@
                 .mehse-elle textarea:focus { outline:2px solid rgb(var(--primary-500)); outline-offset:1px }
                 .mehse-elle .istem { min-height:9rem; max-height:16rem; font-family:ui-monospace,monospace; font-size:.74rem }
                 .mehse-elle .satir { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center }
-                .mehse-elle .uyari { border-radius:.6rem; padding:.55rem .75rem; background:rgb(161 98 7 / .1); color:#a16207 }
-                .dark .mehse-elle .uyari { color:#facc15 }
-                .mehse-elle .tamam { border-radius:.6rem; padding:.55rem .75rem; background:rgb(21 128 61 / .1); color:#15803d; font-weight:600 }
-                .dark .mehse-elle .tamam { color:#4ade80 }
-                .mehse-elle .hata { color:#b91c1c; font-weight:600 } .dark .mehse-elle .hata { color:#f87171 }
+                .mehse-elle .uyari { border-radius:.6rem; padding:.55rem .75rem; background:rgb(161 98 7 / .1); color:var(--mt-uyari, #a16207) }
+                .dark .mehse-elle .uyari { color:var(--mt-uyari-parlak, #facc15) }
+                .mehse-elle .tamam { border-radius:.6rem; padding:.55rem .75rem; background:rgb(21 128 61 / .1); color:var(--mt-basari, #15803d); font-weight:600 }
+                .dark .mehse-elle .tamam { color:var(--mt-basari-parlak, #4ade80) }
+                .mehse-elle .hata { color:var(--mt-tehlike-koyu, #b91c1c); font-weight:600 } .dark .mehse-elle .hata { color:var(--mt-tehlike-parlak, #f87171) }
             </style>
 
             <ol class="adim">

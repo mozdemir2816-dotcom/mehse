@@ -76,7 +76,7 @@
         @endphp
         <div class="acil-kpi-grid">
             @foreach ($this->ustKpi as $kart)
-                <div class="acil-kpi" style="border-top-color:{{ $tonRenk[$kart['ton']] ?? '#2563eb' }}">
+                <div class="acil-kpi" style="border-top-color:{{ $tonRenk[$kart['ton']] ?? 'var(--mt-vurgu, #2563eb)' }}">
                     <div class="acil-kpi-lbl">{{ $kart['etiket'] }}</div>
                     <div class="acil-kpi-val" style="font-size:1.25rem">{{ $kart['deger'] }}</div>
                     <div class="acil-kpi-sub">{{ $kart['alt'] }}</div>
@@ -110,7 +110,7 @@
                                     @forelse ($kisiler as $k)
                                         <div>✓ {{ $k['ad_soyad'] }} @if ($k['gorev']) <span class="mehse-soluk-metin">— {{ $k['gorev'] }}</span> @endif</div>
                                     @empty
-                                        <span style="color:#d97706">Kayıt yok — {{ $ipucu }}</span>
+                                        <span style="color:var(--mt-uyari, #d97706)">Kayıt yok — {{ $ipucu }}</span>
                                     @endforelse
                                 </td>
                             </tr>
@@ -209,7 +209,7 @@
                     <div style="display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin-bottom:.6rem">
                         <input type="search" wire:model.live.debounce.250ms="calisanArama" placeholder="Personel ara (ad, T.C., görev)..."
                             class="mehse-girdi" style="max-width:20rem;padding:.38rem .65rem">
-                        <span class="acil-pill" style="background:rgb(37 99 235 / .12);color:#2563eb">Seçili: {{ count($secilenCalisanIdler) }} / {{ $this->calisanlar->count() }}</span>
+                        <span class="acil-pill" style="background:rgb(37 99 235 / .12);color:var(--mt-vurgu, #2563eb)">Seçili: {{ count($secilenCalisanIdler) }} / {{ $this->calisanlar->count() }}</span>
                     </div>
                     {{-- Kurul görevi listesi olan kutular geniş: ad+görev üstte, görev seçimi + baş üye yıldızı alt satırda (sayfaya sığsın). --}}
                     <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax({{ $rolAnahtari === 'isg_kurulu' ? '300px' : '240px' }},1fr));gap:.35rem;max-height:24rem;overflow-y:auto;padding-right:.2rem">
@@ -233,7 +233,7 @@
                                 @endif
                                 @if ($secili)
                                     <button type="button" wire:click="basUyeSec({{ $c->id }})" title="Baş üye"
-                                        style="background:none;border:none;cursor:pointer;font-size:.9rem;color:{{ $basUyeId === $c->id ? '#b45309' : 'rgb(107 114 128 / .4)' }}">★</button>
+                                        style="background:none;border:none;cursor:pointer;font-size:.9rem;color:{{ $basUyeId === $c->id ? 'var(--mt-uyari, #b45309)' : 'rgb(107 114 128 / .4)' }}">★</button>
                                 @endif
                             </div>
                         @endforeach

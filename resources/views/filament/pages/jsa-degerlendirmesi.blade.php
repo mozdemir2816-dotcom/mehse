@@ -50,10 +50,10 @@
             @forelse ($this->yuksekRiskliIsler as $is)
                 @if ($loop->first)<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:.7rem">@endif
                     @php $renk = \App\Support\RiskSkorlama::panoRengi('fine_kinney', $is['en_yuksek'])['renk']; @endphp
-                    <div style="border:1px solid #e2e8f0;border-left:4px solid {{ $renk }};border-radius:.9rem;padding:.8rem .95rem;background:#fff;display:flex;flex-direction:column;gap:.45rem">
+                    <div style="border:1px solid var(--mt-kenar, #e2e8f0);border-left:4px solid {{ $renk }};border-radius:.9rem;padding:.8rem .95rem;background:var(--mt-yuzey, #fff);display:flex;flex-direction:column;gap:.45rem">
                         <div style="font-weight:700;font-size:.9rem">{{ $is['ad'] }}</div>
-                        <div style="font-size:.75rem;color:#64748b">{{ $is['adet'] }} risk maddesi · en yüksek puan <strong style="color:{{ $renk }}">{{ number_format($is['en_yuksek'], 0, ',', '.') }}</strong></div>
-                        <div style="font-size:.75rem;color:#64748b">{{ \Illuminate\Support\Str::limit($is['ornek'], 80) }}</div>
+                        <div style="font-size:.75rem;color:var(--mt-metin-soluk, #64748b)">{{ $is['adet'] }} risk maddesi · en yüksek puan <strong style="color:{{ $renk }}">{{ number_format($is['en_yuksek'], 0, ',', '.') }}</strong></div>
+                        <div style="font-size:.75rem;color:var(--mt-metin-soluk, #64748b)">{{ \Illuminate\Support\Str::limit($is['ornek'], 80) }}</div>
                         <div style="display:flex;gap:.4rem;flex-wrap:wrap;margin-top:auto">
                             <x-filament::button size="xs" icon="heroicon-o-document-check" tag="a" :href="\App\Filament\Pages\IsIzinFormu::getUrl(['firma' => $this->firma->id, 'tur' => $is['tur']])">İş İzni Formu</x-filament::button>
                             <x-filament::button size="xs" color="gray" icon="heroicon-o-clipboard-document-list" tag="a" :href="\App\Filament\Pages\TalimatOlustur::getUrl(['firma' => $this->firma->id])">Talimat Hazırla</x-filament::button>
@@ -61,7 +61,7 @@
                     </div>
                 @if ($loop->last)</div>@endif
             @empty
-                <div style="font-size:.82rem;color:#64748b">Bu firmanın risk değerlendirmesinde izin gerektiren iş (sıcak iş, kapalı alan, yüksekte çalışma…) tespit edilmedi ya da henüz değerlendirme yok.</div>
+                <div style="font-size:.82rem;color:var(--mt-metin-soluk, #64748b)">Bu firmanın risk değerlendirmesinde izin gerektiren iş (sıcak iş, kapalı alan, yüksekte çalışma…) tespit edilmedi ya da henüz değerlendirme yok.</div>
             @endforelse
         </x-filament::section>
     @endif
@@ -101,7 +101,7 @@
                             <div style="font-weight:700;font-size:.9rem;display:flex;align-items:center;gap:.45rem;flex-wrap:wrap">
                                 <span>{{ $s->baslik }}</span>
                                 @if (in_array((int) $s->id, $this->onerilenSablonIdleri, true))
-                                    <span style="font-size:.68rem;font-weight:700;padding:.1rem .45rem;border-radius:999px;background:#fef3c7;color:#92400e;border:1px solid #f59e0b">★ Bu Firma İçin Önerilen JSA</span>
+                                    <span style="font-size:.68rem;font-weight:700;padding:.1rem .45rem;border-radius:999px;background:var(--mt-uyari-zemin, #fef3c7);color:var(--mt-uyari-koyu, #92400e);border:1px solid var(--mt-uyari-parlak, #f59e0b)">★ Bu Firma İçin Önerilen JSA</span>
                                 @endif
                             </div>
                             <div style="font-size:.75rem;color:rgb(107 114 128);margin-top:.2rem">

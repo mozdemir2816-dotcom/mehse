@@ -20,7 +20,7 @@
         </select>
 
         @if ($this->firma && ! $this->panelHesabiVar)
-            <p style="margin-top:.6rem;font-size:.8rem;color:#92400e">
+            <p style="margin-top:.6rem;font-size:.8rem;color:var(--mt-uyari-koyu, #92400e)">
                 Bu firmanın İşyeri Girişi hesabı yok — yazıların işveren panelinde görünmesi için Firmalar sayfasından "İşyeri Girişi" oluşturun.
             </p>
         @endif

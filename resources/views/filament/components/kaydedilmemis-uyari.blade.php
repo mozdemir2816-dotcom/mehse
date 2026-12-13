@@ -4,10 +4,10 @@
     aktif olur, kaydet / çıktı / gezinme sonrası otomatik sıfırlanır.
 --}}
 <div id="mehse-dirty-pill"
-     style="display:none;position:fixed;left:1rem;bottom:1rem;z-index:45;align-items:center;gap:.45rem;background:#FEF3C7;color:#92400E;border:1px solid #F59E0B;border-radius:999px;padding:.35rem .8rem;font-size:.78rem;font-weight:600;box-shadow:0 4px 14px rgba(15,23,42,.12)"
+     style="display:none;position:fixed;left:1rem;bottom:1rem;z-index:45;align-items:center;gap:.45rem;background:var(--mt-uyari-zemin, #FEF3C7);color:var(--mt-uyari-koyu, #92400E);border:1px solid var(--mt-uyari-parlak, #F59E0B);border-radius:999px;padding:.35rem .8rem;font-size:.78rem;font-weight:600;box-shadow:0 4px 14px rgba(15,23,42,.12)"
      role="status"
      aria-live="polite">
-    <span style="width:8px;height:8px;border-radius:50%;background:#D97706;display:inline-block"></span>
+    <span style="width:8px;height:8px;border-radius:50%;background:var(--mt-uyari, #D97706);display:inline-block"></span>
     <span>Kaydedilmemiş değişiklikler var</span>
 </div>
 <script>

@@ -20,11 +20,11 @@
         .afis-ad { font-weight:600; font-size:.95rem; line-height:1.3; }
         .afis-grup { font-size:.78rem; opacity:.7; }
         .afis-durum { display:inline-flex; align-self:flex-start; align-items:center; gap:.3rem; font-size:.78rem; font-weight:600; padding:.15rem .5rem; border-radius:.35rem; }
-        .afis-durum.hazir { background:rgb(22 163 74 / .12); color:#166534; }
-        .afis-durum.onay { background:rgb(245 158 11 / .16); color:#92400e; }
+        .afis-durum.hazir { background:rgb(22 163 74 / .12); color:var(--mt-basari-koyu, #166534); }
+        .afis-durum.onay { background:rgb(245 158 11 / .16); color:var(--mt-uyari-koyu, #92400e); }
         .afis-durum.eksik { background:rgb(128 128 140 / .14); color:inherit; }
         .afis-dugmeler { display:flex; flex-wrap:wrap; gap:.4rem; margin-top:auto; padding-top:.3rem; }
-        .dark .afis-durum.hazir { color:#86efac; } .dark .afis-durum.onay { color:#fcd34d; }
+        .dark .afis-durum.hazir { color:var(--mt-basari-kenar, #86efac); } .dark .afis-durum.onay { color:var(--mt-uyari-kenar, #fcd34d); }
     </style>
 
     <p class="mehse-metin-soluk" style="max-width:72ch;font-size:.9rem">

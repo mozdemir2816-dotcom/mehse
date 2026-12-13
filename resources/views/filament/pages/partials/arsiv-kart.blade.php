@@ -16,7 +16,7 @@
         @else
             Kayıt yok
         @endif
-        @if ($o['imza'])<span style="display:block;color:#b45309">{{ $o['imza'] }} imza bekliyor</span>@endif
+        @if ($o['imza'])<span style="display:block;color:var(--mt-uyari, #b45309)">{{ $o['imza'] }} imza bekliyor</span>@endif
         @if ($o['eksik'] && ! $o['gecikmis'])<span style="display:block">{{ $firmaSayisi > 1 ? $o['eksik'].' firmada eksik' : 'Eksik' }}</span>@endif
     </span>
 </button>

@@ -11,9 +11,9 @@
             @foreach (\App\Filament\Pages\FirmaDenetimOperasyon::BOLUMLER as $kod => $ad)
                 <button type="button" role="tab" aria-selected="{{ $bolum === $kod ? 'true' : 'false' }}" wire:click="bolumSec('{{ $kod }}')"
                     style="font-size:.82rem;font-weight:600;padding:.4rem .95rem;border-radius:9999px;cursor:pointer;
-                        border:1px solid {{ $bolum === $kod ? '#0284C7' : 'rgb(107 114 128 / .35)' }};
+                        border:1px solid {{ $bolum === $kod ? 'var(--mt-vurgu, #0284C7)' : 'rgb(107 114 128 / .35)' }};
                         background:{{ $bolum === $kod ? 'rgb(2 132 199 / .1)' : 'transparent' }};
-                        color:{{ $bolum === $kod ? '#0369A1' : 'inherit' }}">
+                        color:{{ $bolum === $kod ? 'var(--mt-vurgu, #0369A1)' : 'inherit' }}">
                     {{ $ad }}
                 </button>
             @endforeach
@@ -28,7 +28,7 @@
                             <div style="border:1px solid rgb(107 114 128 / .2);border-radius:.6rem;padding:.55rem .65rem;text-align:center">
                                 <div style="font-size:.72rem;color:rgb(107 114 128)">{{ $t['tarih'] }}</div>
                                 <div style="font-size:1.35rem;font-weight:800;color:{{ $t['renk'] }};margin:.15rem 0">{{ $t['skor'] }}</div>
-                                <div style="height:6px;background:#e2e8f0;border-radius:999px;overflow:hidden;margin-bottom:.3rem">
+                                <div style="height:6px;background:var(--mt-kenar, #e2e8f0);border-radius:999px;overflow:hidden;margin-bottom:.3rem">
                                     <div style="height:100%;width:{{ $t['skor'] }}%;background:{{ $t['renk'] }}"></div>
                                 </div>
                                 <div style="font-size:.68rem;color:rgb(107 114 128)">✓ {{ $t['uygun'] }} · ✕ {{ $t['uygun_degil'] }}</div>

@@ -14,10 +14,10 @@
         .mep-girdi { width:100%; max-width:440px; padding:.55rem .75rem; border-radius:.5rem; border:1px solid rgb(128 128 140 / .35); background:transparent; color:inherit; }
         .mep-metin { display:block; width:100%; box-sizing:border-box; padding:.75rem .9rem; border:1px solid rgb(128 128 140 / .35); border-radius:.6rem; background:rgb(128 128 140 / .05); color:inherit; font-family:ui-monospace, Consolas, monospace; font-size:.82rem; line-height:1.5; resize:vertical; }
         .mep-etiket { display:inline-flex; align-items:center; gap:.3rem; font-size:.78rem; font-weight:600; padding:.15rem .5rem; border-radius:.35rem; background:rgb(128 128 140 / .14); white-space:nowrap; }
-        .mep-etiket.var { background:rgb(22 163 74 / .12); color:#166534; }
-        .mep-etiket.yok { background:rgb(220 38 38 / .1); color:#991b1b; }
-        .mep-etiket.bekle { background:rgb(245 158 11 / .16); color:#92400e; }
-        .dark .mep-etiket.var { color:#86efac; } .dark .mep-etiket.yok { color:#fca5a5; } .dark .mep-etiket.bekle { color:#fcd34d; }
+        .mep-etiket.var { background:rgb(22 163 74 / .12); color:var(--mt-basari-koyu, #166534); }
+        .mep-etiket.yok { background:rgb(220 38 38 / .1); color:var(--mt-tehlike-koyu, #991b1b); }
+        .mep-etiket.bekle { background:rgb(245 158 11 / .16); color:var(--mt-uyari-koyu, #92400e); }
+        .dark .mep-etiket.var { color:var(--mt-basari-kenar, #86efac); } .dark .mep-etiket.yok { color:var(--mt-tehlike-kenar, #fca5a5); } .dark .mep-etiket.bekle { color:var(--mt-uyari-kenar, #fcd34d); }
         .mep-tablo { width:100%; border-collapse:collapse; }
         .mep-tablo td, .mep-tablo th { padding:.55rem .6rem; text-align:left; vertical-align:top; border-bottom:1px solid rgb(128 128 140 / .2); font-size:.88rem; }
         .mep-tablo th { font-size:.78rem; font-weight:600; opacity:.75; }

@@ -66,7 +66,7 @@
                                 <div style="font-size:.84rem;font-weight:600">
                                     <span style="font-size:.7rem;color:{{ $b['gecikti'] ? $kirmizi : $gri }};font-weight:700">{{ $b['bulgu_no'] }}</span>
                                     @if (! empty($b['hiyerarsi']))
-                                        <span style="font-size:.66rem;font-weight:700;padding:.05rem .4rem;border-radius:999px;color:#fff;background:{{ $b['hiyerarsi_renk'] ?: '#2563eb' }}">{{ $b['hiyerarsi'] }}</span>
+                                        <span style="font-size:.66rem;font-weight:700;padding:.05rem .4rem;border-radius:999px;color:#fff;background:{{ $b['hiyerarsi_renk'] ?: 'var(--mt-vurgu, #2563eb)' }}">{{ $b['hiyerarsi'] }}</span>
                                     @endif
                                     · {{ \Illuminate\Support\Str::limit($b['uygunsuzluk'], 110) }}
                                 </div>
@@ -77,11 +77,11 @@
                             </div>
                             <div style="display:flex;align-items:center;gap:.35rem;flex-wrap:wrap">
                                 <button type="button" wire:click="bulguErtele({{ $b['id'] }}, 7)" wire:loading.attr="disabled"
-                                    style="font-size:.74rem;font-weight:600;padding:.26rem .55rem;border-radius:.4rem;border:1px solid rgb(245 158 11 / .45);background:rgb(245 158 11 / .1);color:#b45309;cursor:pointer">
+                                    style="font-size:.74rem;font-weight:600;padding:.26rem .55rem;border-radius:.4rem;border:1px solid rgb(245 158 11 / .45);background:rgb(245 158 11 / .1);color:var(--mt-uyari, #b45309);cursor:pointer">
                                     ⏱ +7 Gün Ertele
                                 </button>
                                 <button type="button" wire:click="bulguTamamla({{ $b['id'] }})" wire:confirm="Bu saha bulgusu kayıtlı kapanış fotoğrafıyla 'Giderildi' olarak kapatılsın mı? Kayıtta fotoğraf yoksa Hızlı Saha ekranına yönlendirilirsiniz." wire:loading.attr="disabled"
-                                    style="font-size:.74rem;font-weight:600;padding:.26rem .55rem;border-radius:.4rem;border:1px solid rgb(22 163 74 / .45);background:rgb(22 163 74 / .1);color:#15803d;cursor:pointer">
+                                    style="font-size:.74rem;font-weight:600;padding:.26rem .55rem;border-radius:.4rem;border:1px solid rgb(22 163 74 / .45);background:rgb(22 163 74 / .1);color:var(--mt-basari, #15803d);cursor:pointer">
                                     ✓ Tamamlandı
                                 </button>
                                 <a href="{{ $b['url'] }}" style="font-size:.76rem;font-weight:600;color:{{ $mor }};text-decoration:none;padding-left:.2rem">Aç →</a>
@@ -167,7 +167,7 @@
                     <span style="color:{{ $gri }}"> · Aşağıdaki portföy özeti tüm firmalarınızı gösterir; bu firmanın tekil evrak durumu için Hızlı Evrak Matrisi'ni açabilirsiniz.</span>
                 </div>
                 <div style="display:flex;gap:.5rem;flex-wrap:wrap">
-                    <button type="button" wire:click="sekmeSec('hizli_evrak')" style="font-size:.78rem;font-weight:700;padding:.32rem .65rem;border-radius:.45rem;border:1px solid rgb(37 99 235 / .4);background:#2563EB;color:#fff;cursor:pointer">⚡ Firma Evrak Matrisini Aç</button>
+                    <button type="button" wire:click="sekmeSec('hizli_evrak')" style="font-size:.78rem;font-weight:700;padding:.32rem .65rem;border-radius:.45rem;border:1px solid rgb(37 99 235 / .4);background:var(--mt-vurgu, #2563EB);color:#fff;cursor:pointer">⚡ Firma Evrak Matrisini Aç</button>
                     <button type="button" wire:click="sekmeSec('calisan')" style="font-size:.78rem;font-weight:700;padding:.32rem .65rem;border-radius:.45rem;border:1px solid rgb(128 116 148 / .35);background:transparent;color:inherit;cursor:pointer">👷 Çalışan Asistanı</button>
                 </div>
             </div>
@@ -583,7 +583,7 @@
                                 </button>
                                 @if ($paylasim['whatsapp'])
                                     <a href="{{ $paylasim['whatsapp'] }}" target="_blank" rel="noopener"
-                                        style="font-size:.78rem;font-weight:600;padding:.38rem .7rem;border-radius:.5rem;border:1px solid rgb(22 163 74 / .45);background:rgb(22 163 74 / .1);color:#15803d;text-decoration:none">
+                                        style="font-size:.78rem;font-weight:600;padding:.38rem .7rem;border-radius:.5rem;border:1px solid rgb(22 163 74 / .45);background:rgb(22 163 74 / .1);color:var(--mt-basari, #15803d);text-decoration:none">
                                         💬 WhatsApp ile Gönder
                                     </a>
                                 @endif
@@ -689,23 +689,23 @@
 
         {{-- FTE KAPASİTE ÖZETİ --}}
         <div class="mehse-kpi-4">
-            <div style="{{ $kutu }};border-left:4px solid #2563eb">
+            <div style="{{ $kutu }};border-left:4px solid var(--mt-vurgu, #2563eb)">
                 <div style="font-size:.74rem;color:{{ $gri }};font-weight:600">Gereken İGU Kapasitesi (FTE)</div>
-                <div style="font-size:1.45rem;font-weight:800;color:#1d4ed8">{{ number_format($kp['gereken_igu_fte'], 2, ',', '.') }} kişi</div>
+                <div style="font-size:1.45rem;font-weight:800;color:var(--mt-vurgu, #1d4ed8)">{{ number_format($kp['gereken_igu_fte'], 2, ',', '.') }} kişi</div>
                 <div style="font-size:.72rem;color:{{ $gri }}">{{ number_format($kp['toplam_igu_dk'], 0, ',', '.') }} dk/ay</div>
             </div>
-            <div style="{{ $kutu }};border-left:4px solid #059669">
+            <div style="{{ $kutu }};border-left:4px solid var(--mt-basari, #059669)">
                 <div style="font-size:.74rem;color:{{ $gri }};font-weight:600">Gereken Hekim Kapasitesi (FTE)</div>
-                <div style="font-size:1.45rem;font-weight:800;color:#059669">{{ number_format($kp['gereken_hekim_fte'], 2, ',', '.') }} kişi</div>
+                <div style="font-size:1.45rem;font-weight:800;color:var(--mt-basari, #059669)">{{ number_format($kp['gereken_hekim_fte'], 2, ',', '.') }} kişi</div>
                 <div style="font-size:.72rem;color:{{ $gri }}">{{ number_format($kp['toplam_hekim_dk'], 0, ',', '.') }} dk/ay</div>
             </div>
             <div style="{{ $kutu }};border-left:4px solid {{ $kp['bantlar']['asan'] > 0 ? $kirmizi : $yesil }}">
                 <div style="font-size:.74rem;color:{{ $gri }};font-weight:600">Kapasite Bant Dağılımı</div>
                 <div style="font-size:.82rem;font-weight:700;margin-top:.25rem;display:flex;gap:.45rem;flex-wrap:wrap">
-                    <span style="color:#dc2626">Aşan: {{ $kp['bantlar']['asan'] }}</span>
-                    <span style="color:#d97706">Sınırda: {{ $kp['bantlar']['sinirda'] }}</span>
-                    <span style="color:#059669">Normal: {{ $kp['bantlar']['normal'] }}</span>
-                    <span style="color:#2563eb">Boşta: {{ $kp['bantlar']['bosta'] }}</span>
+                    <span style="color:var(--mt-tehlike, #dc2626)">Aşan: {{ $kp['bantlar']['asan'] }}</span>
+                    <span style="color:var(--mt-uyari, #d97706)">Sınırda: {{ $kp['bantlar']['sinirda'] }}</span>
+                    <span style="color:var(--mt-basari, #059669)">Normal: {{ $kp['bantlar']['normal'] }}</span>
+                    <span style="color:var(--mt-vurgu, #2563eb)">Boşta: {{ $kp['bantlar']['bosta'] }}</span>
                 </div>
             </div>
             <div style="{{ $kutu }};border-left:4px solid {{ count($uyusmaz) > 0 ? $kirmizi : $yesil }}">
@@ -743,12 +743,12 @@
                                 <strong>{{ $p['ad_soyad'] }}</strong>
                                 <span style="font-size:.73rem;color:{{ $gri }}">· {{ $p['tip'] }}@if ($p['sinif']) ({{ $p['sinif'] }})@endif · {{ $p['firma_sayisi'] }} firma</span>
                                 @if ($p['tam_sureli_firma'])
-                                    <span style="font-size:.68rem;font-weight:700;padding:.05rem .4rem;border-radius:999px;background:#fef3c7;color:#92400e">🔒 Tam Süreli</span>
+                                    <span style="font-size:.68rem;font-weight:700;padding:.05rem .4rem;border-radius:999px;background:var(--mt-uyari-zemin, #fef3c7);color:var(--mt-uyari-koyu, #92400e)">🔒 Tam Süreli</span>
                                 @endif
                             </div>
                             <span style="font-size:.74rem;font-weight:700;color:{{ $p['bant_renk'] }}">%{{ $p['doluluk_yuzde'] }} ({{ $p['toplam_saat'] }} sa)</span>
                         </div>
-                        <div style="height:6px;background:#e2e8f0;border-radius:999px;overflow:hidden;margin-top:.3rem">
+                        <div style="height:6px;background:var(--mt-kenar, #e2e8f0);border-radius:999px;overflow:hidden;margin-top:.3rem">
                             <div style="height:100%;width:{{ min(100, $p['doluluk_yuzde']) }}%;background:{{ $p['bant_renk'] }}"></div>
                         </div>
                     </div>
@@ -788,7 +788,7 @@
                 <div style="overflow-x:auto">
                     <table style="width:100%;border-collapse:collapse;font-size:.82rem">
                         <thead>
-                            <tr style="text-align:left;border-bottom:1px solid #e2e8f0;color:{{ $gri }}">
+                            <tr style="text-align:left;border-bottom:1px solid var(--mt-kenar, #e2e8f0);color:{{ $gri }}">
                                 <th style="padding:.45rem">Sıra / Uzman</th>
                                 <th style="padding:.45rem">Firma</th>
                                 <th style="padding:.45rem">Ziyaret (%40)</th>
@@ -809,7 +809,7 @@
                                     <td style="padding:.45rem"><span style="font-weight:800;font-size:.95rem;color:{{ $kn['renk'] }}">{{ $kn['toplam_puan'] }} / 100</span></td>
                                     <td style="padding:.45rem">
                                         @forelse ($kn['uyarilar'] as $uy)
-                                            <span style="display:inline-block;font-size:.7rem;font-weight:600;padding:.05rem .45rem;border-radius:999px;background:#fef2f2;color:#b91c1c;margin:.1rem .15rem .1rem 0">⚠ {{ $uy }}</span>
+                                            <span style="display:inline-block;font-size:.7rem;font-weight:600;padding:.05rem .45rem;border-radius:999px;background:var(--mt-tehlike-zemin, #fef2f2);color:var(--mt-tehlike-koyu, #b91c1c);margin:.1rem .15rem .1rem 0">⚠ {{ $uy }}</span>
                                         @empty
                                             <span style="font-size:.74rem;color:{{ $yesil }};font-weight:600">✓ Sorun yok</span>
                                         @endforelse
@@ -829,13 +829,13 @@
             <div style="font-weight:700;font-size:.95rem;margin-bottom:.2rem">📣 Ekip İçi Duyuru &amp; Okundu Takibi</div>
             <div style="font-size:.77rem;color:{{ $gri }};margin-bottom:.75rem">OSGB içi talimat, mevzuat değişikliği veya saha uyarılarını ekibinize yayınlayın; kimin ne zaman okuyup onayladığını görün.</div>
             <div style="display:grid;grid-template-columns:2fr 1fr;gap:.55rem;margin-bottom:.55rem">
-                <input type="text" wire:model="duyuruBaslik" placeholder="Duyuru / Talimat başlığı..." style="padding:.45rem .65rem;border:1px solid #cbd5e1;border-radius:.5rem;font-size:.83rem">
-                <select wire:model="duyuruOncelik" style="padding:.45rem .65rem;border:1px solid #cbd5e1;border-radius:.5rem;font-size:.83rem">
+                <input type="text" wire:model="duyuruBaslik" placeholder="Duyuru / Talimat başlığı..." style="padding:.45rem .65rem;border:1px solid var(--mt-kenar-koyu, #cbd5e1);border-radius:.5rem;font-size:.83rem">
+                <select wire:model="duyuruOncelik" style="padding:.45rem .65rem;border:1px solid var(--mt-kenar-koyu, #cbd5e1);border-radius:.5rem;font-size:.83rem">
                     @foreach (\App\Models\EkipDuyurusu::ONCELIKLER as $k => $ad)<option value="{{ $k }}">{{ $ad }}</option>@endforeach
                 </select>
             </div>
             <div style="display:flex;gap:.55rem;align-items:flex-end;flex-wrap:wrap;margin-bottom:.85rem">
-                <textarea wire:model="duyuruIcerik" rows="2" placeholder="Ekibe iletilecek talimat / mesaj..." style="flex:1;min-width:240px;padding:.45rem .65rem;border:1px solid #cbd5e1;border-radius:.5rem;font-size:.83rem"></textarea>
+                <textarea wire:model="duyuruIcerik" rows="2" placeholder="Ekibe iletilecek talimat / mesaj..." style="flex:1;min-width:240px;padding:.45rem .65rem;border:1px solid var(--mt-kenar-koyu, #cbd5e1);border-radius:.5rem;font-size:.83rem"></textarea>
                 <x-filament::button wire:click="ekipDuyurusuGonder" icon="heroicon-o-paper-airplane">Duyuruyu Yayınla</x-filament::button>
             </div>
 
@@ -844,10 +844,10 @@
                 <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:.75rem;flex-wrap:wrap;padding:.6rem 0;border-top:1px solid rgb(128 116 148 / .14)">
                     <div style="flex:1;min-width:240px">
                         <div style="font-weight:700;font-size:.85rem">
-                            @if ($d->oncelik === 'acil') <span style="color:#dc2626">[ACİL]</span> @elseif ($d->oncelik === 'onemli') <span style="color:#d97706">[ÖNEMLİ]</span> @endif
+                            @if ($d->oncelik === 'acil') <span style="color:var(--mt-tehlike, #dc2626)">[ACİL]</span> @elseif ($d->oncelik === 'onemli') <span style="color:var(--mt-uyari, #d97706)">[ÖNEMLİ]</span> @endif
                             {{ $d->baslik }}
                         </div>
-                        <div style="font-size:.8rem;color:#334155;margin-top:.15rem">{{ $d->icerik }}</div>
+                        <div style="font-size:.8rem;color:var(--mt-metin-koyu, #334155);margin-top:.15rem">{{ $d->icerik }}</div>
                         <div style="font-size:.72rem;color:{{ $gri }};margin-top:.25rem">
                             {{ $d->gonderen?->name ?: 'Yönetici' }} · {{ $d->created_at?->format('d.m.Y H:i') }} ·
                             <strong>{{ $d->okuyanSayisi() }} kişi okuyup onayladı</strong>

@@ -16,7 +16,7 @@
                 ['Açık Hatırlatmalar', $po['acik_hatirlatma'], $kirmizi],
             ] as [$etiket, $deger, $renk])
                 <div style="{{ $kutu }};padding:.85rem 1rem">
-                    <div style="font-size:.74rem;font-weight:600;color:#64748B;text-transform:uppercase;letter-spacing:.03em">{{ $etiket }}</div>
+                    <div style="font-size:.74rem;font-weight:600;color:var(--mt-metin-soluk, #64748B);text-transform:uppercase;letter-spacing:.03em">{{ $etiket }}</div>
                     <div style="font-size:1.5rem;font-weight:800;color:{{ $renk }};margin-top:.15rem">{{ $deger }}</div>
                 </div>
             @endforeach
@@ -26,8 +26,8 @@
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.75rem;flex-wrap:wrap;gap:.5rem">
                 <div style="display:flex;gap:.5rem;flex-wrap:wrap">
                     <input type="text" wire:model.live.debounce.400ms="pazarlamaArama" placeholder="Firma, yetkili veya telefon ara..."
-                        style="padding:.45rem .7rem;border:1px solid #CBD5E1;border-radius:8px;font-size:.82rem;min-width:14rem;background:#FFFFFF">
-                    <select wire:model.live="pazarlamaAsamaFiltre" style="padding:.45rem .7rem;border:1px solid #CBD5E1;border-radius:8px;font-size:.82rem;background:#FFFFFF">
+                        style="padding:.45rem .7rem;border:1px solid var(--mt-kenar-koyu, #CBD5E1);border-radius:8px;font-size:.82rem;min-width:14rem;background:var(--mt-yuzey, #FFFFFF)">
+                    <select wire:model.live="pazarlamaAsamaFiltre" style="padding:.45rem .7rem;border:1px solid var(--mt-kenar-koyu, #CBD5E1);border-radius:8px;font-size:.82rem;background:var(--mt-yuzey, #FFFFFF)">
                         <option value="">Tüm aşamalar</option>
                         @foreach (config('isg.pazarlama.asamalar') as $anahtar => $ad)
                             <option value="{{ $anahtar }}">{{ $ad }}</option>
@@ -38,10 +38,10 @@
             </div>
 
             @if ($this->adayFirmalar->isEmpty())
-                <div style="text-align:center;padding:2rem;color:#64748B">Bu filtrelerde aday firma bulunamadı.</div>
+                <div style="text-align:center;padding:2rem;color:var(--mt-metin-soluk, #64748B)">Bu filtrelerde aday firma bulunamadı.</div>
             @else
                 <table style="width:100%;border-collapse:collapse;font-size:.83rem">
-                    <thead><tr style="text-align:left;color:#64748B;font-size:.75rem;text-transform:uppercase;letter-spacing:.03em">
+                    <thead><tr style="text-align:left;color:var(--mt-metin-soluk, #64748B);font-size:.75rem;text-transform:uppercase;letter-spacing:.03em">
                         <th style="padding:.5rem .45rem">Unvan</th><th style="padding:.5rem .45rem">Yetkili</th>
                         <th style="padding:.5rem .45rem">Telefon</th><th style="padding:.5rem .45rem">Şehir</th>
                         <th style="padding:.5rem .45rem">Aşama</th><th style="padding:.5rem .45rem">Hatırlatma</th>
@@ -49,7 +49,7 @@
                     </tr></thead>
                     <tbody>
                     @foreach ($this->adayFirmalar as $aday)
-                        <tr style="border-top:1px solid #E2E8F0">
+                        <tr style="border-top:1px solid var(--mt-kenar, #E2E8F0)">
                             <td style="padding:.5rem .45rem;font-weight:600">{{ $aday->unvan }}</td>
                             <td style="padding:.5rem .45rem">{{ $aday->yetkili_ad ?: '—' }}</td>
                             <td style="padding:.5rem .45rem">{{ $aday->telefon ?: '—' }}</td>

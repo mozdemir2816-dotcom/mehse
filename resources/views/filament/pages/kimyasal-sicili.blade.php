@@ -22,7 +22,7 @@
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:1px;background:rgb(107 114 128 / .2);border:1px solid rgb(107 114 128 / .2);border-radius:.75rem;overflow:hidden">
             @foreach (['toplam' => 'Ürün', 'sds_var' => 'SDS Var', 'sds_yok' => 'SDS Eksik', 'etiketli' => 'GHS Etiketi İşaretli', 'yaklasan' => 'Gözden Geçirme Yakın', 'gecikmis' => 'Gecikmiş'] as $k => $ad)
                 <div style="background:var(--fi-color-white,#fff);padding:.8rem 1rem">
-                    <div style="font-size:1.4rem;font-weight:700;font-variant-numeric:tabular-nums;color:{{ $k === 'sds_yok' || $k === 'gecikmis' ? '#b91c1c' : ($k === 'yaklasan' ? '#b45309' : 'inherit') }}">{{ $o[$k] }}</div>
+                    <div style="font-size:1.4rem;font-weight:700;font-variant-numeric:tabular-nums;color:{{ $k === 'sds_yok' || $k === 'gecikmis' ? 'var(--mt-tehlike-koyu, #b91c1c)' : ($k === 'yaklasan' ? 'var(--mt-uyari, #b45309)' : 'inherit') }}">{{ $o[$k] }}</div>
                     <div style="font-size:.78rem;color:rgb(107 114 128)">{{ $ad }}</div>
                 </div>
             @endforeach
@@ -58,16 +58,16 @@
                                     @if ($u->sdsVarMi())
                                         <button wire:click="sdsIndir({{ $u->id }})" style="background:none;border:0;color:rgb(20 184 166);cursor:pointer">İndir</button>
                                     @else
-                                        <span style="color:#b91c1c;font-weight:600">EKSİK</span>
+                                        <span style="color:var(--mt-tehlike-koyu, #b91c1c);font-weight:600">EKSİK</span>
                                     @endif
                                 </td>
-                                <td style="padding:.5rem;color:{{ $d === 'gecikmis' ? '#b91c1c' : ($d === 'yaklasan' ? '#b45309' : 'inherit') }}">
+                                <td style="padding:.5rem;color:{{ $d === 'gecikmis' ? 'var(--mt-tehlike-koyu, #b91c1c)' : ($d === 'yaklasan' ? 'var(--mt-uyari, #b45309)' : 'inherit') }}">
                                     {{ $u->sonraki_gozden_gecirme?->format('d.m.Y') ?: '—' }}
                                 </td>
                                 <td style="padding:.5rem">
                                     <button wire:click="mountAction('kimyasalDuzenle', { id: {{ $u->id }} })" style="background:none;border:0;color:rgb(37 99 235);cursor:pointer;margin-right:.5rem">Düzenle</button>
                                     <button wire:click="kutuphaneyeKaydet({{ $u->id }})" title="Bu ürünü kendi kütüphanene kaydet" style="background:none;border:0;color:rgb(20 184 166);cursor:pointer;margin-right:.5rem">Kütüphaneye</button>
-                                    <button wire:click="kimyasalSil({{ $u->id }})" wire:confirm="'{{ $u->urun_adi }}' silinsin mi?" style="background:none;border:0;color:#b91c1c;cursor:pointer">Sil</button>
+                                    <button wire:click="kimyasalSil({{ $u->id }})" wire:confirm="'{{ $u->urun_adi }}' silinsin mi?" style="background:none;border:0;color:var(--mt-tehlike-koyu, #b91c1c);cursor:pointer">Sil</button>
                                 </td>
                             </tr>
                         @endforeach
@@ -91,7 +91,7 @@
                 Seçilenleri Envantere Ekle ({{ count($secilenKutuphane) }})
             </x-filament::button>
             @unless ($this->firma)
-                <span style="font-size:.78rem;color:#b45309">Önce yukarıdan firma seçin.</span>
+                <span style="font-size:.78rem;color:var(--mt-uyari, #b45309)">Önce yukarıdan firma seçin.</span>
             @endunless
         </div>
         <div style="overflow:auto;max-height:420px;border:1px solid rgb(107 114 128 / .2);border-radius:.5rem">
@@ -118,7 +118,7 @@
                             @if ($k->hazirMi())
                                 <span class="mehse-soluk">Hazır</span>
                             @else
-                                <button wire:click="kutuphaneKayitSil({{ $k->id }})" wire:confirm="'{{ $k->urun_adi }}' kütüphaneden silinsin mi?" style="background:none;border:0;color:#b91c1c;cursor:pointer">Sil</button>
+                                <button wire:click="kutuphaneKayitSil({{ $k->id }})" wire:confirm="'{{ $k->urun_adi }}' kütüphaneden silinsin mi?" style="background:none;border:0;color:var(--mt-tehlike-koyu, #b91c1c);cursor:pointer">Sil</button>
                             @endif
                         </td>
                     </tr>

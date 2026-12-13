@@ -97,7 +97,7 @@
             .mehse-tur-perde.seffaf { background: transparent; }
             .mehse-tur-vurgu { position: fixed; border-radius: .75rem; box-shadow: 0 0 0 9999px rgb(15 23 42 / .55), 0 0 0 3px var(--primary-500); pointer-events: none;
                 transition: top .2s ease-out, left .2s ease-out, width .2s ease-out, height .2s ease-out; }
-            .mehse-tur-kart { position: fixed; width: min(360px, calc(100vw - 24px)); background: #fff; color: #0f172a; border-radius: .9rem; padding: 1rem 1.1rem;
+            .mehse-tur-kart { position: fixed; width: min(360px, calc(100vw - 24px)); background: var(--mt-yuzey, #fff); color: var(--mt-metin-koyu, #0f172a); border-radius: .9rem; padding: 1rem 1.1rem;
                 box-shadow: 0 20px 48px rgb(15 23 42 / .28); outline: none; }
             .dark .mehse-tur-kart { background: rgb(17 24 39); color: rgb(241 245 249); }
             .mehse-tur-kart:focus-visible { box-shadow: 0 0 0 3px var(--primary-500), 0 20px 48px rgb(15 23 42 / .28); }

@@ -138,11 +138,11 @@
                                         <span style="color:rgb(21 128 61)">Gönderildi {{ $o['bildirim']->eposta_gonderildi_at->format('d.m.Y H:i') }}</span>
                                         @if ($hazir)<br><span class="mehse-soluk-metin">yeni eklenenler var</span>@endif
                                     @elseif ($o['bildirim'])
-                                        <span style="color:#b45309">Atandı, e-posta gitmedi{{ $o['bildirim']->eposta_hatasi ? ': '.$o['bildirim']->eposta_hatasi : '' }}</span>
+                                        <span style="color:var(--mt-uyari, #b45309)">Atandı, e-posta gitmedi{{ $o['bildirim']->eposta_hatasi ? ': '.$o['bildirim']->eposta_hatasi : '' }}</span>
                                     @else
                                         Hazır
                                     @endif
-                                    @if (! $o['firma']->eposta && $hazir)<br><span style="color:#b45309">Firma e-postası yok — yalnız WhatsApp / PDF</span>@endif
+                                    @if (! $o['firma']->eposta && $hazir)<br><span style="color:var(--mt-uyari, #b45309)">Firma e-postası yok — yalnız WhatsApp / PDF</span>@endif
                                 </td>
                             </tr>
                         @endforeach

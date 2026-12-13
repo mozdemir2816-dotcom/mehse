@@ -25,12 +25,12 @@
         <div style="{{ $kart($o['on_test'] >= $o['on_test_gereken']) }}">
             <div class="mehse-soluk">Sınav öncesi (ön test) havuzu</div>
             <div style="font-weight:700;font-size:1.1rem">{{ $o['on_test'] }} soru <span style="font-weight:400;font-size:.8rem">→ {{ $o['on_test_gereken'] }} tanesi sorulur</span></div>
-            @if ($o['on_test'] < $o['on_test_gereken'])<div style="font-size:.75rem;color:#b45309">{{ $o['on_test_gereken'] - $o['on_test'] }} soru daha ekleyin</div>@endif
+            @if ($o['on_test'] < $o['on_test_gereken'])<div style="font-size:.75rem;color:var(--mt-uyari, #b45309)">{{ $o['on_test_gereken'] - $o['on_test'] }} soru daha ekleyin</div>@endif
         </div>
         <div style="{{ $kart($o['final'] >= $o['final_gereken']) }}">
             <div class="mehse-soluk">Sınav sonrası (final) havuzu</div>
             <div style="font-weight:700;font-size:1.1rem">{{ $o['final'] }} soru <span style="font-weight:400;font-size:.8rem">→ {{ $o['final_gereken'] }} tanesi sorulur</span></div>
-            @if ($o['final'] < $o['final_gereken'])<div style="font-size:.75rem;color:#b45309">{{ $o['final_gereken'] - $o['final'] }} soru daha ekleyin</div>@endif
+            @if ($o['final'] < $o['final_gereken'])<div style="font-size:.75rem;color:var(--mt-uyari, #b45309)">{{ $o['final_gereken'] - $o['final'] }} soru daha ekleyin</div>@endif
         </div>
     </div>
 

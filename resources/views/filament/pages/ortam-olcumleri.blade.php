@@ -49,7 +49,7 @@
 
             @if (($sonucSay['asim'] ?? 0) > 0)
                 <div style="border:1px solid rgb(220 38 38 / .35);background:rgb(254 242 242 / .85);border-radius:.75rem;padding:.75rem 1rem;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.75rem">
-                    <div style="font-size:.84rem;color:#991b1b">
+                    <div style="font-size:.84rem;color:var(--mt-tehlike-koyu, #991b1b)">
                         <strong>{{ $sonucSay['asim'] }} ölçümde sınır değer aşımı tespit edildi.</strong>
                         <span style="opacity:.85">6331 m.10 kapsamında düzeltici faaliyet başlatıp Onaylı Deftere işleyebilirsiniz.</span>
                     </div>
@@ -175,7 +175,7 @@
                                             <x-filament::button size="xs" color="gray" icon="heroicon-o-arrow-path" wire:click="yeniOlcum({{ $i }})" title="Mevcut sonucu geçmişe al, yeni ölçüm gir">Yeni ölçüm</x-filament::button>
                                         @endif
                                         <button type="button" wire:click="olcumSil({{ $i }})" wire:confirm="Bu ölçüm satırı (geçmişiyle birlikte) silinsin mi?"
-                                            style="color:#b91c1c;background:none;border:none;cursor:pointer;font-size:1rem">✕</button>
+                                            style="color:var(--mt-tehlike-koyu, #b91c1c);background:none;border:none;cursor:pointer;font-size:1rem">✕</button>
                                     </td>
                                 </tr>
                                 @if (! empty($s['gecmis']))

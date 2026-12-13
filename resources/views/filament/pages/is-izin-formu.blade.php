@@ -71,7 +71,7 @@
                     @if ($s['kaynak'] === 'ozel')
                         <span style="display:inline-flex;align-items:center;gap:.3rem;font-size:.75rem;border:1px solid rgb(107 114 128 / .3);border-radius:.4rem;padding:.15rem .5rem">
                             {{ $s['ad'] }}
-                            <button type="button" wire:click="sablonSil({{ $s['anahtar'] }})" wire:confirm="Bu şablon kalıcı olarak silinsin mi?" style="color:#b91c1c;background:none;border:none;cursor:pointer">✕</button>
+                            <button type="button" wire:click="sablonSil({{ $s['anahtar'] }})" wire:confirm="Bu şablon kalıcı olarak silinsin mi?" style="color:var(--mt-tehlike-koyu, #b91c1c);background:none;border:none;cursor:pointer">✕</button>
                         </span>
                     @endif
                 @endforeach
@@ -173,7 +173,7 @@
                             <button type="button" wire:click="calisanToggle({{ $c->id }})"
                                 x-show="ara === '' || '{{ addslashes(mb_strtolower(strtr($c->ad_soyad.' '.$c->gorev, ['İ' => 'i', 'I' => 'ı']))) }}'.includes(ara.toLocaleLowerCase('tr'))"
                                 style="text-align:left;padding:.45rem .65rem;border-radius:.4rem;cursor:pointer;font-size:.8rem;
-                                    border:1px solid {{ $secili ? '#0ea5e9' : 'rgb(107 114 128 / .3)' }};
+                                    border:1px solid {{ $secili ? 'var(--mt-vurgu-parlak, #0ea5e9)' : 'rgb(107 114 128 / .3)' }};
                                     background:{{ $secili ? 'rgb(14 165 233 / .08)' : 'transparent' }}">
                                 {{ $secili ? '☑' : '☐' }} {{ $c->ad_soyad }}
                                 @if ($c->gorev)
@@ -264,9 +264,9 @@
                 <summary style="font-size:.82rem;font-weight:700;cursor:pointer;list-style-position:inside">
                     Sayısal Gaz Ölçümü ve Dedektör Kalibrasyonu
                     @if ($gazZorunlu)
-                        <span style="color:#b45309;font-weight:600">(Sıcak İş / Kapalı Alan — Zorunlu)</span>
+                        <span style="color:var(--mt-uyari, #b45309);font-weight:600">(Sıcak İş / Kapalı Alan — Zorunlu)</span>
                     @else
-                        <span style="color:#64748b;font-weight:500">(İsteğe bağlı — açmak için tıklayın)</span>
+                        <span style="color:var(--mt-metin-soluk, #64748b);font-weight:500">(İsteğe bağlı — açmak için tıklayın)</span>
                     @endif
                 </summary>
                 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:.6rem;margin-top:.6rem">
@@ -302,9 +302,9 @@
                 <summary style="font-size:.82rem;font-weight:700;cursor:pointer;list-style-position:inside">
                     LOTO (EKED — Kilitleme / Etiketleme) Kaydı
                     @if ($lotoZorunlu)
-                        <span style="color:#0369a1;font-weight:600">(Elektrik / Bakım / Kapalı Alan — Zorunlu)</span>
+                        <span style="color:var(--mt-vurgu, #0369a1);font-weight:600">(Elektrik / Bakım / Kapalı Alan — Zorunlu)</span>
                     @else
-                        <span style="color:#64748b;font-weight:500">(İsteğe bağlı — açmak için tıklayın)</span>
+                        <span style="color:var(--mt-metin-soluk, #64748b);font-weight:500">(İsteğe bağlı — açmak için tıklayın)</span>
                     @endif
                 </summary>
                 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:.6rem;margin-top:.6rem">
@@ -329,7 +329,7 @@
                     @foreach ($uyarilar as $i => $u)
                         <div style="display:flex;align-items:center;gap:.5rem;font-size:.8rem;background:rgb(239 68 68 / .06);border:1px solid rgb(239 68 68 / .25);border-radius:.4rem;padding:.4rem .6rem">
                             <span style="flex:1">⚠ {{ $u }}</span>
-                            <button type="button" wire:click="uyariSil({{ $i }})" style="color:#b91c1c;background:none;border:none;cursor:pointer">✕</button>
+                            <button type="button" wire:click="uyariSil({{ $i }})" style="color:var(--mt-tehlike-koyu, #b91c1c);background:none;border:none;cursor:pointer">✕</button>
                         </div>
                     @endforeach
                 </div>
@@ -390,11 +390,11 @@
                                     @endif
                                 </td>
                                 <td style="padding:.4rem .5rem;white-space:nowrap">
-                                    <span style="display:inline-block;padding:.1rem .5rem;border-radius:.4rem;font-size:.75rem;color:#fff;background:{{ $durumRenk[$f->durum] ?? '#6b7280' }}">
+                                    <span style="display:inline-block;padding:.1rem .5rem;border-radius:.4rem;font-size:.75rem;color:#fff;background:{{ $durumRenk[$f->durum] ?? 'var(--mt-metin-soluk, #6b7280)' }}">
                                         {{ $f->durumEtiketi() }}
                                     </span>
                                     @if ($f->suresiGectiMi())
-                                        <br><span style="font-size:.75rem;color:#b91c1c">süre doldu</span>
+                                        <br><span style="font-size:.75rem;color:var(--mt-tehlike-koyu, #b91c1c)">süre doldu</span>
                                     @endif
                                 </td>
                                 <td style="padding:.4rem .5rem;font-size:.75rem">
@@ -419,9 +419,9 @@
                                         @if ($uygunDegil)
                                             <span class="mehse-hata">✕ Uygun değil: {{ implode(', ', $uygunDegil) }}</span>
                                         @elseif ($bekleyen)
-                                            <span style="color:#b45309">⏳ {{ count($bekleyen) }} kontrol bekliyor</span>
+                                            <span style="color:var(--mt-uyari, #b45309)">⏳ {{ count($bekleyen) }} kontrol bekliyor</span>
                                         @else
-                                            <span style="color:#047857">✓ Kontroller tamam</span>
+                                            <span style="color:var(--mt-basari-koyu, #047857)">✓ Kontroller tamam</span>
                                         @endif
                                     @endif
                                 </td>

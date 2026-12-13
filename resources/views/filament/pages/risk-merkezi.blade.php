@@ -97,7 +97,7 @@
                                         <td class="mehse-soluk-metin">{{ $ol }}</td>
                                         @foreach (range(1, 5) as $s)
                                             @php $p = $ol * $s; $adet = $o['matris'][$ol][$s] ?? 0; $bg = $p >= 15 ? 'rgb(254 202 202)' : ($p >= 8 ? 'rgb(254 243 199)' : 'rgb(220 252 231)'); @endphp
-                                            <td style="background:{{ $bg }};border-radius:.3rem;padding:.4rem 0;{{ $adet ? 'outline:2px solid #0f766e;font-weight:800' : 'color:rgb(107 114 128)' }}">{{ $adet ?: $p }}</td>
+                                            <td style="background:{{ $bg }};border-radius:.3rem;padding:.4rem 0;{{ $adet ? 'outline:2px solid var(--mt-turkuaz, #0f766e);font-weight:800' : 'color:rgb(107 114 128)' }}">{{ $adet ?: $p }}</td>
                                         @endforeach
                                     </tr>
                                 @endforeach
@@ -134,7 +134,7 @@
                         @forelse (array_slice($o['bolumler'], 0, 12, true) as $b => $n)
                             <div style="display:grid;grid-template-columns:1fr 2fr 30px;gap:.4rem;align-items:center;font-size:.75rem;margin-bottom:.3rem">
                                 <span>{{ \Illuminate\Support\Str::limit($b, 28) }}</span>
-                                <span style="height:7px;border-radius:9px;background:rgb(107 114 128 / .15)"><span style="display:block;height:7px;border-radius:9px;width:{{ round($n * 100 / $bmax) }}%;background:#0f766e"></span></span>
+                                <span style="height:7px;border-radius:9px;background:rgb(107 114 128 / .15)"><span style="display:block;height:7px;border-radius:9px;width:{{ round($n * 100 / $bmax) }}%;background:var(--mt-turkuaz, #0f766e)"></span></span>
                                 <span style="text-align:right">{{ $n }}</span>
                             </div>
                         @empty
@@ -164,7 +164,7 @@
                                 <td style="{{ $td }};white-space:nowrap;color:{{ $grupRenk[$a['grup']] ?? 'inherit' }};font-weight:700">{{ $m->puan ?: '—' }}</td>
                                 <td style="{{ $td }};max-width:300px">{{ \Illuminate\Support\Str::limit($m->oneri, 120) }}</td>
                                 <td style="{{ $td }}">{{ $m->sorumlu ?: '—' }}</td>
-                                <td style="{{ $td }};white-space:nowrap;{{ $a['gecikti'] ? 'color:#b91c1c;font-weight:700' : '' }}">{{ $a['termin']?->format('d.m.Y') ?? ($m->termin ?: '—') }}@if ($a['gecikti'])<div style="font-size:.75rem">gecikti</div>@endif</td>
+                                <td style="{{ $td }};white-space:nowrap;{{ $a['gecikti'] ? 'color:var(--mt-tehlike-koyu, #b91c1c);font-weight:700' : '' }}">{{ $a['termin']?->format('d.m.Y') ?? ($m->termin ?: '—') }}@if ($a['gecikti'])<div style="font-size:.75rem">gecikti</div>@endif</td>
                                 <td style="{{ $td }}">
                                     <select wire:change="maddeDurumu({{ $m->id }}, $event.target.value)" style="{{ $girdi }};padding:.25rem .4rem;font-size:.75rem">
                                         @foreach (config('isg.risk_madde_durumlari') as $k => $v)<option value="{{ $k }}" @selected($m->durum === $k)>{{ $v }}</option>@endforeach

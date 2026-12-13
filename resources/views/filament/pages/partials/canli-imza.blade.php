@@ -64,7 +64,7 @@
             <div style="font-weight:700;font-size:.84rem;display:flex;align-items:center;gap:.45rem">
                 <span>{{ $baslik }}</span>
                 <template x-if="dolu">
-                    <span style="font-size:.72rem;padding:.15rem .5rem;border-radius:999px;background:rgb(16 185 129 / .15);color:#047857;font-weight:700">
+                    <span style="font-size:.72rem;padding:.15rem .5rem;border-radius:999px;background:rgb(16 185 129 / .15);color:var(--mt-basari-koyu, #047857);font-weight:700">
                         ✓ İmza Alındı
                     </span>
                 </template>
@@ -77,7 +77,7 @@
     </div>
 
     <div x-show="acik" x-cloak style="margin-top:.75rem">
-        <div style="background:#fff;border:1.5px solid #cbd5e1;border-radius:.6rem;padding:.4rem;max-width:460px">
+        <div style="background:var(--mt-yuzey, #fff);border:1.5px solid var(--mt-kenar-koyu, #cbd5e1);border-radius:.6rem;padding:.4rem;max-width:460px">
             <canvas x-ref="tuval" width="440" height="150"
                 style="width:100%;height:150px;display:block;touch-action:none;cursor:crosshair"
                 x-on:mousedown="basla($event)"

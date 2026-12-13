@@ -26,8 +26,8 @@
                 <x-filament::button size="sm" color="gray" icon="heroicon-o-plus" wire:click="yeniDokumanHazirla">Yeni SGD</x-filament::button>
                 <span style="font-size:.78rem;color:rgb(107 114 128)">
                     Revizyon: <strong>{{ $revizyonNo }}</strong> · ÖFK Toplam: <strong>{{ $ofk['toplam'] }}</strong>
-                    @if ($ofk['dolmus'] > 0) · <strong style="color:#dc2626">⚠ {{ $ofk['dolmus'] }} ÖFK SKT Dolmuş!</strong>@endif
-                    @if ($ofk['sktsiz'] > 0) · <strong style="color:#d97706">⚠ {{ $ofk['sktsiz'] }} ÖFK SKT girilmemiş</strong>@endif
+                    @if ($ofk['dolmus'] > 0) · <strong style="color:var(--mt-tehlike, #dc2626)">⚠ {{ $ofk['dolmus'] }} ÖFK SKT Dolmuş!</strong>@endif
+                    @if ($ofk['sktsiz'] > 0) · <strong style="color:var(--mt-uyari, #d97706)">⚠ {{ $ofk['sktsiz'] }} ÖFK SKT girilmemiş</strong>@endif
                 </span>
             @endif
         </div>
@@ -91,7 +91,7 @@
                         <div style="display:grid;grid-template-columns:1.6fr 1fr auto;gap:.5rem;align-items:end;margin-bottom:.4rem">
                             <div><label style="{{ $lbl }}">Yönerge Başlığı</label><input type="text" wire:model="yonergeler.{{ $i }}.baslik" style="{{ $inp }}"></div>
                             <div><label style="{{ $lbl }}">Mevzuat Dayanağı</label><input type="text" wire:model="yonergeler.{{ $i }}.dayanak" style="{{ $inp }}"></div>
-                            <button type="button" wire:click="yonergeSil({{ $i }})" style="color:#b91c1c;background:none;border:none;cursor:pointer;padding-bottom:.45rem">✕</button>
+                            <button type="button" wire:click="yonergeSil({{ $i }})" style="color:var(--mt-tehlike-koyu, #b91c1c);background:none;border:none;cursor:pointer;padding-bottom:.45rem">✕</button>
                         </div>
                         <textarea wire:model="yonergeler.{{ $i }}.icerik" rows="2" style="{{ $inp }}"></textarea>
                     </div>
@@ -116,7 +116,7 @@
                     <input type="date" wire:model="ofkEnvanter.{{ $i }}.skt" title="Son Kullanma Tarihi (SKT)" style="{{ $inp }}">
                     <input type="text" wire:model="ofkEnvanter.{{ $i }}.calisan" placeholder="Zimmetli Çalışan" style="{{ $inp }}">
                     <input type="text" wire:model="ofkEnvanter.{{ $i }}.durum" placeholder="Durum" style="{{ $inp }}">
-                    <button type="button" wire:click="ofkSil({{ $i }})" style="color:#b91c1c;background:none;border:none;cursor:pointer">✕</button>
+                    <button type="button" wire:click="ofkSil({{ $i }})" style="color:var(--mt-tehlike-koyu, #b91c1c);background:none;border:none;cursor:pointer">✕</button>
                 </div>
             @endforeach
 

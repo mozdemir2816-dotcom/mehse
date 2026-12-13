@@ -32,11 +32,11 @@
                 <strong>{{ $this->firma->unvan }}</strong> gönderime hazır. @php $ob = $this->paket ? $ayar->onayBilgisi($this->paket) : null; @endphp İçerik onayı: {{ $ob['onaylayan'] ?? '' }} · {{ $ob['at']?->format('d.m.Y H:i') }}
             </div>
         @elseif ($this->paket && $ayar?->onayBilgisi($this->paket))
-            <div style="border-left:4px solid #d97706;background:rgb(217 119 6 / .08);padding:.6rem .8rem;border-radius:.4rem;font-size:.85rem">
+            <div style="border-left:4px solid var(--mt-uyari, #d97706);background:rgb(217 119 6 / .08);padding:.6rem .8rem;border-radius:.4rem;font-size:.85rem">
                 Eğitim içeriği ya da paket değişti; <strong>onay yeniden gerekiyor</strong>. İçeriği inceleyip aşağıdan onaylayın.
             </div>
         @else
-            <div style="border-left:4px solid #d97706;background:rgb(217 119 6 / .08);padding:.6rem .8rem;border-radius:.4rem;font-size:.85rem">
+            <div style="border-left:4px solid var(--mt-uyari, #d97706);background:rgb(217 119 6 / .08);padding:.6rem .8rem;border-radius:.4rem;font-size:.85rem">
                 Bu firma için içerik onayı henüz verilmedi; onaylanana kadar gönderim yapılamaz.
             </div>
         @endif
@@ -77,7 +77,7 @@
                 @endforeach
             </div>
             @if (! $this->firma->logo)
-                <p style="font-size:.78rem;color:#b45309;margin:.4rem 0 0">Bu firmanın logosu kayıtlı değil; logo seçilse de belgede görünmez.</p>
+                <p style="font-size:.78rem;color:var(--mt-uyari, #b45309);margin:.4rem 0 0">Bu firmanın logosu kayıtlı değil; logo seçilse de belgede görünmez.</p>
             @endif
             <label style="display:flex;gap:.6rem;align-items:center;font-size:.9rem;min-height:2.5rem;margin-top:.6rem">
                 <input type="checkbox" wire:model="calisanImzaAlani"> Belgede boş "Çalışan imzası" alanı olsun

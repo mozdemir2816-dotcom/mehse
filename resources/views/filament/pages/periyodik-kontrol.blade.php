@@ -14,18 +14,18 @@
         .mehse-belge__ikon { width:.8rem; height:.8rem; flex:none }
         button.mehse-belge { cursor:pointer; transition:background-color .15s, border-color .15s }
         button.mehse-belge:focus-visible { outline:2px solid currentColor; outline-offset:1px }
-        .mehse-belge--var { color:#15803d; background:rgb(21 128 61 / .08); border-color:rgb(21 128 61 / .25) }
+        .mehse-belge--var { color:var(--mt-basari, #15803d); background:rgb(21 128 61 / .08); border-color:rgb(21 128 61 / .25) }
         .mehse-belge--var:hover { background:rgb(21 128 61 / .16) }
-        .mehse-belge--eksik { color:#a16207; background:rgb(161 98 7 / .08); border-color:rgb(161 98 7 / .3) }
+        .mehse-belge--eksik { color:var(--mt-uyari, #a16207); background:rgb(161 98 7 / .08); border-color:rgb(161 98 7 / .3) }
         .mehse-belge--eksik:hover { background:rgb(161 98 7 / .16) }
         .mehse-belge--yok { color:rgb(107 114 128); border-color:rgb(107 114 128 / .3); border-style:dashed }
-        .mehse-belge--yz { color:#6d28d9; background:rgb(109 40 217 / .07); border-color:rgb(109 40 217 / .3) }
+        .mehse-belge--yz { color:var(--mt-mor, #6d28d9); background:rgb(109 40 217 / .07); border-color:rgb(109 40 217 / .3) }
         .mehse-belge--yz:hover { background:rgb(109 40 217 / .14) } .dark .mehse-belge--yz { color:#c4b5fd }
-        .mehse-belge--ariza { color:#fff; background:#b91c1c; border-color:#b91c1c }
+        .mehse-belge--ariza { color:#fff; background:var(--mt-tehlike-koyu, #b91c1c); border-color:var(--mt-tehlike-koyu, #b91c1c) }
         .mehse-kalan { font-size:.7rem; font-weight:600; margin-top:.2rem; color:rgb(107 114 128) }
-        .mehse-kalan--yesil { color:#15803d } .mehse-kalan--sari { color:#a16207 } .mehse-kalan--kirmizi { color:#b91c1c }
-        .dark .mehse-kalan--yesil { color:#4ade80 } .dark .mehse-kalan--sari { color:#facc15 } .dark .mehse-kalan--kirmizi { color:#f87171 }
-        .dark .mehse-belge--var { color:#4ade80 } .dark .mehse-belge--eksik { color:#facc15 } .dark .mehse-belge--yok { color:rgb(156 163 175) }
+        .mehse-kalan--yesil { color:var(--mt-basari, #15803d) } .mehse-kalan--sari { color:var(--mt-uyari, #a16207) } .mehse-kalan--kirmizi { color:var(--mt-tehlike-koyu, #b91c1c) }
+        .dark .mehse-kalan--yesil { color:var(--mt-basari-parlak, #4ade80) } .dark .mehse-kalan--sari { color:var(--mt-uyari-parlak, #facc15) } .dark .mehse-kalan--kirmizi { color:var(--mt-tehlike-parlak, #f87171) }
+        .dark .mehse-belge--var { color:var(--mt-basari-parlak, #4ade80) } .dark .mehse-belge--eksik { color:var(--mt-uyari-parlak, #facc15) } .dark .mehse-belge--yok { color:rgb(156 163 175) }
     </style>
     @include('filament.pages.partials.acil-slate-stil')
     <p class="mehse-bolum-aciklama">
@@ -216,7 +216,7 @@
                                         <x-filament::button size="xs" color="gray" wire:click="mountAction('kontrolGecmisi', { id: {{ $s['id'] }} })">Geçmiş</x-filament::button>
                                         <button type="button" wire:click="ekipmanSil({{ $s['id'] }})"
                                             wire:confirm="Bu ekipman silinsin mi?"
-                                            style="color:#b91c1c;background:none;border:none;cursor:pointer;font-size:1rem">✕</button>
+                                            style="color:var(--mt-tehlike-koyu, #b91c1c);background:none;border:none;cursor:pointer;font-size:1rem">✕</button>
                                     </td>
                                 </tr>
                             @endforeach

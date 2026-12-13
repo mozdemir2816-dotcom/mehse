@@ -108,11 +108,11 @@
                                 <tr style="border-top:1px solid rgb(107 114 128 / .14)">
                                     <td style="padding:.4rem;font-weight:600">{{ $p['ad_soyad'] }}</td>
                                     <td style="padding:.4rem">{{ $p['gorev'] }}</td>
-                                    <td style="padding:.4rem;font-weight:700;color:#15803d">{{ $p['mevcut'] }}</td>
-                                    <td style="padding:.4rem;color:#2563eb">{{ $p['izinli'] }}</td>
-                                    <td style="padding:.4rem;color:#d97706">{{ $p['raporlu'] }}</td>
-                                    <td style="padding:.4rem;color:#7c3aed">{{ $p['gorevli'] }}</td>
-                                    <td style="padding:.4rem;color:#dc2626">{{ $p['gelmedi'] }}</td>
+                                    <td style="padding:.4rem;font-weight:700;color:var(--mt-basari, #15803d)">{{ $p['mevcut'] }}</td>
+                                    <td style="padding:.4rem;color:var(--mt-vurgu, #2563eb)">{{ $p['izinli'] }}</td>
+                                    <td style="padding:.4rem;color:var(--mt-uyari, #d97706)">{{ $p['raporlu'] }}</td>
+                                    <td style="padding:.4rem;color:var(--mt-mor, #7c3aed)">{{ $p['gorevli'] }}</td>
+                                    <td style="padding:.4rem;color:var(--mt-tehlike, #dc2626)">{{ $p['gelmedi'] }}</td>
                                 </tr>
                             @endforeach
                         </tbody>

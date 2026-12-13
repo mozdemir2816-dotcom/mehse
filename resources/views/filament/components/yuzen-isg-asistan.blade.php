@@ -65,7 +65,7 @@
                     <button type="button"
                         class="mehse-asistan-hap"
                         x-on:click="sorGonder(@js($hs['soru']))"
-                        style="display:inline-flex;align-items:center;gap:.3rem;font-size:.74rem;padding:.28rem .6rem;border-radius:8px;border:1px solid var(--mt-kenar-koyu, #cbd5e1);background:var(--mt-yuzey-2, #f8fafc);color:var(--mt-metin-koyu, #1e293b);cursor:pointer;text-align:left;font-weight:600;line-height:1.3">
+                        style="display:inline-flex;align-items:center;gap:.3rem;font-size:.74rem;padding:.28rem .6rem;border-radius:8px;border:1px solid var(--mt-kenar-koyu, #cbd5e1);background:var(--mt-yuzey-2, var(--mt-yuzey-2, #f8fafc));color:var(--mt-metin-koyu, #1e293b);cursor:pointer;text-align:left;font-weight:600;line-height:1.3">
                         <x-filament::icon icon="heroicon-o-bolt" style="width:.85rem;height:.85rem;color:var(--mt-vurgu, #2563eb);flex-shrink:0" />
                         <span>{{ $temizEtiket }}</span>
                     </button>
@@ -100,7 +100,7 @@
             </template>
 
             <template x-if="yanit">
-                <div style="background:var(--mt-yuzey-2, #f8fafc);border:1px solid var(--mt-kenar, #e2e8f0);border-radius:10px;padding:.65rem .75rem;font-size:.79rem;line-height:1.45;white-space:pre-line;color:var(--mt-metin-koyu, #1e293b)" x-text="yanit"></div>
+                <div style="background:var(--mt-yuzey-2, var(--mt-yuzey-2, #f8fafc));border:1px solid var(--mt-kenar, #e2e8f0);border-radius:10px;padding:.65rem .75rem;font-size:.79rem;line-height:1.45;white-space:pre-line;color:var(--mt-metin-koyu, #1e293b)" x-text="yanit"></div>
             </template>
         </div>
     </div>

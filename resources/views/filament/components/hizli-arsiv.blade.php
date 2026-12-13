@@ -10,7 +10,7 @@
 @endphp
 <div wire:key="hizli-{{ $kategori }}" style="display:flex;gap:.4rem;align-items:center;flex-wrap:wrap">
     @if ($sayfalar)
-        <span style="font-size:.8rem;font-weight:600;color:#15803d">{{ count($sayfalar) }} sayfa</span>
+        <span style="font-size:.8rem;font-weight:600;color:var(--mt-basari, #15803d)">{{ count($sayfalar) }} sayfa</span>
         @foreach ($sayfalar as $i => $s)
             <button type="button" wire:click="hizliSayfaSil('{{ $kategori }}', {{ $i }})" title="Sayfayı çıkar"
                 style="font-size:.75rem;padding:.1rem .35rem;border-radius:.3rem;border:1px solid rgb(107 114 128 / .3);background:transparent;cursor:pointer;color:inherit">{{ $i + 1 }} ✕</button>
@@ -20,8 +20,8 @@
             <input type="file" wire:model="{{ $hedef }}" accept="image/*" capture="environment" style="display:none">
         </label>
         <button type="button" wire:click="hizliKaydet('{{ $kategori }}')" wire:loading.attr="disabled" wire:target="hizliKaydet"
-            style="{{ $dugme }};border:none;background:#15803d;color:#fff">✓ Kaydet</button>
-        <button type="button" wire:click="hizliIptal('{{ $kategori }}')" style="{{ $dugme }};border:none;background:transparent;color:#b91c1c;padding:0 .4rem">✕</button>
+            style="{{ $dugme }};border:none;background:var(--mt-basari, #15803d);color:#fff">✓ Kaydet</button>
+        <button type="button" wire:click="hizliIptal('{{ $kategori }}')" style="{{ $dugme }};border:none;background:transparent;color:var(--mt-tehlike-koyu, #b91c1c);padding:0 .4rem">✕</button>
     @else
         <label title="Fotoğraf çek" style="{{ $dugme }};border:none;background:rgb(37 99 235);color:#fff">
             📷 Çek

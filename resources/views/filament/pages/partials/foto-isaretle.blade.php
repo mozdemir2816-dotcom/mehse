@@ -141,16 +141,16 @@
     x-on:keydown.escape.window="acik = false"
     style="position:fixed;inset:0;z-index:60;background:rgb(0 0 0 / .6);display:flex;align-items:center;justify-content:center;padding:1rem"
 >
-    <div style="background:#fff;color:#111827;border-radius:.75rem;max-width:960px;width:100%;max-height:96vh;overflow:auto;padding:1rem">
+    <div style="background:var(--mt-yuzey, #fff);color:var(--mt-metin-koyu, #111827);border-radius:.75rem;max-width:960px;width:100%;max-height:96vh;overflow:auto;padding:1rem">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:.5rem">
             <div>
                 <div style="font-weight:700">Tehlike Noktası İşaretleme</div>
-                <div style="font-size:.75rem;color:#6b7280">Fotoğrafa dokunarak çember ekleyin; çemberi sürükleyerek taşıyın.</div>
+                <div style="font-size:.75rem;color:var(--mt-metin-soluk, #6b7280)">Fotoğrafa dokunarak çember ekleyin; çemberi sürükleyerek taşıyın.</div>
             </div>
             <button type="button" x-on:click="acik = false" style="font-size:1.1rem;border:none;background:none;cursor:pointer">✕</button>
         </div>
 
-        <div style="margin-top:.6rem;text-align:center;background:#f3f4f6;border-radius:.5rem">
+        <div style="margin-top:.6rem;text-align:center;background:var(--mt-yuzey-2, #f3f4f6);border-radius:.5rem">
             <canvas x-ref="tuval" x-on:pointerdown="basla($event)" x-on:pointermove="tasi($event)" x-on:pointerup="birak()" x-on:pointercancel="birak()"
                 style="max-width:100%;max-height:60vh;touch-action:none;cursor:crosshair"></canvas>
         </div>
@@ -164,10 +164,10 @@
                 <input type="color" x-model="renk" x-on:input="guncelle()" style="display:block;width:100%;height:1.9rem"></label>
             <label>Etiket (isteğe bağlı)
                 <input type="text" x-model="etiket" x-on:input="guncelle()" maxlength="40" placeholder="Örn. Korkuluk yok"
-                    style="display:block;width:100%;padding:.3rem .5rem;border:1px solid #d1d5db;border-radius:.4rem"></label>
+                    style="display:block;width:100%;padding:.3rem .5rem;border:1px solid var(--mt-kenar-koyu, #d1d5db);border-radius:.4rem"></label>
         </div>
 
-        <div x-show="hata" x-text="hata" style="color:#b91c1c;font-size:.8rem;margin-top:.5rem"></div>
+        <div x-show="hata" x-text="hata" style="color:var(--mt-tehlike-koyu, #b91c1c);font-size:.8rem;margin-top:.5rem"></div>
 
         <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.8rem;justify-content:space-between">
             <div style="display:flex;gap:.5rem;flex-wrap:wrap">

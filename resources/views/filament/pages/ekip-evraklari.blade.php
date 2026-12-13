@@ -6,14 +6,14 @@
 @endphp
 
 <x-filament-panels::page>
-    <p style="font-size:.85rem;color:#64748b;margin-top:-.5rem">
+    <p style="font-size:.85rem;color:var(--mt-metin-soluk, #64748b);margin-top:-.5rem">
         Yetki verdiğiniz kişilerin kendi hesaplarında hazırladığı risk değerlendirmeleri ve acil durum planları burada toplanır.
         Beğendiğiniz bir değerlendirmeyi kendi Risk Şablonu havuzunuza kopyalayabilirsiniz; orijinali değişmez.
     </p>
 
     <div style="display:flex;flex-wrap:wrap;gap:.75rem;align-items:end;justify-content:space-between">
         <div style="min-width:240px;max-width:320px;flex:1">
-            <label style="font-weight:600;font-size:.78rem;color:#475569">Hazırlayan kişi</label>
+            <label style="font-weight:600;font-size:.78rem;color:var(--mt-metin, #475569)">Hazırlayan kişi</label>
             <select wire:model.live="kullaniciId" style="{{ $girdi }};margin-top:.25rem">
                 <option value="">Tüm ekip</option>
                 @foreach ($this->kullanicilar as $k)
@@ -21,29 +21,29 @@
                 @endforeach
             </select>
         </div>
-        <div style="display:flex;gap:.5rem;font-size:.78rem;color:#475569">
-            <span style="{{ $rozet }}background:#e0e7ff;color:#3730a3">{{ $this->riskDegerlendirmeleri->count() }} risk değerlendirmesi</span>
-            <span style="{{ $rozet }}background:#fee2e2;color:#991b1b">{{ $this->acilDurumPlanlari->count() }} acil durum planı</span>
+        <div style="display:flex;gap:.5rem;font-size:.78rem;color:var(--mt-metin, #475569)">
+            <span style="{{ $rozet }}background:var(--mt-vurgu-zemin, #e0e7ff);color:var(--mt-vurgu-koyu, #3730a3)">{{ $this->riskDegerlendirmeleri->count() }} risk değerlendirmesi</span>
+            <span style="{{ $rozet }}background:var(--mt-tehlike-zemin, #fee2e2);color:var(--mt-tehlike-koyu, #991b1b)">{{ $this->acilDurumPlanlari->count() }} acil durum planı</span>
         </div>
     </div>
 
     <div>
         <h3 style="font-weight:700;font-size:.95rem;margin-bottom:.6rem">Paylaşılan Risk Değerlendirmeleri</h3>
         @if ($this->riskDegerlendirmeleri->isEmpty())
-            <div style="{{ $kart }};text-align:center;color:#64748b;padding:1.8rem 1rem">Henüz görüntülenecek risk değerlendirmesi yok.</div>
+            <div style="{{ $kart }};text-align:center;color:var(--mt-metin-soluk, #64748b);padding:1.8rem 1rem">Henüz görüntülenecek risk değerlendirmesi yok.</div>
         @else
             <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:.75rem">
                 @foreach ($this->riskDegerlendirmeleri as $rd)
                     <div style="{{ $kart }};display:flex;flex-direction:column;gap:.6rem;justify-content:space-between">
                         <div>
-                            <div style="font-weight:700;font-size:.9rem;color:#0f172a">{{ $rd->firma_unvan ?? $rd->firma?->unvan ?? '—' }}</div>
-                            <div style="font-size:.78rem;color:#64748b;margin-top:.2rem">
-                                Hazırlayan: <strong style="color:#334155">{{ $rd->firma?->user?->name ?? '—' }}</strong>
+                            <div style="font-weight:700;font-size:.9rem;color:var(--mt-metin-koyu, #0f172a)">{{ $rd->firma_unvan ?? $rd->firma?->unvan ?? '—' }}</div>
+                            <div style="font-size:.78rem;color:var(--mt-metin-soluk, #64748b);margin-top:.2rem">
+                                Hazırlayan: <strong style="color:var(--mt-metin-koyu, #334155)">{{ $rd->firma?->user?->name ?? '—' }}</strong>
                                 · {{ $rd->rapor_tarihi?->format('d.m.Y') }}
                             </div>
                             <div style="margin-top:.5rem;display:flex;flex-wrap:wrap;gap:.3rem">
-                                <span style="{{ $rozet }}background:#f1f5f9;color:#475569">{{ $rd->yontemEtiketi() }}</span>
-                                <span style="{{ $rozet }}background:#fef3c7;color:#92400e">{{ $rd->maddeler_count }} madde</span>
+                                <span style="{{ $rozet }}background:var(--mt-yuzey-2, #f1f5f9);color:var(--mt-metin, #475569)">{{ $rd->yontemEtiketi() }}</span>
+                                <span style="{{ $rozet }}background:var(--mt-uyari-zemin, #fef3c7);color:var(--mt-uyari-koyu, #92400e)">{{ $rd->maddeler_count }} madde</span>
                             </div>
                         </div>
                         <x-filament::button size="sm" color="primary" icon="heroicon-o-document-duplicate"
@@ -60,17 +60,17 @@
     <div>
         <h3 style="font-weight:700;font-size:.95rem;margin-bottom:.6rem">Acil Durum Planları</h3>
         @if ($this->acilDurumPlanlari->isEmpty())
-            <div style="{{ $kart }};text-align:center;color:#64748b;padding:1.8rem 1rem">Henüz görüntülenecek acil durum planı yok.</div>
+            <div style="{{ $kart }};text-align:center;color:var(--mt-metin-soluk, #64748b);padding:1.8rem 1rem">Henüz görüntülenecek acil durum planı yok.</div>
         @else
             <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:.75rem">
                 @foreach ($this->acilDurumPlanlari as $p)
                     <div style="{{ $kart }}">
-                        <div style="font-weight:700;font-size:.9rem;color:#0f172a">{{ $p->firma?->unvan ?? '—' }}</div>
-                        <div style="font-size:.78rem;color:#64748b;margin-top:.2rem">
-                            Hazırlayan: <strong style="color:#334155">{{ $p->firma?->user?->name ?? '—' }}</strong>
+                        <div style="font-weight:700;font-size:.9rem;color:var(--mt-metin-koyu, #0f172a)">{{ $p->firma?->unvan ?? '—' }}</div>
+                        <div style="font-size:.78rem;color:var(--mt-metin-soluk, #64748b);margin-top:.2rem">
+                            Hazırlayan: <strong style="color:var(--mt-metin-koyu, #334155)">{{ $p->firma?->user?->name ?? '—' }}</strong>
                             · {{ $p->updated_at?->format('d.m.Y') }}
                         </div>
-                        <div style="margin-top:.5rem;font-size:.78rem;color:#475569">{{ implode(', ', $p->konuAdlari()) ?: '—' }}</div>
+                        <div style="margin-top:.5rem;font-size:.78rem;color:var(--mt-metin, #475569)">{{ implode(', ', $p->konuAdlari()) ?: '—' }}</div>
                     </div>
                 @endforeach
             </div>

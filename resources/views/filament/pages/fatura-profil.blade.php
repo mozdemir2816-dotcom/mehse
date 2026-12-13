@@ -26,9 +26,9 @@
                 </div>
             </div>
             @if ($kullanici->faturaBilgisiTamMi())
-                <p style="color:#047857;font-weight:600;font-size:.85rem">✓ Fatura bilgileriniz tamam.</p>
+                <p style="color:var(--mt-basari-koyu, #047857);font-weight:600;font-size:.85rem">✓ Fatura bilgileriniz tamam.</p>
             @else
-                <p style="color:#b45309;font-weight:600;font-size:.85rem">Fatura bilgileriniz eksik.</p>
+                <p style="color:var(--mt-uyari, #b45309);font-weight:600;font-size:.85rem">Fatura bilgileriniz eksik.</p>
             @endif
             <div style="display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.3rem">
                 <x-filament::button tag="a" size="sm" color="gray" :href="filament()->getProfileUrl()" icon="heroicon-o-user-circle">Ad, e-posta, şifre</x-filament::button>

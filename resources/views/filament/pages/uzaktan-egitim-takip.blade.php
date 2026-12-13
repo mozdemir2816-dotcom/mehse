@@ -45,7 +45,7 @@
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:.8rem" role="group" aria-label="Durum süzgeci">
                 @foreach ($filtreler as $k => $v)
-                    <button type="button" wire:click="$set('genelFiltre', '{{ $k }}')" aria-pressed="{{ $genelFiltre === $k ? 'true' : 'false' }}" style="font-size:.78rem;padding:.3rem .7rem;border-radius:999px;cursor:pointer;min-height:2rem;border:1px solid {{ $genelFiltre === $k ? '#2563EB' : 'rgb(107 114 128 / .35)' }};background:{{ $genelFiltre === $k ? '#2563EB' : 'transparent' }};color:{{ $genelFiltre === $k ? '#fff' : 'inherit' }}">
+                    <button type="button" wire:click="$set('genelFiltre', '{{ $k }}')" aria-pressed="{{ $genelFiltre === $k ? 'true' : 'false' }}" style="font-size:.78rem;padding:.3rem .7rem;border-radius:999px;cursor:pointer;min-height:2rem;border:1px solid {{ $genelFiltre === $k ? 'var(--mt-vurgu, #2563EB)' : 'rgb(107 114 128 / .35)' }};background:{{ $genelFiltre === $k ? 'var(--mt-vurgu, #2563EB)' : 'transparent' }};color:{{ $genelFiltre === $k ? '#fff' : 'inherit' }}">
                         {{ $v }} ({{ $tum->when($this->firmaId, fn ($c) => $c->where('calisan.firma_id', $this->firmaId))->filter(fn ($a) => \App\Filament\Pages\UzaktanEgitimAtama::genelFiltreUyar($a, $k))->count() }})
                     </button>
                 @endforeach
@@ -84,7 +84,7 @@
                                 <div><div class="mehse-soluk">İlerleme</div><strong>Ön test {{ $a->on_test_puani ?? '—' }} · Ders {{ $biten }}/{{ $toplam }} · Son sınav {{ $sonSinav ? $sonSinav->puan : '—' }}</strong></div>
                                 <div><div class="mehse-soluk">Gönderim</div><strong>{{ $a->atandi_at?->format('d.m.Y') ?? '—' }}</strong></div>
                                 <div><div class="mehse-soluk">Son giriş</div><strong>{{ $sonGiris?->format('d.m.Y H:i') ?? '—' }}</strong></div>
-                                <div><div class="mehse-soluk">Son geçerlilik</div><strong>{{ $a->son_tarih?->format('d.m.Y') ?? '—' }}</strong>@if (\App\Filament\Pages\UzaktanEgitimAtama::genelFiltreUyar($a, 'gecikti')) <span style="color:#b91c1c;font-size:.75rem">· geçti</span>@endif</div>
+                                <div><div class="mehse-soluk">Son geçerlilik</div><strong>{{ $a->son_tarih?->format('d.m.Y') ?? '—' }}</strong>@if (\App\Filament\Pages\UzaktanEgitimAtama::genelFiltreUyar($a, 'gecikti')) <span style="color:var(--mt-tehlike-koyu, #b91c1c);font-size:.75rem">· geçti</span>@endif</div>
                             </div>
                             <div style="display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.8rem;align-items:center">
                                 @include('filament.pages.partials.uzaktan-egitim-onay-dugmeleri')
@@ -93,7 +93,7 @@
                                 @endif
                                 <button type="button" wire:click="detayaGit({{ $a->id }})" style="font-size:.8rem;padding:.3rem .7rem;border:1px solid rgb(79 70 229 / .5);border-radius:.45rem;background:none;color:rgb(79 70 229);font-weight:600;cursor:pointer;min-height:2rem">Ayrıntılı kayıt</button>
                                 @if (\App\Support\UzaktanEgitimAtayici::baslamadiMi($a))
-                                    <button type="button" wire:click="atamaIptal({{ $a->id }})" wire:confirm="Eğitim iptal edilsin mi? Çalışan henüz başlamadığı için kayıt silinir." style="font-size:.8rem;padding:.3rem .7rem;border:1px solid rgb(185 28 28 / .5);border-radius:.45rem;background:none;color:#b91c1c;cursor:pointer;min-height:2rem">İptal et</button>
+                                    <button type="button" wire:click="atamaIptal({{ $a->id }})" wire:confirm="Eğitim iptal edilsin mi? Çalışan henüz başlamadığı için kayıt silinir." style="font-size:.8rem;padding:.3rem .7rem;border:1px solid rgb(185 28 28 / .5);border-radius:.45rem;background:none;color:var(--mt-tehlike-koyu, #b91c1c);cursor:pointer;min-height:2rem">İptal et</button>
                                 @endif
                             </div>
                         </div>
@@ -232,18 +232,18 @@
                                 <div class="mehse-soluk">
                                     @if ($a->on_test_puani !== null)ön test {{ $a->on_test_puani }} · @endif
                                     {{ $a->sinavSonuclari()->count() }} deneme
-                                    @if ($a->yeniden_baslatma) · <span style="color:#b91c1c">{{ $a->yeniden_baslatma }} kez baştan</span>@endif
+                                    @if ($a->yeniden_baslatma) · <span style="color:var(--mt-tehlike-koyu, #b91c1c)">{{ $a->yeniden_baslatma }} kez baştan</span>@endif
                                 </div>
                             </td>
                             <td style="padding:.5rem">
                                 @if ($a->durum === 'onay_bekliyor')
-                                    <span style="color:#b45309;font-weight:700">⏳ Sınav geçti · {{ $a->durumEtiketi() }}</span>
+                                    <span style="color:var(--mt-uyari, #b45309);font-weight:700">⏳ Sınav geçti · {{ $a->durumEtiketi() }}</span>
                                 @elseif ($a->durum === 'ih_onay_bekliyor')
-                                    <span style="color:#2563eb;font-weight:700">⏳ İGU onayladı · İH Onayı Bekliyor</span>
+                                    <span style="color:var(--mt-vurgu, #2563eb);font-weight:700">⏳ İGU onayladı · İH Onayı Bekliyor</span>
                                     <div class="mehse-soluk">Hekim: {{ $a->calisan?->firma?->isyeriHekimi?->ad_soyad ?? 'firmada kayıtlı değil' }}</div>
                                 @elseif ($a->durum === 'tamamlandi')
                                     <span style="color:rgb(21 128 61);font-weight:700">☑ Tamamlandı</span>
-                                    <div class="mehse-soluk">{{ $a->tamamlandi_at?->format('d.m.Y') }}@if ($a->egitimKaydinaIslenirMi()) · kayda işlendi @elseif ($a->dorduncuKonuYuzYuzeMi()) · <span style="color:#b45309">1–3. konular tamam, 4. konu yüz yüze bekleniyor</span> @elseif ($a->yuzYuzeTamamlamaGerekirMi()) · <span style="color:#b45309">online 4 ders saati tamam, yüz yüze 4 ders saati bekleniyor</span> @endif</div>
+                                    <div class="mehse-soluk">{{ $a->tamamlandi_at?->format('d.m.Y') }}@if ($a->egitimKaydinaIslenirMi()) · kayda işlendi @elseif ($a->dorduncuKonuYuzYuzeMi()) · <span style="color:var(--mt-uyari, #b45309)">1–3. konular tamam, 4. konu yüz yüze bekleniyor</span> @elseif ($a->yuzYuzeTamamlamaGerekirMi()) · <span style="color:var(--mt-uyari, #b45309)">online 4 ders saati tamam, yüz yüze 4 ders saati bekleniyor</span> @endif</div>
                                 @else
                                     <span style="font-size:.75rem;color:{{ $a->durum === 'basarisiz' ? 'rgb(185 28 28)' : 'rgb(107 114 128)' }}">
                                         ☐ {{ $a->durumEtiketi() }}@if ($a->gecikti()) · gecikti @endif
@@ -254,7 +254,7 @@
                                 @include('filament.pages.partials.uzaktan-egitim-onay-dugmeleri')
                                 <button wire:click="detayAc({{ $a->id }})" style="background:none;border:0;color:rgb(79 70 229);cursor:pointer;font-size:.8rem;font-weight:600">{{ $this->detayId === $a->id ? 'Detayı Kapat' : 'Detay' }}</button>
                                 <button wire:click="sifreYenile({{ $a->calisan_id }})" wire:confirm="Yeni geçici şifre üretilsin mi?" style="background:none;border:0;color:rgb(107 114 128);cursor:pointer;font-size:.8rem">Şifre</button>
-                                <button wire:click="atamaSil({{ $a->id }})" wire:confirm="Atama silinsin mi?" style="background:none;border:0;color:#b91c1c;cursor:pointer;font-size:.8rem">Sil</button>
+                                <button wire:click="atamaSil({{ $a->id }})" wire:confirm="Atama silinsin mi?" style="background:none;border:0;color:var(--mt-tehlike-koyu, #b91c1c);cursor:pointer;font-size:.8rem">Sil</button>
                             </td>
                         </tr>
                     @endforeach
@@ -276,8 +276,8 @@
                 <div style="display:flex;flex-direction:column;gap:.35rem">
                     @foreach ($this->hatirlatilacaklar as $a)
                         <div wire:key="hat-{{ $a->id }}" style="display:flex;justify-content:space-between;align-items:center;gap:.6rem;flex-wrap:wrap;font-size:.83rem;border-top:1px solid rgb(107 114 128 / .15);padding-top:.35rem">
-                            <span>{{ $a->calisan->ad_soyad }} <span style="color:rgb(107 114 128);font-size:.75rem">· {{ $a->izlenenDersSayisi() }}/{{ $a->toplamDersSayisi() }} ders · {{ $a->durumEtiketi() }}@if ($a->gecikti()) · <span style="color:#b91c1c">gecikti</span>@endif @unless ($a->calisan->telefon) · telefon yok @endunless</span></span>
-                            <a href="{{ $this->hatirlatmaLinki($a) }}" target="_blank" rel="noopener" style="background:#15803d;color:#fff;padding:.2rem .6rem;border-radius:.4rem;font-size:.75rem;text-decoration:none;white-space:nowrap">📲 WhatsApp Hatırlat</a>
+                            <span>{{ $a->calisan->ad_soyad }} <span style="color:rgb(107 114 128);font-size:.75rem">· {{ $a->izlenenDersSayisi() }}/{{ $a->toplamDersSayisi() }} ders · {{ $a->durumEtiketi() }}@if ($a->gecikti()) · <span style="color:var(--mt-tehlike-koyu, #b91c1c)">gecikti</span>@endif @unless ($a->calisan->telefon) · telefon yok @endunless</span></span>
+                            <a href="{{ $this->hatirlatmaLinki($a) }}" target="_blank" rel="noopener" style="background:var(--mt-basari, #15803d);color:#fff;padding:.2rem .6rem;border-radius:.4rem;font-size:.75rem;text-decoration:none;white-space:nowrap">📲 WhatsApp Hatırlat</a>
                         </div>
                     @endforeach
                 </div>

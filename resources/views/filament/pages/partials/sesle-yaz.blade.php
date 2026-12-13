@@ -33,9 +33,9 @@
 }" style="display:inline-flex;align-items:center">
     <button type="button" x-on:click="baslatDurdur()"
         x-bind:style="{
-            background: dinliyor ? 'rgb(220 38 38 / .14)' : '#F8FAFC',
+            background: dinliyor ? 'rgb(220 38 38 / .14)' : 'var(--mt-yuzey-2, #F8FAFC)',
             borderColor: dinliyor ? 'rgb(220 38 38)' : 'rgb(107 114 128 / .35)',
-            color: dinliyor ? 'rgb(220 38 38)' : '#334155'
+            color: dinliyor ? 'rgb(220 38 38)' : 'var(--mt-metin-koyu, #334155)'
         }"
         style="font-size:.76rem;font-weight:600;padding:.38rem .75rem;min-height:2.2rem;border-radius:999px;border:1px solid rgb(107 114 128 / .35);cursor:pointer;display:inline-flex;align-items:center;gap:.3rem"
         title="Mikrofonla Türkçe dikte (Sesle Yaz)">

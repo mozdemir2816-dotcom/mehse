@@ -32,31 +32,31 @@
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:.75rem;margin-bottom:1rem">
         <a href="{{ $linkler['gozetim'] }}" style="display:flex;align-items:center;justify-content:space-between;padding:.8rem 1rem;border-radius:.75rem;border:1px solid rgb(225 29 72 / .28);background:rgb(225 29 72 / .05);text-decoration:none">
             <div>
-                <div style="font-size:.75rem;font-weight:700;color:#BE123C;text-transform:uppercase">Süresi Geçen Muayene</div>
-                <div style="font-size:.75rem;color:#64748B;margin-top:.15rem">Acil yenileme gerekli</div>
+                <div style="font-size:.75rem;font-weight:700;color:var(--mt-tehlike, #BE123C);text-transform:uppercase">Süresi Geçen Muayene</div>
+                <div style="font-size:.75rem;color:var(--mt-metin-soluk, #64748B);margin-top:.15rem">Acil yenileme gerekli</div>
             </div>
-            <div style="font-size:1.6rem;font-weight:800;color:#BE123C">{{ $gecmisSayisi }}</div>
+            <div style="font-size:1.6rem;font-weight:800;color:var(--mt-tehlike, #BE123C)">{{ $gecmisSayisi }}</div>
         </a>
         <a href="{{ $linkler['gozetim'] }}" style="display:flex;align-items:center;justify-content:space-between;padding:.8rem 1rem;border-radius:.75rem;border:1px solid rgb(217 119 6 / .28);background:rgb(217 119 6 / .06);text-decoration:none">
             <div>
-                <div style="font-size:.75rem;font-weight:700;color:#B45309;text-transform:uppercase">Yaklaşan (30 Gün)</div>
-                <div style="font-size:.75rem;color:#64748B;margin-top:.15rem">Periyodik kontrol takvimi</div>
+                <div style="font-size:.75rem;font-weight:700;color:var(--mt-uyari, #B45309);text-transform:uppercase">Yaklaşan (30 Gün)</div>
+                <div style="font-size:.75rem;color:var(--mt-metin-soluk, #64748B);margin-top:.15rem">Periyodik kontrol takvimi</div>
             </div>
-            <div style="font-size:1.6rem;font-weight:800;color:#B45309">{{ $yaklasanSayisi }}</div>
+            <div style="font-size:1.6rem;font-weight:800;color:var(--mt-uyari, #B45309)">{{ $yaklasanSayisi }}</div>
         </a>
         <a href="{{ $linkler['teblig'] }}" style="display:flex;align-items:center;justify-content:space-between;padding:.8rem 1rem;border-radius:.75rem;border:1px solid rgb(3 105 161 / .28);background:rgb(3 105 161 / .05);text-decoration:none">
             <div>
-                <div style="font-size:.75rem;font-weight:700;color:#0369A1;text-transform:uppercase">Onay Bekleyen Sağlık Tebliği</div>
-                <div style="font-size:.75rem;color:#64748B;margin-top:.15rem">İşveren tebellüğü bekleniyor</div>
+                <div style="font-size:.75rem;font-weight:700;color:var(--mt-vurgu, #0369A1);text-transform:uppercase">Onay Bekleyen Sağlık Tebliği</div>
+                <div style="font-size:.75rem;color:var(--mt-metin-soluk, #64748B);margin-top:.15rem">İşveren tebellüğü bekleniyor</div>
             </div>
-            <div style="font-size:1.6rem;font-weight:800;color:#0369A1">{{ $bekleyenTeblig }}</div>
+            <div style="font-size:1.6rem;font-weight:800;color:var(--mt-vurgu, #0369A1)">{{ $bekleyenTeblig }}</div>
         </a>
         <a href="{{ $linkler['calisan'] }}" style="display:flex;align-items:center;justify-content:space-between;padding:.8rem 1rem;border-radius:.75rem;border:1px solid rgb(4 120 87 / .28);background:rgb(4 120 87 / .05);text-decoration:none">
             <div>
-                <div style="font-size:.75rem;font-weight:700;color:#047857;text-transform:uppercase">Atanan Firmalar / Çalışan</div>
-                <div style="font-size:.75rem;color:#64748B;margin-top:.15rem">{{ $firmaSayisi }} firma (salt okunur liste)</div>
+                <div style="font-size:.75rem;font-weight:700;color:var(--mt-basari-koyu, #047857);text-transform:uppercase">Atanan Firmalar / Çalışan</div>
+                <div style="font-size:.75rem;color:var(--mt-metin-soluk, #64748B);margin-top:.15rem">{{ $firmaSayisi }} firma (salt okunur liste)</div>
             </div>
-            <div style="font-size:1.6rem;font-weight:800;color:#047857">{{ $calisanSayisi }}</div>
+            <div style="font-size:1.6rem;font-weight:800;color:var(--mt-basari-koyu, #047857)">{{ $calisanSayisi }}</div>
         </a>
     </div>
 
@@ -64,12 +64,12 @@
         <x-slot name="heading">Atandığınız Firmalarda Yaklaşan ve Süresi Geçen Muayeneler ({{ $kalemler->count() }})</x-slot>
 
         @if ($kalemler->isEmpty())
-            <p style="font-size:.84rem;color:#64748B">Atandığınız firmalarda 30 gün içinde dolacak veya süresi geçmiş periyodik muayene bulunmamaktadır.</p>
+            <p style="font-size:.84rem;color:var(--mt-metin-soluk, #64748B)">Atandığınız firmalarda 30 gün içinde dolacak veya süresi geçmiş periyodik muayene bulunmamaktadır.</p>
         @else
             <div style="overflow-x:auto">
                 <table style="width:100%;border-collapse:collapse;font-size:.83rem">
                     <thead>
-                        <tr style="border-bottom:1px solid #E2E8F0;text-align:left;color:#475569">
+                        <tr style="border-bottom:1px solid var(--mt-kenar, #E2E8F0);text-align:left;color:var(--mt-metin, #475569)">
                             <th style="padding:.5rem">Firma</th>
                             <th style="padding:.5rem">Çalışan</th>
                             <th style="padding:.5rem">Muayene Türü</th>
@@ -80,7 +80,7 @@
                     </thead>
                     <tbody>
                         @foreach ($kalemler as $k)
-                            <tr style="border-bottom:1px solid #F1F5F9">
+                            <tr style="border-bottom:1px solid var(--mt-yuzey-2, #F1F5F9)">
                                 <td style="padding:.5rem;font-weight:600">{{ $k['firma'] }}</td>
                                 <td style="padding:.5rem">{{ $k['ad_soyad'] }}</td>
                                 <td style="padding:.5rem">{{ $k['tur'] }}</td>
@@ -92,7 +92,7 @@
                                 </td>
                                 <td style="padding:.5rem;text-align:right;white-space:nowrap">
                                     <a href="{{ \App\Filament\Pages\MuayeneFormu::getUrl(array_filter(['firma' => $k['firma_id'], 'calisan' => $k['calisan_id']])) }}"
-                                       style="font-size:.76rem;font-weight:700;color:#2563EB;text-decoration:none">EK-2 Aç →</a>
+                                       style="font-size:.76rem;font-weight:700;color:var(--mt-vurgu, #2563EB);text-decoration:none">EK-2 Aç →</a>
                                 </td>
                             </tr>
                         @endforeach

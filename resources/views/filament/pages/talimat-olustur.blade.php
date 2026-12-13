@@ -58,14 +58,14 @@
                             <span style="display:flex;align-items:center;gap:.3rem;flex-shrink:0">
                                 <span style="font-size:.68rem;background:{{ $mor }};color:#fff;padding:1px 6px;border-radius:3px">Arşivim</span>
                                 <span role="button" wire:click.stop="kendiSablonSil({{ $s['anahtar'] }})" title="Şablonu sil"
-                                    style="color:#b91c1c;cursor:pointer;font-size:.8rem">✕</span>
+                                    style="color:var(--mt-tehlike-koyu, #b91c1c);cursor:pointer;font-size:.8rem">✕</span>
                             </span>
                         @endif
                     </div>
                     <div style="font-weight:700;font-size:.85rem;margin:.15rem 0">
                         {{ $s['baslik'] }}
                         @if (! empty($s['onerilen']))
-                            <span title="Firmanın ekipman envanterinde bu talimatla ilgili makine var" style="font-size:.68rem;background:#0ea5e9;color:#fff;padding:1px 5px;border-radius:3px;vertical-align:middle">Önerilen</span>
+                            <span title="Firmanın ekipman envanterinde bu talimatla ilgili makine var" style="font-size:.68rem;background:var(--mt-vurgu-parlak, #0ea5e9);color:#fff;padding:1px 5px;border-radius:3px;vertical-align:middle">Önerilen</span>
                         @endif
                         @if (! empty($s['bolumler']))
                             <span style="font-size:.68rem;background:rgb(4 120 87);color:#fff;padding:1px 5px;border-radius:3px;vertical-align:middle">Bölümlü</span>
@@ -164,7 +164,7 @@
                         @foreach ($maddeler as $i => $m)
                             <li style="display:flex;justify-content:space-between;gap:.5rem">
                                 <span style="white-space:pre-line">{{ $m }}</span>
-                                <button type="button" wire:click="maddeSil({{ $i }})" style="color:#b91c1c;cursor:pointer;background:none;border:none;flex-shrink:0">✕</button>
+                                <button type="button" wire:click="maddeSil({{ $i }})" style="color:var(--mt-tehlike-koyu, #b91c1c);cursor:pointer;background:none;border:none;flex-shrink:0">✕</button>
                             </li>
                         @endforeach
                     </ol>

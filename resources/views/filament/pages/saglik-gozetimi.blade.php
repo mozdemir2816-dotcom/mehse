@@ -27,7 +27,7 @@
     @if ($this->firma)
         @if (! $this->tibbiVeriGorebilirMi)
             {{-- KVKK Katman 1 (Genel Takip — İSG Uzmanı / Admin): Sadece tarih, kalan gün ve uygunluk durumu --}}
-            <div style="padding:.7rem 1rem;border-radius:.65rem;background:#FFFBEB;border:1px solid #FDE68A;color:#92400E;font-size:.82rem">
+            <div style="padding:.7rem 1rem;border-radius:.65rem;background:var(--mt-uyari-zemin, #FFFBEB);border:1px solid var(--mt-uyari-kenar, #FDE68A);color:var(--mt-uyari-koyu, #92400E);font-size:.82rem">
                 🔒 <strong>KVKK m.6 &amp; 6331 m.15/5 Tıbbi Veri İzolasyonu:</strong> Bu ekranda yalnızca muayene tarihleri, geçerlilik süreleri ve <em>Çalışmaya Uygun / Şartlı Uygun</em> durumları görüntülenir. EK-2 klinik detayları, hekim notları, tanı alanları ve tahlil/tetkik dosyaları yalnızca yetkili <strong>İşyeri Hekimi</strong> tarafından görüntülenebilir.
             </div>
 
@@ -60,7 +60,7 @@
                                         <td style="padding:.5rem;font-weight:600">
                                             {{ $gt['sonraki_tarih'] }}
                                             @if ($gt['kalan_gun'] !== null)
-                                                <div style="font-size:.73rem;color:{{ $gt['kalan_gun'] < 0 ? '#b91c1c' : ($gt['kalan_gun'] <= 30 ? '#b45309' : '#047857') }}">
+                                                <div style="font-size:.73rem;color:{{ $gt['kalan_gun'] < 0 ? 'var(--mt-tehlike-koyu, #b91c1c)' : ($gt['kalan_gun'] <= 30 ? 'var(--mt-uyari, #b45309)' : 'var(--mt-basari-koyu, #047857)') }}">
                                                     {{ $gt['kalan_gun'] < 0 ? abs($gt['kalan_gun']).' gün geçti' : ($gt['kalan_gun'] === 0 ? 'Bugün' : $gt['kalan_gun'].' gün kaldı') }}
                                                 </div>
                                             @endif
@@ -84,7 +84,7 @@
                 @php $aktif = $sekme === $anahtar; @endphp
                 <button type="button" wire:click="sekmeSec('{{ $anahtar }}')"
                     style="flex:1;min-width:130px;padding:.48rem .75rem;border:none;border-radius:.45rem;cursor:pointer;font-weight:600;font-size:.83rem;
-                        background:{{ $aktif ? '#2563EB' : 'transparent' }};color:{{ $aktif ? '#fff' : 'inherit' }}">
+                        background:{{ $aktif ? 'var(--mt-vurgu, #2563EB)' : 'transparent' }};color:{{ $aktif ? '#fff' : 'inherit' }}">
                     {{ $etiket }}
                 </button>
             @endforeach
@@ -135,7 +135,7 @@
             <x-slot name="heading">Tetkik Satırı Ekle</x-slot>
 
             @if ($this->calisanlar->isEmpty())
-                <p style="font-size:.82rem;color:#b45309">Bu firmaya kayıtlı aktif çalışan yok — önce Çalışanlar ekranından ekleyin.</p>
+                <p style="font-size:.82rem;color:var(--mt-uyari, #b45309)">Bu firmaya kayıtlı aktif çalışan yok — önce Çalışanlar ekranından ekleyin.</p>
             @else
                 <div style="{{ $kutu }};display:grid;grid-template-columns:1.4fr 1.6fr auto auto;gap:.5rem;align-items:end">
                     <div>
@@ -200,10 +200,10 @@
                                     </td>
                                     <td style="padding:.35rem">{{ $this->turler[$s['tetkik_turu']]['ad'] ?? $s['tetkik_turu'] }}</td>
                                     <td style="padding:.35rem"><input type="date" wire:model.blur="satirlar.{{ $i }}.tarih" style="{{ $girdi }}"></td>
-                                    <td style="padding:.35rem;{{ $gecmis ? 'color:#b91c1c;font-weight:600' : ($yaklasan ? 'color:#b45309;font-weight:600' : 'color:rgb(107 114 128)') }}">
+                                    <td style="padding:.35rem;{{ $gecmis ? 'color:var(--mt-tehlike-koyu, #b91c1c);font-weight:600' : ($yaklasan ? 'color:var(--mt-uyari, #b45309);font-weight:600' : 'color:rgb(107 114 128)') }}">
                                         {{ $sonraki ? $sonraki->format('d.m.Y') : '—' }}
                                         @if ($kalanGun !== null)
-                                            <div style="font-size:.7rem;font-weight:600;color:{{ $kalanGun < 0 ? '#b91c1c' : ($yaklasan ? '#b45309' : 'rgb(107 114 128)') }}">
+                                            <div style="font-size:.7rem;font-weight:600;color:{{ $kalanGun < 0 ? 'var(--mt-tehlike-koyu, #b91c1c)' : ($yaklasan ? 'var(--mt-uyari, #b45309)' : 'rgb(107 114 128)') }}">
                                                 {{ $kalanGun < 0 ? abs($kalanGun).' gün geçti' : ($kalanGun === 0 ? 'Bugün' : $kalanGun.' gün kaldı') }}
                                             </div>
                                         @endif
@@ -227,14 +227,14 @@
                                         @if (!empty($s['calisan_id']))
                                             <a href="{{ \App\Filament\Pages\MuayeneFormu::getUrl(['firma' => $this->firmaId, 'calisan' => $s['calisan_id']]) }}"
                                                 title="Bu çalışan için EK-2 Muayene Formu oluştur"
-                                                style="font-size:.72rem;font-weight:700;color:#2563eb;text-decoration:none;margin-right:.45rem">EK-2 →</a>
+                                                style="font-size:.72rem;font-weight:700;color:var(--mt-vurgu, #2563eb);text-decoration:none;margin-right:.45rem">EK-2 →</a>
                                             @if (in_array($s['sonuc'] ?? '', ['sartli', 'uygun_degil'], true) || ($s['tetkik_turu'] ?? '') === 'ise_donus')
                                                 <a href="{{ \App\Filament\Pages\IseDonusBelgesi::getUrl(['firma' => $this->firmaId, 'calisan' => $s['calisan_id']]) }}"
                                                     title="Bu çalışan için İşe Dönüş / Kısıtlama Belgesi hazırla"
-                                                    style="font-size:.72rem;font-weight:700;color:#b45309;text-decoration:none;margin-right:.45rem">İşe Dönüş →</a>
+                                                    style="font-size:.72rem;font-weight:700;color:var(--mt-uyari, #b45309);text-decoration:none;margin-right:.45rem">İşe Dönüş →</a>
                                             @endif
                                         @endif
-                                        <button type="button" wire:click="satirSil({{ $i }})" style="color:#b91c1c;background:none;border:none;cursor:pointer;font-size:1rem">✕</button>
+                                        <button type="button" wire:click="satirSil({{ $i }})" style="color:var(--mt-tehlike-koyu, #b91c1c);background:none;border:none;cursor:pointer;font-size:1rem">✕</button>
                                     </td>
                                 </tr>
                             @endforeach
@@ -255,7 +255,7 @@
                     <x-filament::button size="sm" color="gray" icon="heroicon-o-document-arrow-down" wire:click="protokolDefteriPdf">Protokol Defteri (PDF)</x-filament::button>
                 </x-slot>
                 @unless ($this->tibbiVeriGorebilirMi)
-                    <div style="margin-bottom:.75rem;padding:.55rem .8rem;border-radius:.5rem;border:1px solid rgb(217 119 6 / .5);background:rgb(217 119 6 / .08);color:#92400e;font-size:.78rem">
+                    <div style="margin-bottom:.75rem;padding:.55rem .8rem;border-radius:.5rem;border:1px solid rgb(217 119 6 / .5);background:rgb(217 119 6 / .08);color:var(--mt-uyari-koyu, #92400e);font-size:.78rem">
                         🔒 <strong>6331 m.15/5 &amp; KVKK m.6 Gizlilik Koruması:</strong> Çalışanların tıbbi tanı ve klinik işlem detayları yalnızca İşyeri Hekimi / DSP yetkisinde görünür; bu ekranda maskelenmiştir.
                     </div>
                 @endunless
@@ -307,14 +307,14 @@
                                     <td style="padding:.4rem;font-weight:600">{{ $r->calisan_ad_soyad }}</td>
                                     <td style="padding:.4rem">
                                         @if ($this->tibbiVeriGorebilirMi)
-                                            {{ $r->basvuru_nedeni }}@if ($r->bulgu_tani) <span style="font-size:.73rem;color:#6b7280">({{ $r->bulgu_tani }})</span>@endif
+                                            {{ $r->basvuru_nedeni }}@if ($r->bulgu_tani) <span style="font-size:.73rem;color:var(--mt-metin-soluk, #6b7280)">({{ $r->bulgu_tani }})</span>@endif
                                             @if ($r->yapilan_islem)<div style="font-size:.73rem;color:rgb(107 114 128)">{{ $r->yapilan_islem }}</div>@endif
                                         @else
-                                            <span style="font-size:.75rem;color:#6b7280;font-style:italic">[Gizli — 6331 m.15/5]</span>
+                                            <span style="font-size:.75rem;color:var(--mt-metin-soluk, #6b7280);font-style:italic">[Gizli — 6331 m.15/5]</span>
                                         @endif
                                     </td>
                                     <td style="padding:.4rem">{{ $r->sonucEtiketi() }}</td>
-                                    <td style="padding:.4rem;text-align:right"><button type="button" wire:click="revirSil({{ $r->id }})" wire:confirm="Bu revir kaydı silinsin mi?" style="color:#b91c1c;background:none;border:none;cursor:pointer">✕</button></td>
+                                    <td style="padding:.4rem;text-align:right"><button type="button" wire:click="revirSil({{ $r->id }})" wire:confirm="Bu revir kaydı silinsin mi?" style="color:var(--mt-tehlike-koyu, #b91c1c);background:none;border:none;cursor:pointer">✕</button></td>
                                 </tr>
                             @empty
                                 <tr><td colspan="6" style="padding:1rem;text-align:center;color:rgb(107 114 128)">Henüz revir başvurusu yok.</td></tr>
@@ -372,13 +372,13 @@
                                     <td style="padding:.4rem;font-weight:600">{{ $ek->malzeme_adi }}<div style="font-size:.72rem;color:rgb(107 114 128)">{{ \App\Models\EczaDolabiKalemi::KATEGORILER[$ek->kategori] ?? $ek->kategori }}</div></td>
                                     <td style="padding:.4rem">{{ $ek->konum ?: '—' }}</td>
                                     <td style="padding:.4rem;white-space:nowrap">
-                                        <button type="button" wire:click="eczaMiktarDegistir({{ $ek->id }}, -1)" style="padding:.1rem .4rem;border:1px solid #cbd5e1;border-radius:4px;cursor:pointer">−</button>
+                                        <button type="button" wire:click="eczaMiktarDegistir({{ $ek->id }}, -1)" style="padding:.1rem .4rem;border:1px solid var(--mt-kenar-koyu, #cbd5e1);border-radius:4px;cursor:pointer">−</button>
                                         <strong style="margin:0 .4rem">{{ $ek->miktar }} {{ $ek->birim }}</strong>
-                                        <button type="button" wire:click="eczaMiktarDegistir({{ $ek->id }}, 1)" style="padding:.1rem .4rem;border:1px solid #cbd5e1;border-radius:4px;cursor:pointer">+</button>
+                                        <button type="button" wire:click="eczaMiktarDegistir({{ $ek->id }}, 1)" style="padding:.1rem .4rem;border:1px solid var(--mt-kenar-koyu, #cbd5e1);border-radius:4px;cursor:pointer">+</button>
                                     </td>
                                     <td style="padding:.4rem;white-space:nowrap">{{ $ek->skt?->format('d.m.Y') ?: '—' }}</td>
                                     <td style="padding:.4rem"><span style="font-size:.73rem;font-weight:700;color:{{ $drRenk }}">{{ $ek->durumEtiketi() }}</span></td>
-                                    <td style="padding:.4rem;text-align:right"><button type="button" wire:click="eczaSil({{ $ek->id }})" wire:confirm="Bu ecza dolabı kaydı kalıcı olarak silinsin mi?" style="color:#b91c1c;background:none;border:none;cursor:pointer">✕</button></td>
+                                    <td style="padding:.4rem;text-align:right"><button type="button" wire:click="eczaSil({{ $ek->id }})" wire:confirm="Bu ecza dolabı kaydı kalıcı olarak silinsin mi?" style="color:var(--mt-tehlike-koyu, #b91c1c);background:none;border:none;cursor:pointer">✕</button></td>
                                 </tr>
                             @empty
                                 <tr><td colspan="6" style="padding:1rem;text-align:center;color:rgb(107 114 128)">Ecza dolabı kalemi tanımlanmamış.</td></tr>
@@ -425,10 +425,10 @@
                                     <td style="padding:.4rem;font-weight:600">{{ $a->calisan_ad_soyad }}</td>
                                     <td style="padding:.4rem">{{ $a->asi_turu }} · <strong>{{ $a->doz }}</strong></td>
                                     <td style="padding:.4rem;white-space:nowrap">{{ $a->yapilma_tarihi?->format('d.m.Y') }}</td>
-                                    <td style="padding:.4rem;white-space:nowrap;color:{{ $sd === 'gecikti' ? '#dc2626' : ($sd === 'yaklasan' ? '#d97706' : 'inherit') }};font-weight:{{ in_array($sd, ['gecikti', 'yaklasan'], true) ? '700' : '400' }}">
+                                    <td style="padding:.4rem;white-space:nowrap;color:{{ $sd === 'gecikti' ? 'var(--mt-tehlike, #dc2626)' : ($sd === 'yaklasan' ? 'var(--mt-uyari, #d97706)' : 'inherit') }};font-weight:{{ in_array($sd, ['gecikti', 'yaklasan'], true) ? '700' : '400' }}">
                                         {{ $a->sonraki_doz_tarihi?->format('d.m.Y') ?: 'Tamamlandı' }}
                                     </td>
-                                    <td style="padding:.4rem;text-align:right"><button type="button" wire:click="asiSil({{ $a->id }})" wire:confirm="Bu aşı kaydı kalıcı olarak silinsin mi?" style="color:#b91c1c;background:none;border:none;cursor:pointer">✕</button></td>
+                                    <td style="padding:.4rem;text-align:right"><button type="button" wire:click="asiSil({{ $a->id }})" wire:confirm="Bu aşı kaydı kalıcı olarak silinsin mi?" style="color:var(--mt-tehlike-koyu, #b91c1c);background:none;border:none;cursor:pointer">✕</button></td>
                                 </tr>
                             @empty
                                 <tr><td colspan="5" style="padding:1rem;text-align:center;color:rgb(107 114 128)">Aşı kaydı bulunmuyor.</td></tr>

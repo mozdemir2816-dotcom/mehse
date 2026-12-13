@@ -4,7 +4,7 @@
     {{-- OSGB Canlı Saha Ekibi Konumları (sol alt "📍 Konum Açık" ile paylaşılan konumlar) --}}
     @if (count($this->aktifKonumlar) > 0)
         <div style="border:1px solid rgb(34 197 94 / .45);background:rgb(34 197 94 / .07);border-radius:.75rem;padding:.85rem 1rem">
-            <div style="font-weight:700;font-size:.86rem;color:#15803d;margin-bottom:.45rem">
+            <div style="font-weight:700;font-size:.86rem;color:var(--mt-basari, #15803d);margin-bottom:.45rem">
                 📍 Canlı Saha Konumu Paylaşan Ekip ({{ count($this->aktifKonumlar) }})
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:.5rem">
@@ -14,7 +14,7 @@
                         <span style="color:rgb(95 87 112)">· {{ $k['guncelleme'] ?: 'Az önce' }}</span>
                         @if ($k['harita_url'])
                             <a href="{{ $k['harita_url'] }}" target="_blank" rel="noopener noreferrer"
-                                style="font-weight:700;color:#0369a1;text-decoration:underline">Haritada Gör ↗</a>
+                                style="font-weight:700;color:var(--mt-vurgu, #0369a1);text-decoration:underline">Haritada Gör ↗</a>
                         @else
                             <span style="color:rgb(180 83 9)">(koordinat bekleniyor)</span>
                         @endif
@@ -61,13 +61,13 @@
                         <div style="display:flex;align-items:center;gap:.45rem;flex-wrap:wrap">
                             <span style="font-weight:700">{{ $kullanici->name }}</span>
                             @if ($kKonumAktif)
-                                <span style="font-size:.7rem;font-weight:700;padding:.1rem .45rem;border-radius:9999px;background:rgb(34 197 94 / .15);color:#15803d">
+                                <span style="font-size:.7rem;font-weight:700;padding:.1rem .45rem;border-radius:9999px;background:rgb(34 197 94 / .15);color:var(--mt-basari, #15803d)">
                                     📍 Konum Açık{{ ! empty($kKonum['guncelleme']) ? ' · '.$kKonum['guncelleme'] : '' }}
                                 </span>
                                 @if ($kEnlem !== null && $kBoylam !== null)
                                     <a href="{{ sprintf('https://www.google.com/maps?q=%.6f,%.6f', $kEnlem, $kBoylam) }}" target="_blank" rel="noopener noreferrer"
                                         x-on:click.stop
-                                        style="font-size:.72rem;color:#0369a1;text-decoration:underline;font-weight:600">Harita ↗</a>
+                                        style="font-size:.72rem;color:var(--mt-vurgu, #0369a1);text-decoration:underline;font-weight:600">Harita ↗</a>
                                 @endif
                             @endif
                         </div>
@@ -80,7 +80,7 @@
                         @php
                             $kalan = $kullanici->abonelikKalanGun();
                         @endphp
-                        <div style="font-size:.78rem;margin-top:.2rem;color:{{ $kalan === null ? 'rgb(95 87 112)' : ($kalan < 0 ? '#b91c1c' : ($kalan <= 7 ? '#b45309' : '#047857')) }}">
+                        <div style="font-size:.78rem;margin-top:.2rem;color:{{ $kalan === null ? 'rgb(95 87 112)' : ($kalan < 0 ? 'var(--mt-tehlike-koyu, #b91c1c)' : ($kalan <= 7 ? 'var(--mt-uyari, #b45309)' : 'var(--mt-basari-koyu, #047857)')) }}">
                             {{ \App\Models\User::ABONELIK_PLANLARI[$kullanici->abonelik_plani] ?? $kullanici->abonelik_plani }} ·
                             @if ($kalan === null)
                                 süresiz

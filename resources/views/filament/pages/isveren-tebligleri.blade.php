@@ -15,13 +15,13 @@
         Gönderilen tebliğler silinemez ve değiştirilemez (hatalı kayıt için <em>İptal / Düzeltme Tebliği</em> yayınlanır).
     </p>
 
-    <div style="border:1px solid #FDE047;background:#FEF9C3;color:#854D0E;border-radius:10px;padding:10px 14px;font-size:13px;line-height:1.45">
+    <div style="border:1px solid var(--mt-uyari-parlak, #FDE047);background:var(--mt-uyari-zemin, #FEF9C3);color:var(--mt-uyari-koyu, #854D0E);border-radius:10px;padding:10px 14px;font-size:13px;line-height:1.45">
         <strong>Yasal Bilgilendirme:</strong> Dijital tebliğ sistemi, noter veya İŞKUR onaylı fiziki <strong>Tespit ve Öneri Defterinin</strong> yasal olarak yerine geçmez; 6331 s. Kanun m.8 ve HMK m.199 kapsamında destekleyici güçlü elektronik bildirim &amp; tebellüğ ispat aracıdır.
     </div>
 
     @if (! $this->tabloHazirMi)
         <x-filament::section>
-            <p style="font-size:14px;color:#991B1B">Tebliğ tabloları henüz oluşturulmamış. Yönetici komutu (<code>kurulum:tebligler</code>) çalıştırılmalıdır.</p>
+            <p style="font-size:14px;color:var(--mt-tehlike-koyu, #991B1B)">Tebliğ tabloları henüz oluşturulmamış. Yönetici komutu (<code>kurulum:tebligler</code>) çalıştırılmalıdır.</p>
         </x-filament::section>
     @else
         {{-- FİRMA SEÇİMİ & KPI ÖZET --}}
@@ -38,21 +38,21 @@
                     </select>
                 </div>
                 @php $oz = $this->ozet; @endphp
-                <div style="border:1px solid #E2E8F0;border-radius:10px;padding:10px 12px;background:#FFFFFF">
+                <div style="border:1px solid var(--mt-kenar, #E2E8F0);border-radius:10px;padding:10px 12px;background:var(--mt-yuzey, #FFFFFF)">
                     <div class="mehse-soluk">Taslak</div>
-                    <div class="mehse-mono" style="font-size:20px;font-weight:700;color:#1E40AF">{{ $oz['taslak'] }}</div>
+                    <div class="mehse-mono" style="font-size:20px;font-weight:700;color:var(--mt-vurgu-koyu, #1E40AF)">{{ $oz['taslak'] }}</div>
                 </div>
-                <div style="border:1px solid #E2E8F0;border-radius:10px;padding:10px 12px;background:#FFFFFF">
+                <div style="border:1px solid var(--mt-kenar, #E2E8F0);border-radius:10px;padding:10px 12px;background:var(--mt-yuzey, #FFFFFF)">
                     <div class="mehse-soluk">Onay Bekleyen</div>
-                    <div class="mehse-mono" style="font-size:20px;font-weight:700;color:#854D0E">{{ $oz['bekleyen'] }}</div>
+                    <div class="mehse-mono" style="font-size:20px;font-weight:700;color:var(--mt-uyari-koyu, #854D0E)">{{ $oz['bekleyen'] }}</div>
                 </div>
-                <div style="border:1px solid #E2E8F0;border-radius:10px;padding:10px 12px;background:#FFFFFF">
+                <div style="border:1px solid var(--mt-kenar, #E2E8F0);border-radius:10px;padding:10px 12px;background:var(--mt-yuzey, #FFFFFF)">
                     <div class="mehse-soluk">Tebellüğ Edildi</div>
-                    <div class="mehse-mono" style="font-size:20px;font-weight:700;color:#166534">{{ $oz['onayli'] }}</div>
+                    <div class="mehse-mono" style="font-size:20px;font-weight:700;color:var(--mt-basari-koyu, #166534)">{{ $oz['onayli'] }}</div>
                 </div>
-                <div style="border:1px solid #E2E8F0;border-radius:10px;padding:10px 12px;background:#FFFFFF">
+                <div style="border:1px solid var(--mt-kenar, #E2E8F0);border-radius:10px;padding:10px 12px;background:var(--mt-yuzey, #FFFFFF)">
                     <div class="mehse-soluk">İtiraz / Şerh</div>
-                    <div class="mehse-mono" style="font-size:20px;font-weight:700;color:#991B1B">{{ $oz['itirazli'] }}</div>
+                    <div class="mehse-mono" style="font-size:20px;font-weight:700;color:var(--mt-tehlike-koyu, #991B1B)">{{ $oz['itirazli'] }}</div>
                 </div>
             </div>
         </x-filament::section>
@@ -142,7 +142,7 @@
             <x-filament::section icon="heroicon-o-clipboard-document-list" icon-color="gray">
                 <x-slot name="heading">Tebliğ Kayıtları ({{ $this->tebligler->count() }})</x-slot>
                 @if ($this->tebligler->isEmpty())
-                    <p style="font-size:13.5px;color:#64748B">Bu firma için henüz tebliğ kaydı oluşturulmadı.</p>
+                    <p style="font-size:13.5px;color:var(--mt-metin-soluk, #64748B)">Bu firma için henüz tebliğ kaydı oluşturulmadı.</p>
                 @else
                     <div class="mehse-tablo-sarici">
                         <table class="mehse-tablo">
@@ -161,20 +161,20 @@
                                         <td class="mehse-td mehse-mono" style="font-weight:700;white-space:nowrap">
                                             {{ $t->teblig_no }}
                                             @if ($t->content_hash)
-                                                <div style="font-size:10.5px;color:#166534;font-weight:500" title="{{ $t->content_hash }}">SHA-256: {{ substr($t->content_hash, 0, 10) }}…</div>
+                                                <div style="font-size:10.5px;color:var(--mt-basari-koyu, #166534);font-weight:500" title="{{ $t->content_hash }}">SHA-256: {{ substr($t->content_hash, 0, 10) }}…</div>
                                             @endif
                                         </td>
                                         <td class="mehse-td">
                                             <span class="mehse-badge {{ $t->hayatiTehlikeMi() ? 'mehse-badge-kritik' : 'mehse-badge-bilgi' }}" style="margin-bottom:4px">{{ $t->kategoriEtiketi() }}</span>
-                                            <div style="font-weight:600;color:#0F172A">{{ $t->title }}</div>
+                                            <div style="font-weight:600;color:var(--mt-metin-koyu, #0F172A)">{{ $t->title }}</div>
                                             @if ($t->due_date)
-                                                <div style="font-size:12px;color:#475569">Termin: {{ $t->due_date->format('d.m.Y') }}</div>
+                                                <div style="font-size:12px;color:var(--mt-metin, #475569)">Termin: {{ $t->due_date->format('d.m.Y') }}</div>
                                             @endif
                                         </td>
                                         <td class="mehse-td">
                                             <span class="mehse-badge {{ $durumSinif[$t->status] ?? 'mehse-badge-bilgi' }}">{{ $t->durumEtiketi() }}</span>
                                             @if ($t->acknowledged_by_name)
-                                                <div style="font-size:12px;color:#166534;margin-top:4px">{{ $t->acknowledged_by_name }}</div>
+                                                <div style="font-size:12px;color:var(--mt-basari-koyu, #166534);margin-top:4px">{{ $t->acknowledged_by_name }}</div>
                                             @endif
                                         </td>
                                         <td class="mehse-td" style="font-size:12.5px">
@@ -218,9 +218,9 @@
                             <div class="mehse-etiket-kucuk">Kanıt Ekleri (Private Disk)</div>
                             <div style="display:flex;gap:8px;flex-wrap:wrap">
                                 @foreach ($st->ekler as $ek)
-                                    <a href="{{ route('mehse.teblig-ek', $ek) }}" target="_blank" style="display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border:1px solid #CBD5E1;border-radius:8px;font-size:12.5px;text-decoration:none;color:#1D4ED8;background:#FFFFFF">
+                                    <a href="{{ route('mehse.teblig-ek', $ek) }}" target="_blank" style="display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border:1px solid var(--mt-kenar-koyu, #CBD5E1);border-radius:8px;font-size:12.5px;text-decoration:none;color:var(--mt-vurgu, #1D4ED8);background:var(--mt-yuzey, #FFFFFF)">
                                         <span>📎 {{ $ek->file_name }}</span>
-                                        <span class="mehse-mono" style="font-size:11px;color:#64748B">({{ substr($ek->file_hash, 0, 10) }}…)</span>
+                                        <span class="mehse-mono" style="font-size:11px;color:var(--mt-metin-soluk, #64748B)">({{ substr($ek->file_hash, 0, 10) }}…)</span>
                                     </a>
                                 @endforeach
                             </div>
@@ -242,10 +242,10 @@
                                 @foreach ($st->loglar as $log)
                                     <tr>
                                         <td class="mehse-td mehse-mono" style="font-size:12px;white-space:nowrap">{{ \App\Models\Teblig::trTarihSaat($log->created_at) }}</td>
-                                        <td class="mehse-td"><strong>{{ $log->olayEtiketi() }}</strong> <span class="mehse-mono" style="font-size:11px;color:#64748B">({{ $log->event_type }})</span></td>
+                                        <td class="mehse-td"><strong>{{ $log->olayEtiketi() }}</strong> <span class="mehse-mono" style="font-size:11px;color:var(--mt-metin-soluk, #64748B)">({{ $log->event_type }})</span></td>
                                         <td class="mehse-td">{{ $log->actor_name ?: '—' }}</td>
                                         <td class="mehse-td mehse-mono" style="font-size:12px">{{ $log->ip_address ?: '—' }}</td>
-                                        <td class="mehse-td" style="font-size:12px;color:#475569">
+                                        <td class="mehse-td" style="font-size:12px;color:var(--mt-metin, #475569)">
                                             @if (! empty($log->metadata['otp_verified']))
                                                 <span class="mehse-badge mehse-badge-dusuk">OTP Doğrulandı</span>
                                             @endif

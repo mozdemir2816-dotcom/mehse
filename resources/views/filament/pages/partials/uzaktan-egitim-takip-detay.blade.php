@@ -65,7 +65,7 @@
                             @if ($il?->izlendi)
                                 <span style="color:rgb(21 128 61);font-weight:600">✓ İzlendi</span> <span style="font-size:.75rem;{{ $soluk }}">{{ $il->izlendi_at?->format('d.m.Y H:i') }}</span>
                             @elseif ($il)
-                                <span style="color:#b45309">Devam ediyor</span>
+                                <span style="color:var(--mt-uyari, #b45309)">Devam ediyor</span>
                             @else
                                 <span style="{{ $soluk }}">Başlamadı</span>
                             @endif
@@ -164,7 +164,7 @@
                 <div style="font-weight:700;font-size:.8rem;margin:.6rem 0 .3rem">{{ $gun }}</div>
                 @foreach ($liste as $o)
                     <div style="position:relative;margin-bottom:.55rem;font-size:.82rem">
-                        <span aria-hidden="true" style="position:absolute;left:-1.4rem;top:.3rem;width:.7rem;height:.7rem;border-radius:50%;background:{{ \App\Models\EgitimOlayi::RENKLER[$o->tur] ?? '#64748b' }}"></span>
+                        <span aria-hidden="true" style="position:absolute;left:-1.4rem;top:.3rem;width:.7rem;height:.7rem;border-radius:50%;background:{{ \App\Models\EgitimOlayi::RENKLER[$o->tur] ?? 'var(--mt-metin-soluk, #64748b)' }}"></span>
                         <span style="{{ $soluk }};font-variant-numeric:tabular-nums">{{ $o->olay_at->format('H:i:s') }}</span>
                         <strong style="margin-left:.35rem">{{ $o->baslik }}</strong>
                         @if ($o->aciklama)<div style="{{ $soluk }};margin-top:.1rem">{{ $o->aciklama }}</div>@endif

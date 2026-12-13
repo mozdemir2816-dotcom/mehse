@@ -36,7 +36,7 @@
                     style="padding:.4rem .7rem;border-radius:.4rem;cursor:pointer;font-size:.8rem;
                         border:1px solid {{ $secili ? $altin : 'rgb(107 114 128 / .3)' }};
                         background:{{ $secili ? 'rgb(37 99 235 / .1)' : 'transparent' }};
-                        color:{{ $secili ? '#1D4ED8' : 'inherit' }};font-weight:{{ $secili ? '600' : '400' }}">
+                        color:{{ $secili ? 'var(--mt-vurgu, #1D4ED8)' : 'inherit' }};font-weight:{{ $secili ? '600' : '400' }}">
                     {{ $t['ad'] }}
                 </button>
             @endforeach
@@ -62,10 +62,10 @@
 
         @if ($tip === 'isg')
             <div style="margin-top:1rem;display:flex;gap:.8rem;align-items:center;padding:.7rem;border:1px solid rgb(107 114 128 / .3);border-radius:.75rem;background:rgb(248 250 252 / .04)">
-                <div style="width:56px;aspect-ratio:210/297;background:#fff;border:2px double #C02626;display:flex;flex-direction:column;align-items:center;padding:5px 3px;gap:3px;flex-shrink:0">
-                    <span style="font-size:5px;font-weight:800;color:#C02626">YILDIZ GRUP</span>
-                    <span style="width:80%;height:3px;background:#1E293B"></span>
-                    <span style="width:80%;height:2px;background:#cbd5e1"></span><span style="width:80%;height:2px;background:#cbd5e1"></span><span style="width:80%;height:2px;background:#cbd5e1"></span>
+                <div style="width:56px;aspect-ratio:210/297;background:var(--mt-yuzey, #fff);border:2px double var(--mt-tehlike, #C02626);display:flex;flex-direction:column;align-items:center;padding:5px 3px;gap:3px;flex-shrink:0">
+                    <span style="font-size:5px;font-weight:800;color:var(--mt-tehlike, #C02626)">YILDIZ GRUP</span>
+                    <span style="width:80%;height:3px;background:var(--mt-metin-koyu, #1E293B)"></span>
+                    <span style="width:80%;height:2px;background:var(--mt-kenar-koyu, #cbd5e1)"></span><span style="width:80%;height:2px;background:var(--mt-kenar-koyu, #cbd5e1)"></span><span style="width:80%;height:2px;background:var(--mt-kenar-koyu, #cbd5e1)"></span>
                 </div>
                 <div>
                     <div style="font-weight:700;font-size:.85rem">Yıldız Grup OSGB Orijinal Formatı</div>
@@ -318,7 +318,7 @@
                 <x-filament::button size="sm" color="gray" wire:click="excelSablonIndir">Şablon İndir</x-filament::button>
             </div>
             @if ($excelHatalar)
-                <div style="margin-top:.5rem;font-size:.78rem;color:#b45309">
+                <div style="margin-top:.5rem;font-size:.78rem;color:var(--mt-uyari, #b45309)">
                     @foreach ($excelHatalar as $h) <div>{{ $h }}</div> @endforeach
                 </div>
             @endif

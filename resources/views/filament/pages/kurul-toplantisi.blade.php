@@ -44,7 +44,7 @@
 
         @if ($firma && ($firma->calisan_sayisi ?? 0) < 50)
             <div style="margin-top:.85rem;display:flex;align-items:center;gap:.55rem;padding:.6rem .85rem;border-radius:10px;border:1px solid rgb(37 99 235 / .28);background:rgb(37 99 235 / .08);font-size:.8rem;line-height:1.45">
-                <x-filament::icon icon="heroicon-o-information-circle" class="h-4 w-4 shrink-0" style="color:#2563eb" />
+                <x-filament::icon icon="heroicon-o-information-circle" class="h-4 w-4 shrink-0" style="color:var(--mt-vurgu, #2563eb)" />
                 <span><strong>50'den az çalışan:</strong> İSG Kurulu yasal zorunluluk değildir (6331 s.K. m.22) — isteğe bağlı kurul yönetebilirsiniz.</span>
             </div>
         @endif
@@ -72,17 +72,17 @@
                     <x-filament::button size="xs" color="primary" icon="heroicon-o-calendar-days" wire:click="sonrakiToplantiyiHizliPlanla">+ Sonraki Dönemi Planla</x-filament::button>
                 </div>
             </div>
-            <div class="acil-kpi" style="border-top-color:#2563eb">
+            <div class="acil-kpi" style="border-top-color:var(--mt-vurgu, #2563eb)">
                 <div class="acil-kpi-lbl">Aktif Kurul Üyeleri</div>
                 <div class="acil-kpi-val">{{ $m['aktif_uye'] }}</div>
                 <div class="acil-kpi-sub">Yeni toplantıya otomatik katılımcı olarak aktarılır</div>
             </div>
-            <div class="acil-kpi" style="border-top-color:#0ea5e9">
+            <div class="acil-kpi" style="border-top-color:var(--mt-vurgu-parlak, #0ea5e9)">
                 <div class="acil-kpi-lbl">Toplantılar (Planlı / Toplam)</div>
                 <div class="acil-kpi-val">{{ $m['planli'] }} / {{ $m['toplam'] }}</div>
                 <div class="acil-kpi-sub">Tarihsel tutanaklar ve yaklaşan oturumlar</div>
             </div>
-            <div class="acil-kpi" style="border-top-color:{{ $zorunluDegilBos ? '#2563eb' : ($m['eksik'] ? '#d97706' : '#16a34a') }}">
+            <div class="acil-kpi" style="border-top-color:{{ $zorunluDegilBos ? 'var(--mt-vurgu, #2563eb)' : ($m['eksik'] ? 'var(--mt-uyari, #d97706)' : 'var(--mt-basari, #16a34a)') }}">
                 <div class="acil-kpi-lbl">Zorunlu Üye Durumu</div>
                 <div class="acil-kpi-val" style="font-size:1.2rem">{{ $zorunluDegilBos ? 'İsteğe bağlı' : ($m['eksik'] ? $m['eksik'].' eksik' : 'Tam') }}</div>
                 <div class="acil-kpi-sub">{{ $zorunluDegilBos ? "50'den az çalışan (üye eklenebilir)" : ($m['eksik'] ? 'Yalnız taslak kaydedilebilir' : 'Resmî tutanak kesinleştirilebilir') }}</div>
@@ -286,7 +286,7 @@
             </x-slot>
 
             @if ($t->durum === 'tamamlandi')
-                <div style="margin-bottom:.85rem;padding:.55rem .8rem;border-radius:.5rem;border:1px solid rgb(217 119 6 / .5);background:rgb(217 119 6 / .08);color:#92400e;font-size:.8rem">
+                <div style="margin-bottom:.85rem;padding:.55rem .8rem;border-radius:.5rem;border:1px solid rgb(217 119 6 / .5);background:rgb(217 119 6 / .08);color:var(--mt-uyari-koyu, #92400e);font-size:.8rem">
                     🔒 <strong>Tamamlanmış Toplantı Kilitlidir:</strong> İmzalı tutanak bütünlüğü için gündem, katılımcı ve karar metinleri korunur. Kararların takip durumunu güncelleyebilir veya değişiklik için <strong>Revizyona Aç</strong> düğmesini kullanabilirsiniz.
                 </div>
             @endif
@@ -499,7 +499,7 @@
                                     <td class="px-3 py-2 whitespace-nowrap">{{ $d['kaynak_no'] ?: '—' }}<br><span style="font-size:.75rem;color:var(--text-secondary)">{{ $d['kaynak_tarih']?->format('d.m.Y') }}</span></td>
                                     <td class="px-3 py-2">@if ($d['gundem'])<span style="font-size:.75rem;color:var(--text-secondary)">{{ $d['gundem'] }}</span><br>@endif{{ $d['karar'] }}</td>
                                     <td class="px-3 py-2">{{ $d['sorumlu'] ?: '—' }}</td>
-                                    <td class="px-3 py-2 whitespace-nowrap" @if ($d['gecikti']) style="color:#b91c1c;font-weight:600" @endif>
+                                    <td class="px-3 py-2 whitespace-nowrap" @if ($d['gecikti']) style="color:var(--mt-tehlike-koyu, #b91c1c);font-weight:600" @endif>
                                         {{ filled($d['termin']) ? \Illuminate\Support\Carbon::parse($d['termin'])->format('d.m.Y') : '—' }}
                                         @if ($d['gecikti'])<br><span style="font-size:.75rem">süresi geçti</span>@endif
                                     </td>
@@ -616,7 +616,7 @@
                     @foreach ($t->serhler as $si => $s)
                         <div style="border:1px solid rgb(217 119 6 / .45);background:rgb(251 191 36 / .08);border-radius:10px;padding:.65rem .85rem">
                             <div class="flex flex-wrap items-center justify-between gap-2">
-                                <div class="text-sm font-semibold" style="color:#92400e">
+                                <div class="text-sm font-semibold" style="color:var(--mt-uyari-koyu, #92400e)">
                                     ⚖️ {{ $s['uye_ad'] ?? '—' }}
                                     <span style="font-weight:400;font-size:.78rem;color:var(--text-secondary)">({{ $s['uye_gorev'] ?? 'Kurul Üyesi' }}) · Karar: {{ $s['karar_no'] ?? 'Genel' }} · {{ $s['tarih'] ?? '' }}</span>
                                 </div>

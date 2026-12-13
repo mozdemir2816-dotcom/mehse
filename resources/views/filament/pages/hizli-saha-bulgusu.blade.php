@@ -369,7 +369,7 @@
                     <tr>@foreach ([$listeDurum === 'kapandi' ? 'Arşiv' : '', 'Bulgu', 'İşyeri / Bölüm', 'Uygunsuzluk', 'Risk / Durum', 'Sorumlu / Termin', $listeDurum === 'kapandi' ? 'Kapanış Kanıtı' : 'Kapatma', $listeDurum === 'kapandi' ? 'Çıktı' : ''] as $b)<th style="{{ $th }}">{{ $b }}</th>@endforeach</tr>
                     @foreach ($this->bulgular as $b)
                         @php $kapali = $b->kapaliMi(); @endphp
-                        <tr wire:key="bulgu-{{ $b->id }}" style="{{ $kapali ? 'background:var(--mt-yuzey-2, #F8FAFC)' : '' }}">
+                        <tr wire:key="bulgu-{{ $b->id }}" style="{{ $kapali ? 'background:var(--mt-yuzey-2, var(--mt-yuzey-2, #F8FAFC))' : '' }}">
                             <td style="{{ $td }}">
                                 @if (! $kapali)
                                     <input type="checkbox" wire:model.live="secili" value="{{ $b->id }}" title="DÖF'e aktarmak için seç" style="width:1.1rem;height:1.1rem">

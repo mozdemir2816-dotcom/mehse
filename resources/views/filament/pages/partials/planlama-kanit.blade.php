@@ -6,9 +6,9 @@
 
 <div style="display:flex;flex-direction:column;gap:1rem">
     @if ($eksikFirmaSayisi > 0)
-        <div style="border-left:4px solid #dc2626;background:rgb(220 38 38/.06);border-radius:.6rem;padding:.7rem 1rem;font-size:.84rem;display:flex;justify-content:space-between;align-items:center;gap:.75rem;flex-wrap:wrap">
+        <div style="border-left:4px solid var(--mt-tehlike, #dc2626);background:rgb(220 38 38/.06);border-radius:.6rem;padding:.7rem 1rem;font-size:.84rem;display:flex;justify-content:space-between;align-items:center;gap:.75rem;flex-wrap:wrap">
             <span><strong>⚠ {{ $eksikFirmaSayisi }} işyerinde</strong> bu ay için kanıtlı saha süresi yasal dakikanın altında.</span>
-            <span style="font-size:.78rem;color:#64748b">Aşağıdan QR/GPS giriş-çıkış kaydı başlatarak 4'lü yasal kanıt oluşturun.</span>
+            <span style="font-size:.78rem;color:var(--mt-metin-soluk, #64748b)">Aşağıdan QR/GPS giriş-çıkış kaydı başlatarak 4'lü yasal kanıt oluşturun.</span>
         </div>
     @endif
 
@@ -66,7 +66,7 @@
         <div style="overflow-x:auto">
             <table style="width:100%;border-collapse:collapse;font-size:.8rem;min-width:860px">
                 <thead>
-                    <tr style="text-align:left;border-bottom:1px solid rgb(107 114 128/.25);color:#64748b">
+                    <tr style="text-align:left;border-bottom:1px solid rgb(107 114 128/.25);color:var(--mt-metin-soluk, #64748b)">
                         <th style="padding:.45rem">Tarih</th>
                         <th style="padding:.45rem">İşyeri</th>
                         <th style="padding:.45rem">Konu</th>
@@ -84,19 +84,19 @@
                             <td style="padding:.45rem;font-weight:700">{{ $k->firma?->secimEtiketi() }}</td>
                             <td style="padding:.45rem">{{ $k->konu ?: '—' }}</td>
                             <td style="padding:.45rem;font-weight:700">{{ $k->sure_dk ? $k->sure_dk.' dk' : 'Sürüyor…' }}</td>
-                            <td style="padding:.45rem">{!! $k->gpsVarMi() ? '<span style="color:#15803d;font-weight:700">✓ GPS</span>' : '<span style="color:#94a3b8">—</span>' !!}</td>
-                            <td style="padding:.45rem">{!! $k->qr_dogrulandi ? '<span style="color:#15803d;font-weight:700">✓ QR</span>' : '<span style="color:#94a3b8">—</span>' !!}</td>
-                            <td style="padding:.45rem">{!! $k->imza_onay ? '<span style="color:#15803d;font-weight:700">✓ Onaylı</span>' : '<span style="color:#94a3b8">—</span>' !!}</td>
+                            <td style="padding:.45rem">{!! $k->gpsVarMi() ? '<span style="color:var(--mt-basari, #15803d);font-weight:700">✓ GPS</span>' : '<span style="color:var(--mt-metin-silik, #94a3b8)">—</span>' !!}</td>
+                            <td style="padding:.45rem">{!! $k->qr_dogrulandi ? '<span style="color:var(--mt-basari, #15803d);font-weight:700">✓ QR</span>' : '<span style="color:var(--mt-metin-silik, #94a3b8)">—</span>' !!}</td>
+                            <td style="padding:.45rem">{!! $k->imza_onay ? '<span style="color:var(--mt-basari, #15803d);font-weight:700">✓ Onaylı</span>' : '<span style="color:var(--mt-metin-silik, #94a3b8)">—</span>' !!}</td>
                             <td style="padding:.45rem;white-space:nowrap">
                                 @if ($k->durum !== 'tamamlandi')
                                     <x-filament::button size="xs" color="warning" wire:click="kanitCikisYap({{ $k->id }})">🏁 Çıkış Yap &amp; Tamamla</x-filament::button>
                                 @else
-                                    <span style="background:#dcfce7;color:#15803d;padding:.15rem .5rem;border-radius:999px;font-size:.72rem;font-weight:700">Tamamlandı ({{ $k->kanitPuani() }}/4)</span>
+                                    <span style="background:var(--mt-basari-zemin, #dcfce7);color:var(--mt-basari, #15803d);padding:.15rem .5rem;border-radius:999px;font-size:.72rem;font-weight:700">Tamamlandı ({{ $k->kanitPuani() }}/4)</span>
                                 @endif
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="8" style="padding:1rem;text-align:center;color:#64748b">Henüz QR/GPS ziyaret kanıtı kaydı yok.</td></tr>
+                        <tr><td colspan="8" style="padding:1rem;text-align:center;color:var(--mt-metin-soluk, #64748b)">Henüz QR/GPS ziyaret kanıtı kaydı yok.</td></tr>
                     @endforelse
                 </tbody>
             </table>
@@ -109,7 +109,7 @@
         <div style="overflow-x:auto">
             <table style="width:100%;border-collapse:collapse;font-size:.8rem">
                 <thead>
-                    <tr style="text-align:left;border-bottom:1px solid rgb(107 114 128/.25);color:#64748b">
+                    <tr style="text-align:left;border-bottom:1px solid rgb(107 114 128/.25);color:var(--mt-metin-soluk, #64748b)">
                         <th style="padding:.45rem">İşyeri</th>
                         <th style="padding:.45rem">İSG Uzmanı</th>
                         <th style="padding:.45rem;text-align:right">Yasal (dk)</th>
@@ -124,15 +124,15 @@
                             <td style="padding:.45rem;font-weight:700">{{ $s['unvan'] }}</td>
                             <td style="padding:.45rem">{{ $s['uzman'] }}</td>
                             <td style="padding:.45rem;text-align:right">{{ $s['yasal_dk'] }} dk</td>
-                            <td style="padding:.45rem;text-align:right;color:#15803d;font-weight:700">{{ $s['gerceklesen_dk'] }} dk</td>
-                            <td style="padding:.45rem;text-align:right;font-weight:800;color:{{ $s['eksik_dk'] > 0 ? '#dc2626' : '#15803d' }}">
+                            <td style="padding:.45rem;text-align:right;color:var(--mt-basari, #15803d);font-weight:700">{{ $s['gerceklesen_dk'] }} dk</td>
+                            <td style="padding:.45rem;text-align:right;font-weight:800;color:{{ $s['eksik_dk'] > 0 ? 'var(--mt-tehlike, #dc2626)' : 'var(--mt-basari, #15803d)' }}">
                                 {{ $s['eksik_dk'] > 0 ? $s['eksik_dk'].' dk' : 'Tamam ✓' }}
                             </td>
                             <td style="padding:.45rem">
                                 @if ($s['planli_var'])
-                                    <span style="color:#15803d;font-weight:700">Planlı</span>
+                                    <span style="color:var(--mt-basari, #15803d);font-weight:700">Planlı</span>
                                 @else
-                                    <button type="button" wire:click="$set('firmaId', {{ $s['firma_id'] }}); gorunumSec('plan')" style="border:none;background:none;color:#dc2626;font-weight:700;cursor:pointer;padding:0">Yok — Planla →</button>
+                                    <button type="button" wire:click="$set('firmaId', {{ $s['firma_id'] }}); gorunumSec('plan')" style="border:none;background:none;color:var(--mt-tehlike, #dc2626);font-weight:700;cursor:pointer;padding:0">Yok — Planla →</button>
                                 @endif
                             </td>
                         </tr>

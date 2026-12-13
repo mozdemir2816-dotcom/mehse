@@ -75,7 +75,7 @@
                             <div><label style="{{ $lbl }}">Servis Adı</label><input type="text" wire:model="servisler.{{ $i }}.ad" style="{{ $inp }}"></div>
                             <div><label style="{{ $lbl }}">Servis Amiri</label><input type="text" wire:model="servisler.{{ $i }}.amiri" placeholder="Ad Soyad" style="{{ $inp }}"></div>
                             <div><label style="{{ $lbl }}">Görevli Personel</label><input type="text" wire:model="servisler.{{ $i }}.personel" placeholder="Üye adları..." style="{{ $inp }}"></div>
-                            <button type="button" wire:click="servisSil({{ $i }})" style="color:#b91c1c;background:none;border:none;cursor:pointer;padding-bottom:.45rem">✕</button>
+                            <button type="button" wire:click="servisSil({{ $i }})" style="color:var(--mt-tehlike-koyu, #b91c1c);background:none;border:none;cursor:pointer;padding-bottom:.45rem">✕</button>
                         </div>
                         <div><label style="{{ $lbl }}">Görev ve Sorumluluklar</label><input type="text" wire:model="servisler.{{ $i }}.gorev" style="{{ $inp }}"></div>
                     </div>
@@ -109,7 +109,7 @@
                         <input type="text" wire:model="onemliEvraklar.{{ $i }}.konum" placeholder="Bulunduğu Yer" style="{{ $inp }}">
                         <input type="text" wire:model="onemliEvraklar.{{ $i }}.oncelik" placeholder="Öncelik" style="{{ $inp }}">
                         <input type="text" wire:model="onemliEvraklar.{{ $i }}.sorumlu" placeholder="Sorumlu" style="{{ $inp }}">
-                        <button type="button" wire:click="evrakSil({{ $i }})" style="color:#b91c1c;background:none;border:none;cursor:pointer">✕</button>
+                        <button type="button" wire:click="evrakSil({{ $i }})" style="color:var(--mt-tehlike-koyu, #b91c1c);background:none;border:none;cursor:pointer">✕</button>
                     </div>
                 @endforeach
             </div>
@@ -124,7 +124,7 @@
                         <input type="text" wire:model="acilTelefonlar.{{ $i }}.kurum" placeholder="Kurum / Birim" style="{{ $inp }}">
                         <input type="text" wire:model="acilTelefonlar.{{ $i }}.telefon" placeholder="Telefon" style="{{ $inp }}">
                         <input type="text" wire:model="acilTelefonlar.{{ $i }}.aciklama" placeholder="Açıklama" style="{{ $inp }}">
-                        <button type="button" wire:click="telefonSil({{ $i }})" style="color:#b91c1c;background:none;border:none;cursor:pointer">✕</button>
+                        <button type="button" wire:click="telefonSil({{ $i }})" style="color:var(--mt-tehlike-koyu, #b91c1c);background:none;border:none;cursor:pointer">✕</button>
                     </div>
                 @endforeach
             </div>

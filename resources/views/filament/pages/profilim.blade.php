@@ -22,10 +22,10 @@
     {{-- ==================== HERO: PROFİL & YASAL YETKİ ==================== --}}
     <div style="{{ $golge }};display:flex;gap:1.25rem 2rem;flex-wrap:wrap;align-items:center;justify-content:space-between">
         <div style="display:flex;align-items:center;gap:1rem;flex:1 1 340px;min-width:260px">
-            <div style="width:4rem;height:4rem;border-radius:9999px;background:linear-gradient(135deg,#0F172A,#0284C7);color:#fff;display:flex;align-items:center;justify-content:center;font-size:1.5rem;font-weight:800;flex-shrink:0">{{ $bas }}</div>
+            <div style="width:4rem;height:4rem;border-radius:9999px;background:linear-gradient(135deg,var(--mt-metin-koyu, #0F172A),var(--mt-vurgu, #0284C7));color:#fff;display:flex;align-items:center;justify-content:center;font-size:1.5rem;font-weight:800;flex-shrink:0">{{ $bas }}</div>
             <div style="min-width:0">
                 <div style="font-size:1.2rem;font-weight:800;line-height:1.2">{{ $u->name }}</div>
-                <div style="font-size:.82rem;font-weight:600;color:#0369a1;margin-top:.1rem">{{ $u->unvanEtiketi() }}</div>
+                <div style="font-size:.82rem;font-weight:600;color:var(--mt-vurgu, #0369a1);margin-top:.1rem">{{ $u->unvanEtiketi() }}</div>
                 <div style="display:flex;flex-wrap:wrap;gap:.2rem .9rem;font-size:.78rem;color:{{ $gri }};margin-top:.3rem">
                     <span style="display:inline-flex;align-items:center;gap:.3rem"><x-filament::icon icon="heroicon-o-envelope" style="width:.9rem;height:.9rem"/>{{ $u->email }}</span>
                     @if ($u->telefon)<span style="display:inline-flex;align-items:center;gap:.3rem"><x-filament::icon icon="heroicon-o-phone" style="width:.9rem;height:.9rem"/>{{ $u->telefon }}</span>@endif
@@ -342,7 +342,7 @@
                                     <span style="font-size:.75rem;font-weight:700;padding:.1rem .55rem;border-radius:9999px;{{ $f['kritik_risk'] > 0 ? 'color:rgb(190 18 60);background:rgb(244 63 94 / .1)' : 'color:'.$gri.';background:rgb(128 116 148 / .12)' }}">{{ $say($f['kritik_risk']) }}</span>
                                 </td>
                                 <td style="padding:.5rem .4rem;text-align:right;white-space:nowrap">
-                                    <a href="{{ \App\Filament\Pages\RiskMerkezi::getUrl(['firma' => $f['id']]) }}" style="font-size:.75rem;font-weight:600;padding:.2rem .65rem;border-radius:9999px;border:1px solid rgb(2 132 199 / .4);color:#0369A1;text-decoration:none">Risk →</a>
+                                    <a href="{{ \App\Filament\Pages\RiskMerkezi::getUrl(['firma' => $f['id']]) }}" style="font-size:.75rem;font-weight:600;padding:.2rem .65rem;border-radius:9999px;border:1px solid rgb(2 132 199 / .4);color:var(--mt-vurgu, #0369A1);text-decoration:none">Risk →</a>
                                     <a href="{{ \App\Filament\Pages\FirmaDenetimOperasyon::getUrl(['firma' => $f['id']]) }}" style="font-size:.75rem;font-weight:600;padding:.2rem .65rem;border-radius:9999px;border:1px solid rgb(128 116 148 / .4);color:inherit;text-decoration:none">Denetim →</a>
                                 </td>
                             </tr>

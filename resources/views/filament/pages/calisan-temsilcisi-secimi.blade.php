@@ -37,7 +37,7 @@
         @endphp
         <div class="acil-kpi-grid">
             @foreach ($this->ustKpi as $kart)
-                <div class="acil-kpi" style="border-top-color:{{ $tonRenk[$kart['ton']] ?? '#2563eb' }}">
+                <div class="acil-kpi" style="border-top-color:{{ $tonRenk[$kart['ton']] ?? 'var(--mt-vurgu, #2563eb)' }}">
                     <div class="acil-kpi-lbl">{{ $kart['etiket'] }}</div>
                     <div class="acil-kpi-val" style="font-size:1.25rem">{{ $kart['deger'] }}</div>
                     <div class="acil-kpi-sub">{{ $kart['alt'] }}</div>
@@ -130,17 +130,17 @@
                         <input type="number" min="0" wire:model="adaylar.{{ $i }}.oy" placeholder="Oy" title="Alınan geçerli oy sayısı"
                             style="width:4.8rem;padding:.4rem .5rem;border-radius:.4rem;border:1px solid rgb(107 114 128 / .35);background:transparent">
                         <button type="button" wire:click="kazananSec({{ $i }})" title="Seçim kazananı olarak işaretle / kaldır"
-                            style="background:none;border:none;cursor:pointer;font-size:1.1rem;color:{{ $secili ? '#16a34a' : 'rgb(107 114 128 / .45)' }}">
+                            style="background:none;border:none;cursor:pointer;font-size:1.1rem;color:{{ $secili ? 'var(--mt-basari, #16a34a)' : 'rgb(107 114 128 / .45)' }}">
                             {{ $secili ? '✓' : '○' }}
                         </button>
                         @if ($kota >= 2 || $seciliSayisi >= 2)
                             <button type="button" wire:click="basTemsilciSec({{ $i }})" title="Baş Temsilci (6331 m.20/2)"
-                                style="background:none;border:none;cursor:pointer;font-size:.82rem;font-weight:700;color:{{ $bas ? '#d97706' : 'rgb(107 114 128 / .45)' }}">
+                                style="background:none;border:none;cursor:pointer;font-size:.82rem;font-weight:700;color:{{ $bas ? 'var(--mt-uyari, #d97706)' : 'rgb(107 114 128 / .45)' }}">
                                 {{ $bas ? '★ Baş Temsilci' : '☆' }}
                             </button>
                         @endif
                         <button type="button" wire:click="adaySil({{ $i }})" title="Sil"
-                            style="background:none;border:none;cursor:pointer;color:#dc2626">✕</button>
+                            style="background:none;border:none;cursor:pointer;color:var(--mt-tehlike, #dc2626)">✕</button>
                     </div>
                 @empty
                     <p style="font-size:.82rem;color:rgb(107 114 128)">Henüz aday eklenmedi.</p>
@@ -161,8 +161,8 @@
                     @foreach ($this->atamaEgitim as $t)
                         <tr style="border-top:1px solid rgb(107 114 128 / .15)">
                             <td style="padding:.45rem .4rem;font-weight:700">{{ $t['ad_soyad'] }}@if ($t['unvan']) <span style="font-weight:400;color:rgb(107 114 128)">— {{ $t['unvan'] }}</span>@endif</td>
-                            <td style="padding:.45rem .4rem;color:{{ $t['atama'] ? '#16a34a' : '#d97706' }}">{{ $t['atama'] ? '✓ Atama yazısı var' : '⚠ Atama yazısı yok' }}</td>
-                            <td style="padding:.45rem .4rem;color:{{ $t['egitim_yok'] ? '#d97706' : '#16a34a' }}">{{ $t['egitim_yok'] ? '⚠ Eğitimi yok' : '✓ Eğitim kaydı var' }}</td>
+                            <td style="padding:.45rem .4rem;color:{{ $t['atama'] ? 'var(--mt-basari, #16a34a)' : 'var(--mt-uyari, #d97706)' }}">{{ $t['atama'] ? '✓ Atama yazısı var' : '⚠ Atama yazısı yok' }}</td>
+                            <td style="padding:.45rem .4rem;color:{{ $t['egitim_yok'] ? 'var(--mt-uyari, #d97706)' : 'var(--mt-basari, #16a34a)' }}">{{ $t['egitim_yok'] ? '⚠ Eğitimi yok' : '✓ Eğitim kaydı var' }}</td>
                         </tr>
                     @endforeach
                 </table>

@@ -156,7 +156,7 @@
                                 <input type="text" inputmode="numeric" maxlength="11" wire:model="tcNo" placeholder="11 haneli T.C." style="{{ $inp }}">
                             </div>
                             <div>
-                                <label style="{{ $lbl }}">Adı <span style="color:#dc2626">*</span></label>
+                                <label style="{{ $lbl }}">Adı <span style="color:var(--mt-tehlike, #dc2626)">*</span></label>
                                 <input type="text" maxlength="100" wire:model="ad" placeholder="Adı" style="{{ $inp }}">
                             </div>
                             <div>
@@ -306,7 +306,7 @@
                                         <td style="padding:.5rem">
                                             <span style="font-size:.72rem;font-weight:700;padding:.12rem .45rem;border-radius:999px;
                                                 background:{{ $c->aktif ? 'rgb(21 128 61 / .12)' : 'rgb(107 114 128 / .15)' }};
-                                                color:{{ $c->aktif ? '#15803d' : 'rgb(107 114 128)' }}">
+                                                color:{{ $c->aktif ? 'var(--mt-basari, #15803d)' : 'rgb(107 114 128)' }}">
                                                 {{ $c->aktif ? 'Aktif' : 'Pasif' }}
                                             </span>
                                         </td>

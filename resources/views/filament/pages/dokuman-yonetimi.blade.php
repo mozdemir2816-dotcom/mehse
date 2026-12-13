@@ -14,8 +14,8 @@
 
 <x-filament-panels::page>
     <style>
-        .arsiv-panel { background: #fff; color: #111827; }
-        .dark .arsiv-panel { background: #18181b; color: #f4f4f5; }
+        .arsiv-panel { background: var(--mt-yuzey, #fff); color: var(--mt-metin-koyu, #111827); }
+        .dark .arsiv-panel { background: var(--mt-metin-koyu, #18181b); color: var(--mt-yuzey-2, #f4f4f5); }
         .arsiv-kart:hover { border-color: rgb(59 130 246 / .5) !important; }
         :root { --sgr-kart: #fff; }
         .dark { --sgr-kart: rgb(255 255 255 / .03); }
@@ -57,7 +57,7 @@
 
         @if ($this->calisanListesiEksik->isNotEmpty())
             <div style="border:1px solid rgb(217 119 6 / .35);background:rgb(217 119 6 / .07);border-radius:.8rem;padding:.9rem 1rem">
-                <div style="font-weight:700;color:#b45309">⚠ {{ $this->calisanListesiEksik->count() }} firmada çalışan listesi eksik</div>
+                <div style="font-weight:700;color:var(--mt-uyari, #b45309)">⚠ {{ $this->calisanListesiEksik->count() }} firmada çalışan listesi eksik</div>
                 <div style="font-size:.85rem;{{ $soluk }};margin:.2rem 0 .6rem">Bu firmalarda eğitim ve sağlık eksikleri hiç görünmez; önce listeyi kurun.</div>
                 <div style="font-size:.8rem;margin-bottom:.6rem">{{ $this->calisanListesiEksik->pluck('unvan')->take(6)->implode(', ') }}@if ($this->calisanListesiEksik->count() > 6) …@endif</div>
                 <x-filament::button tag="a" :href="\App\Filament\Resources\Calisans\CalisanResource::getUrl()" icon="heroicon-o-chevron-right" icon-position="after" style="width:100%">Çalışanlara Git</x-filament::button>
@@ -69,7 +69,7 @@
             @foreach (\App\Filament\Pages\DokumanYonetimi::SEKMELER as $anahtar => $ad)
                 <button type="button" wire:click="$set('sekme', '{{ $anahtar }}')"
                     style="flex:1;white-space:nowrap;padding:.5rem .8rem;border-radius:.55rem;border:none;cursor:pointer;font-size:.88rem;{{ $sekme === $anahtar ? 'background:var(--sgr-kart, #fff);box-shadow:0 1px 3px rgb(0 0 0 / .12);font-weight:600' : 'background:transparent;color:rgb(107 114 128)' }}">
-                    {{ $ad }}@if ($anahtar === 'takip' && $this->sorunlar->isNotEmpty()) <span style="font-size:.75rem;color:#b91c1c">({{ $this->sorunlar->count() }})</span>@endif
+                    {{ $ad }}@if ($anahtar === 'takip' && $this->sorunlar->isNotEmpty()) <span style="font-size:.75rem;color:var(--mt-tehlike-koyu, #b91c1c)">({{ $this->sorunlar->count() }})</span>@endif
                 </button>
             @endforeach
         </div>
@@ -94,7 +94,7 @@
                             $gerekli = $osgb->keys()->filter(fn ($a) => ! in_array($satir[$a]['durum'] ?? '', ['muaf', 'takipsiz'], true));
                             $tamamSay = $gerekli->filter(fn ($a) => ($satir[$a]['durum'] ?? '') === 'tamam')->count();
                         @endphp
-                        <span style="font-size:.85rem;font-weight:600;color:{{ $tamamSay === $gerekli->count() ? '#15803d' : '#b45309' }}">{{ $tamamSay }} / {{ $gerekli->count() }} güncel</span>
+                        <span style="font-size:.85rem;font-weight:600;color:{{ $tamamSay === $gerekli->count() ? 'var(--mt-basari, #15803d)' : 'var(--mt-uyari, #b45309)' }}">{{ $tamamSay }} / {{ $gerekli->count() }} güncel</span>
                     @endif
                 </div>
                 <p style="font-size:.8rem;{{ $soluk }};margin-bottom:.6rem">Firmaya imzalatılmış evrakların taranmış / fotoğraflanmış hallerini yükleyin — fiziksel arşivin sistemdeki karşılığı.</p>
@@ -115,7 +115,7 @@
                                     <span style="display:block;font-size:.8rem;color:{{ in_array($d['durum'], ['gecikmis', 'yaklasan'], true) ? $renk[$d['durum']] : 'rgb(107 114 128)' }}">
                                         @if ($g){{ $g->baslangic_tarihi?->format('d.m.Y') ?? $g->created_at?->format('d.m.Y') }} · @endif{{ $d['mesaj'] }}
                                     </span>
-                                    @if ($imza)<span style="display:block;font-size:.76rem;color:#b45309">{{ $imza }} belge imza bekliyor</span>@endif
+                                    @if ($imza)<span style="display:block;font-size:.76rem;color:var(--mt-uyari, #b45309)">{{ $imza }} belge imza bekliyor</span>@endif
                                 </button>
                                 <div style="display:flex;gap:.35rem;flex-wrap:wrap;align-items:center">
                                     @if ($g)
@@ -241,7 +241,7 @@
                                 <td style="{{ $td }}">{{ $d->kategoriEtiketi() }}</td>
                                 <td style="{{ $td }};white-space:nowrap">{{ $d->baslangic_tarihi?->format('d.m.Y') ?? '—' }}@if ($d->yil)<div style="font-size:.75rem;{{ $soluk }}">Yıl {{ $d->yil }}</div>@endif</td>
                                 <td style="{{ $td }};white-space:nowrap">{{ $d->gecerlilik_sonu?->format('d.m.Y') ?? 'Süresiz' }}</td>
-                                <td style="{{ $td }};white-space:nowrap;font-weight:700;color:{{ ['Aktif' => '#15803d', 'Pasif' => '#6b7280', 'Süresi yaklaşıyor' => '#b45309', 'Süresi doldu' => '#dc2626', 'İmza bekliyor' => '#b45309'][$d->durumEtiketi()] ?? 'inherit' }}">{{ $d->durumEtiketi() }}</td>
+                                <td style="{{ $td }};white-space:nowrap;font-weight:700;color:{{ ['Aktif' => 'var(--mt-basari, #15803d)', 'Pasif' => 'var(--mt-metin-soluk, #6b7280)', 'Süresi yaklaşıyor' => 'var(--mt-uyari, #b45309)', 'Süresi doldu' => 'var(--mt-tehlike, #dc2626)', 'İmza bekliyor' => 'var(--mt-uyari, #b45309)'][$d->durumEtiketi()] ?? 'inherit' }}">{{ $d->durumEtiketi() }}</td>
                                 <td style="{{ $td }};width:1%"><div style="display:grid;grid-template-columns:1fr 1fr;gap:.25rem;min-width:170px">
                                     <x-filament::button size="xs" color="gray" icon="heroicon-o-arrow-down-tray" wire:click="indir({{ $d->id }})">İndir</x-filament::button>
                                     <x-filament::button size="xs" color="gray" wire:click="mountAction('duzenle', { id: {{ $d->id }} })">Düzelt</x-filament::button>
@@ -313,7 +313,7 @@
                                     @if ($d->gecerlilik_sonu) · {{ $d->gecerlilik_sonu->format('d.m.Y') }}'e kadar @endif
                                 </span>
                             </span>
-                            <span style="font-size:.75rem;font-weight:600;color:{{ ['Süresi doldu' => '#dc2626', 'Süresi yaklaşıyor' => '#b45309', 'Pasif' => '#6b7280'][$d->durumEtiketi()] ?? '#15803d' }}">{{ $d->durumEtiketi() }}</span>
+                            <span style="font-size:.75rem;font-weight:600;color:{{ ['Süresi doldu' => 'var(--mt-tehlike, #dc2626)', 'Süresi yaklaşıyor' => 'var(--mt-uyari, #b45309)', 'Pasif' => 'var(--mt-metin-soluk, #6b7280)'][$d->durumEtiketi()] ?? 'var(--mt-basari, #15803d)' }}">{{ $d->durumEtiketi() }}</span>
                         </button>
                     @endforeach
                 </div>
@@ -345,7 +345,7 @@
                                     <span style="display:block;font-weight:600">{{ ($s->rapor_tarihi ?? $s->created_at)?->format('d.m.Y') }} · {{ $s->belge_no }}</span>
                                     <span style="display:block;font-size:.8rem;{{ $soluk }}">{{ $adet }} bulgu</span>
                                 </span>
-                                <span style="font-size:.78rem;font-weight:600;color:{{ $tamam ? '#15803d' : '#b45309' }}">{{ $tamam ? 'Tamamlandı' : 'Taslak' }}</span>
+                                <span style="font-size:.78rem;font-weight:600;color:{{ $tamam ? 'var(--mt-basari, #15803d)' : 'var(--mt-uyari, #b45309)' }}">{{ $tamam ? 'Tamamlandı' : 'Taslak' }}</span>
                                 <x-filament::button size="sm" color="gray" icon="heroicon-o-document-arrow-down" wire:click="sahaRaporPdf({{ $s->id }})" wire:loading.attr="disabled" wire:target="sahaRaporPdf({{ $s->id }})">PDF</x-filament::button>
                             </div>
                         @endforeach

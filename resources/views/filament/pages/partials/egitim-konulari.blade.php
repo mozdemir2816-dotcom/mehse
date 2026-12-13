@@ -78,7 +78,7 @@
                             <span class="mehse-soluk">dk</span>
                             @if ($konularDuzenlenebilir)
                                 <button type="button" wire:click="isyerineOzguMaddeCikar({{ $i }})"
-                                    style="color:#b91c1c;cursor:pointer;background:none;border:none;font-size:.85rem;line-height:1">✕</button>
+                                    style="color:var(--mt-tehlike-koyu, #b91c1c);cursor:pointer;background:none;border:none;font-size:.85rem;line-height:1">✕</button>
                             @endif
                         </div>
                     @endforeach
@@ -91,7 +91,7 @@
                         </button>
                         @if (method_exists($this, 'aiIseOzguKonuUretAction'))
                             <button type="button" wire:click="mountAction('aiIseOzguKonuUret')"
-                                style="font-size:.75rem;font-weight:600;color:#4338ca;background:rgb(79 70 229 / .08);border:1px solid rgb(79 70 229 / .35);border-radius:.4rem;padding:.25rem .65rem;cursor:pointer">
+                                style="font-size:.75rem;font-weight:600;color:var(--mt-vurgu, #4338ca);background:rgb(79 70 229 / .08);border:1px solid rgb(79 70 229 / .35);border-radius:.4rem;padding:.25rem .65rem;cursor:pointer">
                                 ✨ AI ile İşe Özgü Konu Üret
                             </button>
                         @endif
@@ -99,10 +99,10 @@
                     <p style="font-size:.7rem;color:rgb(107 114 128);margin:.3rem 0 0">Konu ekledikçe/çıkardıkça dakikalar toplam eğitim süresine göre otomatik güncellenir.</p>
                 @endif
             @else
-                <p style="font-size:.78rem;color:#b45309;margin:0">Sektör seçilmedi.</p>
+                <p style="font-size:.78rem;color:var(--mt-uyari, #b45309);margin:0">Sektör seçilmedi.</p>
                 @if ($konularDuzenlenebilir && method_exists($this, 'aiIseOzguKonuUretAction'))
                     <button type="button" wire:click="mountAction('aiIseOzguKonuUret')"
-                        style="margin-top:.5rem;font-size:.75rem;font-weight:600;color:#4338ca;background:rgb(79 70 229 / .08);border:1px solid rgb(79 70 229 / .35);border-radius:.4rem;padding:.25rem .65rem;cursor:pointer">
+                        style="margin-top:.5rem;font-size:.75rem;font-weight:600;color:var(--mt-vurgu, #4338ca);background:rgb(79 70 229 / .08);border:1px solid rgb(79 70 229 / .35);border-radius:.4rem;padding:.25rem .65rem;cursor:pointer">
                         ✨ AI ile İşe Özgü Konu Üret
                     </button>
                 @endif
@@ -133,7 +133,7 @@
                     <span class="mehse-soluk">dk</span>
                     @if ($ozelEklenebilir && ! empty($m['ek']))
                         <button type="button" wire:click="ozelMaddeCikar({{ $i }})" title="Konuyu sil"
-                            style="color:#b91c1c;cursor:pointer;background:none;border:none;font-size:.85rem;line-height:1">✕</button>
+                            style="color:var(--mt-tehlike-koyu, #b91c1c);cursor:pointer;background:none;border:none;font-size:.85rem;line-height:1">✕</button>
                     @endif
                 </div>
             @endforeach

@@ -40,11 +40,11 @@
         @if ($this->kayitlar->isNotEmpty())
             <div class="mt-3 flex flex-wrap gap-2">
                 @foreach ($this->kayitlar as $k)
-                    <div style="display:inline-flex;align-items:center;gap:.4rem;padding:.3rem .65rem;border-radius:9999px;font-size:.78rem;border:1px solid {{ $sgpId === $k->id ? '#2563eb' : '#cbd5e1' }};background:{{ $sgpId === $k->id ? 'rgb(37 99 235 / .1)' : '#fff' }}">
+                    <div style="display:inline-flex;align-items:center;gap:.4rem;padding:.3rem .65rem;border-radius:9999px;font-size:.78rem;border:1px solid {{ $sgpId === $k->id ? 'var(--mt-vurgu, #2563eb)' : 'var(--mt-kenar-koyu, #cbd5e1)' }};background:{{ $sgpId === $k->id ? 'rgb(37 99 235 / .1)' : '#fff' }}">
                         <button type="button" wire:click="kayitYukle({{ $k->id }})" style="background:none;border:none;cursor:pointer;font-weight:{{ $sgpId === $k->id ? '700' : '500' }}">
                             {{ $k->dokuman_no }} · Rev.{{ $k->revizyon_no }}{{ $k->arsivMi() ? ' (arşiv)' : '' }} — {{ \Illuminate\Support\Str::limit($k->proje_adi, 32) }}
                         </button>
-                        <button type="button" wire:click="kayitSil({{ $k->id }})" wire:confirm="Bu SGP kaydı silinsin mi?" style="color:#dc2626;background:none;border:none;cursor:pointer">✕</button>
+                        <button type="button" wire:click="kayitSil({{ $k->id }})" wire:confirm="Bu SGP kaydı silinsin mi?" style="color:var(--mt-tehlike, #dc2626);background:none;border:none;cursor:pointer">✕</button>
                     </div>
                 @endforeach
             </div>
@@ -72,7 +72,7 @@
                 <div class="sm:col-span-2 lg:col-span-4"><label class="mehse-etiket">Proje Tanımı</label><textarea wire:model="projeTanimi" rows="2" class="mehse-girdi"></textarea></div>
             </div>
 
-            <div style="margin-top:.75rem;padding:.6rem .85rem;border-radius:.6rem;font-size:.82rem;border:1px solid {{ $this->ek3ZorunluMu ? 'rgb(220 38 38 / .45)' : 'rgb(2 132 199 / .4)' }};background:{{ $this->ek3ZorunluMu ? 'rgb(220 38 38 / .07)' : 'rgb(2 132 199 / .07)' }};color:{{ $this->ek3ZorunluMu ? '#991b1b' : '#075985' }}">
+            <div style="margin-top:.75rem;padding:.6rem .85rem;border-radius:.6rem;font-size:.82rem;border:1px solid {{ $this->ek3ZorunluMu ? 'rgb(220 38 38 / .45)' : 'rgb(2 132 199 / .4)' }};background:{{ $this->ek3ZorunluMu ? 'rgb(220 38 38 / .07)' : 'rgb(2 132 199 / .07)' }};color:{{ $this->ek3ZorunluMu ? 'var(--mt-tehlike-koyu, #991b1b)' : 'var(--mt-vurgu-koyu, #075985)' }}">
                 @if ($this->ek3ZorunluMu)
                     <strong>⚠ EK-3 YAPI İŞLERİ BİLDİRİMİ ZORUNLU (Yönetmelik m.8):</strong> 30 iş günü &gt; 20 çalışan veya 500 yevmiye üstü olduğundan işe başlamadan önce Çalışma ve İş Kurumu İl Müdürlüğüne Ek-3 bildirimi yapılmalıdır.
                 @else
@@ -129,7 +129,7 @@
                         <tbody>
                         @foreach ($altIsverenler as $ai => $a)
                             <tr style="border-top:1px solid var(--border-light)">
-                                <td class="px-2 py-1 font-semibold">{{ $a['unvan'] ?? '—' }} @if (! empty($a['sgk_no']))<span style="color:#64748b">({{ $a['sgk_no'] }})</span>@endif</td>
+                                <td class="px-2 py-1 font-semibold">{{ $a['unvan'] ?? '—' }} @if (! empty($a['sgk_no']))<span style="color:var(--mt-metin-soluk, #64748b)">({{ $a['sgk_no'] }})</span>@endif</td>
                                 <td class="px-2 py-1">{{ $a['is_detayi'] ?? '—' }}</td>
                                 <td class="px-2 py-1">{{ collect([$a['baslama'] ?? null, $a['bitis'] ?? null])->filter()->implode(' – ') ?: '—' }}</td>
                                 <td class="px-2 py-1">İGU: {{ $a['igu'] ?? '—' }} / İH: {{ $a['iyh'] ?? '—' }}</td>
@@ -185,7 +185,7 @@
                 @foreach ($this->fazSecenekleri as $fKod => $fAd)
                     @php $aktif = in_array($fKod, $fazlar, true); @endphp
                     <button type="button" wire:click="fazToggle('{{ $fKod }}')"
-                        style="padding:.35rem .7rem;border-radius:9999px;cursor:pointer;font-size:.78rem;font-weight:{{ $aktif ? '700' : '500' }};border:1px solid {{ $aktif ? '#047857' : '#cbd5e1' }};background:{{ $aktif ? 'rgb(16 185 129 / .14)' : '#fff' }};color:{{ $aktif ? '#065f46' : '#334155' }}">
+                        style="padding:.35rem .7rem;border-radius:9999px;cursor:pointer;font-size:.78rem;font-weight:{{ $aktif ? '700' : '500' }};border:1px solid {{ $aktif ? 'var(--mt-basari-koyu, #047857)' : 'var(--mt-kenar-koyu, #cbd5e1)' }};background:{{ $aktif ? 'rgb(16 185 129 / .14)' : '#fff' }};color:{{ $aktif ? 'var(--mt-basari-koyu, #065f46)' : 'var(--mt-metin-koyu, #334155)' }}">
                         {{ $aktif ? '✓ ' : '+ ' }}{{ $fAd }}
                     </button>
                 @endforeach

@@ -44,19 +44,19 @@
                 <div style="font-size:.7rem;color:rgb(107 114 128)">Toplam Kayıp Gün</div>
             </div>
             <div style="border:1px solid rgb(107 114 128 / .25);border-radius:.5rem;padding:.55rem;text-align:center">
-                <div style="font-size:1.25rem;font-weight:800;color:#d97706">{{ $istKpi['ramak_kala'] }}</div>
+                <div style="font-size:1.25rem;font-weight:800;color:var(--mt-uyari, #d97706)">{{ $istKpi['ramak_kala'] }}</div>
                 <div style="font-size:.7rem;color:rgb(107 114 128)">Kayıp Günsüz / Hafif</div>
             </div>
             <div style="border:1px solid rgb(107 114 128 / .25);border-radius:.5rem;padding:.55rem;text-align:center">
-                <div style="font-size:1.25rem;font-weight:800;color:#991b1b">{{ $istKpi['agir_kaza'] }}</div>
+                <div style="font-size:1.25rem;font-weight:800;color:var(--mt-tehlike-koyu, #991b1b)">{{ $istKpi['agir_kaza'] }}</div>
                 <div style="font-size:.7rem;color:rgb(107 114 128)">Ağır / 15+ Gün Kayıp</div>
             </div>
             <div style="border:1px solid rgb(107 114 128 / .25);border-radius:.5rem;padding:.55rem;text-align:center">
-                <div style="font-size:1.25rem;font-weight:800;color:#16a34a">{{ $istKpi['sgk_bildirilen'] }}</div>
+                <div style="font-size:1.25rem;font-weight:800;color:var(--mt-basari, #16a34a)">{{ $istKpi['sgk_bildirilen'] }}</div>
                 <div style="font-size:.7rem;color:rgb(107 114 128)">SGK Bildirimi Yapılan</div>
             </div>
             <div style="border:1px solid rgb(107 114 128 / .25);border-radius:.5rem;padding:.55rem;text-align:center">
-                <div style="font-size:1.25rem;font-weight:800;color:#2563eb">{{ $istKpi['acik_dof'] }}</div>
+                <div style="font-size:1.25rem;font-weight:800;color:var(--mt-vurgu, #2563eb)">{{ $istKpi['acik_dof'] }}</div>
                 <div style="font-size:.7rem;color:rgb(107 114 128)">Açık DÖF Aksiyonu</div>
             </div>
         </div>
@@ -263,7 +263,7 @@
                         @foreach ($balikKilcigi[$anahtar] ?? [] as $i => $neden)
                             <div style="display:flex;gap:.3rem;margin-bottom:.3rem">
                                 <input type="text" wire:model="balikKilcigi.{{ $anahtar }}.{{ $i }}" placeholder="Neden…" style="{{ $inp }};font-size:.78rem">
-                                <button type="button" wire:click="balikNedenSil('{{ $anahtar }}', {{ $i }})" style="color:#b91c1c;background:none;border:none;cursor:pointer">✕</button>
+                                <button type="button" wire:click="balikNedenSil('{{ $anahtar }}', {{ $i }})" style="color:var(--mt-tehlike-koyu, #b91c1c);background:none;border:none;cursor:pointer">✕</button>
                             </div>
                         @endforeach
                         <x-filament::button size="xs" color="gray" wire:click="balikNedenEkle('{{ $anahtar }}')" icon="heroicon-o-plus">Neden</x-filament::button>
@@ -293,7 +293,7 @@
                             </select>
                         </div>
                         <div><label style="{{ $lbl }}">Sorumlu</label><input type="text" wire:model.blur="dofMaddeleri.{{ $i }}.sorumlu" placeholder="Örn: Bakım Md." style="{{ $inp }}"></div>
-                        <button type="button" wire:click="dofSil({{ $i }})" style="color:#b91c1c;background:none;border:none;cursor:pointer;font-size:1rem;padding-bottom:.4rem">✕</button>
+                        <button type="button" wire:click="dofSil({{ $i }})" style="color:var(--mt-tehlike-koyu, #b91c1c);background:none;border:none;cursor:pointer;font-size:1rem;padding-bottom:.4rem">✕</button>
                     </div>
                     <div style="margin-bottom:.5rem">
                         <label style="{{ $lbl }}">Açıklama <span style="color:{{ $kirmizi }}">*</span></label>
@@ -325,7 +325,7 @@
                     <div style="display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.4rem">
                         @foreach ($yeniFotograflar as $i => $f)
                             <span style="font-size:.75rem;background:rgb(107 114 128 / .1);padding:.15rem .5rem;border-radius:.3rem">
-                                {{ $f->getClientOriginalName() }} <button type="button" wire:click="fotoSil({{ $i }})" style="color:#b91c1c;border:none;background:none;cursor:pointer">✕</button>
+                                {{ $f->getClientOriginalName() }} <button type="button" wire:click="fotoSil({{ $i }})" style="color:var(--mt-tehlike-koyu, #b91c1c);border:none;background:none;cursor:pointer">✕</button>
                             </span>
                         @endforeach
                     </div>
@@ -344,7 +344,7 @@
                 </div>
                 @foreach ($taniklar as $i => $t)
                     <div style="font-size:.8rem">• {{ $t['ad_soyad'] }} @if ($t['gorev']) ({{ $t['gorev'] }}) @endif
-                        <button type="button" wire:click="tanikSil({{ $i }})" style="color:#b91c1c;border:none;background:none;cursor:pointer">✕</button>
+                        <button type="button" wire:click="tanikSil({{ $i }})" style="color:var(--mt-tehlike-koyu, #b91c1c);border:none;background:none;cursor:pointer">✕</button>
                     </div>
                 @endforeach
             </div>
@@ -370,8 +370,8 @@
             </div>
 
             @if ($ozet['eksik'])
-                <div style="border:1px solid #b45309;background:rgb(245 158 11 / .1);border-radius:.5rem;padding:.6rem .85rem;font-size:.8rem">
-                    <strong style="color:#b45309">Eksik Alanlar:</strong> {{ implode(', ', $ozet['eksik']) }}
+                <div style="border:1px solid var(--mt-uyari, #b45309);background:rgb(245 158 11 / .1);border-radius:.5rem;padding:.6rem .85rem;font-size:.8rem">
+                    <strong style="color:var(--mt-uyari, #b45309)">Eksik Alanlar:</strong> {{ implode(', ', $ozet['eksik']) }}
                 </div>
             @endif
 

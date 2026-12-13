@@ -11,13 +11,13 @@
         @php $aktifSahaKonumlar = \App\Support\CanliKonumTakibi::aktifKonumlar(); @endphp
         @if (count($aktifSahaKonumlar) > 0)
             <div style="border:1px solid rgb(34 197 94 / .4);background:rgb(34 197 94 / .07);border-radius:.85rem;padding:.65rem .9rem;display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .85rem;font-size:.8rem">
-                <strong style="color:#15803d">📍 Sahada Konumu Açık Ekip ({{ count($aktifSahaKonumlar) }}):</strong>
+                <strong style="color:var(--mt-basari, #15803d)">📍 Sahada Konumu Açık Ekip ({{ count($aktifSahaKonumlar) }}):</strong>
                 @foreach ($aktifSahaKonumlar as $sk)
                     <span style="display:inline-flex;align-items:center;gap:.35rem;padding:.2rem .55rem;border-radius:9999px;border:1px solid rgb(34 197 94 / .35);background:rgb(255 255 255 / .7)">
                         <strong>{{ $sk['name'] }}</strong>
                         @if ($sk['guncelleme'])<span style="color:rgb(95 87 112)">{{ $sk['guncelleme'] }}</span>@endif
                         @if ($sk['harita_url'])
-                            <a href="{{ $sk['harita_url'] }}" target="_blank" rel="noopener noreferrer" style="color:#0369a1;font-weight:700;text-decoration:underline">Harita ↗</a>
+                            <a href="{{ $sk['harita_url'] }}" target="_blank" rel="noopener noreferrer" style="color:var(--mt-vurgu, #0369a1);font-weight:700;text-decoration:underline">Harita ↗</a>
                         @endif
                     </span>
                 @endforeach
@@ -30,9 +30,9 @@
         @foreach (['ajanda' => 'Genel Ajanda (Portföy Takvimi)', 'plan' => 'Firma Bazlı Yıllık Plan (12 Ay)', 'harita' => '🗺 Harita & Rota Planlama', 'kanit' => '🛡 Ziyaret Kanıt & Eksik Süre (QR/GPS)'] as $kod => $ad)
             <button type="button" role="tab" aria-selected="{{ $gorunum === $kod ? 'true' : 'false' }}" wire:click="gorunumSec('{{ $kod }}')"
                 style="min-height:2.75rem;padding:0 1.1rem;border-radius:9999px;cursor:pointer;font-size:.88rem;font-weight:700;
-                    border:1px solid {{ $gorunum === $kod ? '#0284C7' : 'rgb(107 114 128 / .35)' }};
+                    border:1px solid {{ $gorunum === $kod ? 'var(--mt-vurgu, #0284C7)' : 'rgb(107 114 128 / .35)' }};
                     background:{{ $gorunum === $kod ? 'rgb(2 132 199 / .1)' : 'transparent' }};
-                    color:{{ $gorunum === $kod ? '#0369A1' : 'inherit' }}">{{ $ad }}</button>
+                    color:{{ $gorunum === $kod ? 'var(--mt-vurgu, #0369A1)' : 'inherit' }}">{{ $ad }}</button>
         @endforeach
     </div>
 
@@ -79,7 +79,7 @@
             <div style="display:flex;flex-wrap:wrap;gap:.5rem 1.5rem;align-items:center">
                 <div>
                     <div style="font-size:.75rem;color:rgb(107 114 128);text-transform:uppercase;letter-spacing:.04em">Aylık yasal asgari süre</div>
-                    <div style="font-size:1.5rem;font-weight:800;color:#0369A1;line-height:1.1">{{ $kisaYasal }}</div>
+                    <div style="font-size:1.5rem;font-weight:800;color:var(--mt-vurgu, #0369A1);line-height:1.1">{{ $kisaYasal }}</div>
                     <div class="mehse-soluk">
                         @if ($yDkKatip)
                             İSG-KATİP sözleşme süresi · {{ $yDk }} dk
@@ -103,7 +103,7 @@
             <x-slot name="heading">{{ $yil }} Yılı Ziyaret Programı</x-slot>
 
             @if ($this->merkeziPlanKilitli)
-                <div style="margin-bottom:.75rem;padding:.65rem .9rem;border-radius:.65rem;border:1px solid #f59e0b;background:rgb(245 158 11 / .1);color:#92400e;font-size:.82rem;font-weight:600">
+                <div style="margin-bottom:.75rem;padding:.65rem .9rem;border-radius:.65rem;border:1px solid var(--mt-uyari-parlak, #f59e0b);background:rgb(245 158 11 / .1);color:var(--mt-uyari-koyu, #92400e);font-size:.82rem;font-weight:600">
                     🔒 OSGB Politikası: Ziyaret programı merkezden yönetiliyor — plan satırı ekleme ve silme yetkisi OSGB yöneticisine aittir.
                 </div>
             @endif
@@ -144,7 +144,7 @@
                                     @if ($s === 0 && $yDk > 0)
                                         @php $planDk = \App\Support\YasalZiyaretSuresi::dakikayaCevir($z['sure_saat']); $yetersiz = filled($z['sure_saat']) && $planDk < $yDk - 1; @endphp
                                         <span style="display:inline-block;font-size:.75rem;font-weight:700;padding:.15rem .55rem;border-radius:9999px;
-                                            {{ $yetersiz ? 'background:rgb(217 119 6 / .15);color:#b45309' : 'background:rgb(2 132 199 / .1);color:#0369A1' }}"
+                                            {{ $yetersiz ? 'background:rgb(217 119 6 / .15);color:var(--mt-uyari, #b45309)' : 'background:rgb(2 132 199 / .1);color:var(--mt-vurgu, #0369A1)' }}"
                                             title="{{ $yetersiz ? 'Planlanan süre yasal asgari sürenin altında' : 'Yasal asgari süre' }}">{{ $kisaYasal }}{{ $yetersiz ? ' ⚠' : '' }}</span>
                                     @endif
                                 </td>
@@ -176,7 +176,7 @@
                                             <button type="button" wire:click="yapilacakAySec({{ $i }})" title="{{ $k['baslik'] }}"
                                                 style="display:block;max-width:11rem;margin-top:.25rem;padding:.12rem .5rem;border-radius:9999px;cursor:pointer;font-size:.68rem;font-weight:700;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
                                                     border:1px solid {{ $k['gerceklesti'] ? 'rgb(21 128 61 / .5)' : 'rgb(217 119 6 / .55)' }};
-                                                    background:{{ $k['gerceklesti'] ? 'rgb(21 128 61 / .1)' : 'rgb(217 119 6 / .1)' }};color:{{ $k['gerceklesti'] ? '#15803d' : '#b45309' }}">
+                                                    background:{{ $k['gerceklesti'] ? 'rgb(21 128 61 / .1)' : 'rgb(217 119 6 / .1)' }};color:{{ $k['gerceklesti'] ? 'var(--mt-basari, #15803d)' : 'var(--mt-uyari, #b45309)' }}">
                                                 {{ $k['gerceklesti'] ? '✓' : '★' }} {{ \Illuminate\Support\Str::limit($k['baslik'], 28) }}
                                             </button>
                                         @endforeach
@@ -217,17 +217,17 @@
             @endphp
             <div style="position:fixed;inset:0;z-index:60;background:rgb(15 23 42 / .55);display:flex;align-items:center;justify-content:center;padding:1rem"
                  wire:click.self="yapilacakModalKapat" x-data x-on:keydown.escape.window="$wire.yapilacakModalKapat()" role="dialog" aria-modal="true" aria-label="{{ $yapilacakAyAdi }} ziyaretinde yapılacaklar">
-                <div style="background:#fff;color:#111827;border-radius:1rem;box-shadow:0 20px 50px rgb(0 0 0 / .35);width:min(100%,46rem);max-height:88vh;display:flex;flex-direction:column;overflow:hidden">
-                    <div style="display:flex;justify-content:space-between;align-items:center;gap:.5rem;padding:.9rem 1.1rem;border-bottom:1px solid #e5e7eb">
+                <div style="background:var(--mt-yuzey, #fff);color:var(--mt-metin-koyu, #111827);border-radius:1rem;box-shadow:0 20px 50px rgb(0 0 0 / .35);width:min(100%,46rem);max-height:88vh;display:flex;flex-direction:column;overflow:hidden">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:.5rem;padding:.9rem 1.1rem;border-bottom:1px solid var(--mt-kenar, #e5e7eb)">
                         <div style="font-weight:800;font-size:1rem">
                             {{ $yapilacakAyAdi }} Ziyaretinde Yapılacaklar
-                            <span style="font-weight:400;font-size:.78rem;color:#6b7280">({{ $ayinSayisi['yapilan'] }}/{{ $ayinSayisi['toplam'] }} gerçekleşti)</span>
+                            <span style="font-weight:400;font-size:.78rem;color:var(--mt-metin-soluk, #6b7280)">({{ $ayinSayisi['yapilan'] }}/{{ $ayinSayisi['toplam'] }} gerçekleşti)</span>
                         </div>
-                        <button type="button" wire:click="yapilacakModalKapat" aria-label="Kapat" style="min-width:2.5rem;min-height:2.5rem;border:none;background:none;font-size:1.2rem;cursor:pointer;color:#374151">✕</button>
+                        <button type="button" wire:click="yapilacakModalKapat" aria-label="Kapat" style="min-width:2.5rem;min-height:2.5rem;border:none;background:none;font-size:1.2rem;cursor:pointer;color:var(--mt-metin-koyu, #374151)">✕</button>
                     </div>
 
                     <div style="overflow-y:auto;padding:.9rem 1.1rem">
-                        <p style="font-size:.76rem;color:#6b7280;margin:0 0 .7rem">
+                        <p style="font-size:.76rem;color:var(--mt-metin-soluk, #6b7280);margin:0 0 .7rem">
                             Liste {{ $yil }} Yıllık Çalışma ve Eğitim Planı'nda bu ay <strong>P</strong> işaretli maddelerden gelir; kutucuk plandaki <strong>G</strong> hücresini işaretler.
                             <strong>★</strong> ile ayın en fazla {{ \App\Filament\Pages\ZiyaretProgrami::KRITIK_GOREV_SINIRI }} öne çıkan görevini seçin; satırda etiket olarak görünür.
                         </p>
@@ -240,38 +240,38 @@
                                 @endphp
                                 <button type="button" wire:click="yapilacakAySec({{ $ai }})"
                                     style="min-height:2.25rem;padding:.3rem .6rem;border-radius:9999px;cursor:pointer;font-size:.75rem;font-weight:600;
-                                        border:1px solid {{ $aktif ? '#0284C7' : '#d1d5db' }};background:{{ $aktif ? 'rgb(2 132 199 / .1)' : 'transparent' }};color:{{ $aktif ? '#0369A1' : 'inherit' }}">
+                                        border:1px solid {{ $aktif ? 'var(--mt-vurgu, #0284C7)' : 'var(--mt-kenar-koyu, #d1d5db)' }};background:{{ $aktif ? 'rgb(2 132 199 / .1)' : 'transparent' }};color:{{ $aktif ? 'var(--mt-vurgu, #0369A1)' : 'inherit' }}">
                                     {{ mb_substr($ayAdi, 0, 3) }}
-                                    <span style="font-weight:400;color:#6b7280">{{ $say['yapilan'] }}/{{ $say['toplam'] }}</span>
+                                    <span style="font-weight:400;color:var(--mt-metin-soluk, #6b7280)">{{ $say['yapilan'] }}/{{ $say['toplam'] }}</span>
                                 </button>
                             @endforeach
                         </div>
 
                         @forelse ($yapilacakGruplari as $grup => $maddeler)
                             <div style="margin-bottom:.8rem">
-                                <div style="font-size:.68rem;font-weight:700;letter-spacing:.04em;color:#0369A1;margin-bottom:.25rem">{{ $grup }}</div>
+                                <div style="font-size:.68rem;font-weight:700;letter-spacing:.04em;color:var(--mt-vurgu, #0369A1);margin-bottom:.25rem">{{ $grup }}</div>
                                 @foreach ($maddeler as $m)
                                     @php $yildizli = in_array($m['alan'].':'.$m['index'], $secilenKritik, true); @endphp
                                     <div style="display:flex;gap:.6rem;align-items:flex-start;padding:.4rem .2rem;border-top:1px solid #eef0f3">
                                         <input type="checkbox" @checked($m['gerceklesti']) wire:click="yapilacakGerceklesti('{{ $m['alan'] }}', {{ $m['index'] }})" aria-label="Gerçekleşti"
-                                            style="margin-top:.2rem;width:1.3rem;height:1.3rem;accent-color:#15803d;cursor:pointer;flex-shrink:0">
-                                        <span style="flex:1;font-size:.82rem;{{ $m['gerceklesti'] ? 'text-decoration:line-through;color:#6b7280' : '' }}">
+                                            style="margin-top:.2rem;width:1.3rem;height:1.3rem;accent-color:var(--mt-basari, #15803d);cursor:pointer;flex-shrink:0">
+                                        <span style="flex:1;font-size:.82rem;{{ $m['gerceklesti'] ? 'text-decoration:line-through;color:var(--mt-metin-soluk, #6b7280)' : '' }}">
                                             {{ $m['baslik'] }}
-                                            @if (filled($m['sorumlu']))<span style="display:block;font-size:.75rem;color:#6b7280;text-decoration:none">{{ $m['sorumlu'] }}</span>@endif
+                                            @if (filled($m['sorumlu']))<span style="display:block;font-size:.75rem;color:var(--mt-metin-soluk, #6b7280);text-decoration:none">{{ $m['sorumlu'] }}</span>@endif
                                         </span>
                                         <button type="button" wire:click="kritikGorevToggle('{{ $m['alan'] }}', {{ $m['index'] }})" title="{{ $yildizli ? 'Öne çıkandan kaldır' : 'Ayın öne çıkan görevi yap' }}" aria-label="Öne çıkan görev"
-                                            style="flex-shrink:0;min-width:2.5rem;min-height:2.5rem;border-radius:.5rem;border:1px solid {{ $yildizli ? '#b45309' : '#e5e7eb' }};background:{{ $yildizli ? 'rgb(217 119 6 / .12)' : 'transparent' }};color:{{ $yildizli ? '#b45309' : '#9ca3af' }};font-size:1.05rem;cursor:pointer">{{ $yildizli ? '★' : '☆' }}</button>
-                                        <span style="flex-shrink:0;width:5.2rem;font-size:.75rem;font-weight:700;color:{{ $m['gerceklesti'] ? '#15803d' : '#b45309' }}">{{ $m['gerceklesti'] ? 'G · Yapıldı' : 'P · Planlı' }}</span>
+                                            style="flex-shrink:0;min-width:2.5rem;min-height:2.5rem;border-radius:.5rem;border:1px solid {{ $yildizli ? 'var(--mt-uyari, #b45309)' : 'var(--mt-kenar, #e5e7eb)' }};background:{{ $yildizli ? 'rgb(217 119 6 / .12)' : 'transparent' }};color:{{ $yildizli ? 'var(--mt-uyari, #b45309)' : 'var(--mt-metin-silik, #9ca3af)' }};font-size:1.05rem;cursor:pointer">{{ $yildizli ? '★' : '☆' }}</button>
+                                        <span style="flex-shrink:0;width:5.2rem;font-size:.75rem;font-weight:700;color:{{ $m['gerceklesti'] ? 'var(--mt-basari, #15803d)' : 'var(--mt-uyari, #b45309)' }}">{{ $m['gerceklesti'] ? 'G · Yapıldı' : 'P · Planlı' }}</span>
                                     </div>
                                 @endforeach
                             </div>
                         @empty
-                            <div style="text-align:center;padding:1.5rem;color:#6b7280;font-size:.85rem">{{ $yapilacakAyAdi }} ayı için yıllık planda planlanmış madde yok.</div>
+                            <div style="text-align:center;padding:1.5rem;color:var(--mt-metin-soluk, #6b7280);font-size:.85rem">{{ $yapilacakAyAdi }} ayı için yıllık planda planlanmış madde yok.</div>
                         @endforelse
                     </div>
 
-                    <div style="display:flex;justify-content:space-between;align-items:center;gap:.5rem;padding:.7rem 1.1rem;border-top:1px solid #e5e7eb">
-                        <a href="{{ \App\Filament\Pages\YillikPlan\YillikCalismaPlani::getUrl(['firma' => $this->firmaId, 'yil' => $yil]) }}" style="font-size:.8rem;color:#0369A1;text-decoration:underline">Yıllık Plan'da aç ↗</a>
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:.5rem;padding:.7rem 1.1rem;border-top:1px solid var(--mt-kenar, #e5e7eb)">
+                        <a href="{{ \App\Filament\Pages\YillikPlan\YillikCalismaPlani::getUrl(['firma' => $this->firmaId, 'yil' => $yil]) }}" style="font-size:.8rem;color:var(--mt-vurgu, #0369A1);text-decoration:underline">Yıllık Plan'da aç ↗</a>
                         <x-filament::button wire:click="yapilacakModalKapat" style="min-height:2.5rem">Kapat</x-filament::button>
                     </div>
                 </div>

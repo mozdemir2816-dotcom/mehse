@@ -21,7 +21,7 @@
         <div style="display:flex;gap:.4rem;flex-wrap:wrap;align-items:center">
             @foreach (['3b' => '3B Editör', 'klasik' => 'Klasik Editör (2B)'] as $anahtar => $ad)
                 <button type="button" wire:click="editorSec('{{ $anahtar }}')"
-                    style="{{ $btn }};{{ $editor === $anahtar ? 'background:#2563eb;color:#fff;border-color:#2563eb;font-weight:700' : '' }}">{{ $ad }}</button>
+                    style="{{ $btn }};{{ $editor === $anahtar ? 'background:var(--mt-vurgu, #2563eb);color:#fff;border-color:var(--mt-vurgu, #2563eb);font-weight:700' : '' }}">{{ $ad }}</button>
             @endforeach
             @if ($editor === '3b' && $this->kroki()->kroki3bVar() === false && (count($this->kroki()->semboller ?? []) > 0 || count($this->kroki()->duvarlar ?? []) > 0))
                 <span class="mehse-soluk">Bu firmanın klasik editörde kayıtlı çizimi var — "Klasik Editör" sekmesinden açılır.</span>
@@ -38,12 +38,12 @@
                 <div style="{{ $kutu }};font-size:.78rem">
                     <div style="font-weight:600;margin-bottom:.35rem">
                         Yönetmelik kontrolü (Acil Durumlar Yön. Md.12/1-f) —
-                        @if ($eksik3) <span class="mehse-hata">{{ $eksik3 }} zorunlu unsur eksik</span> @else <span style="color:#15803d">zorunlu unsurlar tamam</span> @endif
+                        @if ($eksik3) <span class="mehse-hata">{{ $eksik3 }} zorunlu unsur eksik</span> @else <span style="color:var(--mt-basari, #15803d)">zorunlu unsurlar tamam</span> @endif
                         <span style="font-weight:400;color:rgb(107 114 128)">· kayıtlı 3B krokiye göre</span>
                     </div>
                     <div style="display:flex;flex-wrap:wrap;gap:.3rem .9rem">
                         @foreach ($unsurlar3 as $u)
-                            <span style="color:{{ $u['var'] ? '#15803d' : ($u['zorunlu'] ? '#dc2626' : 'rgb(107 114 128)') }}">{{ $u['var'] ? '✓' : ($u['zorunlu'] ? '✗' : '○') }} {{ $u['baslik'] }}</span>
+                            <span style="color:{{ $u['var'] ? 'var(--mt-basari, #15803d)' : ($u['zorunlu'] ? 'var(--mt-tehlike, #dc2626)' : 'rgb(107 114 128)') }}">{{ $u['var'] ? '✓' : ($u['zorunlu'] ? '✗' : '○') }} {{ $u['baslik'] }}</span>
                         @endforeach
                     </div>
                 </div>
@@ -76,23 +76,23 @@
                 x-on:message.window="mesaj($event)">
                 <div style="font-size:.75rem;color:rgb(107 114 128);margin-bottom:.3rem">
                     Çizimi bitirince editördeki <strong>Mevzuat &amp; Çıktı → Krokiyi Kaydet</strong> (veya <strong>PDF İndir</strong>) düğmesine basın.
-                    <span x-show="degisti && !kaydediliyor" style="color:#b45309;font-weight:600">· Kaydedilmemiş değişiklik var</span>
-                    <span x-show="kaydediliyor" style="color:#2563eb;font-weight:600">· Kaydediliyor…</span>
+                    <span x-show="degisti && !kaydediliyor" style="color:var(--mt-uyari, #b45309);font-weight:600">· Kaydedilmemiş değişiklik var</span>
+                    <span x-show="kaydediliyor" style="color:var(--mt-vurgu, #2563eb);font-weight:600">· Kaydediliyor…</span>
                 </div>
                 <iframe x-ref="cerceve" title="3B Acil Durum Kroki Editörü" srcdoc="{{ $this->editor3bHtml }}"
-                    style="width:100%;height:calc(100vh - 260px);min-height:640px;border:1px solid rgb(107 114 128 / .3);border-radius:.75rem;background:#fff"></iframe>
+                    style="width:100%;height:calc(100vh - 260px);min-height:640px;border:1px solid rgb(107 114 128 / .3);border-radius:.75rem;background:var(--mt-yuzey, #fff)"></iframe>
             </div>
         @else
         @php $unsurlar = $this->kroki()->yonetmelikKontrolu(); $eksikSayi = collect($unsurlar)->filter(fn ($u) => $u['zorunlu'] && ! $u['var'])->count(); @endphp
         <div style="{{ $kutu }};font-size:.78rem">
             <div style="font-weight:600;margin-bottom:.35rem">
                 Yönetmelik kontrolü (Acil Durumlar Yön. Md.12/1-f) —
-                @if ($eksikSayi) <span class="mehse-hata">{{ $eksikSayi }} zorunlu unsur eksik</span> @else <span style="color:#15803d">zorunlu unsurlar tamam</span> @endif
+                @if ($eksikSayi) <span class="mehse-hata">{{ $eksikSayi }} zorunlu unsur eksik</span> @else <span style="color:var(--mt-basari, #15803d)">zorunlu unsurlar tamam</span> @endif
                 <span style="font-weight:400;color:rgb(107 114 128)">· kayıtlı krokiye göre, "Kaydet" sonrası güncellenir</span>
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:.3rem .9rem">
                 @foreach ($unsurlar as $u)
-                    <span style="color:{{ $u['var'] ? '#15803d' : ($u['zorunlu'] ? '#dc2626' : 'rgb(107 114 128)') }}">{{ $u['var'] ? '✓' : ($u['zorunlu'] ? '✗' : '○') }} {{ $u['baslik'] }}</span>
+                    <span style="color:{{ $u['var'] ? 'var(--mt-basari, #15803d)' : ($u['zorunlu'] ? 'var(--mt-tehlike, #dc2626)' : 'rgb(107 114 128)') }}">{{ $u['var'] ? '✓' : ($u['zorunlu'] ? '✗' : '○') }} {{ $u['baslik'] }}</span>
                 @endforeach
             </div>
             <div style="margin-top:.35rem;color:rgb(107 114 128)">
@@ -428,7 +428,7 @@
             {{-- Araç çubuğu --}}
             <div style="{{ $kutu }};display:flex;flex-wrap:wrap;gap:.35rem;align-items:center;padding:.5rem .6rem">
                 <template x-for="a in [['secim','↖ Seç / Taşı'],['duvar','🧱 Duvar'],['oda','▭ Oda / Bölüm'],['yol','➜ Kaçış Yolu'],['metin','🔤 Metin']]" :key="a[0]">
-                    <button type="button" style="{{ $btn }}" :style="arac === a[0] ? { background: '#2563eb', color: '#fff', borderColor: '#2563eb' } : {}" x-on:click="aracSec(a[0])" x-text="a[1]"></button>
+                    <button type="button" style="{{ $btn }}" :style="arac === a[0] ? { background: 'var(--mt-vurgu, #2563eb)', color: '#fff', borderColor: 'var(--mt-vurgu, #2563eb)' } : {}" x-on:click="aracSec(a[0])" x-text="a[1]"></button>
                 </template>
                 <span style="width:1px;height:22px;background:rgb(107 114 128 / .3);margin:0 .2rem"></span>
                 <button type="button" style="{{ $btn }}" x-on:click="geriAl()" :disabled="!gecmis.length" title="Ctrl+Z">↩ Geri</button>
@@ -445,8 +445,8 @@
                 <button type="button" style="{{ $btn }}" x-on:click="yazdir()">🖨 Yazdır</button>
                 <button type="button" style="{{ $btn }}" x-on:click="projeIndir()" title="Projeyi JSON dosyası olarak indir">💾 Proje</button>
                 <label style="{{ $btn }}" title="Daha önce indirilen JSON projesini yükle">📂 Yükle<input type="file" accept=".json,application/json" style="display:none" x-on:change="projeYukle($event)"></label>
-                <button type="button" style="{{ $btn }};color:#b91c1c" x-on:click="temizle()">🗑 Temizle</button>
-                <button type="button" style="{{ $btn }};background:#15803d;color:#fff;border-color:#15803d;font-weight:700" x-on:click="kaydet()" :disabled="kaydediliyor">
+                <button type="button" style="{{ $btn }};color:var(--mt-tehlike-koyu, #b91c1c)" x-on:click="temizle()">🗑 Temizle</button>
+                <button type="button" style="{{ $btn }};background:var(--mt-basari, #15803d);color:#fff;border-color:var(--mt-basari, #15803d);font-weight:700" x-on:click="kaydet()" :disabled="kaydediliyor">
                     <span x-text="kaydediliyor ? 'Kaydediliyor…' : (degisti ? '✔ Kaydet •' : '✔ Kaydet')"></span>
                 </button>
             </div>
@@ -457,7 +457,7 @@
                     <input type="search" x-model="arama" placeholder="İşaret ara…" style="{{ $girdi }};margin-bottom:.4rem">
                     <div style="display:flex;flex-wrap:wrap;gap:.25rem;margin-bottom:.4rem" x-show="!arama">
                         <template x-for="kt in Object.entries(ayar.kategoriler)" :key="kt[0]">
-                            <button type="button" style="{{ $btn }};font-size:.75rem;padding:.2rem .4rem" :style="kategori === kt[0] ? { background: '#0f766e', color: '#fff', borderColor: '#0f766e' } : {}" x-on:click="kategori = kt[0]" x-text="kt[1]"></button>
+                            <button type="button" style="{{ $btn }};font-size:.75rem;padding:.2rem .4rem" :style="kategori === kt[0] ? { background: 'var(--mt-turkuaz, #0f766e)', color: '#fff', borderColor: 'var(--mt-turkuaz, #0f766e)' } : {}" x-on:click="kategori = kt[0]" x-text="kt[1]"></button>
                         </template>
                     </div>
                     <div style="display:grid;grid-template-columns:1fr 1fr;gap:.3rem">
@@ -473,7 +473,7 @@
                 </div>
 
                 {{-- Tuval --}}
-                <div x-ref="kap" style="{{ $kutu }};padding:0;overflow:auto;max-height:78vh;background:#f1f5f9">
+                <div x-ref="kap" style="{{ $kutu }};padding:0;overflow:auto;max-height:78vh;background:var(--mt-yuzey-2, #f1f5f9)">
                     <svg x-ref="tuval" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {{ \App\Support\IsgVerisi::al('kroki.genislik') }} {{ \App\Support\IsgVerisi::al('kroki.yukseklik') }}"
                          :style="`width:${zoom * 100}%;height:auto;display:block;touch-action:none;cursor:${arac === 'secim' ? 'default' : 'crosshair'}`"
                          x-on:pointerdown="basla($event)" x-on:pointermove="hareket($event)" x-on:pointerup="bitir($event)" x-on:dblclick="cift()">
@@ -513,7 +513,7 @@
                                     <button type="button" style="{{ $btn }}" x-on:click="cogalt()">⧉ Çoğalt</button>
                                     <button type="button" style="{{ $btn }}" x-on:click="katman(1)">⬆ Öne</button>
                                     <button type="button" style="{{ $btn }}" x-on:click="katman(-1)">⬇ Arkaya</button>
-                                    <button type="button" style="{{ $btn }};color:#b91c1c" x-on:click="sil()">✕ Sil</button>
+                                    <button type="button" style="{{ $btn }};color:var(--mt-tehlike-koyu, #b91c1c)" x-on:click="sil()">✕ Sil</button>
                                 </div>
                             </div>
                         </template>

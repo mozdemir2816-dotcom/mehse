@@ -11,7 +11,7 @@
     </p>
 
     {{-- HIZLI KATEGORİ SEKME ŞERİDİ --}}
-    <div style="display:flex;flex-wrap:wrap;gap:.45rem;padding:.45rem;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:12px">
+    <div style="display:flex;flex-wrap:wrap;gap:.45rem;padding:.45rem;background:var(--mt-yuzey, #FFFFFF);border:1px solid var(--mt-kenar, #E2E8F0);border-radius:12px">
         @foreach ([
             ['tumu', 'Tümü (7)'],
             ['hesap', 'Hesaplayıcılar (Kaza & Gürültü)'],
@@ -22,12 +22,12 @@
             <button type="button"
                 x-on:click="aracGrup = '{{ $kod }}'"
                 x-bind:style="{
-                    background: aracGrup === '{{ $kod }}' ? '#2563EB' : '#F8FAFC',
-                    color: aracGrup === '{{ $kod }}' ? '#FFFFFF' : '#334155',
-                    borderColor: aracGrup === '{{ $kod }}' ? '#2563EB' : '#E2E8F0',
+                    background: aracGrup === '{{ $kod }}' ? 'var(--mt-vurgu, #2563EB)' : 'var(--mt-yuzey-2, #F8FAFC)',
+                    color: aracGrup === '{{ $kod }}' ? '#FFFFFF' : 'var(--mt-metin-koyu, #334155)',
+                    borderColor: aracGrup === '{{ $kod }}' ? 'var(--mt-vurgu, #2563EB)' : 'var(--mt-kenar, #E2E8F0)',
                     fontWeight: aracGrup === '{{ $kod }}' ? '700' : '600'
                 }"
-                style="padding:.48rem .9rem;min-height:2.4rem;border-radius:8px;border:1px solid #E2E8F0;font-size:.8rem;cursor:pointer;transition:all .15s;display:inline-flex;align-items:center">
+                style="padding:.48rem .9rem;min-height:2.4rem;border-radius:8px;border:1px solid var(--mt-kenar, #E2E8F0);font-size:.8rem;cursor:pointer;transition:all .15s;display:inline-flex;align-items:center">
                 {{ $etiket }}
             </button>
         @endforeach
@@ -65,7 +65,7 @@
                         style="width:80px;padding:.4rem .6rem;border-radius:.45rem;border:1px solid rgb(107 114 128 / .35);background:transparent;font-size:.82rem">
                     <span style="font-size:.78rem;color:rgb(107 114 128)">ay</span>
                     <input type="number" step="0.01" min="0" placeholder="Önceki dönem KSO" wire:model.live.debounce.400ms="oncekiDonemKso"
-                        style="width:175px;padding:.4rem .6rem;border-radius:8px;border:1px solid #CBD5E1;background:#FFFFFF;font-size:.82rem"
+                        style="width:175px;padding:.4rem .6rem;border-radius:8px;border:1px solid var(--mt-kenar-koyu, #CBD5E1);background:var(--mt-yuzey, #FFFFFF);font-size:.82rem"
                         title="Önceki dönem Kaza Sıklık Hızı (kıyaslama yüzdesi için)">
                 </div>
             </div>
@@ -87,13 +87,13 @@
             </div>
             <div style="{{ $kutu }};text-align:center">
                 <div style="font-size:.78rem;color:rgb(107 114 128)">Kaza İnsidans Oranı</div>
-                <div style="font-size:1.5rem;font-weight:800;color:#2563eb">{{ $this->insidansOrani() ?? '—' }}</div>
+                <div style="font-size:1.5rem;font-weight:800;color:var(--mt-vurgu, #2563eb)">{{ $this->insidansOrani() ?? '—' }}</div>
                 <div style="font-size:.7rem;color:rgb(107 114 128)">1.000 çalışan başına</div>
             </div>
             @if ($ksoDeg !== null)
                 <div style="{{ $kutu }};text-align:center">
                     <div style="font-size:.78rem;color:rgb(107 114 128)">Önceki Dönem Kıyas</div>
-                    <div style="font-size:1.5rem;font-weight:800;color:{{ $ksoDeg > 0 ? '#dc2626' : '#15803d' }}">
+                    <div style="font-size:1.5rem;font-weight:800;color:{{ $ksoDeg > 0 ? 'var(--mt-tehlike, #dc2626)' : 'var(--mt-basari, #15803d)' }}">
                         {{ $ksoDeg > 0 ? '+' : '' }}{{ $ksoDeg }}%
                     </div>
                     <div style="font-size:.7rem;color:rgb(107 114 128)">{{ $ksoDeg > 0 ? 'KSO artışı' : 'KSO iyileşmesi ✓' }}</div>
@@ -386,7 +386,7 @@
         <div style="display:flex;flex-wrap:wrap;gap:.35rem;margin-bottom:.65rem">
             @foreach (\App\Support\GeminiMevzuatDanismani::HAZIR_SORULAR as $anahtar => $hazir)
                 <button type="button" wire:click="hazirSoruSor('{{ $anahtar }}')"
-                    style="font-size:.75rem;padding:.25rem .65rem;border-radius:999px;border:1px solid #bfdbfe;background:#eff6ff;color:#1d4ed8;cursor:pointer;text-align:left">
+                    style="font-size:.75rem;padding:.25rem .65rem;border-radius:999px;border:1px solid var(--mt-vurgu-kenar, #bfdbfe);background:var(--mt-vurgu-zemin, #eff6ff);color:var(--mt-vurgu, #1d4ed8);cursor:pointer;text-align:left">
                     {{ $hazir['soru'] }}
                 </button>
             @endforeach

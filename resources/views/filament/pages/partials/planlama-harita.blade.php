@@ -15,14 +15,14 @@
         </div>
         @if ($gmapsUrl)
             <a href="{{ $gmapsUrl }}" target="_blank" rel="noopener"
-                style="display:inline-flex;align-items:center;gap:.4rem;padding:.45rem .9rem;border-radius:.55rem;background:#16a34a;color:#fff;font-weight:700;font-size:.82rem;text-decoration:none">
+                style="display:inline-flex;align-items:center;gap:.4rem;padding:.45rem .9rem;border-radius:.55rem;background:var(--mt-basari, #16a34a);color:#fff;font-weight:700;font-size:.82rem;text-decoration:none">
                 🧭 Google Maps Çoklu Rota Başlat ↗
             </a>
         @endif
     </div>
 
     <div style="display:grid;grid-template-columns:minmax(0,2fr) minmax(260px,1fr);gap:1rem">
-        <div style="border:1px solid rgb(107 114 128/.25);border-radius:.85rem;overflow:hidden;min-height:420px;position:relative;background:#e2e8f0"
+        <div style="border:1px solid rgb(107 114 128/.25);border-radius:.85rem;overflow:hidden;min-height:420px;position:relative;background:var(--mt-kenar, #e2e8f0)"
             wire:ignore
             x-data="{
                 duraklar: @js($duraklar),
@@ -67,13 +67,13 @@
             <div style="font-weight:700;font-size:.88rem;margin-bottom:.6rem">Önerilen Ziyaret Sırası (En Yakın Rota)</div>
             @forelse ($duraklar as $i => $d)
                 <div style="display:flex;gap:.6rem;padding:.55rem 0;border-bottom:1px solid rgb(107 114 128/.15);font-size:.8rem">
-                    <span style="width:1.6rem;height:1.6rem;border-radius:999px;background:#2563eb;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:.74rem;flex-shrink:0">{{ $i + 1 }}</span>
+                    <span style="width:1.6rem;height:1.6rem;border-radius:999px;background:var(--mt-vurgu, #2563eb);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:.74rem;flex-shrink:0">{{ $i + 1 }}</span>
                     <div style="min-width:0;flex:1">
                         <div style="font-weight:700;line-height:1.3">{{ $d['unvan'] }}</div>
                         <div style="font-size:.73rem;color:rgb(107 114 128)">{{ $d['bolge'] }}@if ($d['adres']) · {{ \Illuminate\Support\Str::limit($d['adres'], 48) }}@endif</div>
                         <div style="margin-top:.25rem;display:flex;gap:.5rem">
-                            <a href="{{ \App\Filament\Pages\ZiyaretModu::getUrl(['firma' => $d['firma_id']]) }}" style="font-size:.73rem;font-weight:700;color:#0284c7;text-decoration:none">Ziyareti Başlat →</a>
-                            <a href="https://www.google.com/maps/search/?api=1&query={{ rawurlencode($d['adres'] ?: ($d['lat'].','.$d['lng'])) }}" target="_blank" rel="noopener" style="font-size:.73rem;color:#475569;text-decoration:none">Haritada Gör ↗</a>
+                            <a href="{{ \App\Filament\Pages\ZiyaretModu::getUrl(['firma' => $d['firma_id']]) }}" style="font-size:.73rem;font-weight:700;color:var(--mt-vurgu, #0284c7);text-decoration:none">Ziyareti Başlat →</a>
+                            <a href="https://www.google.com/maps/search/?api=1&query={{ rawurlencode($d['adres'] ?: ($d['lat'].','.$d['lng'])) }}" target="_blank" rel="noopener" style="font-size:.73rem;color:var(--mt-metin, #475569);text-decoration:none">Haritada Gör ↗</a>
                         </div>
                     </div>
                 </div>

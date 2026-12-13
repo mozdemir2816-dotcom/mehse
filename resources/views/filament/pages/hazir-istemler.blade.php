@@ -26,7 +26,7 @@
                     <li style="display:flex;align-items:center;gap:.6rem;flex-wrap:wrap">
                         <span><strong>{{ $k['ad'] }}</strong> · {{ $k['madde'] }} madde</span>
                         @if ($k['ayni'])
-                            <span style="font-size:.78rem;padding:.1rem .45rem;border-radius:.3rem;background:rgb(22 163 74 / .12);color:#15803d">seçili</span>
+                            <span style="font-size:.78rem;padding:.1rem .45rem;border-radius:.3rem;background:rgb(22 163 74 / .12);color:var(--mt-basari, #15803d)">seçili</span>
                         @else
                             <x-filament::button size="xs" color="gray" wire:click="klasorSec({{ $k['id'] }})">Bunu kullan</x-filament::button>
                         @endif

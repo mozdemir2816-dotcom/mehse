@@ -43,7 +43,7 @@
             <div style="display:flex;flex-direction:column;gap:.6rem">
                 @foreach ($this->basvurular as $bv)
                     <div style="display:flex;gap:.85rem;align-items:center;flex-wrap:wrap;padding:.6rem .75rem;border:1px solid rgb(107 114 128 / .22);border-radius:.6rem">
-                        <img src="{{ $bv->qrDataUri() }}" alt="QR" style="width:54px;height:54px;border-radius:6px;border:1px solid #e2e8f0">
+                        <img src="{{ $bv->qrDataUri() }}" alt="QR" style="width:54px;height:54px;border-radius:6px;border:1px solid var(--mt-kenar, #e2e8f0)">
                         <div style="flex:1;min-width:220px;font-size:.82rem">
                             <div>
                                 <strong>{{ $bv->unvan ?: 'Başvuru bekleniyor' }}</strong>
@@ -51,13 +51,13 @@
                                 <span style="{{ $rozet($bv->durum === 'onaylandi' ? $yesil : ($bv->durum === 'reddedildi' ? $kirmizi : $sari)) }}">{{ \App\Models\TaseronBasvurusu::DURUMLAR[$bv->durum] ?? $bv->durum }}</span>
                             </div>
                             <div style="font-size:.75rem;color:rgb(107 114 128);margin-top:.15rem">
-                                Link: <a href="{{ $bv->basvuruLinki() }}" target="_blank" style="color:#2563eb;text-decoration:underline">{{ $bv->basvuruLinki() }}</a>
-                                · Geçerlilik: <strong>{{ $bv->gecerlilikBitis()->format('d.m.Y') }}</strong>@if ($bv->linkSuresiDolduMu()) <span style="color:#dc2626">(Süresi doldu)</span>@endif
+                                Link: <a href="{{ $bv->basvuruLinki() }}" target="_blank" style="color:var(--mt-vurgu, #2563eb);text-decoration:underline">{{ $bv->basvuruLinki() }}</a>
+                                · Geçerlilik: <strong>{{ $bv->gecerlilikBitis()->format('d.m.Y') }}</strong>@if ($bv->linkSuresiDolduMu()) <span style="color:var(--mt-tehlike, #dc2626)">(Süresi doldu)</span>@endif
                                 @if ($bv->yetkili_ad) · {{ $bv->yetkili_ad }} ({{ $bv->telefon }})@endif
                                 @if (! empty($bv->yuklenen_belgeler)) · <strong>{{ count($bv->yuklenen_belgeler) }} evrak yüklü</strong>@endif
                             </div>
                             @if ($bv->ret_nedeni)
-                                <div style="font-size:.74rem;color:#dc2626;margin-top:.15rem">Eksik notu: {{ $bv->ret_nedeni }}</div>
+                                <div style="font-size:.74rem;color:var(--mt-tehlike, #dc2626);margin-top:.15rem">Eksik notu: {{ $bv->ret_nedeni }}</div>
                             @endif
                         </div>
                         <div style="display:flex;gap:.35rem;flex-wrap:wrap">
@@ -98,7 +98,7 @@
                             <td style="{{ $td }}">{{ $t->firma?->unvan }}</td>
                             <td style="{{ $td }}">
                                 {{ $t->sozlesme_no ?: '—' }}
-                                <div style="font-size:.75rem;color:{{ in_array($t->sozlesmeDurumu(), ['bitti', 'yaklasan'], true) ? '#dc2626' : 'rgb(107 114 128)' }}">bitiş: {{ $tarih($t->sozlesme_bitis) }}</div>
+                                <div style="font-size:.75rem;color:{{ in_array($t->sozlesmeDurumu(), ['bitti', 'yaklasan'], true) ? 'var(--mt-tehlike, #dc2626)' : 'rgb(107 114 128)' }}">bitiş: {{ $tarih($t->sozlesme_bitis) }}</div>
                             </td>
                             <td style="{{ $td }}">{{ $t->calisanlar->where('aktif', true)->count() }}</td>
                             <td style="{{ $td }}">{{ $t->belgeler->count() }}</td>
@@ -154,7 +154,7 @@
             @if (! $t->aktif)
                 <div style="border:1px solid {{ $gri }};border-radius:.6rem;padding:.6rem .9rem;font-size:.82rem">Bu kayıt pasif — uygunluk kontrolü yapılmaz.</div>
             @elseif ($eksik)
-                <div style="border:1px solid {{ $kirmizi }};background:rgb(220 38 38 / .06);border-radius:.6rem;padding:.7rem .95rem;font-size:.82rem;color:#b91c1c">
+                <div style="border:1px solid {{ $kirmizi }};background:rgb(220 38 38 / .06);border-radius:.6rem;padding:.7rem .95rem;font-size:.82rem;color:var(--mt-tehlike-koyu, #b91c1c)">
                     <div style="display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:.75rem">
                         <div>
                             <strong>Eksik var (6331 m.23 koordinasyon):</strong>
@@ -167,7 +167,7 @@
                     </div>
                 </div>
             @else
-                <div style="border:1px solid {{ $yesil }};background:rgb(22 163 74 / .06);border-radius:.6rem;padding:.6rem .9rem;font-size:.82rem;color:#15803d">
+                <div style="border:1px solid {{ $yesil }};background:rgb(22 163 74 / .06);border-radius:.6rem;padding:.6rem .9rem;font-size:.82rem;color:var(--mt-basari, #15803d)">
                     Uygun — sözleşme, zorunlu belgeler ve çalışan eğitim / sağlık kayıtları geçerli.
                 </div>
             @endif
@@ -290,7 +290,7 @@
             @if (! $this->baglanabilirIzinler && $t->isIzinleri->isEmpty())
                 <p style="font-size:.78rem;color:rgb(107 114 128);margin-top:.4rem">
                     Bu işyerinde iş izni kaydı yok —
-                    <a href="{{ \App\Filament\Pages\IsIzinFormu::getUrl(['firma' => $t->firma_id]) }}" style="color:#2563eb;font-weight:600;text-decoration:underline">Resmi Belgeler &amp; PTW (İş İzin Formu)</a>'ndan oluşturabilirsiniz.
+                    <a href="{{ \App\Filament\Pages\IsIzinFormu::getUrl(['firma' => $t->firma_id]) }}" style="color:var(--mt-vurgu, #2563eb);font-weight:600;text-decoration:underline">Resmi Belgeler &amp; PTW (İş İzin Formu)</a>'ndan oluşturabilirsiniz.
                 </p>
             @endif
 

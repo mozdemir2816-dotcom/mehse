@@ -39,12 +39,12 @@
                         <option value="{{ $id }}">{{ $ad }}</option>
                     @endforeach
                 </select>
-                @if ($hata('formFirmaId'))<div style="color:#b91c1c;font-size:.75rem">{{ $hata('formFirmaId') }}</div>@endif
+                @if ($hata('formFirmaId'))<div style="color:var(--mt-tehlike-koyu, #b91c1c);font-size:.75rem">{{ $hata('formFirmaId') }}</div>@endif
             </div>
             <div>
                 <label style="{{ $lbl }}">Ad soyad *</label>
                 <input type="text" wire:model="adSoyad" style="{{ $inp }}">
-                @if ($hata('adSoyad'))<div style="color:#b91c1c;font-size:.75rem">{{ $hata('adSoyad') }}</div>@endif
+                @if ($hata('adSoyad'))<div style="color:var(--mt-tehlike-koyu, #b91c1c);font-size:.75rem">{{ $hata('adSoyad') }}</div>@endif
             </div>
             <div>
                 <label style="{{ $lbl }}">Kurum</label>
@@ -69,7 +69,7 @@
             <div>
                 <label style="{{ $lbl }}">Geçerlilik bitişi *</label>
                 <input type="datetime-local" wire:model="bitis" style="{{ $inp }}">
-                @if ($hata('bitis'))<div style="color:#b91c1c;font-size:.75rem">{{ $hata('bitis') }}</div>@endif
+                @if ($hata('bitis'))<div style="color:var(--mt-tehlike-koyu, #b91c1c);font-size:.75rem">{{ $hata('bitis') }}</div>@endif
             </div>
             <div>
                 <label style="{{ $lbl }}">Verilen KKD</label>
@@ -87,7 +87,7 @@
 
         <div style="display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;margin-top:1rem">
             <div style="display:flex;gap:1rem;flex-wrap:wrap">
-                <label style="display:flex;align-items:center;gap:.45rem;font-size:.84rem;cursor:pointer;font-weight:600;color:#1d4ed8">
+                <label style="display:flex;align-items:center;gap:.45rem;font-size:.84rem;cursor:pointer;font-weight:600;color:var(--mt-vurgu, #1d4ed8)">
                     <input type="checkbox" wire:model="egitimZorunlu">
                     Giriş öncesi QR İSG Brifing &amp; Bilgi Testi zorunlu (kilit)
                 </label>
@@ -150,7 +150,7 @@
                             <td style="{{ $td }};white-space:nowrap">{{ $z->giris_zamani?->format('d.m H:i') ?? '—' }} / {{ $z->cikis_zamani?->format('d.m H:i') ?? '—' }}</td>
                             <td style="{{ $td }}">
                                 <span style="font-size:.75rem;padding:.1rem .5rem;border-radius:999px;white-space:nowrap;border:1px solid {{ $renk[$d] }}">{{ $z->durumEtiketi() }}</span>
-                                @if (! $z->isg_bilgilendirme)<div style="font-size:.75rem;color:#b45309">İSG bilgilendirmesi yok</div>@endif
+                                @if (! $z->isg_bilgilendirme)<div style="font-size:.75rem;color:var(--mt-uyari, #b45309)">İSG bilgilendirmesi yok</div>@endif
                             </td>
                             <td style="{{ $td }};text-align:right;white-space:nowrap">
                                 <x-filament::button size="xs" color="gray" icon="heroicon-o-qr-code" wire:click="kart({{ $z->id }})">Kart</x-filament::button>

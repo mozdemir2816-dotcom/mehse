@@ -18,7 +18,7 @@
     </div>
 
     @if (! $this->tabloHazirMi)
-        <div style="padding:14px 16px;border-radius:10px;border:1px solid #FCA5A5;background:#FEE2E2;color:#991B1B;font-size:13.5px">
+        <div style="padding:14px 16px;border-radius:10px;border:1px solid var(--mt-tehlike-kenar, #FCA5A5);background:var(--mt-tehlike-zemin, #FEE2E2);color:var(--mt-tehlike-koyu, #991B1B);font-size:13.5px">
             <strong>Kurulum bekleniyor:</strong> <code>qr_bildirim_noktalari</code> tablosu henüz oluşturulmamış (<code>php artisan kurulum:qr-bildirim</code>).
         </div>
     @else
@@ -60,7 +60,7 @@
                 <x-slot name="heading">{{ $this->firma->unvan }} — QR Bildirim Noktaları ({{ $this->noktalar->count() }})</x-slot>
 
                 @if ($this->noktalar->isEmpty())
-                    <p style="font-size:13.5px;color:#64748B">Bu firma için henüz QR bildirim noktası oluşturulmadı. Yukarıdan bölüm adı girerek ilk QR kodunu üretebilirsiniz.</p>
+                    <p style="font-size:13.5px;color:var(--mt-metin-soluk, #64748B)">Bu firma için henüz QR bildirim noktası oluşturulmadı. Yukarıdan bölüm adı girerek ilk QR kodunu üretebilirsiniz.</p>
                 @else
                     <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:16px">
                         @foreach ($this->noktalar as $n)
@@ -68,12 +68,12 @@
                                 $url = $n->bildirimUrl();
                                 $qrSrc = \App\Support\QrBildirimKoduUretici::svgDataUri($url);
                             @endphp
-                            <div wire:key="qr-nokta-{{ $n->id }}" style="border:1px solid #E2E8F0;border-radius:12px;padding:16px;background:#FFFFFF;display:flex;flex-direction:column;gap:12px">
+                            <div wire:key="qr-nokta-{{ $n->id }}" style="border:1px solid var(--mt-kenar, #E2E8F0);border-radius:12px;padding:16px;background:var(--mt-yuzey, #FFFFFF);display:flex;flex-direction:column;gap:12px">
                                 <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
                                     <div>
-                                        <div style="font-size:15px;font-weight:700;color:#0F172A">{{ $n->bolum }}</div>
+                                        <div style="font-size:15px;font-weight:700;color:var(--mt-metin-koyu, #0F172A)">{{ $n->bolum }}</div>
                                         @if ($n->aciklama)
-                                            <div style="font-size:12px;color:#64748B">{{ $n->aciklama }}</div>
+                                            <div style="font-size:12px;color:var(--mt-metin-soluk, #64748B)">{{ $n->aciklama }}</div>
                                         @endif
                                     </div>
                                     <span class="mehse-badge {{ $n->aktif ? 'mehse-badge-dusuk' : 'mehse-badge-orta' }}">
@@ -82,13 +82,13 @@
                                 </div>
 
                                 <div style="display:flex;gap:14px;align-items:center">
-                                    <div style="width:112px;height:112px;flex-shrink:0;border:1px solid #E2E8F0;border-radius:8px;padding:6px;background:#FFFFFF">
+                                    <div style="width:112px;height:112px;flex-shrink:0;border:1px solid var(--mt-kenar, #E2E8F0);border-radius:8px;padding:6px;background:var(--mt-yuzey, #FFFFFF)">
                                         <img src="{{ $qrSrc }}" alt="{{ $n->bolum }} QR Kodu" style="width:100%;height:100%;display:block">
                                     </div>
-                                    <div style="min-width:0;flex:1;font-size:12.5px;color:#475569;display:flex;flex-direction:column;gap:6px">
+                                    <div style="min-width:0;flex:1;font-size:12.5px;color:var(--mt-metin, #475569);display:flex;flex-direction:column;gap:6px">
                                         <div>
-                                            <div style="font-size:11px;font-weight:600;text-transform:uppercase;color:#64748B">Public Bildirim Adresi</div>
-                                            <a href="{{ $url }}" target="_blank" class="mehse-mono" style="font-size:11.5px;color:#1D4ED8;word-break:break-all;text-decoration:underline">{{ $url }}</a>
+                                            <div style="font-size:11px;font-weight:600;text-transform:uppercase;color:var(--mt-metin-soluk, #64748B)">Public Bildirim Adresi</div>
+                                            <a href="{{ $url }}" target="_blank" class="mehse-mono" style="font-size:11.5px;color:var(--mt-vurgu, #1D4ED8);word-break:break-all;text-decoration:underline">{{ $url }}</a>
                                         </div>
                                         <div>
                                             <strong>Bildirim Sayısı:</strong> {{ $n->bildirim_sayisi }}
@@ -99,7 +99,7 @@
                                     </div>
                                 </div>
 
-                                <div style="display:flex;flex-wrap:wrap;gap:6px;padding-top:10px;border-top:1px solid #F1F5F9">
+                                <div style="display:flex;flex-wrap:wrap;gap:6px;padding-top:10px;border-top:1px solid var(--mt-yuzey-2, #F1F5F9)">
                                     <x-filament::button size="xs" color="primary" icon="heroicon-o-arrow-down-tray" wire:click="svgIndir({{ $n->id }})">
                                         SVG İndir
                                     </x-filament::button>
@@ -128,29 +128,29 @@
                 <x-slot name="description">Çalışanların QR kodla gönderdiği bildirimleri inceleyip tek tıkla resmi DÖF kaydına dönüştürebilirsiniz; dönüştürülen kayıtlar orijinal fotoğrafıyla arşivde kalır ve ilgili DÖF'e bağlanır.</x-slot>
 
                 @if ($this->gelenBildirimler->isEmpty())
-                    <p style="font-size:13.5px;color:#64748B">Bu firma için QR kod üzerinden gelen bildirim henüz bulunmuyor.</p>
+                    <p style="font-size:13.5px;color:var(--mt-metin-soluk, #64748B)">Bu firma için QR kod üzerinden gelen bildirim henüz bulunmuyor.</p>
                 @else
                     <div style="display:flex;flex-direction:column;gap:12px">
                         @foreach ($this->gelenBildirimler as $r)
                             @php $donustu = $r->donusturulduMu(); @endphp
-                            <div wire:key="rk-bildirim-{{ $r->id }}" style="border:1px solid #E2E8F0;border-left:4px solid {{ $donustu ? '#15803D' : ($r->bildirim_turu === 'tehlikeli_durum' ? '#DC2626' : '#D97706') }};border-radius:10px;padding:14px 16px;background:{{ $donustu ? '#F8FAFC' : '#FFFFFF' }};display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap">
+                            <div wire:key="rk-bildirim-{{ $r->id }}" style="border:1px solid var(--mt-kenar, #E2E8F0);border-left:4px solid {{ $donustu ? 'var(--mt-basari, #15803D)' : ($r->bildirim_turu === 'tehlikeli_durum' ? 'var(--mt-tehlike, #DC2626)' : 'var(--mt-uyari, #D97706)') }};border-radius:10px;padding:14px 16px;background:{{ $donustu ? 'var(--mt-yuzey-2, #F8FAFC)' : '#FFFFFF' }};display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap">
                                 @if ($r->foto_yolu)
                                     <a href="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($r->foto_yolu) }}" target="_blank" style="flex-shrink:0">
-                                        <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($r->foto_yolu) }}" alt="Bildirim fotoğrafı" style="width:84px;height:84px;object-fit:cover;border-radius:8px;border:1px solid #CBD5E1;display:block">
+                                        <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($r->foto_yolu) }}" alt="Bildirim fotoğrafı" style="width:84px;height:84px;object-fit:cover;border-radius:8px;border:1px solid var(--mt-kenar-koyu, #CBD5E1);display:block">
                                     </a>
                                 @endif
                                 <div style="flex:1;min-width:240px">
                                     <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px">
-                                        <span class="mehse-mono" style="font-weight:700;font-size:13px;color:#0F172A">{{ $r->takip_no }}</span>
+                                        <span class="mehse-mono" style="font-weight:700;font-size:13px;color:var(--mt-metin-koyu, #0F172A)">{{ $r->takip_no }}</span>
                                         <span class="mehse-badge {{ $r->bildirim_turu === 'tehlikeli_durum' ? 'mehse-badge-kritik' : 'mehse-badge-orta' }}">{{ $r->turEtiketi() }}</span>
                                         <span class="mehse-badge {{ $donustu ? 'mehse-badge-dusuk' : 'mehse-badge-bilgi' }}">{{ $r->durumEtiketi() }}</span>
-                                        <span style="font-size:12px;color:#64748B">{{ $r->created_at?->copy()->timezone('Europe/Istanbul')->format('d.m.Y H:i') }}</span>
+                                        <span style="font-size:12px;color:var(--mt-metin-soluk, #64748B)">{{ $r->created_at?->copy()->timezone('Europe/Istanbul')->format('d.m.Y H:i') }}</span>
                                     </div>
-                                    <div style="font-size:13px;font-weight:600;color:#334155;margin-bottom:4px">
+                                    <div style="font-size:13px;font-weight:600;color:var(--mt-metin-koyu, #334155);margin-bottom:4px">
                                         📍 {{ $r->bolum }}@if ($r->konum) · {{ $r->konum }}@endif
-                                        <span style="font-weight:400;color:#64748B"> — {{ $r->anonim ? 'Anonim Bildirim' : ($r->bildiren_ad ?: 'Belirtilmedi') }}</span>
+                                        <span style="font-weight:400;color:var(--mt-metin-soluk, #64748B)"> — {{ $r->anonim ? 'Anonim Bildirim' : ($r->bildiren_ad ?: 'Belirtilmedi') }}</span>
                                     </div>
-                                    <div style="font-size:13.5px;color:#0F172A;line-height:1.5;white-space:pre-wrap">{{ $r->aciklama }}</div>
+                                    <div style="font-size:13.5px;color:var(--mt-metin-koyu, #0F172A);line-height:1.5;white-space:pre-wrap">{{ $r->aciklama }}</div>
                                 </div>
                                 <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
                                     @if (! $donustu)
@@ -159,7 +159,7 @@
                                         </x-filament::button>
                                     @elseif ($r->dof)
                                         <a href="{{ \App\Filament\Pages\DofOlustur::getUrl(['firma' => $r->company_id, 'kayit' => $r->dof_id]) }}"
-                                            style="display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:8px;background:#DCFCE7;border:1px solid #86EFAC;color:#166534;font-size:13px;font-weight:700;text-decoration:none">
+                                            style="display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:8px;background:var(--mt-basari-zemin, #DCFCE7);border:1px solid var(--mt-basari-kenar, #86EFAC);color:var(--mt-basari-koyu, #166534);font-size:13px;font-weight:700;text-decoration:none">
                                             ✓ İlgili DÖF'ü Görüntüle (#{{ $r->dof->belge_no }})
                                         </a>
                                     @endif

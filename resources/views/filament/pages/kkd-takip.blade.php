@@ -115,7 +115,7 @@
                                     @if ($z->seri_no)<div class="mehse-soluk">SN: {{ $z->seri_no }}</div>@endif
                                 </td>
                                 <td style="{{ $td }}">{{ $z->adet }}</td>
-                                <td style="{{ $td }};white-space:nowrap;color:{{ $kalan !== null && $kalan < 0 ? '#dc2626' : 'inherit' }}">
+                                <td style="{{ $td }};white-space:nowrap;color:{{ $kalan !== null && $kalan < 0 ? 'var(--mt-tehlike, #dc2626)' : 'inherit' }}">
                                     {{ $kalan === null ? '—' : ($kalan < 0 ? abs($kalan).' gün geçti' : $kalan.' gün') }}
                                 </td>
                                 <td style="{{ $td }}">{{ $z->markaModel() ?: '—' }}</td>
@@ -184,6 +184,6 @@
             @endif
         </x-filament::section>
     @else
-        <p style="font-size:.85rem;color:#b45309">Devam etmek için bir firma seçin.</p>
+        <p style="font-size:.85rem;color:var(--mt-uyari, #b45309)">Devam etmek için bir firma seçin.</p>
     @endif
 </x-filament-panels::page>

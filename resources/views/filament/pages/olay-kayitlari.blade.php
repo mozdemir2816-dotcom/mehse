@@ -13,7 +13,7 @@
         potansiyel risk (olasılık × şiddet) ve <strong>5 Neden (5N)</strong> kök neden analizi yapılır.
     </p>
 
-    <div style="{{ $kutu }};background:rgb(37 99 235 / .06);border-color:rgb(37 99 235 / .3);font-size:.78rem;color:#1e40af">
+    <div style="{{ $kutu }};background:rgb(37 99 235 / .06);border-color:rgb(37 99 235 / .3);font-size:.78rem;color:var(--mt-vurgu-koyu, #1e40af)">
         6331 sayılı Kanun m.14 — işveren, iş kazaları ve meslek hastalıklarının yanı sıra
         <strong>ramak kala olaylarını da kayıt altına alır</strong> ve gerekli incelemeleri yaparak raporlar.
     </div>
@@ -291,7 +291,7 @@
                         @foreach ($balikKilcigi[$anahtar] ?? [] as $i => $neden)
                             <div style="display:flex;gap:.3rem;margin-bottom:.3rem">
                                 <input type="text" wire:model="balikKilcigi.{{ $anahtar }}.{{ $i }}" style="{{ $inp }};font-size:.78rem" placeholder="Neden…">
-                                <button type="button" wire:click="balikNedenSil('{{ $anahtar }}', {{ $i }})" style="color:#b91c1c;background:none;border:none;cursor:pointer">✕</button>
+                                <button type="button" wire:click="balikNedenSil('{{ $anahtar }}', {{ $i }})" style="color:var(--mt-tehlike-koyu, #b91c1c);background:none;border:none;cursor:pointer">✕</button>
                             </div>
                         @endforeach
                         <x-filament::button size="xs" color="gray" wire:click="balikNedenEkle('{{ $anahtar }}')" icon="heroicon-o-plus">Neden</x-filament::button>
@@ -399,7 +399,7 @@
 
 @php $sgk = \App\Support\SgkBildirimSayaci::hesapla($olayTarihi, (bool) $sgkBildirimiYapildi); [$sgkMetin, $sgkRenk, $sgkZemin] = $sgk ? \App\Support\SgkBildirimSayaci::metin($sgk) : [null, null, null]; @endphp
                 @if ($sgkMetin)<div style="background:{{ $sgkZemin }};color:{{ $sgkRenk }};border:1px solid {{ $sgkRenk }}33;border-radius:.75rem;padding:.55rem .9rem;font-size:.82rem;font-weight:700;margin-bottom:1rem">{{ $sgkMetin }}</div>@endif
-                <div style="{{ $kutu }};background:rgb(220 38 38 / .06);border-color:rgb(220 38 38 / .3);font-size:.78rem;color:#991b1b;margin-bottom:1rem">
+                <div style="{{ $kutu }};background:rgb(220 38 38 / .06);border-color:rgb(220 38 38 / .3);font-size:.78rem;color:var(--mt-tehlike-koyu, #991b1b);margin-bottom:1rem">
                     İş kazası, kazadan sonraki <strong>3 iş günü içinde</strong> SGK'ya bildirilmelidir (6331 m.14).
                 </div>
 
@@ -490,7 +490,7 @@
                         <div style="position:relative">
                             <img alt="Yüklenen fotoğraf" src="{{ $dosya->temporaryUrl() }}" style="width:70px;height:70px;object-fit:cover;border-radius:.4rem;border:1px solid rgb(107 114 128 / .3)">
                             <button type="button" wire:click="fotoSil({{ $i }})"
-                                style="position:absolute;top:-6px;right:-6px;background:#ef4444;color:#fff;border:none;border-radius:50%;width:18px;height:18px;font-size:.75rem;cursor:pointer;line-height:1">✕</button>
+                                style="position:absolute;top:-6px;right:-6px;background:var(--mt-tehlike-parlak, #ef4444);color:#fff;border:none;border-radius:50%;width:18px;height:18px;font-size:.75rem;cursor:pointer;line-height:1">✕</button>
                         </div>
                     @endforeach
                 </div>

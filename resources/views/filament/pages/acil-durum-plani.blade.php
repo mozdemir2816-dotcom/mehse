@@ -56,11 +56,11 @@
                 </div>
             </div>
 
-            <div class="acil-kpi" style="border-top-color:{{ $kpi['ekip_tam'] >= $kpi['ekip_toplam'] ? '#15803d' : '#b45309' }}">
+            <div class="acil-kpi" style="border-top-color:{{ $kpi['ekip_tam'] >= $kpi['ekip_toplam'] ? 'var(--mt-basari, #15803d)' : 'var(--mt-uyari, #b45309)' }}">
                 <div class="acil-kpi-lbl">Acil Durum Ekipleri</div>
                 <div style="display:flex;align-items:baseline;justify-content:space-between">
                     <span class="acil-kpi-val">{{ $kpi['ekip_tam'] }} / {{ $kpi['ekip_toplam'] }}</span>
-                    <a href="{{ \App\Filament\Pages\AcilDurumEkipleri::getUrl(['firma' => $this->firmaId]) }}" style="font-size:.7rem;font-weight:700;color:#2563eb">Ekipleri Yönet →</a>
+                    <a href="{{ \App\Filament\Pages\AcilDurumEkipleri::getUrl(['firma' => $this->firmaId]) }}" style="font-size:.7rem;font-weight:700;color:var(--mt-vurgu, #2563eb)">Ekipleri Yönet →</a>
                 </div>
                 <div class="acil-kpi-sub">Toplam {{ $kpi['ekip_uye'] }} görevli destek elemanı</div>
             </div>
@@ -71,7 +71,7 @@
                     <span class="acil-kpi-val" style="font-size:1.2rem;color:{{ $tatRenk }}">
                         {{ $tPer['sonraki_tatbikat'] ? $tPer['sonraki_tatbikat']->format('d.m.Y') : 'Kayıt Yok' }}
                     </span>
-                    <a href="{{ \App\Filament\Pages\TatbikatTutanagi::getUrl(['firma' => $this->firmaId]) }}" style="font-size:.7rem;font-weight:700;color:#2563eb">Tatbikat →</a>
+                    <a href="{{ \App\Filament\Pages\TatbikatTutanagi::getUrl(['firma' => $this->firmaId]) }}" style="font-size:.7rem;font-weight:700;color:var(--mt-vurgu, #2563eb)">Tatbikat →</a>
                 </div>
                 <div class="acil-kpi-sub">
                     @if ($tPer['son_tatbikat'])
@@ -127,10 +127,10 @@
             @php $aktif = $adim === $no; $kilitli = $no > 1 && ! $this->firma; @endphp
             <button type="button" role="tab" aria-selected="{{ $aktif ? 'true' : 'false' }}" wire:click="adimaGit({{ $no }})" @disabled($kilitli)
                 style="text-align:left;padding:.6rem .75rem;border-radius:.6rem;cursor:{{ $kilitli ? 'not-allowed' : 'pointer' }};opacity:{{ $kilitli ? .5 : 1 }};
-                    border:2px solid {{ $aktif ? '#e11d48' : 'rgb(107 114 128 / .25)' }};background:{{ $aktif ? '#fff1f2' : 'transparent' }}">
+                    border:2px solid {{ $aktif ? 'var(--mt-tehlike, #e11d48)' : 'rgb(107 114 128 / .25)' }};background:{{ $aktif ? 'var(--mt-tehlike-zemin, #fff1f2)' : 'transparent' }}">
                 <div style="display:flex;align-items:center;gap:.45rem">
-                    <span style="flex:none;width:1.5rem;height:1.5rem;border-radius:9999px;display:grid;place-items:center;font-size:.75rem;font-weight:800;color:#fff;background:{{ $aktif ? '#e11d48' : 'rgb(107 114 128 / .6)' }}">{{ $no }}</span>
-                    <span style="font-weight:700;font-size:.82rem;color:{{ $aktif ? '#9f1239' : 'inherit' }}">{{ $ad }}</span>
+                    <span style="flex:none;width:1.5rem;height:1.5rem;border-radius:9999px;display:grid;place-items:center;font-size:.75rem;font-weight:800;color:#fff;background:{{ $aktif ? 'var(--mt-tehlike, #e11d48)' : 'rgb(107 114 128 / .6)' }}">{{ $no }}</span>
+                    <span style="font-weight:700;font-size:.82rem;color:{{ $aktif ? 'var(--mt-tehlike-koyu, #9f1239)' : 'inherit' }}">{{ $ad }}</span>
                 </div>
                 <div style="font-size:.75rem;color:rgb(107 114 128);margin:.2rem 0 0 1.95rem">{{ $durumlar[$no] }}</div>
             </button>
@@ -219,7 +219,7 @@
                         @php $secili = in_array($k['anahtar'], $this->konular, true); $kilit = in_array($k['anahtar'], $zorunlu, true); @endphp
                         <button type="button" wire:click="konuToggle('{{ $k['anahtar'] }}')" class="acil-merkez-secenek"
                             style="text-align:left;padding:.55rem .75rem;cursor:pointer;font-size:.8rem;font-weight:{{ $secili ? 600 : 500 }};
-                                border:1px solid {{ $secili ? '#e11d48' : '#e2e8f0' }};background:{{ $secili ? '#fff1f2' : '#fff' }};color:{{ $secili ? '#9f1239' : '#334155' }}">
+                                border:1px solid {{ $secili ? 'var(--mt-tehlike, #e11d48)' : 'var(--mt-kenar, #e2e8f0)' }};background:{{ $secili ? 'var(--mt-tehlike-zemin, #fff1f2)' : '#fff' }};color:{{ $secili ? 'var(--mt-tehlike-koyu, #9f1239)' : 'var(--mt-metin-koyu, #334155)' }}">
                             {{ $kilit ? '🔒' : ($secili ? '☑' : '☐') }}
                             <span style="display:inline-block;width:1.4rem;text-align:center;color:rgb(107 114 128)">{{ $secili ? ++$sira : '' }}</span>
                             ACİL DURUM: {{ mb_strtoupper(str_replace(['i', 'ı'], ['İ', 'I'], $k['ad']), 'UTF-8') }}
@@ -237,7 +237,7 @@
                 <details style="margin-top:.9rem" @if ($ozeller || $ozelPanel) open @endif>
                     <summary style="cursor:pointer;font-size:.8rem;font-weight:700">✨ Listede olmayan özel senaryolar ({{ count($ozeller) }}) <span style="font-weight:400;color:rgb(107 114 128)">— EK-1'de seçili senaryolardan sonra numaralanır</span></summary>
                     @foreach ($ozeller as $oi => $o)
-                        <div style="display:flex;justify-content:space-between;align-items:center;gap:.5rem;margin-top:.35rem;padding:.45rem .7rem;border:1px solid #e11d48;background:#fff1f2;color:#9f1239;font-size:.8rem;font-weight:600" wire:key="ozel-{{ $o['anahtar'] }}">
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:.5rem;margin-top:.35rem;padding:.45rem .7rem;border:1px solid var(--mt-tehlike, #e11d48);background:var(--mt-tehlike-zemin, #fff1f2);color:var(--mt-tehlike-koyu, #9f1239);font-size:.8rem;font-weight:600" wire:key="ozel-{{ $o['anahtar'] }}">
                             <span>✨ <span style="display:inline-block;width:1.4rem;text-align:center;color:rgb(107 114 128)">{{ $sira + $loop->iteration }}</span> ACİL DURUM: {{ mb_strtoupper(str_replace('i', 'İ', $o['ad']), 'UTF-8') }}
                                 <span style="font-weight:400;color:rgb(107 114 128);font-size:.75rem">— {{ count($o['mudahale']) }} müdahale, {{ count($o['olay_sonrasi']) }} olay sonrası, {{ count($o['onleyici']) }} önleyici, {{ count($o['kkd']) }} KKD maddesi</span></span>
                             <x-filament::icon-button icon="heroicon-o-trash" color="danger" size="sm" wire:click="ozelSenaryoSil({{ $oi }})" wire:confirm="Bu özel senaryo plandan kaldırılsın mı? (Kütüphanenizde kalır.)" label="Kaldır" />
@@ -250,7 +250,7 @@
                             <span class="mehse-soluk">Kütüphanenizden ekle:</span>
                             @foreach ($kutuphaneEklenebilir as $ki => $k)
                                 <button type="button" wire:click="kutuphanedenEkle({{ $ki }})" wire:key="kutuphane-{{ $ki }}"
-                                    style="padding:.25rem .55rem;border-radius:.4rem;font-size:.75rem;cursor:pointer;border:1px dashed #e11d48;background:#fff;color:#9f1239">+ {{ $k['ad'] }}</button>
+                                    style="padding:.25rem .55rem;border-radius:.4rem;font-size:.75rem;cursor:pointer;border:1px dashed var(--mt-tehlike, #e11d48);background:var(--mt-yuzey, #fff);color:var(--mt-tehlike-koyu, #9f1239)">+ {{ $k['ad'] }}</button>
                             @endforeach
                         </div>
                     @endif
@@ -260,7 +260,7 @@
                             <x-filament::button size="xs" color="danger" outlined icon="heroicon-o-sparkles" wire:click="$set('ozelPanel', true)">✨ Listede Olmayan Özel Senaryo Ekle (Yapay Zekâ)</x-filament::button>
                         @else
                             @php $oAlan = 'width:100%;padding:.4rem .55rem;border-radius:.4rem;border:1px solid rgb(107 114 128 / .35);background:transparent;font-size:.78rem'; @endphp
-                            <div style="border:1px solid #fda4af;border-radius:.6rem;padding:.75rem .85rem;background:rgb(255 241 242 / .5)">
+                            <div style="border:1px solid var(--mt-tehlike-kenar, #fda4af);border-radius:.6rem;padding:.75rem .85rem;background:rgb(255 241 242 / .5)">
                                 <div style="font-size:.82rem;font-weight:700;margin-bottom:.35rem">✨ Özel senaryo üret</div>
                                 <div style="display:flex;gap:.5rem;flex-wrap:wrap">
                                     <input type="text" wire:model="ozelBaslik" wire:keydown.enter="ozelSenaryoUret" placeholder="Örn: COVID-19 Benzeri Solunum Yolu Salgını · Amonyak Tankı Sızıntısı · Lityum İyon Batarya Termal Kaçağı" style="{{ $oAlan }};flex:1;min-width:260px">
@@ -298,7 +298,7 @@
                         @foreach (config('isg.acil_durum.kkd_matrisi.faaliyetler') as $f)
                             @php $on = in_array($f, $kkdSecili, true); @endphp
                             <button type="button" wire:click="kkdFaaliyetToggle(@js($f))" wire:key="kkd-{{ $loop->index }}"
-                                style="padding:.3rem .55rem;border-radius:.4rem;font-size:.75rem;cursor:pointer;border:1px solid {{ $on ? '#e11d48' : '#e2e8f0' }};background:{{ $on ? '#fff1f2' : '#fff' }};color:{{ $on ? '#9f1239' : '#64748b' }}">{{ $on ? '☑' : '☐' }} {{ $f }}</button>
+                                style="padding:.3rem .55rem;border-radius:.4rem;font-size:.75rem;cursor:pointer;border:1px solid {{ $on ? 'var(--mt-tehlike, #e11d48)' : 'var(--mt-kenar, #e2e8f0)' }};background:{{ $on ? 'var(--mt-tehlike-zemin, #fff1f2)' : '#fff' }};color:{{ $on ? 'var(--mt-tehlike-koyu, #9f1239)' : 'var(--mt-metin-soluk, #64748b)' }}">{{ $on ? '☑' : '☐' }} {{ $f }}</button>
                         @endforeach
                     </div>
                 </details>
@@ -614,7 +614,7 @@
                     <button type="button" wire:click="$set('afisTipi','{{ $anahtar }}')"
                         style="position:relative;padding:.6rem;border-radius:.5rem;cursor:pointer;font-size:.8rem;text-align:center;border:2px solid {{ $secili ? $kirmizi : 'rgb(107 114 128 / .3)' }};background:{{ $secili ? 'rgb(239 68 68 / .1)' : 'transparent' }};opacity:{{ $tanimli ? 1 : .55 }}">
                         @if ($tanimli)
-                            <span style="position:absolute;top:2px;right:4px;color:#15803d;font-size:.75rem" title="Firmaya otomatik tanımlı">✓</span>
+                            <span style="position:absolute;top:2px;right:4px;color:var(--mt-basari, #15803d);font-size:.75rem" title="Firmaya otomatik tanımlı">✓</span>
                         @endif
                         ⚠ {{ $afis['ad'] }}
                     </button>

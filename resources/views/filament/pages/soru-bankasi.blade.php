@@ -14,7 +14,7 @@
 <x-filament-panels::page>
     @include('filament.pages.partials.acil-slate-stil')
     {{-- BAŞLIK --}}
-    <div style="border-radius:.9rem;padding:1.1rem 1.3rem;background:linear-gradient(120deg,#1e3a8a,#2563eb);color:#fff">
+    <div style="border-radius:.9rem;padding:1.1rem 1.3rem;background:linear-gradient(120deg,var(--mt-vurgu-koyu, #1e3a8a),var(--mt-vurgu, #2563eb));color:#fff">
         <div style="font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;opacity:.9;font-weight:700">Denetlenebilir içerik · editoryal onay</div>
         <div style="font-size:1.25rem;font-weight:800;margin:.25rem 0">İSG soru bankası ve sınav havuzu</div>
         <div style="font-size:.82rem;opacity:.95;max-width:720px">
@@ -22,8 +22,8 @@
             Eğitim Soruları ve Uzaktan Eğitim sınavları yalnızca <strong>yayımlanmış</strong> ve işyerinin sektörüne / NACE koduna uyan soruları kullanır.
         </div>
         <div style="display:flex;gap:.5rem;margin-top:.85rem;flex-wrap:wrap">
-            <button type="button" wire:click="jsonSablonu" style="display:inline-flex;align-items:center;gap:.35rem;padding:.4rem .8rem;border-radius:.5rem;border:1px solid rgba(255,255,255,.35);background:#fff;color:#0f172a;font-size:.78rem;font-weight:600;cursor:pointer">
-                <x-filament::icon icon="heroicon-o-document-arrow-down" style="width:1rem;height:1rem;color:#2563eb" />
+            <button type="button" wire:click="jsonSablonu" style="display:inline-flex;align-items:center;gap:.35rem;padding:.4rem .8rem;border-radius:.5rem;border:1px solid rgba(255,255,255,.35);background:var(--mt-yuzey, #fff);color:var(--mt-metin-koyu, #0f172a);font-size:.78rem;font-weight:600;cursor:pointer">
+                <x-filament::icon icon="heroicon-o-document-arrow-down" style="width:1rem;height:1rem;color:var(--mt-vurgu, #2563eb)" />
                 JSON şablonu
             </button>
             <button type="button" wire:click="mountAction('topluYukle')" style="display:inline-flex;align-items:center;gap:.35rem;padding:.4rem .8rem;border-radius:.5rem;border:1px solid rgba(255,255,255,.45);background:rgba(255,255,255,.16);color:#fff;font-size:.78rem;font-weight:600;cursor:pointer">
@@ -204,7 +204,7 @@
                         <div wire:key="soru-{{ $s->id }}" style="{{ $kart }}">
                             <div style="display:flex;justify-content:space-between;gap:.4rem;align-items:flex-start">
                                 <div style="font-size:.75rem;font-weight:800;color:rgb(15 118 110)">{{ $s->kodEtiketi() }}</div>
-                                <span style="font-size:.68rem;font-weight:700;padding:.05rem .5rem;border-radius:9999px;color:{{ $durumRenk[$s->durum] ?? '#6b7280' }};background:color-mix(in srgb, {{ $durumRenk[$s->durum] ?? '#6b7280' }} 14%, transparent)">● {{ $s->durumEtiketi() }}</span>
+                                <span style="font-size:.68rem;font-weight:700;padding:.05rem .5rem;border-radius:9999px;color:{{ $durumRenk[$s->durum] ?? 'var(--mt-metin-soluk, #6b7280)' }};background:color-mix(in srgb, {{ $durumRenk[$s->durum] ?? 'var(--mt-metin-soluk, #6b7280)' }} 14%, transparent)">● {{ $s->durumEtiketi() }}</span>
                             </div>
                             <div style="font-weight:700;font-size:.86rem;margin:.2rem 0">{{ $s->soru }}</div>
                             <div style="display:flex;gap:.3rem;flex-wrap:wrap;align-items:center;font-size:.75rem;color:rgb(107 114 128)">
@@ -212,7 +212,7 @@
                                 @if ($s->naceKapsami())<span style="border:1px solid rgb(13 148 136 / .4);border-radius:.3rem;padding:0 .3rem;color:rgb(15 118 110)">NACE: {{ implode(', ', $s->naceKapsami()) }}</span>
                                 @elseif ($s->sektor_anahtari)<span style="border:1px solid rgb(107 114 128 / .3);border-radius:.3rem;padding:0 .3rem">Sektör: {{ $s->sektorEtiketi() }}</span>
                                 @else<span style="border:1px solid rgb(107 114 128 / .3);border-radius:.3rem;padding:0 .3rem">Ortak: *</span>@endif
-                                @if ($s->uretim_kaynagi === 'ai')<span style="color:#2563eb">✨ AI</span>@endif
+                                @if ($s->uretim_kaynagi === 'ai')<span style="color:var(--mt-vurgu, #2563eb)">✨ AI</span>@endif
                                 @if ($s->uretim_kaynagi === 'json')<span>JSON</span>@endif
                                 @if ($s->user_id === null)<span>sistem havuzu</span>@endif
                                 <span style="margin-left:auto">Güncelleme: {{ $s->updated_at?->format('d.m.Y') }}</span>
@@ -222,7 +222,7 @@
                                 <summary style="cursor:pointer;font-size:.75rem;font-weight:600">Cevap, gerekçe ve kaynakları göster</summary>
                                 <ol type="A" style="margin:.4rem 0 .3rem 1.1rem;padding:0;font-size:.8rem">
                                     @foreach ($s->secenekler as $si => $sec)
-                                        <li style="{{ $si === $s->dogru_index ? 'color:#047857;font-weight:600' : '' }}">{{ $sec }}{{ $si === $s->dogru_index ? ' ✓' : '' }}</li>
+                                        <li style="{{ $si === $s->dogru_index ? 'color:var(--mt-basari-koyu, #047857);font-weight:600' : '' }}">{{ $sec }}{{ $si === $s->dogru_index ? ' ✓' : '' }}</li>
                                     @endforeach
                                 </ol>
                                 <div style="font-size:.75rem"><strong>Gerekçe:</strong> {!! $s->aciklama ? e($s->aciklama) : '<span style="color:rgb(185 28 28)">girilmemiş</span>' !!}</div>

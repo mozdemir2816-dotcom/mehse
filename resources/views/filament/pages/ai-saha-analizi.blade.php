@@ -14,8 +14,8 @@
 
 <x-filament-panels::page>
     <style>
-        .sgr-panel { background: #fff; color: #111827; }
-        .dark .sgr-panel { background: #18181b; color: #f4f4f5; }
+        .sgr-panel { background: var(--mt-yuzey, #fff); color: var(--mt-metin-koyu, #111827); }
+        .dark .sgr-panel { background: var(--mt-metin-koyu, #18181b); color: var(--mt-yuzey-2, #f4f4f5); }
         .sgr-panel input { color: inherit; }
     </style>
 
@@ -37,10 +37,10 @@
             </div>
         </div>
         @if ($kilitli)
-            <span style="font-size:.75rem;font-weight:700;padding:.25rem .6rem;border-radius:.4rem;color:#15803d;background:rgb(22 163 74 / .12);border:1px solid rgb(22 163 74 / .35)">✓ TAMAMLANDI</span>
+            <span style="font-size:.75rem;font-weight:700;padding:.25rem .6rem;border-radius:.4rem;color:var(--mt-basari, #15803d);background:rgb(22 163 74 / .12);border:1px solid rgb(22 163 74 / .35)">✓ TAMAMLANDI</span>
             <x-filament::button size="sm" color="gray" icon="heroicon-o-plus" wire:click="yeniRapor">Yeni Rapor</x-filament::button>
         @else
-            <span style="font-size:.75rem;font-weight:700;padding:.25rem .6rem;border-radius:.4rem;color:#9a3412;background:rgb(234 88 12 / .1);border:1px solid rgb(234 88 12 / .35)">◷ TASLAK</span>
+            <span style="font-size:.75rem;font-weight:700;padding:.25rem .6rem;border-radius:.4rem;color:var(--mt-uyari-koyu, #9a3412);background:rgb(234 88 12 / .1);border:1px solid rgb(234 88 12 / .35)">◷ TASLAK</span>
             @if ($kayitId)
                 <x-filament::button size="sm" color="danger" outlined icon="heroicon-o-x-mark" wire:click="taslagiIptal"
                     wire:confirm="Taslak silinecek. Emin misiniz?">Taslağı İptal</x-filament::button>
@@ -49,7 +49,7 @@
     </div>
 
     @if (! $this->aiAktif)
-        <div style="{{ $kutu }};background:rgb(245 158 11 / .08);border-color:rgb(245 158 11 / .4);font-size:.82rem;color:#b45309">
+        <div style="{{ $kutu }};background:rgb(245 158 11 / .08);border-color:rgb(245 158 11 / .4);font-size:.82rem;color:var(--mt-uyari, #b45309)">
             Gemini API anahtarı tanımlı değil — "Fotoğraftan" ve "Açıklamadan" yapay zekâ yöntemleri kullanılamıyor.
             Uygunsuzlukları <strong>Manuel</strong> yöntemiyle ekleyebilirsiniz.
         </div>
@@ -216,14 +216,14 @@
                     </div>
                     <div style="display:flex;justify-content:space-between;align-items:center;margin-top:.2rem;gap:.2rem">
                         @if ($kullanim)
-                            <span style="font-size:.68rem;padding:.05rem .3rem;border-radius:.25rem;background:rgb(22 163 74 / .12);color:#15803d">{{ $kullanim }} maddede</span>
+                            <span style="font-size:.68rem;padding:.05rem .3rem;border-radius:.25rem;background:rgb(22 163 74 / .12);color:var(--mt-basari, #15803d)">{{ $kullanim }} maddede</span>
                         @elseif (! $f['analiz_edildi'])
                             <span style="font-size:.68rem;padding:.05rem .3rem;border-radius:.25rem;background:rgb(59 130 246 / .1);color:rgb(37 99 235)">Analiz edilmedi</span>
                         @else
                             <span style="font-size:.68rem;color:rgb(107 114 128)">Analiz edildi</span>
                         @endif
                         @if (! $kilitli && ! $kullanim)
-                            <button type="button" wire:click="fotografSil('{{ addslashes($f['yol']) }}')" wire:confirm="Bu fotoğraf kalıcı olarak silinsin mi?" title="Fotoğrafı kaldır" style="background:none;border:none;cursor:pointer;color:#b91c1c;font-size:.75rem">✕</button>
+                            <button type="button" wire:click="fotografSil('{{ addslashes($f['yol']) }}')" wire:confirm="Bu fotoğraf kalıcı olarak silinsin mi?" title="Fotoğrafı kaldır" style="background:none;border:none;cursor:pointer;color:var(--mt-tehlike-koyu, #b91c1c);font-size:.75rem">✕</button>
                         @endif
                     </div>
                 </div>
@@ -282,9 +282,9 @@
                         <div style="display:flex;gap:.4rem;align-items:center;flex-wrap:wrap">
                             <strong style="font-size:1.05rem">{{ $i + 1 }}</strong>
                             @if ($onaylandi)
-                                <span style="font-size:.75rem;font-weight:600;padding:.12rem .45rem;border-radius:.3rem;background:rgb(22 163 74 / .12);color:#15803d">Onaylandı</span>
+                                <span style="font-size:.75rem;font-weight:600;padding:.12rem .45rem;border-radius:.3rem;background:rgb(22 163 74 / .12);color:var(--mt-basari, #15803d)">Onaylandı</span>
                             @else
-                                <span style="font-size:.75rem;font-weight:600;padding:.12rem .45rem;border-radius:.3rem;background:rgb(245 158 11 / .12);color:#b45309">Onay bekliyor</span>
+                                <span style="font-size:.75rem;font-weight:600;padding:.12rem .45rem;border-radius:.3rem;background:rgb(245 158 11 / .12);color:var(--mt-uyari, #b45309)">Onay bekliyor</span>
                             @endif
                             @if (($b['kaynak'] ?? 'manuel') !== 'manuel')
                                 <span style="font-size:.68rem;padding:.1rem .35rem;border-radius:.25rem;border:1px solid rgb(59 130 246 / .4);color:rgb(37 99 235)">✦ AI</span>
@@ -424,7 +424,7 @@
                     @if ($ref['url'])<a href="{{ $ref['url'] }}" target="_blank" style="font-size:.75rem;color:rgb(37 99 235);word-break:break-all">{{ $ref['url'] }}</a>@endif
                 </div>
                 @unless ($kilitli)
-                    <button type="button" wire:click="referansSil({{ $r }})" wire:confirm="Bu referans kaldırılsın mı?" style="background:none;border:none;cursor:pointer;color:#b91c1c">✕</button>
+                    <button type="button" wire:click="referansSil({{ $r }})" wire:confirm="Bu referans kaldırılsın mı?" style="background:none;border:none;cursor:pointer;color:var(--mt-tehlike-koyu, #b91c1c)">✕</button>
                 @endunless
             </div>
         @empty
@@ -483,7 +483,7 @@
             @endif
         </div>
     @else
-        <p style="font-size:.85rem;color:#b45309">Raporu kaydetmek ve PDF almak için Genel Bilgiler'den bir firma seçin (fotoğraf analizi firma seçmeden de yapılabilir).</p>
+        <p style="font-size:.85rem;color:var(--mt-uyari, #b45309)">Raporu kaydetmek ve PDF almak için Genel Bilgiler'den bir firma seçin (fotoğraf analizi firma seçmeden de yapılabilir).</p>
     @endif
 
     {{-- 7. RAPORU TAMAMLA PANELİ --}}
@@ -532,7 +532,7 @@
                             <div wire:key="dof-{{ $i }}" style="padding:.8rem;border-radius:.7rem;border:1px solid {{ $this->dofHazirMi($i) ? 'rgb(22 163 74 / .5)' : 'rgb(59 130 246 / .5)' }}">
                                 <div style="display:flex;justify-content:space-between;gap:.5rem;margin-bottom:.4rem">
                                     <strong style="font-size:.85rem">{{ $i + 1 }}. {{ \Illuminate\Support\Str::limit($b['tespit'], 90) }}</strong>
-                                    <button type="button" wire:click="dofIsaretiniKaldir({{ $i }})" style="background:none;border:none;cursor:pointer;font-size:.75rem;color:#b91c1c;white-space:nowrap">İşareti kaldır</button>
+                                    <button type="button" wire:click="dofIsaretiniKaldir({{ $i }})" style="background:none;border:none;cursor:pointer;font-size:.75rem;color:var(--mt-tehlike-koyu, #b91c1c);white-space:nowrap">İşareti kaldır</button>
                                 </div>
                                 <div style="font-size:.75rem;color:rgb(107 114 128);margin-bottom:.4rem">Düzeltici faaliyet, "alınması gereken önlemler" alanından doldurulur.</div>
                                 <div style="font-weight:600;font-size:.8rem;margin-bottom:.25rem">Sorumlu</div>
@@ -592,9 +592,9 @@
                             <td class="mehse-td">{{ $k->belge_no }}</td>
                             <td class="mehse-td">
                                 @if ($k->tamamlandiMi())
-                                    <span style="color:#15803d">Tamamlandı</span>
+                                    <span style="color:var(--mt-basari, #15803d)">Tamamlandı</span>
                                 @else
-                                    <span style="color:#b45309">Taslak</span>
+                                    <span style="color:var(--mt-uyari, #b45309)">Taslak</span>
                                 @endif
                             </td>
                             <td class="mehse-td">{{ $k->alan_bolge ?: '—' }}</td>

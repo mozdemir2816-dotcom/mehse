@@ -10,9 +10,9 @@
         .tmp-metin.kod { font-family:ui-monospace, Consolas, monospace; font-size:.82rem; }
         .tmp-satir { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; }
         .tmp-etiket { display:inline-flex; align-items:center; gap:.3rem; font-size:.78rem; font-weight:600; padding:.15rem .5rem; border-radius:.35rem; background:rgb(128 128 140 / .14); }
-        .tmp-etiket.var { background:rgb(22 163 74 / .12); color:#166534; }
-        .tmp-etiket.yok { background:rgb(245 158 11 / .16); color:#92400e; }
-        .dark .tmp-etiket.var { color:#86efac; } .dark .tmp-etiket.yok { color:#fcd34d; }
+        .tmp-etiket.var { background:rgb(22 163 74 / .12); color:var(--mt-basari-koyu, #166534); }
+        .tmp-etiket.yok { background:rgb(245 158 11 / .16); color:var(--mt-uyari-koyu, #92400e); }
+        .dark .tmp-etiket.var { color:var(--mt-basari-kenar, #86efac); } .dark .tmp-etiket.yok { color:var(--mt-uyari-kenar, #fcd34d); }
         .tmp-tablo td, .tmp-tablo th { padding:.55rem .6rem; text-align:left; vertical-align:top; border-bottom:1px solid rgb(128 128 140 / .2); font-size:.88rem; }
         .tmp-tablo th { font-size:.78rem; font-weight:600; opacity:.75; }
     </style>

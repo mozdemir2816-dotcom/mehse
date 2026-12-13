@@ -28,13 +28,13 @@
         <div style="{{ $kart }}">
             <div style="{{ $baslik }}">İki Adımlı Doğrulama (MFA)</div>
             @if ($kullanici->mfaAcikMi())
-                <p style="color:#047857;font-weight:600">✓ Durum: Açık</p>
+                <p style="color:var(--mt-basari-koyu, #047857);font-weight:600">✓ Durum: Açık</p>
                 <p style="{{ $soluk }};margin-top:.3rem">
                     Girişte şifrenize ek olarak telefonunuzdaki doğrulama uygulamasının 6 haneli kodu istenir.
                     Kurtarma kodu kalan: {{ count($kullanici->getAppAuthenticationRecoveryCodes() ?? []) }}
                 </p>
             @else
-                <p style="color:#b45309;font-weight:600">Durum: Kapalı</p>
+                <p style="color:var(--mt-uyari, #b45309);font-weight:600">Durum: Kapalı</p>
                 <p style="{{ $soluk }};margin-top:.3rem">
                     Şifreniz ele geçse bile hesabınıza girilemesin diye önerilir. Google Authenticator veya
                     Microsoft Authenticator gibi bir uygulama ile birkaç dakikada kurulur.
@@ -56,7 +56,7 @@
                     <span style="flex:1">
                         {{ $o['cihaz'] }}
                         @if ($o['bu_cihaz'])
-                            <span style="font-size:.75rem;padding:.05rem .45rem;border-radius:999px;background:rgb(16 185 129 / .12);color:#047857;font-weight:600">bu cihaz</span>
+                            <span style="font-size:.75rem;padding:.05rem .45rem;border-radius:999px;background:rgb(16 185 129 / .12);color:var(--mt-basari-koyu, #047857);font-weight:600">bu cihaz</span>
                         @endif
                         <br><span style="{{ $soluk }}">{{ $o['ip'] ?: 'IP yok' }}</span>
                     </span>
@@ -116,8 +116,8 @@
                 @foreach ($hacim as $gun)
                     @php $yukseklik = max(6, (int) round(($gun['sayi'] / $maksHacim) * 52)); @endphp
                     <div style="display:flex;flex-direction:column;align-items:center;gap:.2rem">
-                        <span style="font-size:.68rem;font-weight:700;color:#2563eb">{{ $gun['sayi'] }}</span>
-                        <div style="width:100%;max-width:34px;height:{{ $yukseklik }}px;background:#2563eb;border-radius:4px 4px 0 0;opacity:.85"></div>
+                        <span style="font-size:.68rem;font-weight:700;color:var(--mt-vurgu, #2563eb)">{{ $gun['sayi'] }}</span>
+                        <div style="width:100%;max-width:34px;height:{{ $yukseklik }}px;background:var(--mt-vurgu, #2563eb);border-radius:4px 4px 0 0;opacity:.85"></div>
                         <span style="font-size:.68rem;color:rgb(107 114 128)">{{ $gun['etiket'] }}</span>
                     </div>
                 @endforeach
@@ -144,7 +144,7 @@
                                 <td style="padding:.4rem;white-space:nowrap;font-weight:600">{{ $k->kullanici_adi ?: 'Sistem' }}</td>
                                 <td style="padding:.4rem;white-space:nowrap">
                                     <span style="font-weight:600">{{ $k->modul }}</span> ·
-                                    <span style="font-size:.72rem;padding:.05rem .4rem;border-radius:999px;background:rgb(37 99 235 / .1);color:#1d4ed8;font-weight:600">{{ \App\Models\DenetimKaydi::ISLEMLER[$k->islem] ?? $k->islem }}</span>
+                                    <span style="font-size:.72rem;padding:.05rem .4rem;border-radius:999px;background:rgb(37 99 235 / .1);color:var(--mt-vurgu, #1d4ed8);font-weight:600">{{ \App\Models\DenetimKaydi::ISLEMLER[$k->islem] ?? $k->islem }}</span>
                                 </td>
                                 <td style="padding:.4rem">{{ $k->firma?->unvan ?: '—' }}</td>
                                 <td style="padding:.4rem">{{ $k->ozet }}</td>
@@ -169,7 +169,7 @@
                     <div style="font-weight:600">{{ $m['baslik'] }}</div>
                     <div style="{{ $soluk }}">{{ $m['revizyon'] ?: 'Sürüm belirtilmemiş' }}</div>
                     @if ($m['onay'] && ! $m['guncel'])
-                        <div style="font-size:.75rem;color:#b45309;margin-top:.2rem">
+                        <div style="font-size:.75rem;color:var(--mt-uyari, #b45309);margin-top:.2rem">
                             Önceki sürümü ({{ $m['onay']['revizyon'] }}) onaylamıştınız — metin güncellendi.
                         </div>
                     @endif
@@ -179,7 +179,7 @@
                     </button>
                 </div>
                 @if ($m['guncel'])
-                    <span style="color:#047857;font-weight:600;font-size:.85rem">
+                    <span style="color:var(--mt-basari-koyu, #047857);font-weight:600;font-size:.85rem">
                         ✓ Onaylandı · {{ \Illuminate\Support\Carbon::parse($m['onay']['onay_at'])->format('d.m.Y H:i') }}
                     </span>
                 @else

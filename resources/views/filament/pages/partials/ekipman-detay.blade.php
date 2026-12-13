@@ -11,18 +11,18 @@
         .mehse-detay .kutu { border:1px solid rgb(107 114 128 / .25); border-radius:.75rem; padding:.9rem 1rem }
         .mehse-detay h3 { font-weight:700; font-size:.9rem; margin:0 0 .6rem }
         .mehse-detay .qr { display:flex; gap:1rem; align-items:flex-start }
-        .mehse-detay .qr img { width:112px; height:112px; border-radius:.4rem; background:#fff; flex:none }
+        .mehse-detay .qr img { width:112px; height:112px; border-radius:.4rem; background:var(--mt-yuzey, #fff); flex:none }
         .mehse-detay .adres { font-family:ui-monospace,monospace; font-size:.72rem; word-break:break-all; color:rgb(107 114 128) }
         .mehse-detay .dugmeler { display:flex; flex-wrap:wrap; gap:.4rem; margin-top:.6rem }
         .mehse-detay table { width:100%; border-collapse:collapse; font-size:.8rem }
         .mehse-detay th { text-align:left; font-weight:600; color:rgb(107 114 128); padding:.35rem .4rem; border-bottom:1px solid rgb(107 114 128 / .25) }
         .mehse-detay td { padding:.4rem; border-bottom:1px solid rgb(107 114 128 / .12); vertical-align:top }
         .mehse-detay .rozet { display:inline-flex; align-items:center; gap:.25rem; font-size:.72rem; font-weight:700; border-radius:999px; padding:.15rem .5rem; white-space:nowrap }
-        .mehse-detay .r-ok { color:#15803d; background:rgb(21 128 61 / .1) } .mehse-detay .r-red { color:#b91c1c; background:rgb(185 28 28 / .1) }
-        .mehse-detay .r-sari { color:#a16207; background:rgb(161 98 7 / .12) } .mehse-detay .r-gri { color:rgb(75 85 99); background:rgb(107 114 128 / .12) }
-        .dark .mehse-detay .r-ok { color:#4ade80 } .dark .mehse-detay .r-red { color:#f87171 } .dark .mehse-detay .r-sari { color:#facc15 } .dark .mehse-detay .r-gri { color:#d1d5db }
+        .mehse-detay .r-ok { color:var(--mt-basari, #15803d); background:rgb(21 128 61 / .1) } .mehse-detay .r-red { color:var(--mt-tehlike-koyu, #b91c1c); background:rgb(185 28 28 / .1) }
+        .mehse-detay .r-sari { color:var(--mt-uyari, #a16207); background:rgb(161 98 7 / .12) } .mehse-detay .r-gri { color:rgb(75 85 99); background:rgb(107 114 128 / .12) }
+        .dark .mehse-detay .r-ok { color:var(--mt-basari-parlak, #4ade80) } .dark .mehse-detay .r-red { color:var(--mt-tehlike-parlak, #f87171) } .dark .mehse-detay .r-sari { color:var(--mt-uyari-parlak, #facc15) } .dark .mehse-detay .r-gri { color:var(--mt-kenar-koyu, #d1d5db) }
         .mehse-detay .bos { color:rgb(107 114 128) }
-        .mehse-detay ul.ud { margin:.2rem 0 0; padding-left:1rem; color:#b91c1c } .dark .mehse-detay ul.ud { color:#f87171 }
+        .mehse-detay ul.ud { margin:.2rem 0 0; padding-left:1rem; color:var(--mt-tehlike-koyu, #b91c1c) } .dark .mehse-detay ul.ud { color:var(--mt-tehlike-parlak, #f87171) }
     </style>
 
     <div class="ust">

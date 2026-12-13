@@ -11,7 +11,7 @@
     @include('filament.pages.partials.acil-slate-stil')
     @include('filament.pages.partials.kvkk-rozeti')
     @unless ($this->tibbiVeriGorebilirMi)
-        <div style="margin-bottom:.75rem;padding:.55rem .8rem;border-radius:.5rem;border:1px solid rgb(217 119 6 / .55);background:rgb(217 119 6 / .08);color:#92400e;font-size:.8rem">
+        <div style="margin-bottom:.75rem;padding:.55rem .8rem;border-radius:.5rem;border:1px solid rgb(217 119 6 / .55);background:rgb(217 119 6 / .08);color:var(--mt-uyari-koyu, #92400e);font-size:.8rem">
             🔒 <strong>6331 m.15/5 &amp; KVKK m.6 Gizlilik Uyarısı:</strong> EK-2 tıbbi özgeçmiş, soygeçmiş ve sistemik muayene bulguları özel nitelikli sağlık verisidir; yalnızca İşyeri Hekimi / DSP tarafından işlenmeli ve saklanmalıdır.
         </div>
     @endunless
@@ -118,7 +118,7 @@
                         <td style="padding:.25rem"><input type="text" wire:model="ek2.onceki.{{ $i }}.is" style="{{ $kucukGirdi }}"></td>
                         <td style="padding:.25rem"><input type="date" wire:model="ek2.onceki.{{ $i }}.baslama" style="{{ $kucukGirdi }}"></td>
                         <td style="padding:.25rem"><input type="date" wire:model="ek2.onceki.{{ $i }}.ayrilma" style="{{ $kucukGirdi }}"></td>
-                        <td style="padding:.25rem;text-align:center"><button type="button" wire:click="oncekiIsSil({{ $i }})" style="color:#b91c1c;font-weight:700;cursor:pointer;border:none;background:none">×</button></td>
+                        <td style="padding:.25rem;text-align:center"><button type="button" wire:click="oncekiIsSil({{ $i }})" style="color:var(--mt-tehlike-koyu, #b91c1c);font-weight:700;cursor:pointer;border:none;background:none">×</button></td>
                     </tr>
                 @endforeach
             </table>
@@ -355,11 +355,11 @@
                         <tr style="border-top:1px solid rgb(107 114 128 / .2)">
                             <td style="padding:.35rem .5rem">
                                 <strong>{{ $td->baslik }}</strong>
-                                <span style="font-size:.73rem;color:#64748b"> — {{ $td->calisan?->ad_soyad ?: 'Çalışan' }} · {{ \App\Models\SaglikTahlilDosyasi::TETKIK_TURLERI[$td->tetkik_turu] ?? $td->tetkik_turu }}</span>
+                                <span style="font-size:.73rem;color:var(--mt-metin-soluk, #64748b)"> — {{ $td->calisan?->ad_soyad ?: 'Çalışan' }} · {{ \App\Models\SaglikTahlilDosyasi::TETKIK_TURLERI[$td->tetkik_turu] ?? $td->tetkik_turu }}</span>
                             </td>
                             <td style="padding:.35rem .5rem;text-align:right;white-space:nowrap">
                                 <a href="{{ $td->indirmeUrl() }}" target="_blank" rel="noopener"
-                                   style="font-size:.75rem;font-weight:700;color:#2563eb;text-decoration:none;margin-right:.5rem">İndir (Özel) →</a>
+                                   style="font-size:.75rem;font-weight:700;color:var(--mt-vurgu, #2563eb);text-decoration:none;margin-right:.5rem">İndir (Özel) →</a>
                                 <x-filament::button size="xs" color="danger" wire:click="tahlilDosyasiSil({{ $td->id }})" wire:confirm="Bu tahlil dosyası kalıcı olarak silinsin mi?">Sil</x-filament::button>
                             </td>
                         </tr>
@@ -367,7 +367,7 @@
                 </table>
                 </x-mehse.tablo-sar>
             @else
-                <p style="font-size:.8rem;color:#64748b">Seçili çalışan/firma için yüklenmiş tahlil dosyası bulunmuyor.</p>
+                <p style="font-size:.8rem;color:var(--mt-metin-soluk, #64748b)">Seçili çalışan/firma için yüklenmiş tahlil dosyası bulunmuyor.</p>
             @endif
         </x-filament::section>
     @else

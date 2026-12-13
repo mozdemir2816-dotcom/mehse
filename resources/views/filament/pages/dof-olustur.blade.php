@@ -109,7 +109,7 @@
         @else
             <div style="display:flex;flex-direction:column;gap:.5rem;max-height:420px;overflow-y:auto">
                 @forelse ($this->kapanmisMaddelerFiltreli as $m)
-                    <div style="{{ $kutu }};background:var(--mt-yuzey-2, #F8FAFC);display:flex;justify-content:space-between;align-items:start;gap:1rem;flex-wrap:wrap">
+                    <div style="{{ $kutu }};background:var(--mt-yuzey-2, var(--mt-yuzey-2, #F8FAFC));display:flex;justify-content:space-between;align-items:start;gap:1rem;flex-wrap:wrap">
                         <div style="flex:1;min-width:220px">
                             <div class="mehse-soluk">{{ $m['firma'] }} · {{ $m['belge_no'] }} · <strong style="color:var(--mt-basari-koyu, #166534)">🔒 Kilitli Arşiv (CLOSED)</strong></div>
                             <div style="font-weight:600;font-size:.85rem">{{ $m['tespit'] }}</div>

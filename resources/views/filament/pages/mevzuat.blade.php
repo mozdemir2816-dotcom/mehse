@@ -77,8 +77,8 @@
     @endphp
     <div style="{{ $kutu }};margin-top:.85rem;background:rgb(37 99 235 / .04);border-color:rgb(37 99 235 / .28)">
         <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.5rem">
-            <div style="font-weight:700;font-size:.95rem;color:#1e3a8a">📚 Tehlike → Resmî Mevzuat Maddesi Eşleştirici &amp; Madde Rehberi</div>
-            <span style="font-size:.72rem;font-weight:700;padding:.15rem .55rem;border-radius:999px;background:rgb(37 99 235 / .12);color:#1d4ed8">
+            <div style="font-weight:700;font-size:.95rem;color:var(--mt-vurgu-koyu, #1e3a8a)">📚 Tehlike → Resmî Mevzuat Maddesi Eşleştirici &amp; Madde Rehberi</div>
+            <span style="font-size:.72rem;font-weight:700;padding:.15rem .55rem;border-radius:999px;background:rgb(37 99 235 / .12);color:var(--mt-vurgu, #1d4ed8)">
                 {{ count(\App\Support\MevzuatMaddeRehberi::maddeler()) }} Doğrulanmış Çekirdek Madde
             </span>
         </div>
@@ -95,16 +95,16 @@
         @if ($eslemeOnerileri)
             <div style="margin-top:.65rem;display:flex;flex-direction:column;gap:.4rem">
                 @foreach ($eslemeOnerileri as $oneri)
-                    <div style="background:#fff;border:1px solid rgb(37 99 235 / .3);border-radius:.55rem;padding:.55rem .75rem;font-size:.8rem">
-                        <strong style="color:#1d4ed8">{{ $oneri['mevzuat'] }} {{ $oneri['madde'] }}</strong> — <strong>{{ $oneri['baslik'] }}</strong>
-                        <div style="color:#475569;margin-top:.15rem;line-height:1.4">{{ $oneri['ozet'] }}</div>
+                    <div style="background:var(--mt-yuzey, #fff);border:1px solid rgb(37 99 235 / .3);border-radius:.55rem;padding:.55rem .75rem;font-size:.8rem">
+                        <strong style="color:var(--mt-vurgu, #1d4ed8)">{{ $oneri['mevzuat'] }} {{ $oneri['madde'] }}</strong> — <strong>{{ $oneri['baslik'] }}</strong>
+                        <div style="color:var(--mt-metin, #475569);margin-top:.15rem;line-height:1.4">{{ $oneri['ozet'] }}</div>
                     </div>
                 @endforeach
             </div>
         @endif
 
         <details style="margin-top:.7rem">
-            <summary style="cursor:pointer;font-weight:700;font-size:.82rem;color:#1e3a8a">Tüm Doğrulanmış İSG Mevzuat Maddelerinde Ara ({{ count($maddeSonuclari) }} madde) ▾</summary>
+            <summary style="cursor:pointer;font-weight:700;font-size:.82rem;color:var(--mt-vurgu-koyu, #1e3a8a)">Tüm Doğrulanmış İSG Mevzuat Maddelerinde Ara ({{ count($maddeSonuclari) }} madde) ▾</summary>
             <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin:.55rem 0">
                 <input type="text" wire:model.live.debounce.250ms="maddeArama" placeholder="Madde veya konu ara..." style="{{ $girdi }};margin-top:0;flex:1;min-width:200px">
                 <select wire:model.live="maddeMevzuat" style="{{ $girdi }};margin-top:0;max-width:280px">
@@ -116,10 +116,10 @@
             </div>
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:.5rem">
                 @foreach ($maddeSonuclari as $m)
-                    <div style="background:#fff;border:1px solid #e2e8f0;border-radius:.55rem;padding:.55rem .7rem;font-size:.77rem">
-                        <div style="font-weight:700;color:#0f172a">{{ $m['mevzuat'] }} · <span style="color:#2563eb">{{ $m['madde'] }}</span></div>
-                        <div style="font-weight:600;color:#334155;margin-top:.1rem">{{ $m['baslik'] }}</div>
-                        <div style="color:#64748b;margin-top:.2rem;line-height:1.4">{{ $m['ozet'] }}</div>
+                    <div style="background:var(--mt-yuzey, #fff);border:1px solid var(--mt-kenar, #e2e8f0);border-radius:.55rem;padding:.55rem .7rem;font-size:.77rem">
+                        <div style="font-weight:700;color:var(--mt-metin-koyu, #0f172a)">{{ $m['mevzuat'] }} · <span style="color:var(--mt-vurgu, #2563eb)">{{ $m['madde'] }}</span></div>
+                        <div style="font-weight:600;color:var(--mt-metin-koyu, #334155);margin-top:.1rem">{{ $m['baslik'] }}</div>
+                        <div style="color:var(--mt-metin-soluk, #64748b);margin-top:.2rem;line-height:1.4">{{ $m['ozet'] }}</div>
                     </div>
                 @endforeach
             </div>
@@ -174,11 +174,11 @@
                 Resmî Kaynağı Aç: 6331 s.K. (mevzuat.gov.tr) ↗
             </a>
             <a href="https://ekipnet.csgb.gov.tr/" target="_blank" rel="noopener"
-                style="font-size:.8rem;font-weight:700;color:#2563eb;text-decoration:none">
+                style="font-size:.8rem;font-weight:700;color:var(--mt-vurgu, #2563eb);text-decoration:none">
                 Resmî Kaynağı Aç: EKİPNET (csgb.gov.tr) ↗
             </a>
             <a href="https://isgkatip.csgb.gov.tr/" target="_blank" rel="noopener"
-                style="font-size:.8rem;font-weight:700;color:#047857;text-decoration:none">
+                style="font-size:.8rem;font-weight:700;color:var(--mt-basari-koyu, #047857);text-decoration:none">
                 Resmî Kaynağı Aç: İSG-KATİP ↗
             </a>
         </div>

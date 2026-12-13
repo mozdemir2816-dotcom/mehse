@@ -113,7 +113,7 @@
                         <button type="button" wire:click="sutunSecimi('varsayilan')" style="font-size:.74rem;font-weight:700;padding:.26rem .55rem;border-radius:.4rem;border:1px solid rgb(107 114 128 / .3);background:transparent;cursor:pointer">Varsayılan</button>
                         <button type="button" wire:click="sutunSecimi('tumu')" style="font-size:.74rem;font-weight:700;padding:.26rem .55rem;border-radius:.4rem;border:1px solid rgb(107 114 128 / .3);background:transparent;cursor:pointer">Tümünü seç</button>
                         <button type="button" wire:click="sutunSecimi('ilk')" style="font-size:.74rem;font-weight:700;padding:.26rem .55rem;border-radius:.4rem;border:1px solid rgb(107 114 128 / .3);background:transparent;cursor:pointer">Yalnız ilk sütun</button>
-                        <button type="button" wire:click="$set('indirAcik', false)" style="font-size:.74rem;font-weight:700;padding:.26rem .55rem;border-radius:.4rem;border:1px solid rgb(220 38 38 / .35);color:#b91c1c;background:transparent;cursor:pointer">✕ Kapat</button>
+                        <button type="button" wire:click="$set('indirAcik', false)" style="font-size:.74rem;font-weight:700;padding:.26rem .55rem;border-radius:.4rem;border:1px solid rgb(220 38 38 / .35);color:var(--mt-tehlike-koyu, #b91c1c);background:transparent;cursor:pointer">✕ Kapat</button>
                     </div>
                 </div>
 
@@ -141,11 +141,11 @@
 
                 <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:.85rem;padding-bottom:.75rem;border-bottom:1px dashed rgb(107 114 128 / .22)">
                     <button type="button" wire:click="ozelYonetmelikIndir('asbest')"
-                        style="padding:.35rem .7rem;border-radius:.45rem;border:1px solid rgb(217 119 6 / .4);background:rgb(217 119 6 / .07);color:#b45309;font-size:.74rem;font-weight:700;cursor:pointer">
+                        style="padding:.35rem .7rem;border-radius:.45rem;border:1px solid rgb(217 119 6 / .4);background:rgb(217 119 6 / .07);color:var(--mt-uyari, #b45309);font-size:.74rem;font-weight:700;cursor:pointer">
                         📄 Asbest İş Planı / İŞKUR Bildirimi (40 Yıl)
                     </button>
                     <button type="button" wire:click="ozelYonetmelikIndir('biyolojik')"
-                        style="padding:.35rem .7rem;border-radius:.45rem;border:1px solid rgb(37 99 235 / .35);background:rgb(37 99 235 / .06);color:#1d4ed8;font-size:.74rem;font-weight:700;cursor:pointer">
+                        style="padding:.35rem .7rem;border-radius:.45rem;border:1px solid rgb(37 99 235 / .35);background:rgb(37 99 235 / .06);color:var(--mt-vurgu, #1d4ed8);font-size:.74rem;font-weight:700;cursor:pointer">
                         📄 Biyolojik Etken Grup 3–4 Maruziyet Listesi (15/40 Yıl)
                     </button>
                 </div>
@@ -181,16 +181,16 @@
                     <div style="font-size:1.45rem;font-weight:800;margin-top:.2rem">{{ $ozet['toplam'] }}</div>
                 </div>
                 <div style="{{ $kart }};padding:.75rem 1rem;border-color:rgb(21 128 61 / .28)">
-                    <div style="font-size:.71rem;font-weight:700;color:#15803d;text-transform:uppercase">GBF (SDS) PDF Yüklü</div>
-                    <div style="font-size:1.45rem;font-weight:800;color:#15803d;margin-top:.2rem">{{ $ozet['sds_var'] }}</div>
+                    <div style="font-size:.71rem;font-weight:700;color:var(--mt-basari, #15803d);text-transform:uppercase">GBF (SDS) PDF Yüklü</div>
+                    <div style="font-size:1.45rem;font-weight:800;color:var(--mt-basari, #15803d);margin-top:.2rem">{{ $ozet['sds_var'] }}</div>
                 </div>
                 <div style="{{ $kart }};padding:.75rem 1rem;border-color:rgb(217 119 6 / .3)">
-                    <div style="font-size:.71rem;font-weight:700;color:#b45309;text-transform:uppercase">GBF Eksik / Gecikmiş</div>
-                    <div style="font-size:1.45rem;font-weight:800;color:#b45309;margin-top:.2rem">{{ $ozet['sds_eksik'] }}</div>
+                    <div style="font-size:.71rem;font-weight:700;color:var(--mt-uyari, #b45309);text-transform:uppercase">GBF Eksik / Gecikmiş</div>
+                    <div style="font-size:1.45rem;font-weight:800;color:var(--mt-uyari, #b45309);margin-top:.2rem">{{ $ozet['sds_eksik'] }}</div>
                 </div>
                 <div style="{{ $kart }};padding:.75rem 1rem;border-color:{{ $ozet['kritik'] > 0 ? 'rgb(220 38 38 / .5)' : 'rgb(107 114 128 / .22)' }};background:{{ $ozet['kritik'] > 0 ? 'rgb(220 38 38 / .05)' : 'var(--fi-body-bg, transparent)' }}">
-                    <div style="font-size:.71rem;font-weight:700;color:#b91c1c;text-transform:uppercase">Kritik (CMR / Toksik)</div>
-                    <div style="font-size:1.45rem;font-weight:800;color:{{ $ozet['kritik'] > 0 ? '#b91c1c' : 'inherit' }};margin-top:.2rem">{{ $ozet['kritik'] }}</div>
+                    <div style="font-size:.71rem;font-weight:700;color:var(--mt-tehlike-koyu, #b91c1c);text-transform:uppercase">Kritik (CMR / Toksik)</div>
+                    <div style="font-size:1.45rem;font-weight:800;color:{{ $ozet['kritik'] > 0 ? 'var(--mt-tehlike-koyu, #b91c1c)' : 'inherit' }};margin-top:.2rem">{{ $ozet['kritik'] }}</div>
                 </div>
             </div>
 
@@ -198,7 +198,7 @@
             @php $bekra = $this->bekra; @endphp
             @if ($bekra['seviye'] !== 'kapsam_disi')
                 <div style="border:1.5px solid {{ $bekra['seviye'] === 'yaklasan' ? 'rgb(217 119 6 / .55)' : 'rgb(220 38 38 / .65)' }};border-radius:.85rem;padding:.8rem 1.05rem;background:{{ $bekra['seviye'] === 'yaklasan' ? 'rgb(217 119 6 / .08)' : 'rgb(220 38 38 / .08)' }}">
-                    <div style="font-size:.82rem;font-weight:800;color:{{ $bekra['seviye'] === 'yaklasan' ? '#b45309' : '#b91c1c' }}">
+                    <div style="font-size:.82rem;font-weight:800;color:{{ $bekra['seviye'] === 'yaklasan' ? 'var(--mt-uyari, #b45309)' : 'var(--mt-tehlike-koyu, #b91c1c)' }}">
                         🏭 BEKRA (Seveso III) Ek-1 Uyarısı: {{ $bekra['etiket'] }}
                     </div>
                     @if ($bekra['kalemler'])
@@ -214,13 +214,13 @@
             {{-- ÇAPRAZ DEPOLAMA UYUMSUZLUĞU MOTORU (MEHSE FARKI!) --}}
             @if ($uyumsuzluklar)
                 <div style="border:1.5px solid rgb(220 38 38 / .55);border-radius:.85rem;padding:.85rem 1.05rem;background:rgb(220 38 38 / .06)">
-                    <div style="font-size:.82rem;font-weight:800;color:#b91c1c;margin-bottom:.45rem">
+                    <div style="font-size:.82rem;font-weight:800;color:var(--mt-tehlike-koyu, #b91c1c);margin-bottom:.45rem">
                         ⛔ ÇAPRAZ DEPOLAMA UYUMSUZLUĞU TESPİT EDİLDİ ({{ count($uyumsuzluklar) }} uyarı)
                     </div>
                     <div style="display:flex;flex-direction:column;gap:.45rem">
                         @foreach ($uyumsuzluklar as $uy)
-                            <div style="font-size:.78rem;line-height:1.45;padding:.45rem .65rem;border-radius:.5rem;background:var(--fi-body-bg, #fff);border-left:3.5px solid {{ $uy['seviye'] === 'danger' ? '#dc2626' : '#d97706' }}">
-                                <div style="font-weight:800;color:{{ $uy['seviye'] === 'danger' ? '#b91c1c' : '#b45309' }}">{{ $uy['baslik'] }}</div>
+                            <div style="font-size:.78rem;line-height:1.45;padding:.45rem .65rem;border-radius:.5rem;background:var(--fi-body-bg, #fff);border-left:3.5px solid {{ $uy['seviye'] === 'danger' ? 'var(--mt-tehlike, #dc2626)' : 'var(--mt-uyari, #d97706)' }}">
+                                <div style="font-weight:800;color:{{ $uy['seviye'] === 'danger' ? 'var(--mt-tehlike-koyu, #b91c1c)' : 'var(--mt-uyari, #b45309)' }}">{{ $uy['baslik'] }}</div>
                                 <div style="color:rgb(107 114 128);margin-top:.12rem">{{ $uy['aciklama'] }}</div>
                                 <div style="font-size:.73rem;font-weight:700;margin-top:.2rem">İlgili maddeler: {{ implode(' · ', $uy['maddeler']) }}</div>
                             </div>
@@ -248,7 +248,7 @@
                                     <div style="display:flex;align-items:center;gap:.45rem;flex-wrap:wrap">
                                         <strong style="font-size:.86rem">{{ $item['ad'] }}</strong>
                                         @if (filled($item['sinyal'] ?? null))
-                                            <span style="font-size:.67rem;font-weight:800;padding:.08rem .38rem;border-radius:.3rem;background:{{ $item['sinyal'] === 'Tehlike' ? 'rgb(220 38 38 / .14)' : 'rgb(217 119 6 / .15)' }};color:{{ $item['sinyal'] === 'Tehlike' ? '#b91c1c' : '#b45309' }}">
+                                            <span style="font-size:.67rem;font-weight:800;padding:.08rem .38rem;border-radius:.3rem;background:{{ $item['sinyal'] === 'Tehlike' ? 'rgb(220 38 38 / .14)' : 'rgb(217 119 6 / .15)' }};color:{{ $item['sinyal'] === 'Tehlike' ? 'var(--mt-tehlike-koyu, #b91c1c)' : 'var(--mt-uyari, #b45309)' }}">
                                                 {{ $item['sinyal'] }}
                                             </span>
                                         @endif
@@ -287,7 +287,7 @@
                 @endif
 
                 {{-- KKDİK m.27 YASAL UYARI BANDI --}}
-                <div style="margin-top:.7rem;padding:.6rem .85rem;border-radius:.55rem;background:rgb(245 158 11 / .12);border:1px solid rgb(245 158 11 / .35);font-size:.76rem;line-height:1.45;color:#92400e">
+                <div style="margin-top:.7rem;padding:.6rem .85rem;border-radius:.55rem;background:rgb(245 158 11 / .12);border:1px solid rgb(245 158 11 / .35);font-size:.76rem;line-height:1.45;color:var(--mt-uyari-koyu, #92400e)">
                     <strong>Katalog yasal GBF yerine geçmez.</strong> KKDİK Yönetmeliği kapsamındaki Güvenlik Bilgi Formu (GBF) ürüne özgü olarak, Türkçe ve Ek-18'e göre belgelendirilmiş Kimyasal Değerlendirme Uzmanınca hazırlanır (m.27); buradaki katalog verisi madde bazlıdır ve hazırlık kolaylığı sağlar. Resmî belge için tedarikçinizden güncel GBF isteyip satır çekmecesinden PDF olarak yükleyin.
                 </div>
             </div>
@@ -336,7 +336,7 @@
                     @endif
 
                     @if ($topluOzet)
-                        <div style="margin-top:.65rem;padding:.5rem .75rem;border-radius:.5rem;background:rgb(21 128 61 / .1);color:#15803d;font-size:.79rem;font-weight:700">✓ {{ $topluOzet }}</div>
+                        <div style="margin-top:.65rem;padding:.5rem .75rem;border-radius:.5rem;background:rgb(21 128 61 / .1);color:var(--mt-basari, #15803d);font-size:.79rem;font-weight:700">✓ {{ $topluOzet }}</div>
                     @endif
                 </div>
             @endif
@@ -446,7 +446,7 @@
                                             <input type="text" wire:model="satirlar.{{ $m->id }}.depolama_yeri" wire:blur="satirKaydet({{ $m->id }})" placeholder="Depo / Dolap" style="{{ $tinp }}">
                                         </td>
                                         <td style="padding:.45rem .45rem;vertical-align:top">
-                                            <select wire:model="satirlar.{{ $m->id }}.sinyal_kelime" wire:change="satirKaydet({{ $m->id }})" style="{{ $tinp }};font-weight:700;color:{{ ($satirlar[$m->id]['sinyal_kelime'] ?? '') === 'Tehlike' ? '#b91c1c' : (($satirlar[$m->id]['sinyal_kelime'] ?? '') === 'Dikkat' ? '#b45309' : 'inherit') }}">
+                                            <select wire:model="satirlar.{{ $m->id }}.sinyal_kelime" wire:change="satirKaydet({{ $m->id }})" style="{{ $tinp }};font-weight:700;color:{{ ($satirlar[$m->id]['sinyal_kelime'] ?? '') === 'Tehlike' ? 'var(--mt-tehlike-koyu, #b91c1c)' : (($satirlar[$m->id]['sinyal_kelime'] ?? '') === 'Dikkat' ? 'var(--mt-uyari, #b45309)' : 'inherit') }}">
                                                 @foreach (\App\Support\KimyasalKatalogVerisi::SINYAL_KELIMELERI as $k => $v)
                                                     <option value="{{ $k }}">{{ $v }}</option>
                                                 @endforeach
@@ -483,7 +483,7 @@
                                                     @endforeach
                                                 </div>
                                             @else
-                                                <span style="color:#15803d;font-weight:700;font-size:.73rem">✓ Tam</span>
+                                                <span style="color:var(--mt-basari, #15803d);font-weight:700;font-size:.73rem">✓ Tam</span>
                                             @endif
                                         </td>
                                         <td class="mk-sticky-right" style="padding:.45rem 1rem .45rem .65rem;vertical-align:top;text-align:right;white-space:nowrap">
@@ -493,12 +493,12 @@
                                             </button>
                                             @if ($m->sdsVarMi())
                                                 <button type="button" wire:click="sdsIndir({{ $m->id }})" title="GBF PDF indir"
-                                                    style="font-size:.72rem;font-weight:700;padding:.28rem .42rem;border-radius:.42rem;border:1px solid rgb(21 128 61 / .35);color:#15803d;background:transparent;cursor:pointer;margin-left:.2rem">
+                                                    style="font-size:.72rem;font-weight:700;padding:.28rem .42rem;border-radius:.42rem;border:1px solid rgb(21 128 61 / .35);color:var(--mt-basari, #15803d);background:transparent;cursor:pointer;margin-left:.2rem">
                                                     GBF
                                                 </button>
                                             @endif
                                             <button type="button" wire:click="sil({{ $m->id }})" wire:confirm="'{{ $m->urun_adi }}' silinsin mi?"
-                                                style="font-size:.72rem;font-weight:700;padding:.28rem .46rem;border-radius:.42rem;border:1px solid rgb(220 38 38 / .35);color:#b91c1c;background:transparent;cursor:pointer;margin-left:.2rem">
+                                                style="font-size:.72rem;font-weight:700;padding:.28rem .46rem;border-radius:.42rem;border:1px solid rgb(220 38 38 / .35);color:var(--mt-tehlike-koyu, #b91c1c);background:transparent;cursor:pointer;margin-left:.2rem">
                                                 Sil
                                             </button>
                                         </td>
@@ -531,7 +531,7 @@
                                 <strong>{{ $s['model']->urun_adi }}</strong>
                                 @if (filled($d['veri_kaynagi'])) <span style="font-size:.71rem;color:rgb(15 118 110)">· {{ $d['veri_kaynagi'] }}</span> @endif
                                 @if (filled($d['kaynak_notu'])) <div style="margin-top:.15rem;color:rgb(107 114 128)">{{ $d['kaynak_notu'] }}</div> @endif
-                                @if (filled($d['uyumsuz'])) <div style="margin-top:.15rem;color:#b91c1c"><strong>Birlikte depolanmamalı:</strong> {{ $d['uyumsuz'] }}</div> @endif
+                                @if (filled($d['uyumsuz'])) <div style="margin-top:.15rem;color:var(--mt-tehlike-koyu, #b91c1c)"><strong>Birlikte depolanmamalı:</strong> {{ $d['uyumsuz'] }}</div> @endif
                             </div>
                         @empty
                             <div style="color:rgb(107 114 128)">Henüz kayıtlı madde yok.</div>
@@ -558,7 +558,7 @@
                     <div style="display:flex;gap:.35rem;align-items:center">
                         <button type="button" wire:click="cekmeceKomsu(-1)" style="font-size:.74rem;font-weight:700;padding:.3rem .55rem;border-radius:.4rem;border:1px solid rgb(107 114 128 / .3);background:transparent;cursor:pointer">← Önceki</button>
                         <button type="button" wire:click="cekmeceKomsu(1)" style="font-size:.74rem;font-weight:700;padding:.3rem .55rem;border-radius:.4rem;border:1px solid rgb(107 114 128 / .3);background:transparent;cursor:pointer">Sonraki →</button>
-                        <button type="button" wire:click="cekmeceKapat" style="font-size:.78rem;font-weight:800;padding:.3rem .6rem;border-radius:.4rem;border:1px solid rgb(220 38 38 / .35);color:#b91c1c;background:transparent;cursor:pointer">✕ Kapat</button>
+                        <button type="button" wire:click="cekmeceKapat" style="font-size:.78rem;font-weight:800;padding:.3rem .6rem;border-radius:.4rem;border:1px solid rgb(220 38 38 / .35);color:var(--mt-tehlike-koyu, #b91c1c);background:transparent;cursor:pointer">✕ Kapat</button>
                     </div>
                 </div>
 
@@ -570,7 +570,7 @@
                         <div style="font-size:.74rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:rgb(15 118 110);margin-bottom:.55rem">1 · Temel Bilgiler & GBF (SDS)</div>
                         <div class="mk-drawer-grid2">
                             <div style="grid-column:span 2">
-                                <label style="{{ $lbl }}">Madde adı <span style="color:#dc2626">*</span></label>
+                                <label style="{{ $lbl }}">Madde adı <span style="color:var(--mt-tehlike, #dc2626)">*</span></label>
                                 <input type="text" wire:model="cekmece.urun_adi" style="{{ $inp }}">
                             </div>
                             <div>
@@ -626,7 +626,7 @@
                             <div style="grid-column:span 2;padding:.65rem .8rem;border-radius:.55rem;border:1px dashed rgb(15 118 110 / .45);background:rgb(15 118 110 / .04)">
                                 <label style="{{ $lbl }}">📎 Gerçek GBF / SDS PDF Dosyası (MEHSE Arşivi)</label>
                                 @if ($cekmece['sds_var'] ?? false)
-                                    <div style="font-size:.76rem;margin-bottom:.4rem;color:#15803d;font-weight:700">
+                                    <div style="font-size:.76rem;margin-bottom:.4rem;color:var(--mt-basari, #15803d);font-weight:700">
                                         ✓ Yüklü dosya: {{ $cekmece['sds_dosya_adi'] }}
                                         <button type="button" wire:click="sdsIndir({{ $acikUrunId }})" style="margin-left:.45rem;color:rgb(15 118 110);text-decoration:underline;background:none;border:none;cursor:pointer">İndir</button>
                                     </div>
@@ -665,7 +665,7 @@
                                 <textarea wire:model="cekmece.depolama" rows="2" style="{{ $inp }}"></textarea>
                             </div>
                             <div style="grid-column:span 2">
-                                <label style="{{ $lbl }}" style="color:#b91c1c">Birlikte depolanmamalı (Uyumsuzluk)</label>
+                                <label style="{{ $lbl }}" style="color:var(--mt-tehlike-koyu, #b91c1c)">Birlikte depolanmamalı (Uyumsuzluk)</label>
                                 <textarea wire:model="cekmece.uyumsuz" rows="2" placeholder="Örn: kuvvetli oksitleyiciler, asitler, çamaşır suyu" style="{{ $inp }};border-color:rgb(220 38 38 / .38)"></textarea>
                             </div>
                         </div>
@@ -689,7 +689,7 @@
                                 @php $sec = in_array($gk, $cekmece['ghs'] ?? [], true); @endphp
                                 <button type="button" wire:click="ghsToggle('{{ $gk }}')"
                                     style="display:flex;align-items:center;gap:.45rem;padding:.4rem .5rem;border-radius:.5rem;text-align:left;cursor:pointer;
-                                        border:1.5px solid {{ $sec ? '#dc2626' : 'rgb(107 114 128 / .28)' }};
+                                        border:1.5px solid {{ $sec ? 'var(--mt-tehlike, #dc2626)' : 'rgb(107 114 128 / .28)' }};
                                         background:{{ $sec ? 'rgb(220 38 38 / .08)' : 'transparent' }};color:inherit">
                                     @if (isset($ghsIkonlar[$gk]))
                                         <img src="{{ $ghsIkonlar[$gk] }}" alt="{{ $gb['kod'] }}" style="width:24px;height:24px;flex-shrink:0">
@@ -804,7 +804,7 @@
                         </x-filament::button>
                     </div>
                     <button type="button" wire:click="sil({{ $acikUrunId }})" wire:confirm="Bu maddeyi silmek istiyor musunuz?"
-                        style="font-size:.76rem;font-weight:700;color:#b91c1c;background:none;border:none;cursor:pointer">
+                        style="font-size:.76rem;font-weight:700;color:var(--mt-tehlike-koyu, #b91c1c);background:none;border:none;cursor:pointer">
                         🗑 Satırı Sil
                     </button>
                 </div>
@@ -815,14 +815,14 @@
     {{-- CANLI BELGE ÖNİZLEME OVERLAY (ÖZET TABLO + MADDE KARTLARI) --}}
     @if ($firma && $onizlemeAcik)
         <div style="position:fixed;inset:0;z-index:70;background:rgb(15 23 42 / .65);display:flex;flex-direction:column;padding:1.25rem;overflow-y:auto">
-            <div style="max-width:1080px;width:100%;margin:0 auto;background:#fff;color:#0f172a;border-radius:.85rem;overflow:hidden;box-shadow:0 24px 60px rgb(0 0 0 / .4)">
-                <div style="background:#0f172a;color:#fff;padding:.75rem 1.15rem;display:flex;justify-content:space-between;align-items:center;gap:.75rem;flex-wrap:wrap">
+            <div style="max-width:1080px;width:100%;margin:0 auto;background:var(--mt-yuzey, #fff);color:var(--mt-metin-koyu, #0f172a);border-radius:.85rem;overflow:hidden;box-shadow:0 24px 60px rgb(0 0 0 / .4)">
+                <div style="background:var(--mt-metin-koyu, #0f172a);color:#fff;padding:.75rem 1.15rem;display:flex;justify-content:space-between;align-items:center;gap:.75rem;flex-wrap:wrap">
                     <div style="font-size:.86rem;font-weight:700">
                         Kimyasal Envanter: Canlı Belge Önizleme · {{ $firma->unvan }} ({{ $ozet['toplam'] }} madde)
                     </div>
                     <div style="display:flex;gap:.45rem">
                         <button type="button" wire:click="pdfBelgeIndir('belge')"
-                            style="padding:.35rem .75rem;border-radius:.4rem;border:none;background:#0f766e;color:#fff;font-size:.76rem;font-weight:700;cursor:pointer">
+                            style="padding:.35rem .75rem;border-radius:.4rem;border:none;background:var(--mt-turkuaz, #0f766e);color:#fff;font-size:.76rem;font-weight:700;cursor:pointer">
                             📄 PDF · Belge İndir
                         </button>
                         <button type="button" wire:click="$set('onizlemeAcik', false)"
@@ -833,73 +833,73 @@
                 </div>
 
                 <div style="padding:1.5rem 1.75rem;max-height:80vh;overflow-y:auto">
-                    <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #0f766e;padding-bottom:.6rem;margin-bottom:.9rem">
+                    <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid var(--mt-turkuaz, #0f766e);padding-bottom:.6rem;margin-bottom:.9rem">
                         <div>
                             <div style="font-size:1.15rem;font-weight:900;letter-spacing:.02em">KİMYASAL MADDE ENVANTERİ</div>
-                            <div style="font-size:.75rem;color:#475569">Kimyasal Maddelerle Çalışmalarda İSG Yönetmeliği (RG 12.08.2013 - 28733)</div>
+                            <div style="font-size:.75rem;color:var(--mt-metin, #475569)">Kimyasal Maddelerle Çalışmalarda İSG Yönetmeliği (RG 12.08.2013 - 28733)</div>
                         </div>
-                        <span style="font-size:.7rem;font-weight:800;padding:.2rem .55rem;border-radius:.35rem;background:#fef2f2;color:#b91c1c;border:1px solid #fecaca">CANLI ÖNİZLEME</span>
+                        <span style="font-size:.7rem;font-weight:800;padding:.2rem .55rem;border-radius:.35rem;background:var(--mt-tehlike-zemin, #fef2f2);color:var(--mt-tehlike-koyu, #b91c1c);border:1px solid var(--mt-tehlike-kenar, #fecaca)">CANLI ÖNİZLEME</span>
                     </div>
 
-                    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem;font-size:.78rem;padding:.65rem .8rem;background:#f8fafc;border:1px solid #cbd5e1;border-radius:.5rem;margin-bottom:1rem">
-                        <div><span style="color:#64748b">İŞYERİ:</span> <strong>{{ $firma->unvan }}</strong></div>
-                        <div><span style="color:#64748b">GBF TARİHİ EKSİK:</span> <strong>{{ $ozet['gbf_tarihsiz'] }} / {{ $ozet['toplam'] }}</strong></div>
-                        <div><span style="color:#64748b">GBF PDF YÜKLÜ:</span> <strong>{{ $ozet['sds_var'] }} / {{ $ozet['toplam'] }}</strong></div>
+                    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem;font-size:.78rem;padding:.65rem .8rem;background:var(--mt-yuzey-2, #f8fafc);border:1px solid var(--mt-kenar-koyu, #cbd5e1);border-radius:.5rem;margin-bottom:1rem">
+                        <div><span style="color:var(--mt-metin-soluk, #64748b)">İŞYERİ:</span> <strong>{{ $firma->unvan }}</strong></div>
+                        <div><span style="color:var(--mt-metin-soluk, #64748b)">GBF TARİHİ EKSİK:</span> <strong>{{ $ozet['gbf_tarihsiz'] }} / {{ $ozet['toplam'] }}</strong></div>
+                        <div><span style="color:var(--mt-metin-soluk, #64748b)">GBF PDF YÜKLÜ:</span> <strong>{{ $ozet['sds_var'] }} / {{ $ozet['toplam'] }}</strong></div>
                     </div>
 
-                    <h3 style="font-size:.88rem;font-weight:800;color:#0f766e;margin:0 0 .45rem">1. Özet Tablo</h3>
+                    <h3 style="font-size:.88rem;font-weight:800;color:var(--mt-turkuaz, #0f766e);margin:0 0 .45rem">1. Özet Tablo</h3>
                     <table style="width:100%;border-collapse:collapse;font-size:.75rem;margin-bottom:1.15rem">
                         <thead>
-                            <tr style="background:#e2e8f0;text-align:left">
-                                <th style="border:1px solid #cbd5e1;padding:.35rem">#</th>
-                                <th style="border:1px solid #cbd5e1;padding:.35rem">Madde Adı</th>
-                                <th style="border:1px solid #cbd5e1;padding:.35rem">CAS No</th>
-                                <th style="border:1px solid #cbd5e1;padding:.35rem">Hâl / Miktar</th>
-                                <th style="border:1px solid #cbd5e1;padding:.35rem">Depolama Yeri</th>
-                                <th style="border:1px solid #cbd5e1;padding:.35rem">Sinyal & GHS</th>
-                                <th style="border:1px solid #cbd5e1;padding:.35rem">H İfadeleri</th>
+                            <tr style="background:var(--mt-kenar, #e2e8f0);text-align:left">
+                                <th style="border:1px solid var(--mt-kenar-koyu, #cbd5e1);padding:.35rem">#</th>
+                                <th style="border:1px solid var(--mt-kenar-koyu, #cbd5e1);padding:.35rem">Madde Adı</th>
+                                <th style="border:1px solid var(--mt-kenar-koyu, #cbd5e1);padding:.35rem">CAS No</th>
+                                <th style="border:1px solid var(--mt-kenar-koyu, #cbd5e1);padding:.35rem">Hâl / Miktar</th>
+                                <th style="border:1px solid var(--mt-kenar-koyu, #cbd5e1);padding:.35rem">Depolama Yeri</th>
+                                <th style="border:1px solid var(--mt-kenar-koyu, #cbd5e1);padding:.35rem">Sinyal & GHS</th>
+                                <th style="border:1px solid var(--mt-kenar-koyu, #cbd5e1);padding:.35rem">H İfadeleri</th>
                             </tr>
                         </thead>
                         <tbody>
                             @forelse ($this->tumUrunler as $i => $s)
                                 @php $m = $s['model']; $d = $s['detay']; @endphp
                                 <tr>
-                                    <td style="border:1px solid #cbd5e1;padding:.35rem">{{ $i + 1 }}</td>
-                                    <td style="border:1px solid #cbd5e1;padding:.35rem"><strong>{{ $m->urun_adi }}</strong></td>
-                                    <td style="border:1px solid #cbd5e1;padding:.35rem;font-family:monospace">{{ $m->cas_no ?: '—' }}</td>
-                                    <td style="border:1px solid #cbd5e1;padding:.35rem">{{ \App\Support\KimyasalKatalogVerisi::FIZIKSEL_HALLER[$m->fiziksel_hal ?? ''] ?? '—' }} · {{ $m->miktar ?: '—' }}</td>
-                                    <td style="border:1px solid #cbd5e1;padding:.35rem">{{ $d['depolama_yeri'] ?: '—' }}</td>
-                                    <td style="border:1px solid #cbd5e1;padding:.35rem">
+                                    <td style="border:1px solid var(--mt-kenar-koyu, #cbd5e1);padding:.35rem">{{ $i + 1 }}</td>
+                                    <td style="border:1px solid var(--mt-kenar-koyu, #cbd5e1);padding:.35rem"><strong>{{ $m->urun_adi }}</strong></td>
+                                    <td style="border:1px solid var(--mt-kenar-koyu, #cbd5e1);padding:.35rem;font-family:monospace">{{ $m->cas_no ?: '—' }}</td>
+                                    <td style="border:1px solid var(--mt-kenar-koyu, #cbd5e1);padding:.35rem">{{ \App\Support\KimyasalKatalogVerisi::FIZIKSEL_HALLER[$m->fiziksel_hal ?? ''] ?? '—' }} · {{ $m->miktar ?: '—' }}</td>
+                                    <td style="border:1px solid var(--mt-kenar-koyu, #cbd5e1);padding:.35rem">{{ $d['depolama_yeri'] ?: '—' }}</td>
+                                    <td style="border:1px solid var(--mt-kenar-koyu, #cbd5e1);padding:.35rem">
                                         <strong>{{ $d['sinyal_kelime'] ?: '—' }}</strong>
                                         @foreach ($m->ghsKodlari() as $gk)
                                             @if (isset($ghsIkonlar[$gk])) <img src="{{ $ghsIkonlar[$gk] }}" style="width:16px;height:16px;vertical-align:middle"> @endif
                                         @endforeach
                                     </td>
-                                    <td style="border:1px solid #cbd5e1;padding:.35rem;font-family:monospace">{{ $d['h_ifadeleri'] ?: '—' }}</td>
+                                    <td style="border:1px solid var(--mt-kenar-koyu, #cbd5e1);padding:.35rem;font-family:monospace">{{ $d['h_ifadeleri'] ?: '—' }}</td>
                                 </tr>
                             @empty
-                                <tr><td colspan="7" style="border:1px solid #cbd5e1;padding:.8rem;text-align:center;color:#64748b">Kayıtlı madde yok.</td></tr>
+                                <tr><td colspan="7" style="border:1px solid var(--mt-kenar-koyu, #cbd5e1);padding:.8rem;text-align:center;color:var(--mt-metin-soluk, #64748b)">Kayıtlı madde yok.</td></tr>
                             @endforelse
                         </tbody>
                     </table>
 
                     @if ($this->tumUrunler->isNotEmpty())
-                        <h3 style="font-size:.88rem;font-weight:800;color:#0f766e;margin:0 0 .5rem">2. Teknik Madde Kartları</h3>
+                        <h3 style="font-size:.88rem;font-weight:800;color:var(--mt-turkuaz, #0f766e);margin:0 0 .5rem">2. Teknik Madde Kartları</h3>
                         <div style="display:flex;flex-direction:column;gap:.65rem">
                             @foreach ($this->tumUrunler as $i => $s)
                                 @php $m = $s['model']; $d = $s['detay']; @endphp
-                                <div style="border:1px solid #cbd5e1;border-radius:.5rem;padding:.7rem .9rem;font-size:.76rem">
+                                <div style="border:1px solid var(--mt-kenar-koyu, #cbd5e1);border-radius:.5rem;padding:.7rem .9rem;font-size:.76rem">
                                     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.35rem">
-                                        <div><strong>{{ $i + 1 }}. {{ $m->urun_adi }}</strong> <span style="color:#64748b">(CAS: {{ $m->cas_no ?: '—' }} · UN: {{ $d['un_no'] ?: '—' }})</span></div>
+                                        <div><strong>{{ $i + 1 }}. {{ $m->urun_adi }}</strong> <span style="color:var(--mt-metin-soluk, #64748b)">(CAS: {{ $m->cas_no ?: '—' }} · UN: {{ $d['un_no'] ?: '—' }})</span></div>
                                         <div>
                                             @foreach ($m->ghsKodlari() as $gk)
                                                 @if (isset($ghsIkonlar[$gk])) <img src="{{ $ghsIkonlar[$gk] }}" style="width:22px;height:22px;margin-left:2px"> @endif
                                             @endforeach
                                         </div>
                                     </div>
-                                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:.45rem;color:#334155">
+                                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:.45rem;color:var(--mt-metin-koyu, #334155)">
                                         <div><strong>KKD:</strong> {{ $d['kkd'] ?: '—' }}</div>
-                                        <div style="color:#991b1b"><strong>Birlikte Depolanmamalı:</strong> {{ $d['uyumsuz'] ?: '—' }}</div>
+                                        <div style="color:var(--mt-tehlike-koyu, #991b1b)"><strong>Birlikte Depolanmamalı:</strong> {{ $d['uyumsuz'] ?: '—' }}</div>
                                         <div><strong>İlk Yardım:</strong> {{ $d['ilk_yardim'] ?: '—' }}</div>
                                         <div><strong>Yangın / Parlama / LEL-UEL:</strong> {{ $d['parlama_noktasi'] ?: '—' }} · {{ $d['lel'] ?: '-' }}/{{ $d['uel'] ?: '-' }} · {{ $d['yangin'] ?: '—' }}</div>
                                     </div>

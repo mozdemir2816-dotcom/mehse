@@ -14,9 +14,9 @@
             @php $aktif = $sablon === $kod; @endphp
             <button type="button" wire:click="$set('sablon', '{{ $kod }}')"
                 style="text-align:left;padding:.75rem .85rem;border-radius:.65rem;cursor:pointer;
-                    border:1.5px solid {{ $aktif ? '#2563eb' : 'rgb(107 114 128 / .28)' }};
+                    border:1.5px solid {{ $aktif ? 'var(--mt-vurgu, #2563eb)' : 'rgb(107 114 128 / .28)' }};
                     background:{{ $aktif ? 'rgb(37 99 235 / .08)' : 'transparent' }}">
-                <div style="font-size:.84rem;font-weight:700;color:{{ $aktif ? '#1d4ed8' : 'inherit' }}">{{ $s['ad'] }}</div>
+                <div style="font-size:.84rem;font-weight:700;color:{{ $aktif ? 'var(--mt-vurgu, #1d4ed8)' : 'inherit' }}">{{ $s['ad'] }}</div>
                 <div style="font-size:.73rem;color:rgb(107 114 128);margin-top:.2rem">{{ $s['dayanak'] }}</div>
                 <div style="font-size:.74rem;margin-top:.3rem;opacity:.85">{{ $s['aciklama'] }}</div>
             </button>
@@ -109,7 +109,7 @@
                     @foreach ($manuelCalisanlar as $idx => $mc)
                         <span style="display:inline-flex;align-items:center;gap:.35rem;padding:.25rem .6rem;border-radius:999px;border:1px solid rgb(107 114 128 / .3);font-size:.78rem">
                             {{ $mc['ad_soyad'] }}@if($mc['gorev']) ({{ $mc['gorev'] }})@endif
-                            <button type="button" wire:click="manuelCalisanSil({{ $idx }})" style="border:none;background:none;color:#dc2626;cursor:pointer;font-weight:700">✕</button>
+                            <button type="button" wire:click="manuelCalisanSil({{ $idx }})" style="border:none;background:none;color:var(--mt-tehlike, #dc2626);cursor:pointer;font-weight:700">✕</button>
                         </span>
                     @endforeach
                 </div>
