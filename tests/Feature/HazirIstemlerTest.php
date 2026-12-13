@@ -196,6 +196,39 @@ class HazirIstemlerTest extends TestCase
         $this->assertSame(2, $m['foto_no']);
     }
 
+    /** 13.12.2026: istem her fotoğrafın taranmasını ve fotoğraf no'nun doldurulmasını ister; tek sayfalık tablo. */
+    public function test_dof_istemi_her_fotografi_tarar_ve_tek_tablo_ister(): void
+    {
+        $istem = HazirIstemler::istem('dof', Firma::factory()->create(), ['ek' => '']);
+
+        $this->assertStringContainsString('fotoğrafların HER BİRİNİ', $istem);
+        $this->assertStringContainsString('Ek bilgide yazmadığım ama fotoğrafta görülen', $istem);
+        $this->assertStringContainsString('özet sayfası', $istem);
+    }
+
+    /** 13.12.2026: Gemini'nin eklediği "Özet" sayfasındaki sayılar üst bilgiye (İşveren Vekili = "3") karışmaz. */
+    public function test_dof_excelinde_ozet_sayfasi_ust_bilgiye_karismaz(): void
+    {
+        $k = new Spreadsheet;
+        $k->getActiveSheet()->fromArray([
+            ['DÖF TAKİP LİSTESİ'],
+            ['Alan / Bölge', 'Şantiye'],
+            ['Fotoğraf No', 'Tespit', 'Öneri', 'Öncelik', 'Sorumlu', 'Termin'],
+            ['1', 'Korkuluk yok', 'Korkuluk takılmalı.', 'Kritik', 'İşveren / İşveren Vekili', now()->addDays(7)->format('d.m.Y')],
+        ], null, 'A1');
+        $ozet = $k->createSheet();
+        $ozet->setTitle('Özet');
+        $ozet->fromArray([['Sorumlu Rol', 'Adet'], ['İşveren / İşveren Vekili', 3]], null, 'A1');
+        $yol = tempnam(sys_get_temp_dir(), 'hi').'.xlsx';
+        (new Xlsx($k))->save($yol);
+
+        $sonuc = \App\Support\DofTabloOkuyucu::oku($yol);
+
+        $this->assertCount(1, $sonuc['maddeler']);
+        $this->assertSame('Şantiye', $sonuc['bilgi']['alanBolge'] ?? null);
+        $this->assertArrayNotHasKey('isverenVekiliAdi', $sonuc['bilgi']);
+    }
+
     /** 14.11.2026: fotoğraflar dosya adındaki numaraya, numara yoksa sıraya göre eşlenir. */
     public function test_fotograflar_dosya_adi_numarasina_ya_da_siraya_gore_eslenir(): void
     {

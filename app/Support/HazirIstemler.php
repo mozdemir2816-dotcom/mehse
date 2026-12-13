@@ -309,7 +309,10 @@ class HazirIstemler
         $tarih = fn (int $gun) => now()->addDays($gun)->format('d.m.Y');
 
         return <<<METIN
-        GÖREV: Ek bilgide yazdığım (ve varsa bu sohbete eklediğim fotoğraflarda görülen) her uygunsuzluk için bir DÖF (düzeltici-önleyici faaliyet) satırı hazırla. Uygunsuzluk ekleme ya da çıkarma; her tespit bir satır.
+        GÖREV: Ek bilgide yazdığım ve bu sohbete eklediğim fotoğraflarda görülen her uygunsuzluk için bir DÖF (düzeltici-önleyici faaliyet) satırı hazırla. Her uygunsuzluk bir satır.
+        - Fotoğraf eklediysem fotoğrafların HER BİRİNİ, eklenme sırasıyla (1, 2, 3… son fotoğrafa kadar) tek tek incele; hiçbir fotoğrafı atlama. Bir fotoğrafta birden fazla uygunsuzluk varsa her biri ayrı satır olsun.
+        - Ek bilgide yazmadığım ama fotoğrafta görülen uygunsuzlukları da ekle. Ek bilgide yazdığım her tespit de mutlaka tabloda olsun (fotoğrafı yoksa Fotoğraf No boş). Ek bilgideki bir tespit bir fotoğrafta da görülüyorsa tek satır yaz ve o fotoğrafın numarasını ver. Fotoğrafta görülmeyen bir şeyi uydurma.
+        - Bir fotoğrafta gerçekten uygunsuzluk yoksa o fotoğraf için satır yazma.
         - Tespit: uygunsuzluğu açık, somut ve tarafsız bir dille yaz (1–2 cümle).
         - Öneri: kontrol hiyerarşisine göre (önce ortadan kaldırma ve mühendislik, sonra idari önlem, en son KKD) somut, uygulanabilir düzeltici faaliyet; 1–2 cümle.
         - Öncelik: Kritik, Yüksek, Orta ya da Düşük. Hayati tehlike, yüksekten düşme, enerji altında açık iletken, korumasız hareketli parça → Kritik.
@@ -321,7 +324,7 @@ class HazirIstemler
         - İşaret Çap: çemberin içine alacağı alanın genişliği, fotoğraf genişliğinin yüzdesi (5–60; küçük nesne 8–15, merdiven/raf gibi büyük alan 25–45). Fotoğrafı olmayan maddede üçünü de boş bırak.
         ÇIKTI: Yalnız bir TABLO ver, açıklama ekleme. İlk satır başlık; sütunlar tam olarak şu sırada ve şu adlarla:
         Fotoğraf No | Tespit | Öneri | Öncelik | Sorumlu | Termin | Dayanak | İşaret X | İşaret Y | İşaret Çap
-        Hücrelerde satır sonu kullanma. İşaret hücrelerine yalnız sayı yaz.
+        Başka sütun (Sıra No, Durum…), başlık satırı, özet sayfası ya da grafik ekleme; Excel dosyası istersem de tek sayfa, yalnız bu tablo. Hücrelerde satır sonu kullanma. İşaret hücrelerine yalnız sayı yaz.
         METIN;
     }
 

@@ -63,9 +63,25 @@ class DofTabloOkuyucu
     public static function oku(string $yol, ?string $uzanti = null): array
     {
         $uzanti = strtolower($uzanti ?: pathinfo($yol, PATHINFO_EXTENSION));
-        $tablolar = $uzanti === 'docx' ? static::wordTablolari($yol) : static::excelTablolari($yol);
+        if ($uzanti === 'docx') {
+            return static::cozumle(static::wordTablolari($yol));
+        }
 
-        return static::cozumle($tablolar);
+        // Excel: maddelerin bulunduğu sayfadan sonraki sayfalar (Gemini'nin eklediği "Özet & Grafik"
+        // gibi) okunmaz; yoksa oradaki "İşveren / İşveren Vekili | 3" satırı üst bilgiye karışıyordu (13.12.2026).
+        $sonuc = ['bilgi' => [], 'maddeler' => []];
+
+        foreach (static::excelTablolari($yol) as $sayfa) {
+            $parca = static::cozumle([$sayfa]);
+            $sonuc['bilgi'] += $parca['bilgi'];
+            array_push($sonuc['maddeler'], ...$parca['maddeler']);
+
+            if ($sonuc['maddeler']) {
+                break;
+            }
+        }
+
+        return $sonuc;
     }
 
     /**
