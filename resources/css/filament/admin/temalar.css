@@ -509,6 +509,9 @@ html[data-mehse-tema="windows11"] {
     --mt-tehlike-parlak: #E81123;
     --mt-mor: #8764B8;
     --mt-turkuaz: #03787C;
+    /* Fluent gölgeleri: renkli parıltı yerine nötr, kısa gölge (yüzen mevzuat düğmesi ve paneli). */
+    --mt-golge-dugme: 0 2px 6px rgb(0 0 0 / .14), 0 0 2px rgb(0 0 0 / .12);
+    --mt-golge-panel: 0 8px 16px rgb(0 0 0 / .14), 0 0 2px rgb(0 0 0 / .12);
 
     /* Panel düğme/rozet renk ölçekleri (Filament success/danger/warning) — Fluent tonları. */
     --success-50: #EEF8EE;
