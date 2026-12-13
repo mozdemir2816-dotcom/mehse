@@ -32,7 +32,14 @@ class SoruBankasiIceAktarici
      */
     public static function cozumle(string $json): array
     {
-        $veri = json_decode(preg_replace('/^\xEF\xBB\xBF/', '', $json), true);
+        $json = trim(preg_replace('/^\xEF\xBB\xBF/', '', $json));
+        $veri = json_decode($json, true);
+
+        // 13.12.2026: Gemini cevabı ```json kod bloğu ya da öncesinde açıklama satırıyla kopyalanmışsa
+        // ilk [ / { ile son ] / } arası alınır.
+        if (! is_array($veri) && preg_match('/[\[{].*[\]}]/su', $json, $m)) {
+            $veri = json_decode($m[0], true);
+        }
 
         if (! is_array($veri)) {
             return ['kayitlar' => [], 'hatalar' => ['Dosya geçerli bir JSON değil: '.json_last_error_msg()]];

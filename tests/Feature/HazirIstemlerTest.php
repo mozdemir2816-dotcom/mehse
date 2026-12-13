@@ -329,4 +329,77 @@ class HazirIstemlerTest extends TestCase
             ->set('data.tur', 'talimat')
             ->assertSee('Talimat Oluştur');
     }
+
+    /**
+     * 13.12.2026: Gemini'nin "indirilebilir Excel" olarak verdiği dosya biçimi — üstte rapor başlığı
+     * ve tarih satırı, ikinci "Özet" sayfası (açık sayfa o), fazladan sütunlar.
+     */
+    private function geminiExceli(array $basliklar, array $satirlar): string
+    {
+        $k = new Spreadsheet;
+        $k->getActiveSheet()->setTitle('İSG Tespitleri')->fromArray([
+            ['İŞ SAĞLIĞI VE GÜVENLİĞİ RAPORU'],
+            ['Rapor Tarihi:', '13.12.2026', 'Hazırlayan:', 'A Sınıfı İSG Uzmanı'],
+            [],
+            $basliklar,
+            ...$satirlar,
+        ], null, 'A1');
+        $ozet = $k->createSheet();
+        $ozet->setTitle('Özet & Grafik');
+        $ozet->fromArray([['Öncelik', 'Adet'], ['Kritik', 3], ['İşveren / İşveren Vekili', 2]], null, 'A1');
+        $k->setActiveSheetIndex(1);
+        $yol = tempnam(sys_get_temp_dir(), 'gx').'.xlsx';
+        (new Xlsx($k))->save($yol);
+
+        return $yol;
+    }
+
+    public function test_gemini_dosya_bicimi_risk_analizi_okunur(): void
+    {
+        $b = $this->basliklar(HazirIstemler::istem('risk_analizi', null, ['ek' => 'Atölye']), 'Sıra');
+        $satir = ['1', 'Atölye', 'Taşlama', 'Siperi sökülmüş taşlama', 'Göz yaralanması', '', '3', '6', '15', 'Siper takılmalı.', 'Bölüm Şefi', '', 'İş Ekipmanları Yönetmeliği', '1', '6', '15'];
+        $sonuc = RiskDegerlendirmesiExcelOkuyucu::oku($this->geminiExceli([...$b, 'Risk Skoru', 'Risk Derecesi'], [[...$satir, '270', 'Önemli Risk']]));
+
+        $this->assertSame(1, $sonuc['basarili'], implode(' ', $sonuc['hatalar']));
+        $this->assertSame('Siperi sökülmüş taşlama', $sonuc['adaylar'][0]['tehlike']);
+    }
+
+    public function test_gemini_dosya_bicimi_tehlike_kutuphanesi_okunur(): void
+    {
+        $b = $this->basliklar(HazirIstemler::istem('tehlike_kutuphanesi', null, ['kategori' => 'Kaynak işleri', 'adet' => 1]), 'Sıra');
+        $sonuc = TehlikeExcelIceAktarici::iceAktar($this->geminiExceli($b, [
+            ['1', 'Kaynak işleri', '', 'Atölye', 'Elektrik kaynağı', 'Kaynak dumanının solunması', 'Meslek hastalığı', '', 'Toz Yönetmeliği'],
+        ]));
+
+        $this->assertSame(1, $sonuc['basarili'], implode(' ', $sonuc['hatalar']));
+    }
+
+    public function test_gemini_dosya_bicimi_talimat_okunur(): void
+    {
+        $b = $this->basliklar(HazirIstemler::istem('talimat', null, ['adet' => 1, 'ek' => 'Pres']), 'Başlık');
+        $sonuc = TalimatSablonuExcelIceAktarici::iceAktar($this->geminiExceli($b, [
+            ['Pres Kullanma Talimatı', 'İş Makineleri', 'Presin güvenli kullanımı.', 'İş eldiveni', 'Işık perdesini dene • Kalıp değişiminde enerjiyi kilitle'],
+        ]), User::factory()->create()->id);
+
+        $this->assertSame(1, $sonuc['basarili'], implode(' ', $sonuc['hatalar']));
+    }
+
+    public function test_dof_risk_skoru_sutunu_oncelik_sanilmaz(): void
+    {
+        $sonuc = \App\Support\DofTabloOkuyucu::oku($this->geminiExceli(
+            ['Sıra No', 'Fotoğraf No', 'Risk Skoru', 'Tespit', 'Öneri', 'Öncelik', 'Sorumlu'],
+            [['1', '1', '270', 'Korkuluk yok', 'Korkuluk yapılmalı.', 'Kritik', 'Ustabaşı']],
+        ));
+
+        $this->assertCount(1, $sonuc['maddeler']);
+        $this->assertSame('kritik', $sonuc['maddeler'][0]['oncelik']);
+    }
+
+    public function test_soru_bankasi_kod_bloklu_json_okunur(): void
+    {
+        $ornek = ['konu' => 'yangin', 'soru' => 'Yangın söndürücü nereye tutulur?', 'secenekler' => ['Alevin tabanına', 'Alevin üstüne', 'Dumana', 'Tavana'], 'dogru' => 0, 'gerekce' => 'Yanan madde tabandadır.', 'kaynak' => 'Binaların Yangından Korunması Hakkında Yönetmelik'];
+        $sonuc = SoruBankasiIceAktarici::cozumle("İşte sorular:\n```json\n".json_encode([$ornek], JSON_UNESCAPED_UNICODE)."\n```\n");
+
+        $this->assertSame([], array_filter($sonuc['hatalar'], fn ($h) => str_contains($h, 'JSON')));
+    }
 }

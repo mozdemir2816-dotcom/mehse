@@ -195,6 +195,19 @@ class DofTabloOkuyucu
             }
         }
 
+        // 13.12.2026: "Öncelik" sütunu varsa her zaman o kullanılır; "Risk Skoru / Puanı" gibi sayısal
+        // sütun "risk" kelimesiyle önceliğe eşlenmez (Gemini'nin eklediği Risk Skoru sütunu).
+        foreach ($satir as $i => $hucre) {
+            $metin = static::kucuk($hucre['metin']);
+            if (str_contains($metin, 'öncelik')) {
+                $harita['oncelik'] = $i;
+                break;
+            }
+            if (isset($harita['oncelik']) && $harita['oncelik'] === $i && preg_match('/skor|puan/u', $metin)) {
+                unset($harita['oncelik']);
+            }
+        }
+
         return isset($harita['tespit'], $harita['oneri']) ? $harita : null;
     }
 

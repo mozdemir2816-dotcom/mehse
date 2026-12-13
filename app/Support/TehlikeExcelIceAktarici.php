@@ -67,9 +67,10 @@ class TehlikeExcelIceAktarici
         $reader = IOFactory::createReaderForFile($dosyaYolu);
         $reader->setReadDataOnly(true);
 
-        $satirlar = $reader->load($dosyaYolu)
-            ->getActiveSheet()
-            ->toArray(null, true, false, false);
+        // 13.12.2026: Gemini'nin indirilebilir Excel'i — başlık satırı ilk satırda olmayabilir (üstte rapor
+        // adı / tarih), ayrıca "Özet" sayfası eklenip açık bırakılabilir. Gerekli sütunları içeren ilk
+        // sayfadaki ilk başlık satırı aranır (ilk 15 satır); bulunamazsa eski davranış (ilk sayfa, 1. satır).
+        [$satirlar, $atla] = static::veriSayfasi($reader->load($dosyaYolu));
 
         if (count($satirlar) < 2) {
             return ['basarili' => 0, 'yeniKategori' => 0, 'cakisma' => 0, 'hatalar' => ['Dosyada veri satırı bulunamadı.']];
@@ -92,7 +93,7 @@ class TehlikeExcelIceAktarici
         $yeniKategoriAnahtarlari = [];
 
         foreach ($satirlar as $i => $satir) {
-            $satirNo = $i + 2;
+            $satirNo = $i + 2 + $atla;
 
             if (static::satirBosMu($satir)) {
                 continue;
@@ -256,6 +257,24 @@ class TehlikeExcelIceAktarici
     }
 
     /** @return array<int, string|null> sütun indeksi => alan adı */
+    /** @return array{0: array<int, array<int, mixed>>, 1: int} başlık satırından başlayan satırlar, atlanan satır sayısı */
+    private static function veriSayfasi(\PhpOffice\PhpSpreadsheet\Spreadsheet $kitap): array
+    {
+        foreach ($kitap->getAllSheets() as $sayfa) {
+            $satirlar = $sayfa->toArray(null, true, false, false);
+
+            foreach (array_slice($satirlar, 0, 15) as $i => $satir) {
+                $s = static::sutunEslestir($satir);
+
+                if (in_array('kategori', $s, true) && in_array('tehlike', $s, true)) {
+                    return [array_slice($satirlar, $i), $i];
+                }
+            }
+        }
+
+        return [$kitap->getSheet(0)->toArray(null, true, false, false), 0];
+    }
+
     private static function sutunEslestir(array $baslikSatiri): array
     {
         $sutunlar = [];
