@@ -24,7 +24,7 @@
             <div style="{{ $kart }};margin-bottom:1rem">
                 <div style="display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:.4rem 1rem;margin-bottom:.6rem">
                     <div style="font-weight:700;font-size:.9rem">Portföy şeridi</div>
-                    <div style="display:flex;flex-wrap:wrap;gap:.35rem 1rem;font-size:.8rem;color:var(--text-secondary)">
+                    <div class="mehse-serit-lejant" style="display:flex;flex-wrap:wrap;gap:.35rem 1rem;font-size:.8rem;color:var(--text-secondary)">
                         <span style="display:inline-flex;align-items:center;gap:.35rem"><x-mehse-durum-isareti durum="gecikti" />{{ $sayac['gecikti'] ?? 0 }} firmada geciken termin</span>
                         <span style="display:inline-flex;align-items:center;gap:.35rem"><x-mehse-durum-isareti durum="yaklasiyor" />{{ $sayac['yaklasiyor'] ?? 0 }} firmada yaklaşan termin</span>
                         <span style="display:inline-flex;align-items:center;gap:.35rem"><x-mehse-durum-isareti durum="tamam" />{{ $sayac['tamam'] ?? 0 }} firmada terminler güncel</span>

@@ -853,7 +853,7 @@ html[data-mehse-tema="pano"] {
 /* --mt-* yalnız Windows 11 temasında tanımlı (temalar.css); diğer temalar eski rengi kullanır. */
 .mehse-serit-gecikti { background: var(--mt-tehlike, #DC2626); }
 .mehse-serit-yaklasiyor { background: var(--mt-uyari-parlak, #F59E0B); box-shadow: inset 0 0 0 1px var(--mt-uyari-koyu, #854D0E); }
-.mehse-serit-tamam { background: var(--mt-basari, #166534); }
+.mehse-serit-tamam { background: var(--mt-serit-tamam, var(--mt-basari, #166534)); box-shadow: var(--mt-serit-tamam-kenar, none); }
 
 @media (prefers-reduced-motion: reduce) {
     .mehse-serit-cubuk { transition: none; }

@@ -16,6 +16,6 @@
             <circle cx="8" cy="8" r="7" style="fill:var(--mt-vurgu, #0057A8)"/><path d="M8 4.2v4.6" stroke="#fff" stroke-width="2" stroke-linecap="round"/><circle cx="8" cy="11.5" r="1.1" fill="#fff"/>
             @break
         @default
-            <rect x="1.5" y="1.5" width="13" height="13" rx="1.6" style="fill:var(--mt-basari, #00704A)"/><path d="m4.6 8.2 2.3 2.3 4.6-4.8" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+            <rect x="1.5" y="1.5" width="13" height="13" rx="1.6" style="fill:var(--mt-isaret-tamam, var(--mt-basari, #00704A))"/><path d="m4.6 8.2 2.3 2.3 4.6-4.8" stroke="#fff" style="stroke:var(--mt-isaret-tamam-tik, #fff)" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
     @endswitch
 </svg>

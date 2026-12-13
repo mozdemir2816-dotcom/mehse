@@ -509,6 +509,9 @@ html[data-mehse-tema="windows11"] {
     --mt-tehlike-parlak: #E81123;
     --mt-mor: #8764B8;
     --mt-turkuaz: #03787C;
+    /* Portföy şeridi (13.12, kullanıcı seçimi A): güncel firmalar açık yeşil, sorunlular koyu renkle öne çıkar. */
+    --mt-serit-tamam: #C8E6C4;
+    --mt-serit-tamam-kenar: inset 0 0 0 1px #A9DFA4;
     /* Fluent gölgeleri: renkli parıltı yerine nötr, kısa gölge (yüzen mevzuat düğmesi ve paneli). */
     --mt-golge-dugme: 0 2px 6px rgb(0 0 0 / .14), 0 0 2px rgb(0 0 0 / .12);
     --mt-golge-panel: 0 8px 16px rgb(0 0 0 / .14), 0 0 2px rgb(0 0 0 / .12);
@@ -1554,4 +1557,10 @@ html[data-mehse-tema="kagit"] {
     :focus-visible {
         outline-color: var(--primary);
     }
+}
+
+/* Windows 11 — portföy şeridi lejantındaki "güncel" işareti çubuklarla aynı açık yeşil (13.12). */
+html[data-mehse-tema="windows11"] .mehse-serit-lejant {
+    --mt-isaret-tamam: #C8E6C4;
+    --mt-isaret-tamam-tik: #0B5A0B;
 }
