@@ -5,7 +5,9 @@ namespace App\Filament\Resources\Firmas\Schemas;
 use App\Models\IsgProfesyoneli;
 use App\Models\NaceKodu;
 use App\Support\KatipSozlesmeIceAktarici;
+use App\Support\OsgbKadroAnalizi;
 use App\Support\SgkSicilCozumleyici;
+use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\DatePicker;
@@ -31,6 +33,17 @@ class FirmaForm
                 ->schema([
                     TextInput::make('unvan')->label('Ticari unvan')->required()->maxLength(255)->columnSpanFull(),
                     TextInput::make('kisa_ad')->label('Kısa ad')->maxLength(255),
+                    // 14.12.2026: basılı evrakın arşivdeki fiziksel klasörü — arşivden bulmayı kolaylaştırır.
+                    TextInput::make('arsiv_klasoru')->label('Arşiv klasörü (matbu evrak)')->maxLength(100)
+                        ->placeholder('ör. Raf 2 – Klasör 14 / YILDIZ GRUP')
+                        ->helperText('Basılı evrakların arşivde durduğu klasörün adı.')
+                        ->suffixAction(
+                            Action::make('arsivKlasoruOner')
+                                ->label('Firma adından doldur')
+                                ->tooltip('Firma adından doldur')
+                                ->icon('heroicon-o-folder')
+                                ->action(fn (Get $get, Set $set) => $set('arsiv_klasoru', static::arsivKlasoruOnerisi($get('kisa_ad'), $get('unvan')))),
+                        ),
                     // K1 (23.11.2026): tehlike sınıfı NACE kodundan gelir (İşyeri Tehlike Sınıfları Tebliği).
                     // Varsayılan "Az Tehlikeli" kaldırıldı — en uzun yasal süreleri sessizce seçiyordu.
                     Select::make('tehlike_sinifi')->label('Tehlike sınıfı')
@@ -103,7 +116,7 @@ class FirmaForm
                             ->pluck('ad_soyad', 'id'))
                         ->native(false)->searchable()->preload()
                         ->rule(fn (?Model $record) => function (string $attribute, $value, \Closure $fail) use ($record): void {
-                            if ($cakisan = \App\Support\OsgbKadroAnalizi::tamSureliCakisanFirma($value ? (int) $value : null, 'igu', $record?->getKey())) {
+                            if ($cakisan = OsgbKadroAnalizi::tamSureliCakisanFirma($value ? (int) $value : null, 'igu', $record?->getKey())) {
                                 $fail("Bu İGU '{$cakisan->unvan}' firmasında Tam Süreli (%100 kapasite) kilitlidir; başka firmaya atanamaz.");
                             }
                         }),
@@ -113,7 +126,7 @@ class FirmaForm
                             ->pluck('ad_soyad', 'id'))
                         ->native(false)->searchable()->preload()
                         ->rule(fn (?Model $record) => function (string $attribute, $value, \Closure $fail) use ($record): void {
-                            if ($cakisan = \App\Support\OsgbKadroAnalizi::tamSureliCakisanFirma($value ? (int) $value : null, 'isyeri_hekimi', $record?->getKey())) {
+                            if ($cakisan = OsgbKadroAnalizi::tamSureliCakisanFirma($value ? (int) $value : null, 'isyeri_hekimi', $record?->getKey())) {
                                 $fail("Bu İşyeri Hekimi '{$cakisan->unvan}' firmasında Tam Süreli (%100 kapasite) kilitlidir; başka firmaya atanamaz.");
                             }
                         }),
@@ -243,5 +256,26 @@ class FirmaForm
 
         return '⚠ NACE '.$nace->kod.' tebliğe göre '.config('isg.tehlike_siniflari.'.$nace->tehlike_sinifi)
             .'. Seçiminiz farklı — yasal süreler (RA, eğitim, sağlık, İGU dakikası) bu alana göre hesaplanır.';
+    }
+
+    /**
+     * Arşiv klasörü önerisi: kısa ad varsa o, yoksa unvanın şirket türü ekleri atılmış ilk üç kelimesi; büyük harf (Türkçe).
+     */
+    public static function arsivKlasoruOnerisi(?string $kisaAd, ?string $unvan): ?string
+    {
+        $ad = trim((string) $kisaAd);
+
+        if ($ad === '') {
+            $kelimeler = preg_split('/\s+/u', trim((string) $unvan), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+            $ekler = ['LTD', 'LTD.', 'ŞTİ', 'ŞTİ.', 'A.Ş', 'A.Ş.', 'AŞ', 'SAN', 'SAN.', 'TİC', 'TİC.', 'VE', 'LİMİTED', 'ŞİRKETİ', 'ANONİM'];
+            $kelimeler = array_filter($kelimeler, fn ($k) => ! in_array(mb_strtoupper(str_replace(['i', 'ı'], ['İ', 'I'], $k), 'UTF-8'), $ekler, true));
+            $ad = implode(' ', array_slice(array_values($kelimeler), 0, 3));
+        }
+
+        if ($ad === '') {
+            return null;
+        }
+
+        return mb_substr(mb_strtoupper(str_replace(['i', 'ı'], ['İ', 'I'], $ad), 'UTF-8'), 0, 100);
     }
 }
