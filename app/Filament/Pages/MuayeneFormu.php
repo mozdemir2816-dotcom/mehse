@@ -629,6 +629,45 @@ class MuayeneFormu extends Page
         ];
     }
 
+    public function duzenle(int $id): void
+    {
+        abort_unless(Filament::auth()->user()?->tibbiVeriGorebilirMi(), 403);
+        $m = $this->firma?->muayeneFormlari()->find($id);
+        if (! $m) {
+            return;
+        }
+
+        $this->calisanHizliSecId = $m->calisan_id;
+        $this->calisanAdSoyad = $m->calisan_ad_soyad;
+        $this->calisanTc = $m->calisan_tc;
+        $this->calisanDogumTarihi = $m->calisan_dogum_tarihi?->toDateString();
+        $this->calisanGorevi = $m->calisan_gorevi;
+        $this->iseGirisTarihi = $m->ise_giris_tarihi?->toDateString();
+        $this->muayeneTarihi = $m->muayene_tarihi?->toDateString();
+        $this->muayeneTuru = $m->muayene_turu ?: 'ise_giris';
+        $this->meslekOykusu = $m->meslek_oykusu;
+        $this->maruzKalinanRiskler = $m->maruz_kalinan_riskler;
+        $this->ozgecmis = $m->ozgecmis;
+        $this->soygecmis = $m->soygecmis;
+        $this->sistemikMuayene = is_array($m->sistemik_muayene) ? $m->sistemik_muayene : [];
+        $this->tetkikler = is_array($m->tetkikler) ? $m->tetkikler : [];
+        $this->sonucKanaati = $m->sonuc_kanaati ?: 'uygun';
+        $this->sartAciklamasi = $m->sart_aciklamasi;
+        $this->onerilenKontrolTarihi = $m->onerilen_kontrol_tarihi?->toDateString();
+        $this->hekimAdi = $m->hekim_adi;
+        $this->ek2 = MuayeneFormuModel::ek2Birlestir($m->ek2 ?? []);
+        $this->canliImza = $m->ek2['calisan_imza'] ?? null;
+
+        $this->kayitHatirla($m);
+        $this->ciktiImzasi = null;
+
+        Notification::make()
+            ->title('Muayene kaydı düzenleme için yüklendi')
+            ->body($m->belge_no.' — değişiklikleri yapıp Kaydet\'e basın.')
+            ->info()
+            ->send();
+    }
+
     public function gecmisPdf(int $id)
     {
         abort_unless(Filament::auth()->user()?->tibbiVeriGorebilirMi(), 403);

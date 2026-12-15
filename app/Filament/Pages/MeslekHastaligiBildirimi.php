@@ -260,6 +260,40 @@ class MeslekHastaligiBildirimi extends Page
         ];
     }
 
+    public function duzenle(int $id): void
+    {
+        $m = $this->firma?->meslekHastaligiBildirimleri()->find($id);
+        if (! $m) {
+            return;
+        }
+
+        $this->calisanHizliSecId = $m->calisan_id;
+        $this->calisanAdSoyad = $m->calisan_ad_soyad;
+        $this->calisanTc = $m->calisan_tc;
+        $this->calisanGorevi = $m->calisan_gorevi;
+        $this->ogrenmeKaynagi = $m->ogrenme_kaynagi;
+        $this->ogrenmeTarihi = $m->ogrenme_tarihi?->toDateString();
+        $this->taniHastane = $m->tani_hastane;
+        $this->taniTarihi = $m->tani_tarihi?->toDateString();
+        $this->saglikKuruluRaporNo = $m->saglik_kurulu_rapor_no;
+        $this->meslekHastaligiTanisi = $m->meslek_hastaligi_tanisi;
+        $this->sgkBildirimiYapildi = (bool) $m->sgk_bildirimi_yapildi;
+        $this->sgkBildirimTarihi = $m->sgk_bildirim_tarihi?->toDateString();
+        $this->sgkBildirimYontemi = $m->sgk_bildirim_yontemi;
+        $this->sgkKurulOnayDurumu = $m->sgk_kurul_onay_durumu;
+        $this->meslekteKazanmaGucuKaybiYuzde = $m->meslekte_kazanma_gucu_kaybi_yuzde;
+        $this->notlar = $m->notlar;
+
+        $this->kayitHatirla($m);
+        $this->ciktiImzasi = null;
+
+        Notification::make()
+            ->title('Meslek hastalığı kaydı düzenleme için yüklendi')
+            ->body($m->belge_no.' — güncellemeleri yapıp Kaydet\'e basın.')
+            ->info()
+            ->send();
+    }
+
     public function gecmisPdf(int $id)
     {
         $m = $this->firma?->meslekHastaligiBildirimleri()->find($id);

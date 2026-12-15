@@ -184,6 +184,7 @@
                                         <td class="mehse-td" style="white-space:nowrap">
                                             <div style="display:flex;gap:6px;flex-wrap:wrap">
                                                 @if ($t->taslakMi())
+                                                    <x-filament::button size="xs" color="gray" wire:click="taslakDuzenle({{ $t->id }})">Düzenle</x-filament::button>
                                                     <x-filament::button size="xs" color="primary" wire:click="gonderVeKilitle({{ $t->id }})" wire:confirm="Tebliğ gönderilip SHA-256 ile kilitlenecek; ardından değiştirilemez ve silinemez. Devam edilsin mi?">Gönder &amp; Kilitle</x-filament::button>
                                                     <x-filament::button size="xs" color="danger" outlined wire:click="taslakSil({{ $t->id }})" wire:confirm="Taslak silinsin mi?">Sil</x-filament::button>
                                                 @else

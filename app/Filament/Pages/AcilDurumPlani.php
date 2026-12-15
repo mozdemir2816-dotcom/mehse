@@ -188,8 +188,7 @@ class AcilDurumPlani extends Page
     #[Computed]
     public function firmalar(): array
     {
-        return Firma::query()
-            ->where('user_id', Filament::auth()->id())
+        return Firma::calismaPortfoyu()
             ->orderBy('unvan')
             ->secenekler()
             ->all();
@@ -199,7 +198,7 @@ class AcilDurumPlani extends Page
     public function firma(): ?Firma
     {
         return $this->firmaId
-            ? Firma::where('user_id', Filament::auth()->id())->find($this->firmaId)
+            ? Firma::calismaPortfoyu()->find($this->firmaId)
             : null;
     }
 

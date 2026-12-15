@@ -146,6 +146,20 @@ class Firma extends Model
         return $this->belongsTo(User::class);
     }
 
+    /** Kullanıcının kendi firmaları + OSGB içinde kendisine atanan (kullanici_firmalar) firmaları. */
+    public function scopeCalismaPortfoyu(Builder $query, ?User $user = null): Builder
+    {
+        $aktif = $user
+            ?? (\Filament\Facades\Filament::auth()->user() instanceof User ? \Filament\Facades\Filament::auth()->user() : null)
+            ?? (auth()->user() instanceof User ? auth()->user() : null);
+
+        if (! $aktif instanceof User) {
+            return $query->whereRaw('1 = 0');
+        }
+
+        return $query->whereIn('firmalar.id', $aktif->calismaFirmaIdleri());
+    }
+
     public function igu(): BelongsTo
     {
         return $this->belongsTo(IsgProfesyoneli::class, 'igu_id');

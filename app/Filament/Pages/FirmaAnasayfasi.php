@@ -174,6 +174,24 @@ class FirmaAnasayfasi extends Page
             return null;
         }
 
+        // Çok belgeli firmalarda HTTP timeout önlemi: 25+ belge varsa kuyruğa (FirmaEvrakPaketiHazirlaJob) at.
+        if (count(FirmaEvrakZipUretici::liste($this->firma)) >= 25 && Filament::auth()->id()) {
+            \App\Jobs\FirmaEvrakPaketiHazirlaJob::dispatch(
+                $this->firma->id,
+                (int) Filament::auth()->id(),
+                [],
+                true,
+            );
+
+            Notification::make()
+                ->title('Denetim Dosyası (ZIP) arka planda hazırlanıyor')
+                ->body('Çok sayıda belge bulunduğundan paket kuyruğa alındı; hazır olduğunda Bildirim Merkezi üzerinden 24 saat geçerli indirme bağlantısı iletilecektir.')
+                ->info()
+                ->send();
+
+            return null;
+        }
+
         return FirmaEvrakZipUretici::denetimDosyasiZip($this->firma);
     }
 

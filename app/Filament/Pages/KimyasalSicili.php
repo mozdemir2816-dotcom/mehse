@@ -74,13 +74,13 @@ class KimyasalSicili extends Page
     #[Computed]
     public function firmalar(): array
     {
-        return Firma::query()->where('user_id', Filament::auth()->id())->orderBy('unvan')->secenekler()->all();
+        return Firma::calismaPortfoyu()->orderBy('unvan')->secenekler()->all();
     }
 
     #[Computed]
     public function firma(): ?Firma
     {
-        return $this->firmaId ? Firma::where('user_id', Filament::auth()->id())->find($this->firmaId) : null;
+        return $this->firmaId ? Firma::calismaPortfoyu()->find($this->firmaId) : null;
     }
 
     /** @return Collection<int, KimyasalUrun> */

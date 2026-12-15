@@ -37,7 +37,7 @@ class FirmaIsgDosyasi extends Page
     public function mount(): void
     {
         if (! $this->firmaId) {
-            $izinli = Firma::query()->where('user_id', Filament::auth()->id())->pluck('unvan', 'id')->all();
+            $izinli = Firma::calismaPortfoyu()->pluck('unvan', 'id')->all();
             if ($firmaId = \App\Support\KomutaFirma::baslangic($izinli)) {
                 $this->firmaId = $firmaId;
             }
@@ -53,7 +53,7 @@ class FirmaIsgDosyasi extends Page
     #[Computed]
     public function firma(): ?Firma
     {
-        return $this->firmaId ? Firma::where('user_id', Filament::auth()->id())->find($this->firmaId) : null;
+        return $this->firmaId ? Firma::calismaPortfoyu()->find($this->firmaId) : null;
     }
 
     #[Computed]

@@ -8,8 +8,12 @@ use App\Models\EgitimKaydi;
 use App\Models\Firma;
 use App\Models\HatirlatmaLogu;
 use App\Models\IsEkipmani;
+use App\Models\IsKazasiRaporu;
 use App\Models\IsyeriHesabi;
+use App\Models\KkdZimmet;
+use App\Models\MeslekHastaligiBildirimi;
 use App\Models\MuayeneFormu;
+use App\Models\OrtamOlcumu;
 use App\Models\RiskDegerlendirmesi;
 use App\Models\User;
 use App\Notifications\Channels\WhatsAppCloudChannel;
@@ -66,6 +70,9 @@ class PeriyodikHatirlatmaServisi
             'ekipman' => 0,
             'egitim' => 0,
             'muayene' => 0,
+            'ortam_olcum' => 0,
+            'kkd' => 0,
+            'sgk_3_is_gunu' => 0,
         ];
 
         $isle = function (
@@ -280,6 +287,129 @@ class PeriyodikHatirlatmaServisi
                     $tur = $m->muayene_turu === 'ise_giris' ? 'İşe Giriş Muayenesi' : 'Periyodik Sağlık Muayenesi';
                     $baslik = trim((string) ($m->calisan_ad_soyad ?: 'Çalışan')).' — '.$tur;
                     $isle('muayene', $firma, MuayeneFormu::class, (int) $m->id, 'Sağlık Muayenesi', $baslik, Carbon::parse($m->onerilen_kontrol_tarihi), url('/admin/saglik-gozetimi?firma='.$firma->id), true);
+                });
+        }
+
+        // 6. Ortam Ölçümleri (ortam_olcumleri.olcumler JSON içindeki sonraki_olcum_tarihi)
+        if (Schema::hasTable('ortam_olcumleri')) {
+            OrtamOlcumu::query()
+                ->whereIn('firma_id', $firmaIdleri)
+                ->get(['id', 'firma_id', 'olcumler'])
+                ->each(function (OrtamOlcumu $oo) use ($firmalar, $hedefTarihler, $isle): void {
+                    $firma = $firmalar->get($oo->firma_id);
+                    if (! $firma) {
+                        return;
+                    }
+                    foreach ((array) ($oo->olcumler ?? []) as $sira => $satir) {
+                        $sonraki = $satir['sonraki_olcum_tarihi'] ?? null;
+                        if (! is_string($sonraki) || ! array_key_exists($sonraki, $hedefTarihler)) {
+                            continue;
+                        }
+                        $parametre = trim((string) ($satir['parametre'] ?? 'Ortam Ölçümü'));
+                        $bolge = trim((string) ($satir['bolge'] ?? ''));
+                        $baslik = $bolge !== '' ? "{$parametre} ({$bolge})" : $parametre;
+                        $isle(
+                            'ortam_olcum',
+                            $firma,
+                            OrtamOlcumu::class.'#'.$sira,
+                            (int) $oo->id,
+                            'Ortam Ölçümü',
+                            $baslik,
+                            Carbon::parse($sonraki),
+                            url('/admin/ortam-olcumleri?firma='.$firma->id),
+                            false,
+                        );
+                    }
+                });
+        }
+
+        // 7. KKD Zimmet Yenileme / SKT (kkd_zimmetleri — teslim_edildi durumunda vade tarihi)
+        if (Schema::hasTable('kkd_zimmetleri')) {
+            KkdZimmet::query()
+                ->whereIn('firma_id', $firmaIdleri)
+                ->where('durum', 'teslim_edildi')
+                ->where(function ($q): void {
+                    $q->whereNotNull('yenileme_tarihi')->orWhereNotNull('son_kullanma');
+                })
+                ->with('calisan:id,ad_soyad')
+                ->get(['id', 'firma_id', 'calisan_id', 'tur', 'marka_model', 'yenileme_tarihi', 'son_kullanma'])
+                ->each(function (KkdZimmet $z) use ($firmalar, $hedefTarihler, $isle): void {
+                    $firma = $firmalar->get($z->firma_id);
+                    $vade = $z->vade();
+                    if (! $firma || ! $vade || ! array_key_exists($vade->toDateString(), $hedefTarihler)) {
+                        return;
+                    }
+                    $kisi = trim((string) ($z->calisan?->ad_soyad ?? ''));
+                    $kkdAd = trim((string) ($z->tur ?: ($z->marka_model ?: 'KKD')));
+                    $baslik = $kkdAd.($kisi !== '' ? " — {$kisi}" : '');
+                    $isle(
+                        'kkd',
+                        $firma,
+                        KkdZimmet::class,
+                        (int) $z->id,
+                        'KKD Zimmet Yenileme',
+                        $baslik,
+                        $vade,
+                        url('/admin/kkd-takip?firma='.$firma->id),
+                        false,
+                    );
+                });
+        }
+
+        // 8. SGK 3 İş Günü Yasal Bildirim Acil Alarmı (6331 m.14 — İş Kazası & Meslek Hastalığı)
+        if (Schema::hasTable('is_kazasi_raporlari')) {
+            IsKazasiRaporu::query()
+                ->whereIn('firma_id', $firmaIdleri)
+                ->where('sgk_bildirimi_yapildi', false)
+                ->whereNotNull('kaza_tarihi')
+                ->get(['id', 'firma_id', 'belge_no', 'kaza_tarihi', 'kazazede_ad_soyad'])
+                ->each(function (IsKazasiRaporu $k) use ($firmalar, $bugun, $isle): void {
+                    $firma = $firmalar->get($k->firma_id);
+                    if (! $firma || ! $k->kaza_tarihi) {
+                        return;
+                    }
+                    $sonGun = SgkBildirimSayaci::isGunuEkle(Carbon::parse($k->kaza_tarihi), SgkBildirimSayaci::IS_GUNU);
+                    if ($sonGun->toDateString() !== $bugun->toDateString()) {
+                        return;
+                    }
+                    $baslik = 'ACİL SGK 3 İş Günü Son Günü: '.($k->belge_no ?: 'İş Kazası #'.$k->id);
+                    $isle(
+                        'sgk_3_is_gunu',
+                        $firma,
+                        IsKazasiRaporu::class,
+                        (int) $k->id,
+                        'SGK 3 İş Günü Bildirimi (İş Kazası)',
+                        $baslik,
+                        $sonGun,
+                        url('/admin/is-kazasi-raporu?firma='.$firma->id),
+                        true,
+                    );
+                });
+        }
+
+        if (Schema::hasTable('meslek_hastaligi_bildirimleri')) {
+            MeslekHastaligiBildirimi::query()
+                ->whereIn('firma_id', $firmaIdleri)
+                ->where('sgk_bildirimi_yapildi', false)
+                ->whereDate('bildirim_son_tarihi', $bugun->toDateString())
+                ->get(['id', 'firma_id', 'belge_no', 'bildirim_son_tarihi'])
+                ->each(function (MeslekHastaligiBildirimi $mh) use ($firmalar, $isle): void {
+                    $firma = $firmalar->get($mh->firma_id);
+                    if (! $firma || ! $mh->bildirim_son_tarihi) {
+                        return;
+                    }
+                    $baslik = 'ACİL SGK 3 İş Günü Son Günü: '.($mh->belge_no ?: 'Meslek Hastalığı #'.$mh->id);
+                    $isle(
+                        'sgk_3_is_gunu',
+                        $firma,
+                        MeslekHastaligiBildirimi::class,
+                        (int) $mh->id,
+                        'SGK 3 İş Günü Bildirimi (Meslek Hastalığı)',
+                        $baslik,
+                        Carbon::parse($mh->bildirim_son_tarihi),
+                        url('/admin/meslek-hastaligi-bildirimi?firma='.$firma->id),
+                        true,
+                    );
                 });
         }
 

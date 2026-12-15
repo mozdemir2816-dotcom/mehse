@@ -144,6 +144,18 @@
                                         <input type="text" wire:model.blur="satirlar.{{ $i }}.laboratuvar" placeholder="Yetkili laboratuvar" style="{{ $girdi }};margin-bottom:.2rem">
                                         <input type="text" wire:model.blur="satirlar.{{ $i }}.yetki_no" placeholder="TÜRKAK / İSGÜM Yetki No" style="{{ $girdi }};margin-bottom:.2rem">
                                         <input type="text" wire:model.blur="satirlar.{{ $i }}.rapor_no" placeholder="Rapor no" style="{{ $girdi }}">
+                                        <div style="display:flex;gap:.35rem;align-items:center;margin-top:.25rem;flex-wrap:wrap">
+                                            <button type="button" wire:click="mountAction('labRaporuYukle', { index: {{ $i }} })"
+                                                style="font-size:.7rem;font-weight:600;color:var(--mt-vurgu, #1D4ED8);background:none;border:none;cursor:pointer;padding:0">
+                                                📎 {{ filled($s['rapor_dosyasi'] ?? null) ? 'Lab PDF Değiştir' : 'Lab PDF Yükle' }}
+                                            </button>
+                                            @if (filled($s['rapor_dosyasi'] ?? null))
+                                                <button type="button" wire:click="labRaporuIndir({{ $i }})"
+                                                    style="font-size:.7rem;font-weight:700;color:var(--mt-basari, #15803D);background:none;border:none;cursor:pointer;padding:0">
+                                                    ⬇ PDF İndir
+                                                </button>
+                                            @endif
+                                        </div>
                                     </td>
                                     <td style="padding:.4rem">
                                         <div style="display:flex;gap:.2rem">

@@ -20,6 +20,7 @@ use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Support\Collection;
@@ -173,7 +174,7 @@ class HizliSahaBulgusu extends Page
     #[Computed]
     public function firmalar(): array
     {
-        return Firma::query()->where('user_id', Filament::auth()->id())->orderBy('unvan')->secenekler()->all();
+        return Firma::calismaPortfoyu()->orderBy('unvan')->secenekler()->all();
     }
 
     /** Bulguya bağlanmamış eski DÖF / Tespit-Öneri maddesi sayısı. */
@@ -772,6 +773,59 @@ class HizliSahaBulgusu extends Page
             });
     }
 
+    /** Açık / reddedilen saha bulgusunu modal üzerinden düzenler (CLOSED kayıtlar düzenlenemez — 403). */
+    public function duzenleAction(): Action
+    {
+        return Action::make('duzenle')
+            ->modalHeading('Saha Bulgusunu Düzenle')
+            ->modalDescription('Yalnızca açık veya reddedilmiş bulgular düzenlenebilir; kapatılmış (CLOSED) arşiv kayıtları kilitlidir.')
+            ->modalSubmitActionLabel('Değişiklikleri Kaydet')
+            ->fillForm(function (array $arguments): array {
+                $b = $this->bulgu((int) ($arguments['id'] ?? 0));
+                abort_if($b->kapaliMi(), 403, 'Kapatılmış (CLOSED) kayıt düzenlenemez.');
+
+                return [
+                    'bolum' => $b->bolum,
+                    'gozlem_konumu' => $b->gozlem_konumu,
+                    'uygunsuzluk' => $b->uygunsuzluk,
+                    'aksiyon' => $b->aksiyon,
+                    'oncelik' => $b->oncelikAnahtari(),
+                    'sorumlu' => $b->sorumlu,
+                    'termin' => $b->termin?->toDateString(),
+                ];
+            })
+            ->schema([
+                TextInput::make('bolum')->label('Bölüm / Saha Alanı')->maxLength(150),
+                TextInput::make('gozlem_konumu')->label('Gözlem Konumu')->maxLength(200),
+                Textarea::make('uygunsuzluk')->label('Uygunsuzluk / Tespit')->rows(3)->required(),
+                Textarea::make('aksiyon')->label('Düzeltici / Önleyici Aksiyon')->rows(3),
+                Select::make('oncelik')->label('Öncelik / Risk Seviyesi')->options(SahaBulgusu::ONCELIKLER)->required(),
+                TextInput::make('sorumlu')->label('Sorumlu Kişi / Birim')->maxLength(150),
+                DatePicker::make('termin')->label('Termin Tarihi'),
+            ])
+            ->action(function (array $data, array $arguments): void {
+                $b = $this->bulgu((int) ($arguments['id'] ?? 0));
+                abort_if($b->kapaliMi(), 403, 'Kapatılmış (CLOSED) kayıt düzenlenemez.');
+
+                $b->update([
+                    'bolum' => filled($data['bolum'] ?? null) ? trim((string) $data['bolum']) : null,
+                    'gozlem_konumu' => filled($data['gozlem_konumu'] ?? null) ? trim((string) $data['gozlem_konumu']) : null,
+                    'uygunsuzluk' => trim((string) $data['uygunsuzluk']),
+                    'aksiyon' => filled($data['aksiyon'] ?? null) ? trim((string) $data['aksiyon']) : null,
+                    'oncelik' => (string) $data['oncelik'],
+                    'sorumlu' => filled($data['sorumlu'] ?? null) ? trim((string) $data['sorumlu']) : null,
+                    'termin' => $data['termin'] ?: null,
+                ]);
+                $this->yenile();
+
+                Notification::make()
+                    ->title('Saha bulgusu güncellendi')
+                    ->body($b->bulgu_no.' kaydedildi.')
+                    ->success()
+                    ->send();
+            });
+    }
+
     /** İşyeri portalından gelen kapanış kanıtı talebini zorunlu gerekçeyle reddeder (REJECTED) ve işverene bildirir. */
     public function isverenKanitReddetAction(): Action
     {
@@ -1018,7 +1072,7 @@ class HizliSahaBulgusu extends Page
                 ->outlined()
                 ->visible(fn () => $this->firmaId !== null)
                 ->action(function () {
-                    $firma = Firma::where('user_id', Filament::auth()->id())->find($this->firmaId);
+                    $firma = Firma::calismaPortfoyu()->find($this->firmaId);
 
                     return $firma ? \App\Support\FirmaRiskBildirimQrUretici::pdf($firma) : null;
                 }),

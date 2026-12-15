@@ -2,16 +2,21 @@
 
 namespace App\Filament\Pages;
 
+use App\Models\Firma;
 use App\Models\IsgKatipSozlesmesi;
 use App\Support\IsgKatipSozlesmeIceAktarici;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
+use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Url;
 use UnitEnum;
@@ -129,9 +134,115 @@ class IsgKatipSozlesmeleri extends Page
         unset($this->secilenKisiOzet, $this->seciliKisiSozlesmeleri);
     }
 
+    public function sozlesmeSil(int $id): void
+    {
+        $silinen = IsgKatipSozlesmesi::query()
+            ->where('user_id', Filament::auth()->id())
+            ->whereKey($id)
+            ->delete();
+
+        if ($silinen) {
+            unset($this->tumu, $this->kisiler, $this->sonIceAktarim, $this->secilenKisiOzet, $this->seciliKisiSozlesmeleri);
+            Notification::make()->title('İSG-KATİP sözleşmesi silindi')->success()->send();
+        }
+    }
+
     protected function getHeaderActions(): array
     {
         return [
+            Action::make('sozlesmeEkle')
+                ->label('Manuel Sözleşme Ekle')
+                ->icon('heroicon-o-plus-circle')
+                ->color('primary')
+                ->modalHeading('Manuel İSG-KATİP Sözleşmesi Ekle')
+                ->modalSubmitActionLabel('Sözleşmeyi Kaydet')
+                ->schema([
+                    Select::make('firma_id')
+                        ->label('Kayıtlı Firma (opsiyonel)')
+                        ->options(fn () => Firma::query()->orderBy('unvan')->pluck('unvan', 'id')->all())
+                        ->searchable()
+                        ->native(false),
+                    TextInput::make('hizmet_alan_unvan')
+                        ->label('Hizmet Alan İşyeri Unvanı')
+                        ->helperText('Kayıtlı firma seçildiyse boş bırakabilirsiniz.')
+                        ->maxLength(255),
+                    Select::make('hizmet_alan_tehlike_sinifi')
+                        ->label('Tehlike Sınıfı')
+                        ->options([
+                            'Az Tehlikeli' => 'Az Tehlikeli',
+                            'Tehlikeli' => 'Tehlikeli',
+                            'Çok Tehlikeli' => 'Çok Tehlikeli',
+                        ])
+                        ->native(false),
+                    TextInput::make('kisi_ad')->label('Görevlendirilen Profesyonel (Ad Soyad)')->required()->maxLength(160),
+                    TextInput::make('kisi_tc')->label('T.C. Kimlik No (opsiyonel)')->maxLength(11),
+                    Select::make('sertifika_tipi')
+                        ->label('Sertifika / Görev Tipi')
+                        ->options([
+                            'A Sınıfı İş Güvenliği Uzmanı' => 'A Sınıfı İş Güvenliği Uzmanı',
+                            'B Sınıfı İş Güvenliği Uzmanı' => 'B Sınıfı İş Güvenliği Uzmanı',
+                            'C Sınıfı İş Güvenliği Uzmanı' => 'C Sınıfı İş Güvenliği Uzmanı',
+                            'İşyeri Hekimi' => 'İşyeri Hekimi',
+                            'Diğer Sağlık Personeli' => 'Diğer Sağlık Personeli',
+                        ])
+                        ->required()
+                        ->native(false),
+                    TextInput::make('calisma_suresi')->label('Aylık Çalışma Süresi (dk / saat)')->placeholder('Örn: 480 dk')->maxLength(60),
+                    DatePicker::make('baslangic_tarihi')->label('Başlangıç Tarihi')->required()->default(now()->toDateString()),
+                    DatePicker::make('bitis_tarihi')->label('Bitiş Tarihi')->afterOrEqual('baslangic_tarihi'),
+                    Select::make('statu')
+                        ->label('Sözleşme Statüsü')
+                        ->options([
+                            'Sözleşme Devam Ediyor' => 'Sözleşme Devam Ediyor',
+                            'Sözleşme Sonlandı' => 'Sözleşme Sonlandı',
+                        ])
+                        ->default('Sözleşme Devam Ediyor')
+                        ->required()
+                        ->native(false),
+                    Select::make('onay_durumu')
+                        ->label('Onay Durumu')
+                        ->options([
+                            'Onaylandı' => 'Onaylandı',
+                            'Sözleşme Onayı Bekliyor' => 'Sözleşme Onayı Bekliyor',
+                        ])
+                        ->default('Onaylandı')
+                        ->required()
+                        ->native(false),
+                ])
+                ->action(function (array $data): void {
+                    $firma = filled($data['firma_id'] ?? null) ? Firma::query()->find((int) $data['firma_id']) : null;
+                    $unvan = trim((string) ($data['hizmet_alan_unvan'] ?? '')) ?: ($firma?->unvan ?: 'Belirtilmedi');
+                    $tehlike = filled($data['hizmet_alan_tehlike_sinifi'] ?? null)
+                        ? (string) $data['hizmet_alan_tehlike_sinifi']
+                        : $firma?->tehlikeSinifiEtiketi();
+
+                    $sozlesme = IsgKatipSozlesmesi::create([
+                        'user_id' => Filament::auth()->id(),
+                        'firma_id' => $firma?->id,
+                        'katip_sozlesme_id' => 'MAN-'.strtoupper(Str::random(10)),
+                        'hizmet_alan_unvan' => $unvan,
+                        'hizmet_alan_tehlike_sinifi' => $tehlike,
+                        'kisi_ad' => trim((string) $data['kisi_ad']),
+                        'kisi_tc' => filled($data['kisi_tc'] ?? null) ? trim((string) $data['kisi_tc']) : null,
+                        'sertifika_tipi' => (string) $data['sertifika_tipi'],
+                        'calisma_suresi' => filled($data['calisma_suresi'] ?? null) ? trim((string) $data['calisma_suresi']) : null,
+                        'baslangic_tarihi' => $data['baslangic_tarihi'],
+                        'bitis_tarihi' => $data['bitis_tarihi'] ?: null,
+                        'statu' => (string) $data['statu'],
+                        'onay_durumu' => (string) $data['onay_durumu'],
+                        'son_iceaktarim_at' => now(),
+                    ]);
+
+                    $this->seciliKisi = $sozlesme->kisi_tc ?: $sozlesme->kisi_ad;
+                    unset($this->tumu, $this->kisiler, $this->sonIceAktarim, $this->secilenKisiOzet, $this->seciliKisiSozlesmeleri);
+
+                    Notification::make()
+                        ->title('İSG-KATİP sözleşmesi kaydedildi')
+                        ->body($sozlesme->kisi_ad.' · '.$unvan)
+                        ->success()
+                        ->send();
+                }),
+
             Action::make('yukle')
                 ->label('Excel Yükle')
                 ->icon('heroicon-o-arrow-up-tray')

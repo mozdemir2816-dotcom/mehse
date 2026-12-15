@@ -91,6 +91,7 @@
                                 <th style="padding:.4rem .5rem">Bitiş</th>
                                 <th style="padding:.4rem .5rem">Statü</th>
                                 <th style="padding:.4rem .5rem">Onay</th>
+                                <th style="padding:.4rem .5rem;text-align:right">İşlem</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -113,6 +114,9 @@
                                         @else
                                             {{ $s->onay_durumu ?? '—' }}
                                         @endif
+                                    </td>
+                                    <td style="padding:.4rem .5rem;text-align:right;white-space:nowrap">
+                                        <x-filament::button size="xs" color="danger" outlined wire:click="sozlesmeSil({{ $s->id }})" wire:confirm="Bu sözleşme kaydı silinsin mi?">Sil</x-filament::button>
                                     </td>
                                 </tr>
                             @endforeach

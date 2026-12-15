@@ -10,10 +10,14 @@ use App\Support\OrtamOlcumuUretici;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
+use Filament\Forms\Components\FileUpload;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Url;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use UnitEnum;
 
 use App\Filament\Concerns\SinirliErisim;
@@ -61,7 +65,7 @@ class OrtamOlcumleri extends Page
 
     public function mount(): void
     {
-        if ($firmaId = request()->integer('firma') ?: \App\Support\KomutaFirma::baslangic($this->firmalar)) {
+        if ($firmaId = $this->firmaId ?: (request()->integer('firma') ?: \App\Support\KomutaFirma::baslangic($this->firmalar))) {
             $this->firmaId = $firmaId;
             $this->updatedFirmaId();
         }
@@ -70,8 +74,7 @@ class OrtamOlcumleri extends Page
     #[Computed]
     public function firmalar(): array
     {
-        return Firma::query()
-            ->where('user_id', Filament::auth()->id())
+        return Firma::calismaPortfoyu()
             ->orderBy('unvan')
             ->secenekler()
             ->all();
@@ -81,7 +84,7 @@ class OrtamOlcumleri extends Page
     public function firma(): ?Firma
     {
         return $this->firmaId
-            ? Firma::where('user_id', Filament::auth()->id())->find($this->firmaId)
+            ? Firma::calismaPortfoyu()->find($this->firmaId)
             : null;
     }
 
@@ -203,11 +206,13 @@ class OrtamOlcumleri extends Page
 
         $s['gecmis'] = [
             ...($s['gecmis'] ?? []),
-            collect($s)->only(['olcum_tarihi', 'laboratuvar', 'rapor_no', 'olculen_deger', 'sinir_deger', 'birim', 'sonuc'])->all(),
+            collect($s)->only(['olcum_tarihi', 'laboratuvar', 'rapor_no', 'rapor_dosyasi', 'rapor_dosya_adi', 'olculen_deger', 'sinir_deger', 'birim', 'sonuc'])->all(),
         ];
         $s['olcum_tarihi'] = null;
         $s['sonraki_olcum_tarihi'] = null;
         $s['rapor_no'] = null;
+        $s['rapor_dosyasi'] = null;
+        $s['rapor_dosya_adi'] = null;
         $s['olculen_deger'] = null;
         $s['sonuc'] = 'bekliyor';
 
@@ -220,8 +225,82 @@ class OrtamOlcumleri extends Page
             ->send();
     }
 
+    /** Akredite laboratuvar ölçüm raporu PDF dosyasını gizli (local) diske yükler. */
+    public function labRaporuYukleAction(): Action
+    {
+        return Action::make('labRaporuYukle')
+            ->modalHeading('Akredite Laboratuvar Ölçüm Raporu (PDF) Yükle')
+            ->modalDescription('TÜRKAK / İSGÜM akredite laboratuvar ölçüm raporu gizli (private) dizinde saklanır.')
+            ->modalSubmitActionLabel('Raporu Kaydet')
+            ->schema([
+                FileUpload::make('rapor_dosyasi')
+                    ->label('Ölçüm Raporu (PDF, maks. 15 MB)')
+                    ->disk('local')
+                    ->directory(fn () => 'ortam-olcum-rapor/'.($this->firma?->id ?? 0))
+                    ->visibility('private')
+                    ->acceptedFileTypes(['application/pdf'])
+                    ->maxSize(15360)
+                    ->storeFileNamesIn('rapor_dosya_adi')
+                    ->required(),
+            ])
+            ->action(function (array $data, array $arguments): void {
+                $index = (int) ($arguments['index'] ?? -1);
+                if (! $this->firma || ! isset($this->satirlar[$index])) {
+                    return;
+                }
+
+                $eski = $this->satirlar[$index]['rapor_dosyasi'] ?? null;
+                $yeni = (string) ($data['rapor_dosyasi'] ?? '');
+                if ($yeni === '' || ! str_starts_with($yeni, 'ortam-olcum-rapor/'.$this->firma->id.'/')) {
+                    Notification::make()->title('Geçersiz dosya yolu')->danger()->send();
+
+                    return;
+                }
+
+                $this->satirlar[$index]['rapor_dosyasi'] = $yeni;
+                $this->satirlar[$index]['rapor_dosya_adi'] = (string) ($data['rapor_dosya_adi'] ?? basename($yeni));
+                $this->kaydet(sessiz: true);
+
+                if (filled($eski) && $eski !== $yeni && str_starts_with((string) $eski, 'ortam-olcum-rapor/'.$this->firma->id.'/')) {
+                    Storage::disk('local')->delete((string) $eski);
+                }
+
+                Notification::make()
+                    ->title('Laboratuvar ölçüm raporu yüklendi')
+                    ->body($this->satirlar[$index]['parametre'].' için PDF rapor kaydedildi.')
+                    ->success()
+                    ->send();
+            });
+    }
+
+    /** Yetkili firma için gizli (local) diskteki laboratuvar PDF raporunu indirir. */
+    public function labRaporuIndir(int $index): ?StreamedResponse
+    {
+        if (! $this->firma || ! isset($this->satirlar[$index])) {
+            return null;
+        }
+
+        $yol = (string) ($this->satirlar[$index]['rapor_dosyasi'] ?? '');
+        abort_unless($yol !== '' && str_starts_with($yol, 'ortam-olcum-rapor/'.$this->firma->id.'/'), 403);
+
+        if (! Storage::disk('local')->exists($yol)) {
+            Notification::make()->title('Rapor dosyası bulunamadı')->danger()->send();
+
+            return null;
+        }
+
+        $ad = Str::slug((string) ($this->satirlar[$index]['parametre'] ?? 'ortam-olcum-raporu')).'.pdf';
+
+        return Storage::disk('local')->download($yol, $ad);
+    }
+
     public function olcumSil(int $index): void
     {
+        $eski = $this->satirlar[$index]['rapor_dosyasi'] ?? null;
+        if (filled($eski) && $this->firma && str_starts_with((string) $eski, 'ortam-olcum-rapor/'.$this->firma->id.'/')) {
+            Storage::disk('local')->delete((string) $eski);
+        }
+
         unset($this->satirlar[$index]);
         $this->satirlar = array_values($this->satirlar);
         $this->kaydet(sessiz: true);

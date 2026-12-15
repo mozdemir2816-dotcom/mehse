@@ -95,17 +95,7 @@ class FirmaEvrakZipUretici
 
         $anahtarlar = $satirlar->map(fn (array $s) => static::anahtar($s))->values()->all();
         $dosyalar = $anahtarlar !== [] ? static::icerikler($firma, $anahtarlar) : [];
-
-        // Kalıcı Faz 1–3 belgelerinden en güncel kayıtları da denetim dosyasına ekle
-        if ($sgp = \App\Models\SaglikGuvenlikPlani::where('firma_id', $firma->id)->latest('id')->first()) {
-            $dosyalar['yapi-isleri-sgp-rev'.$sgp->revizyon_no.'.pdf'] = static::streamToString(SaglikGuvenlikPlaniUretici::kayittanPdf($sgp));
-        }
-        if ($ssp = \App\Models\SivilSavunmaPlani::where('firma_id', $firma->id)->latest('id')->first()) {
-            $dosyalar['sivil-savunma-plani-rev'.$ssp->revizyon_no.'.pdf'] = static::streamToString(SivilSavunmaPlaniUretici::pdf($ssp));
-        }
-        if ($maden = \App\Models\MadenSgDokumani::where('firma_id', $firma->id)->latest('id')->first()) {
-            $dosyalar['maden-sgd-rev'.$maden->revizyon_no.'.pdf'] = static::streamToString(MadenSgdUretici::sgdPdf($maden));
-        }
+        $dosyalar = array_merge($dosyalar, static::ekDenetimBelgeleri($firma));
 
         // 00_ICINDEKILER_SHA256.txt manifest
         $manifestSatirlari = [
@@ -172,6 +162,9 @@ class FirmaEvrakZipUretici
         }
 
         $dosyalar = static::icerikler($firma, $anahtarlar);
+        if ($denetimDosyasi) {
+            $dosyalar = array_merge($dosyalar, static::ekDenetimBelgeleri($firma));
+        }
         $manifestSatirlari = [
             'MEHSE İSG — ARKA PLAN EVRAK PAKETİ DOĞRULAMA MANİFESTİ',
             'Firma: '.$firma->unvan,
@@ -189,6 +182,67 @@ class FirmaEvrakZipUretici
         $zip->close();
 
         return count($dosyalar);
+    }
+
+    /**
+     * Denetim Klasörü ZIP paketine dahil edilen ek 6331 belgeleri (KVKK m.6 gereği sağlık tebliğleri hariç):
+     * SGP, SSP, Maden SGD, Kimyasal/MSDS Envanteri, Acil Durum Krokisi, Çalışan Temsilcisi Tutanağı ve Resmi Tebliğler.
+     *
+     * @return array<string, string>
+     */
+    public static function ekDenetimBelgeleri(Firma $firma): array
+    {
+        $ekler = [];
+
+        if (\Illuminate\Support\Facades\Schema::hasTable('saglik_guvenlik_planlari')) {
+            if ($sgp = \App\Models\SaglikGuvenlikPlani::where('firma_id', $firma->id)->latest('id')->first()) {
+                $ekler['yapi-isleri-sgp-rev'.$sgp->revizyon_no.'.pdf'] = static::streamToString(SaglikGuvenlikPlaniUretici::kayittanPdf($sgp));
+            }
+        }
+        if (\Illuminate\Support\Facades\Schema::hasTable('sivil_savunma_planlari')) {
+            if ($ssp = \App\Models\SivilSavunmaPlani::where('firma_id', $firma->id)->latest('id')->first()) {
+                $ekler['sivil-savunma-plani-rev'.$ssp->revizyon_no.'.pdf'] = static::streamToString(SivilSavunmaPlaniUretici::pdf($ssp));
+            }
+        }
+        if (\Illuminate\Support\Facades\Schema::hasTable('maden_sg_dokumanlari')) {
+            if ($maden = \App\Models\MadenSgDokumani::where('firma_id', $firma->id)->latest('id')->first()) {
+                $ekler['maden-sgd-rev'.$maden->revizyon_no.'.pdf'] = static::streamToString(MadenSgdUretici::sgdPdf($maden));
+            }
+        }
+        if (\Illuminate\Support\Facades\Schema::hasTable('kimyasal_urunler')
+            && \App\Models\KimyasalUrun::where('firma_id', $firma->id)->where('aktif', true)->exists()
+        ) {
+            $ekler['kimyasal-msds-envanteri.pdf'] = static::streamToString(KimyasalEnvanterUretici::pdf($firma));
+        }
+        if (\Illuminate\Support\Facades\Schema::hasTable('acil_durum_krokileri')) {
+            if ($kroki = \App\Models\AcilDurumKrokisi::where('firma_id', $firma->id)->latest('id')->first()) {
+                $ekler['acil-durum-krokisi.pdf'] = static::streamToString(AcilDurumKrokisiUretici::pdf($kroki));
+            }
+        }
+        if (\Illuminate\Support\Facades\Schema::hasTable('calisan_temsilcisi_secimleri')) {
+            if ($secim = \App\Models\CalisanTemsilcisiSecimi::where('firma_id', $firma->id)->latest('id')->first()) {
+                $ekler['calisan-temsilcisi-atama-tutanagi.pdf'] = static::streamToString(CalisanTemsilcisiSecimiUretici::tutanakPdf($secim));
+            }
+        }
+        if (\Illuminate\Support\Facades\Schema::hasTable('tebligler')) {
+            $tebligler = \App\Models\Teblig::query()
+                ->where('company_id', $firma->id)
+                ->whereIn('status', ['SENT', 'VIEWED', 'ACKNOWLEDGED'])
+                ->where('category', '!=', 'SAGLIK_UYARI')
+                ->latest('id')
+                ->limit(20)
+                ->get();
+
+            foreach ($tebligler as $teblig) {
+                $arsivYol = $teblig->pdf_path;
+                $icerik = filled($arsivYol) && \Illuminate\Support\Facades\Storage::disk('local')->exists($arsivYol)
+                    ? (string) \Illuminate\Support\Facades\Storage::disk('local')->get($arsivYol)
+                    : TebligBelgesiUretici::pdfIcerigi($teblig);
+                $ekler['tebligler/'.Str::slug($teblig->teblig_no ?: 'teblig-'.$teblig->id).'.pdf'] = $icerik;
+            }
+        }
+
+        return $ekler;
     }
 
     private static function streamToString(StreamedResponse $yanit): string

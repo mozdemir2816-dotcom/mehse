@@ -6,6 +6,7 @@ use App\Models\DofRaporu;
 use App\Models\Firma;
 use App\Models\IsyeriHesabi;
 use App\Models\RamakKalaBildirimi;
+use App\Models\SahaBulgusu;
 use App\Models\Teblig;
 use App\Models\TebligEki;
 use App\Models\User;
@@ -102,6 +103,38 @@ class RamakKalaDofDonusturucu
                 $firma = $kayit->firma;
                 $alanBolge = trim($kayit->bolum.($kayit->konum ? ' — '.$kayit->konum : ''));
                 $tespitBaslik = "[{$kayit->takip_no} · {$kayit->turEtiketi()}] {$kayit->aciklama}";
+                $aksiyonMetni = 'Tespit edilen uygunsuzluk / ramak kala olayı için kök neden analizi yapılarak kalıcı düzeltici ve önleyici faaliyet uygulanmalıdır.';
+
+                // Çift taraflı işveren kanıt/onay akışıyla bütünleşme:
+                // Bağlı SahaBulgusu varsa modal termin/öncelik/sorumlu ile güncelle, yoksa oluştur.
+                $bulgu = $kayit->saha_bulgusu_id
+                    ? SahaBulgusu::query()->where('firma_id', $kayit->company_id)->find($kayit->saha_bulgusu_id)
+                    : null;
+
+                if ($bulgu && ! $bulgu->kapaliMi()) {
+                    $bulgu->update([
+                        'bolum' => $bulgu->bolum ?: $kayit->bolum,
+                        'aksiyon' => $bulgu->aksiyon ?: $aksiyonMetni,
+                        'oncelik' => $oncelik,
+                        'sorumlu' => $sorumlu,
+                        'termin' => $termin,
+                    ]);
+                } elseif (! $bulgu && Schema::hasTable('saha_bulgulari')) {
+                    $bulgu = SahaBulgusu::create([
+                        'firma_id' => $kayit->company_id,
+                        'bolum' => $kayit->bolum,
+                        'gozlem_konumu' => $kayit->konum,
+                        'uygunsuzluk' => $tespitBaslik,
+                        'aksiyon' => $aksiyonMetni,
+                        'oncelik' => $oncelik,
+                        'sorumlu' => $sorumlu,
+                        'termin' => $termin,
+                        'durum' => 'acik',
+                        'kaynak' => 'qr_ramak_kala',
+                        'kaydeden' => $uzman->name,
+                        'fotograflar' => $dofFotoYolu ? [$dofFotoYolu] : [],
+                    ]);
+                }
 
                 $dof = DofRaporu::create([
                     'firma_id' => $kayit->company_id,
@@ -118,19 +151,20 @@ class RamakKalaDofDonusturucu
                     'maddeler' => [[
                         'tespit' => $tespitBaslik,
                         'oncelik' => $oncelik,
-                        'oneri' => 'Tespit edilen uygunsuzluk / ramak kala olayı için kök neden analizi yapılarak kalıcı düzeltici ve önleyici faaliyet uygulanmalıdır.',
+                        'oneri' => $aksiyonMetni,
                         'sorumlu' => $sorumlu,
                         'termin' => $termin,
                         'durum' => 'acik',
                         'foto_yolu' => $dofFotoYolu,
                         'source_near_miss_id' => $kayit->id,
-                        ...($kayit->saha_bulgusu_id ? ['bulgu_id' => $kayit->saha_bulgusu_id] : []),
+                        ...($bulgu ? ['bulgu_id' => $bulgu->id] : []),
                     ]],
                 ]);
 
                 $kayit->forceFill([
                     'status' => RamakKalaBildirimi::STATUS_CONVERTED_TO_DOF,
                     'dof_id' => $dof->id,
+                    'saha_bulgusu_id' => $bulgu?->id ?? $kayit->saha_bulgusu_id,
                     'converted_at' => now(),
                     'converted_by' => $uzman->id,
                 ])->save();

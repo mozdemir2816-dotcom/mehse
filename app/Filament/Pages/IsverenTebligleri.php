@@ -231,6 +231,33 @@ class IsverenTebligleri extends Page
             ->find($this->seciliTebligId);
     }
 
+    public ?int $duzenlenenTaslakId = null;
+
+    public function taslakDuzenle(int $id): void
+    {
+        $teblig = $this->firmaTebligi($id);
+        if (! $teblig || ! $teblig->taslakMi()) {
+            Notification::make()->title('Yalnızca Taslak (DRAFT) tebliğler düzenlenebilir')->warning()->send();
+
+            return;
+        }
+
+        $this->duzenlenenTaslakId = $teblig->id;
+        $this->category = $teblig->category;
+        $this->tebligBaslik = $teblig->title;
+        $this->tebligIcerik = $teblig->content;
+        $this->dueDate = $teblig->due_date?->toDateString();
+        $this->receiverName = $teblig->receiver_name;
+        $this->receiverEmail = $teblig->receiver_email;
+        $this->receiverPhone = $teblig->receiver_phone;
+
+        Notification::make()
+            ->title($teblig->teblig_no.' düzenleme için forma yüklendi')
+            ->body('Güncelledikten sonra Taslak Kaydet veya Gönder & Kilitle düğmesine basabilirsiniz.')
+            ->info()
+            ->send();
+    }
+
     public function taslakKaydet(bool $hemenGonder = false): void
     {
         if (! $this->firma) {
@@ -257,15 +284,30 @@ class IsverenTebligleri extends Page
         $uzman = Filament::auth()->user();
 
         try {
-            $teblig = TebligServisi::taslakOlustur($this->firma, $uzman, [
-                'category' => $this->category,
-                'title' => $this->tebligBaslik,
-                'content' => $this->tebligIcerik,
-                'due_date' => $this->dueDate,
-                'receiver_name' => $this->receiverName,
-                'receiver_email' => $this->receiverEmail,
-                'receiver_phone' => $this->receiverPhone,
-            ]);
+            $duzenlenen = $this->duzenlenenTaslakId ? $this->firmaTebligi($this->duzenlenenTaslakId) : null;
+
+            if ($duzenlenen && $duzenlenen->taslakMi()) {
+                $duzenlenen->update([
+                    'category' => $this->category,
+                    'title' => trim((string) $this->tebligBaslik),
+                    'content' => trim((string) $this->tebligIcerik),
+                    'due_date' => $this->dueDate ?: null,
+                    'receiver_name' => $this->receiverName ?: null,
+                    'receiver_email' => $this->receiverEmail ?: null,
+                    'receiver_phone' => $this->receiverPhone ?: null,
+                ]);
+                $teblig = $duzenlenen->fresh();
+            } else {
+                $teblig = TebligServisi::taslakOlustur($this->firma, $uzman, [
+                    'category' => $this->category,
+                    'title' => $this->tebligBaslik,
+                    'content' => $this->tebligIcerik,
+                    'due_date' => $this->dueDate,
+                    'receiver_name' => $this->receiverName,
+                    'receiver_email' => $this->receiverEmail,
+                    'receiver_phone' => $this->receiverPhone,
+                ]);
+            }
 
             foreach ($this->yeniEkler as $dosya) {
                 if ($dosya) {
@@ -288,7 +330,7 @@ class IsverenTebligleri extends Page
                     ->send();
             }
 
-            $this->reset(['tebligBaslik', 'tebligIcerik', 'dueDate', 'yeniEkler']);
+            $this->reset(['duzenlenenTaslakId', 'tebligBaslik', 'tebligIcerik', 'dueDate', 'yeniEkler']);
             $this->seciliTebligId = $teblig->id;
             unset($this->tebligler, $this->ozet, $this->seciliTeblig);
         } catch (LogicException $e) {

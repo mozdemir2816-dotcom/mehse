@@ -487,6 +487,7 @@
                                             <x-filament::icon-button icon="heroicon-m-ellipsis-horizontal" label="Diğer işlemler" color="gray" size="lg" />
                                         </x-slot>
                                         <x-filament::dropdown.list>
+                                            <x-filament::dropdown.list.item icon="heroicon-m-pencil-square" wire:click="mountAction('duzenle', { id: {{ $b->id }} })">Düzenle</x-filament::dropdown.list.item>
                                             <x-filament::dropdown.list.item icon="heroicon-m-document-arrow-down" wire:click="pdf({{ $b->id }})">PDF İndir (Tutanak)</x-filament::dropdown.list.item>
                                             <x-filament::dropdown.list.item icon="heroicon-m-arrow-right" wire:click="dofeAktar({{ $b->id }})">DÖF'e Aktar</x-filament::dropdown.list.item>
                                             @if ($b->durum === 'acik')
