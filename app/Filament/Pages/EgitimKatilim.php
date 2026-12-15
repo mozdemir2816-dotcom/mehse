@@ -448,10 +448,18 @@ class EgitimKatilim extends Page
             $this->dersSaati = $yuzYuze;
         }
 
-        // Yıllık Eğitim Planından gelen 4. bölüm varsa (Tehlikeli 4s = 180 dk), tüm 4 bloğun dakikalarını
-        // toplam ders saatine tam eşitle ki eski/yeni dakika toplamları karışmasın.
-        if ($this->baslikAnahtari === 'genel' && $this->egitimSekli === 'yuz_yuze' && str_contains((string) ($this->icerik['isyerine_ozgu']['sektor'] ?? ''), 'Yıllık Eğitim Planı')) {
-            $this->tumBlokSureleriniDagit();
+        // Yıllık Eğitim Planından gelen 4. bölüm varsa ya da Tekrar (Yenileme) sıfırdan açıldıysa
+        // 4. bölüm sabit saatini (Tehlikeli/Çok Tehlikeli 4s = 180 dk, Az Tehlikeli 2s = 90 dk) koruyup
+        // yalnız 1–3. blokları toplam ders saatine eşitle.
+        if ($this->baslikAnahtari === 'genel' && $this->egitimSekli === 'yuz_yuze') {
+            $plandanGeldi = str_contains((string) ($this->icerik['isyerine_ozgu']['sektor'] ?? ''), 'Yıllık Eğitim Planı');
+            $tekrarTaze = $this->egitimTuru === 'tekrar' && ! $this->oncekidenYuklendi && ! empty($this->icerik['isyerine_ozgu']['maddeler']);
+            if ($tekrarTaze) {
+                $this->blokSuresiniDagit('isyerine_ozgu');
+                $this->tumBlokSureleriniDagit(false);
+            } elseif ($plandanGeldi) {
+                $this->tumBlokSureleriniDagit(false);
+            }
         }
 
         $this->sureGunYenile();
@@ -721,7 +729,8 @@ class EgitimKatilim extends Page
     public function updatedDersSaati(): void
     {
         if ($this->dersSaati && $this->dersSaati > 0) {
-            $this->tumBlokSureleriniDagit();
+            // 4. Bölüm (İşe ve İşyerine Özgü Riskler) eğitim saati sabit kalır; yalnız 1–3. bloklar yeni toplam saate uyarlanır.
+            $this->tumBlokSureleriniDagit(false);
         }
         $this->sureGunYenile();
     }
@@ -801,6 +810,21 @@ class EgitimKatilim extends Page
     }
 
     /**
+     * 4. Bölüm (İşe ve İşyerine Özgü Riskler) sabit fiili eğitim süresi:
+     * Tehlikeli / Çok Tehlikeli sınıfta her zaman 4 saat (180 dk), Az Tehlikeli sınıfta 2 saat (90 dk).
+     * İlk Defa / Yenileme değişiminde veya Ders Saati düzenlemesinde değişmez.
+     */
+    public function dorduncuBolumSabitDk(): int
+    {
+        $sinif = $this->firma?->tehlike_sinifi ?: 'az_tehlikeli';
+        if ($this->egitimSekli === 'uzaktan' && in_array($sinif, ['tehlikeli', 'cok_tehlikeli'], true)) {
+            return 0;
+        }
+
+        return in_array($sinif, ['tehlikeli', 'cok_tehlikeli'], true) ? 180 : 90;
+    }
+
+    /**
      * Seçili eğitim şekli, tehlike sınıfı ve Ders Saati'ne göre ilgili konu bloğunun
      * hedef fiili ders dakikasını (1 ders saati = 45 dk fiili) hesaplar.
      */
@@ -818,6 +842,11 @@ class EgitimKatilim extends Page
             return 0;
         }
 
+        // 4. Bölüm (İşe Özgü Riskler) eğitim saati her zaman sabit kalır (Tehlikeli/Çok Tehlikeli: 180 dk = 4s; Az Tehlikeli: 90 dk = 2s).
+        if ($blokAnahtari === 'isyerine_ozgu') {
+            return $this->dorduncuBolumSabitDk();
+        }
+
         $k = $this->egitimTuru === 'tekrar' ? 'tekrar' : 'ilk';
         $dagilim = YillikEgitimPlanlayici::bolumDagilimi($this->firma, 'karma_lms');
 
@@ -832,22 +861,39 @@ class EgitimKatilim extends Page
 
             $etkinToplam = ($this->dersSaati && $this->dersSaati > 0) ? (float) $this->dersSaati : $bazToplam;
 
+            // Karma modda 4. bölümün mevcut sabit süresini koruyup kalan süreyi 1–3. bloklara böl.
+            if ($this->egitimSekli === 'karma' && ! empty($this->icerik['isyerine_ozgu']['maddeler'])) {
+                $ozguDk = (int) collect($this->icerik['isyerine_ozgu']['maddeler'])->where('dahil', true)->sum('dakika');
+                $kalanDk = max(0, (int) round($etkinToplam * 45) - $ozguDk);
+                $ucBlokBaz = (float) ($dagilim['bolumler']['genel'][$alan] ?? 0)
+                    + (float) ($dagilim['bolumler']['saglik'][$alan] ?? 0)
+                    + (float) ($dagilim['bolumler']['teknik'][$alan] ?? 0);
+
+                return $ucBlokBaz > 0 ? (int) round(($bazBlok / $ucBlokBaz) * $kalanDk) : 0;
+            }
+
             return (int) round(($bazBlok / $bazToplam) * $etkinToplam * 45);
         }
 
-        // Tamamı Yüz Yüze: Yıllık Eğitim Planı bölüm dağılımı oranlarıyla (Tehlikeli: 2+2+4+4=12s; Tekrar: 1+1+2+4=8s;
-        // Çok Tehlikeli: 2+3+7+4=16s; Az Tehlikeli: 2+2+2+2=8s) toplam ders saatine tam dağıtılır.
-        $bazToplam = (float) $dagilim["{$k}_toplam"];
-        $bazBlok = (float) ($dagilim['bolumler'][$kat]["{$k}_toplam"] ?? 0);
+        // Tamamı Yüz Yüze: 4. bölüm sabit süresi düşüldükten sonra kalan toplam fiili dakika 1–3. bloklara
+        // mevzuat oranlarıyla (Tehlikeli: 2+2+4; Tekrar: 1+1+2; Çok Tehlikeli: 2+3+7; Az Tehlikeli: 2+2+2) dağıtılır.
         $etkinToplam = ($this->dersSaati && $this->dersSaati > 0)
             ? (float) $this->dersSaati
-            : (float) ($this->icerik['saat'] ?? $bazToplam);
+            : (float) ($this->icerik['saat'] ?? $dagilim["{$k}_toplam"]);
+        $ozguDk = ! empty($this->icerik['isyerine_ozgu']['maddeler'])
+            ? (int) collect($this->icerik['isyerine_ozgu']['maddeler'])->where('dahil', true)->sum('dakika')
+            : 0;
+        $kalanDk = max(0, (int) round($etkinToplam * 45) - $ozguDk);
+        $ucBlokBaz = (float) ($dagilim['bolumler']['genel']["{$k}_toplam"] ?? 0)
+            + (float) ($dagilim['bolumler']['saglik']["{$k}_toplam"] ?? 0)
+            + (float) ($dagilim['bolumler']['teknik']["{$k}_toplam"] ?? 0);
+        $bazBlok = (float) ($dagilim['bolumler'][$kat]["{$k}_toplam"] ?? 0);
 
-        if ($bazToplam <= 0 || $bazBlok <= 0) {
+        if ($ucBlokBaz <= 0 || $bazBlok <= 0) {
             return 0;
         }
 
-        return (int) round(($bazBlok / $bazToplam) * $etkinToplam * 45);
+        return (int) round(($bazBlok / $ucBlokBaz) * $kalanDk);
     }
 
     /** Tek bir bloğun dahil konularına hedef fiili dakikayı kayıpsız dağıtır. */
@@ -882,8 +928,11 @@ class EgitimKatilim extends Page
         }
     }
 
-    /** Ders Saati değişince tüm aktif blokların konu dakikalarını yeni toplam süreye göre günceller. */
-    private function tumBlokSureleriniDagit(): void
+    /**
+     * Ders Saati veya Eğitim Türü değişince aktif blokların konu dakikalarını günceller.
+     * Varsayılan olarak 4. Bölüm (isyerine_ozgu) süreleri SABİT bırakılır; yalnız 1–3. bloklar uyarlanır.
+     */
+    private function tumBlokSureleriniDagit(bool $ozguDahil = false): void
     {
         if (($this->icerik['tip'] ?? null) === 'ozel') {
             $this->ozelSureyiDagit();
@@ -891,7 +940,11 @@ class EgitimKatilim extends Page
             return;
         }
 
-        foreach (['genel_konular', 'saglik_konulari', 'teknik_konular', 'isyerine_ozgu'] as $blok) {
+        $bloklar = $ozguDahil
+            ? ['genel_konular', 'saglik_konulari', 'teknik_konular', 'isyerine_ozgu']
+            : ['genel_konular', 'saglik_konulari', 'teknik_konular'];
+
+        foreach ($bloklar as $blok) {
             $this->blokSuresiniDagit($blok);
         }
     }
@@ -911,8 +964,34 @@ class EgitimKatilim extends Page
 
     public function updatedEgitimTuru(): void
     {
+        // İlk Defa ↔ Yenileme geçişinde 4. Bölüm (İşe ve İşyerine Özgü Riskler) konu ve süreleri SABİT korunur.
+        $mevcutOzgu = ($this->baslikAnahtari === 'genel' && ! empty($this->icerik['isyerine_ozgu']['maddeler']))
+            ? $this->icerik['isyerine_ozgu']
+            : null;
+
         $this->oncekiIcerikYoksay = false;
+        unset($this->sureYasalUyarisi);
         $this->icerikYenile();
+
+        if ($mevcutOzgu !== null && ($this->icerik['tip'] ?? null) === 'genel') {
+            $sinif = $this->firma?->tehlike_sinifi ?: 'az_tehlikeli';
+            $uzaktanHaric = $this->egitimSekli === 'uzaktan' && in_array($sinif, ['tehlikeli', 'cok_tehlikeli'], true);
+
+            if ($uzaktanHaric) {
+                $mevcutOzgu['maddeler'] = array_map(
+                    fn (array $m) => [...$m, 'dahil' => false],
+                    $mevcutOzgu['maddeler'],
+                );
+            }
+
+            $this->icerik['isyerine_ozgu'] = $mevcutOzgu;
+
+            if ($this->egitimSekli === 'yuz_yuze') {
+                $this->tumBlokSureleriniDagit(false);
+            }
+
+            $this->sureGunYenile();
+        }
     }
 
     /*

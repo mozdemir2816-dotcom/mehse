@@ -279,6 +279,76 @@ trait EgitimKatilimCiktiVeKatilimci
     }
 
 
+    /** Geçmiş bir Eğitim Katılım kaydını düzenleme için forma geri yükler (4. bölüm süreleri ve İlk Defa/Yenileme türü korunur). */
+    public function gecmisDuzenle(int $id): void
+    {
+        $kayit = $this->firma?->egitimKatilimlari()->find($id);
+
+        if (! $kayit) {
+            return;
+        }
+
+        $this->baslikAnahtari = $kayit->baslik_anahtari ?: 'genel';
+        $this->egitimTuru = $kayit->egitim_turu ?: 'ilk';
+        $this->egitimSekli = $kayit->egitim_sekli ?: 'yuz_yuze';
+        $this->sektorAnahtari = $kayit->sektor_anahtari;
+        $this->sektorElle = (bool) ($kayit->konu_secimleri['sektor_elle'] ?? false);
+        $this->egitimYeri = $kayit->egitim_yeri;
+        $this->isKolu = (string) ($kayit->is_kolu ?? '');
+        $this->isKoluKalemleri = array_values((array) ($kayit->is_kolu_kalemleri ?? []));
+        $this->belgeTarihi = $kayit->belge_tarihi?->toDateString();
+        $this->sureGun = max(1, (int) ($kayit->sure_gun ?? 1));
+        $this->gunTarihleri = array_values((array) ($kayit->gun_tarihleri ?? []));
+        $this->isgUzmaniVar = (bool) $kayit->isg_uzmani_var;
+        $this->isyeriHekimiVar = (bool) $kayit->isyeri_hekimi_var;
+        $this->isyeriHekimiAdi = $kayit->isyeri_hekimi_adi;
+        $this->icerik = (array) ($kayit->konu_secimleri ?? []);
+        $this->dersSaati = isset($this->icerik['saat']) && $this->icerik['saat'] !== null
+            ? (int) $this->icerik['saat']
+            : null;
+        $this->oncekidenYuklendi = false;
+        $this->oncekiKaynak = null;
+
+        $secilenIdler = [];
+        $manuel = [];
+        foreach ((array) ($kayit->katilimcilar ?? []) as $k) {
+            $tc = filled($k['tc'] ?? null) ? trim((string) $k['tc']) : null;
+            $ad = mb_strtolower(trim((string) ($k['ad_soyad'] ?? '')));
+            $eslesen = $this->calisanlar->first(function (Calisan $c) use ($tc, $ad) {
+                if ($tc !== null && trim((string) $c->tc) === $tc) {
+                    return true;
+                }
+
+                return $ad !== '' && mb_strtolower(trim((string) $c->ad_soyad)) === $ad;
+            });
+
+            if ($eslesen) {
+                $secilenIdler[] = $eslesen->id;
+            } elseif ($ad !== '') {
+                $manuel[] = [
+                    'ad_soyad' => (string) ($k['ad_soyad'] ?? ''),
+                    'tc' => $tc,
+                    'gorev' => $k['gorev'] ?? null,
+                ];
+            }
+        }
+
+        $this->secilenCalisanIdler = array_values(array_unique($secilenIdler));
+        $this->manuelKatilimcilar = $manuel;
+        $this->uyelerOtomatik = false;
+        $this->grupGorevleri = [];
+
+        $this->kayitHatirla($kayit);
+        $this->ciktiImzasi = null;
+        unset($this->sureYasalUyarisi, $this->asgariDersSaati);
+
+        Notification::make()
+            ->title(($kayit->belge_no ?: 'Kayıt').' düzenleme için açıldı')
+            ->body('İlk Defa / Yenileme türü ve diğer alanları düzenleyip Kaydet butonuna basabilirsiniz.')
+            ->info()
+            ->send();
+    }
+
     public function gecmisPdf(int $id)
     {
         $kayit = $this->firma?->egitimKatilimlari()->find($id);

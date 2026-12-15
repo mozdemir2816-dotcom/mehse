@@ -89,7 +89,7 @@
                 <label style="font-weight:600;font-size:.78rem">Eğitim Türü</label>
                 <select wire:model="bosFormTuru" style="margin-top:.3rem;padding:.4rem .6rem;border-radius:.4rem;border:1px solid rgb(107 114 128 / .35);background:transparent;font-size:.8rem">
                     <option value="ilk">İlk Defa</option>
-                    <option value="tekrar">Tekrar</option>
+                    <option value="tekrar">Yenileme (Tekrar)</option>
                 </select>
             </div>
             <div>
@@ -116,6 +116,13 @@
     <x-filament::section icon="heroicon-o-academic-cap" icon-color="success">
         <x-slot name="heading">1. Firma & Eğitim Bilgileri</x-slot>
 
+        @if ($kayitNo)
+            <div style="border:1px solid rgb(37 99 235 / .35);background:rgb(37 99 235 / .07);border-radius:.6rem;padding:.55rem .85rem;margin-bottom:.75rem;display:flex;justify-content:space-between;align-items:center;gap:.75rem;flex-wrap:wrap;font-size:.82rem">
+                <span>✏️ Düzenlenen kayıt: <strong>{{ $kayitNo }}</strong> — <strong>İlk Defa / Yenileme</strong> ve diğer alanları güncelleyip <strong>Kaydet</strong>'e basabilirsiniz.</span>
+                <x-filament::button size="xs" color="gray" wire:click="kayitUnut">Yeni Kayda Geç</x-filament::button>
+            </div>
+        @endif
+
         <div class="mehse-izgara">
             <div>
                 <label class="mehse-etiket">Firma Seçin <span class="mehse-hata">*</span></label>
@@ -135,6 +142,22 @@
                         <option value="{{ $anahtar }}">{{ $ad }}</option>
                     @endforeach
                 </select>
+            </div>
+            <div>
+                <label class="mehse-etiket">Eğitim Türü (İlk Defa / Yenileme) <span class="mehse-hata">*</span></label>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:.35rem">
+                    <button type="button" wire:click="$set('egitimTuru', 'ilk')"
+                        style="padding:.48rem .6rem;border-radius:.45rem;font-size:.8rem;font-weight:700;cursor:pointer;border:1px solid {{ $egitimTuru === 'ilk' ? $yesil : 'rgb(107 114 128 / .35)' }};background:{{ $egitimTuru === 'ilk' ? 'rgb(16 185 129 / .14)' : 'transparent' }};color:{{ $egitimTuru === 'ilk' ? $yesil : 'inherit' }}">
+                        {{ $egitimTuru === 'ilk' ? '✓ ' : '' }}İlk Defa
+                    </button>
+                    <button type="button" wire:click="$set('egitimTuru', 'tekrar')"
+                        style="padding:.48rem .6rem;border-radius:.45rem;font-size:.8rem;font-weight:700;cursor:pointer;border:1px solid {{ $egitimTuru === 'tekrar' ? 'var(--mt-vurgu, #2563eb)' : 'rgb(107 114 128 / .35)' }};background:{{ $egitimTuru === 'tekrar' ? 'rgb(37 99 235 / .14)' : 'transparent' }};color:{{ $egitimTuru === 'tekrar' ? 'var(--mt-vurgu, #2563eb)' : 'inherit' }}">
+                        {{ $egitimTuru === 'tekrar' ? '✓ ' : '' }}Yenileme
+                    </button>
+                </div>
+                <p style="font-size:.73rem;color:rgb(107 114 128);margin-top:.22rem">
+                    İlk Defa / Yenileme değişiminde 4. bölüm (işe özgü) süresi sabit kalır.
+                </p>
             </div>
             <div style="grid-column:1/-1">
                 <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.4rem">
@@ -220,14 +243,6 @@
                     </div>
                 @endforeach
             @endif
-            <div>
-                <label class="mehse-etiket">Eğitim Türü</label>
-                <select wire:model.live="egitimTuru"
-                    class="mehse-girdi">
-                    <option value="ilk">İlk Defa</option>
-                    <option value="tekrar">Tekrar (Yenileme)</option>
-                </select>
-            </div>
             <div>
                 <label class="mehse-etiket">Eğitim Şekli (Katılım Formu Tipi)</label>
                 <select wire:model.live="egitimSekli"
@@ -456,10 +471,16 @@
                     @foreach ($this->gecmisKayitlar as $k)
                         <tr>
                             <td class="mehse-td">{{ $k->belge_no }}</td>
-                            <td class="mehse-td">{{ $k->basliklarEtiketi() }}@if (filled($k->is_kolu))<br><span style="font-size:.75rem;color:rgb(15 118 110);font-weight:600">{{ $k->is_kolu }}</span>@endif@if (($k->konu_secimleri['planli_kaynak'] ?? null) && collect($k->katilimcilar)->contains(fn ($x) => ($x['katildi'] ?? true) === false))<br><span style="font-size:.75rem;font-weight:700;padding:.05rem .45rem;border-radius:9999px;color:rgb(37 99 235);background:rgb(37 99 235 / .1)" title="Atama / üye değişikliğiyle otomatik planlandı; eğitim yapılınca Eğitim Yenileme Takibi > Yüz Yüze Kayıtlar > Katılım / Sonuç ile işaretleyin">Planlı — sonuç bekliyor</span>@endif</td>
+                            <td class="mehse-td">
+                                {{ $k->basliklarEtiketi() }}
+                                <span style="margin-left:.3rem;font-size:.7rem;font-weight:700;padding:.05rem .42rem;border-radius:9999px;background:{{ ($k->egitim_turu ?? 'ilk') === 'tekrar' ? 'rgb(37 99 235 / .12)' : 'rgb(16 185 129 / .12)' }};color:{{ ($k->egitim_turu ?? 'ilk') === 'tekrar' ? 'var(--mt-vurgu, #2563eb)' : $yesil }}">{{ ($k->egitim_turu ?? 'ilk') === 'tekrar' ? 'Yenileme' : 'İlk Defa' }}</span>
+                                @if (filled($k->is_kolu))<br><span style="font-size:.75rem;color:rgb(15 118 110);font-weight:600">{{ $k->is_kolu }}</span>@endif
+                                @if (($k->konu_secimleri['planli_kaynak'] ?? null) && collect($k->katilimcilar)->contains(fn ($x) => ($x['katildi'] ?? true) === false))<br><span style="font-size:.75rem;font-weight:700;padding:.05rem .45rem;border-radius:9999px;color:rgb(37 99 235);background:rgb(37 99 235 / .1)" title="Atama / üye değişikliğiyle otomatik planlandı; eğitim yapılınca Eğitim Yenileme Takibi > Yüz Yüze Kayıtlar > Katılım / Sonuç ile işaretleyin">Planlı — sonuç bekliyor</span>@endif
+                            </td>
                             <td class="mehse-td">{{ $k->belge_tarihi?->format('d.m.Y') }}</td>
                             <td class="mehse-td">{{ $k->katilimciSayisi() }}</td>
                             <td style="padding:.35rem .5rem;text-align:right;white-space:nowrap">
+                                <x-filament::button size="xs" color="primary" outlined wire:click="gecmisDuzenle({{ $k->id }})">Düzenle</x-filament::button>
                                 <x-filament::button size="xs" color="gray" wire:click="gecmisPdf({{ $k->id }})">PDF</x-filament::button>
                                 <x-filament::button size="xs" color="gray" wire:click="gecmisExcel({{ $k->id }})">Excel</x-filament::button>
                                 <x-filament::button size="xs" color="gray" wire:click="gecmisWord({{ $k->id }})">Word</x-filament::button>

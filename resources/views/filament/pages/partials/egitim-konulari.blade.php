@@ -58,6 +58,7 @@
                 @if ($icerik['isyerine_ozgu'] ?? null)
                     @php $sure = \App\Support\EgitimIcerikOlusturucu::bolumSuresi($icerik['isyerine_ozgu']['maddeler']); @endphp
                     <span style="font-weight:400;color:rgb(107 114 128);font-size:.75rem">— {{ $icerik['isyerine_ozgu']['sektor'] }} ({{ $sure['fiili'] }} dk · Din: {{ $sure['dinlenme'] }} dk)</span>
+                    <span style="margin-left:.3rem;font-size:.68rem;font-weight:700;padding:.08rem .42rem;border-radius:9999px;background:rgb(217 119 6 / .12);color:var(--mt-uyari-koyu, #92400e)" title="4. Bölüm eğitim saati İlk Defa / Yenileme ve Ders Saati değişikliklerinde sabit kalır">🔒 Süre Sabit</span>
                 @endif
             </div>
             @if ($icerik['isyerine_ozgu'] ?? null)
@@ -96,7 +97,7 @@
                             </button>
                         @endif
                     </div>
-                    <p style="font-size:.7rem;color:rgb(107 114 128);margin:.3rem 0 0">Konu ekledikçe/çıkardıkça dakikalar toplam eğitim süresine göre otomatik güncellenir.</p>
+                    <p style="font-size:.7rem;color:rgb(107 114 128);margin:.3rem 0 0">4. bölüm eğitim saati İlk Defa / Yenileme ve Ders Saati değişikliklerinde sabit kalır; konu eklendikçe/çıkardıkça dakikalar bu sabit saat içinde dengelenir.</p>
                 @endif
             @else
                 <p style="font-size:.78rem;color:var(--mt-uyari, #b45309);margin:0">Sektör seçilmedi.</p>
