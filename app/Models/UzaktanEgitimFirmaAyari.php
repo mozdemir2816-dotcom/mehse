@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
 /**
  * Bir firma için uzaktan eğitim ayarları. İçerik onayı (paket + içerik sürümü) verilmeden
@@ -18,6 +19,7 @@ class UzaktanEgitimFirmaAyari extends Model
     protected $casts = [
         'kase_bas' => 'boolean',
         'calisan_imza_alani' => 'boolean',
+        'isveren_hatirlatma' => 'boolean',
         'icerik_onay_at' => 'datetime',
         'icerik_onaylari' => 'array',
     ];
@@ -69,7 +71,7 @@ class UzaktanEgitimFirmaAyari extends Model
     public function onayBilgisi(EgitimPaketi $paket): ?array
     {
         if ($kayit = $this->icerik_onaylari[(string) $paket->id] ?? null) {
-            return ['onaylayan' => $kayit['onaylayan'] ?? null, 'at' => isset($kayit['at']) ? \Illuminate\Support\Carbon::parse($kayit['at']) : null];
+            return ['onaylayan' => $kayit['onaylayan'] ?? null, 'at' => isset($kayit['at']) ? Carbon::parse($kayit['at']) : null];
         }
 
         return $this->icerik_onay_at && (int) $this->icerik_paket_id === (int) $paket->id

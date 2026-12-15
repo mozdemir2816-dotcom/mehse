@@ -82,6 +82,9 @@
             <label style="display:flex;gap:.6rem;align-items:center;font-size:.9rem;min-height:2.5rem;margin-top:.6rem">
                 <input type="checkbox" wire:model="calisanImzaAlani"> Belgede boş "Çalışan imzası" alanı olsun
             </label>
+            <label style="display:flex;gap:.6rem;align-items:center;font-size:.9rem;min-height:2.5rem;margin-top:.2rem">
+                <input type="checkbox" wire:model="isverenHatirlatma"> Eğitimi bitirmeyenler işverene otomatik e-postayla hatırlatılsın ({{ \App\Support\OnlineEgitimIsverenHatirlatma::ARALIK_GUN }} günde bir)
+            </label>
         </x-filament::section>
 
         <x-filament::section icon="heroicon-o-check-badge" icon-color="primary">

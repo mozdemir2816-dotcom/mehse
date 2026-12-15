@@ -2,10 +2,13 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Concerns\SinirliErisim;
+use App\Models\EgitimDersi;
 use App\Models\EgitimPaketi;
 use App\Models\Firma;
 use App\Models\UzaktanEgitimFirmaAyari;
 use App\Support\FirmaImza;
+use App\Support\KomutaFirma;
 use BackedEnum;
 use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
@@ -21,7 +24,7 @@ use UnitEnum;
  */
 class UzaktanEgitimFirmaAyarlari extends Page
 {
-    use \App\Filament\Concerns\SinirliErisim;
+    use SinirliErisim;
 
     protected string $view = 'filament.pages.uzaktan-egitim-firma-ayarlari';
 
@@ -59,12 +62,14 @@ class UzaktanEgitimFirmaAyarlari extends Page
 
     public bool $calisanImzaAlani = false;
 
+    public bool $isverenHatirlatma = true;
+
     public bool $icerikOnayi = false;
 
     public function mount(): void
     {
         $this->paketId = array_key_first($this->paketler) ?: null;
-        if (! $this->firmaId && ($firmaId = request()->integer('firma') ?: \App\Support\KomutaFirma::baslangic($this->firmalar))) {
+        if (! $this->firmaId && ($firmaId = request()->integer('firma') ?: KomutaFirma::baslangic($this->firmalar))) {
             $this->firmaId = $firmaId;
         }
         $this->yukle();
@@ -72,7 +77,7 @@ class UzaktanEgitimFirmaAyarlari extends Page
 
     public function updatedFirmaId(): void
     {
-        \App\Support\KomutaFirma::sec($this->firmaId);
+        KomutaFirma::sec($this->firmaId);
         $this->yukle();
     }
 
@@ -127,7 +132,7 @@ class UzaktanEgitimFirmaAyarlari extends Page
         return $this->paket?->dersler()->orderBy('sira')->get()
             ->groupBy(fn ($d) => $d->modul ?: 0)
             ->map(fn ($g, $modul) => [
-                'konu' => $modul ? (\App\Models\EgitimDersi::MODULLER[$modul] ?? 'Diğer') : 'Diğer dersler',
+                'konu' => $modul ? (EgitimDersi::MODULLER[$modul] ?? 'Diğer') : 'Diğer dersler',
                 'videolar' => $g->map(fn ($d) => $d->baslik)->all(),
                 'dk' => (int) round($g->sum('sure_sn') / 60),
             ])->values()->all() ?? [];
@@ -154,6 +159,7 @@ class UzaktanEgitimFirmaAyarlari extends Page
         $this->kaseBas = $ayar?->kase_bas ?? true;
         $this->logoKonumu = $ayar?->logo_konumu ?? 'yok';
         $this->calisanImzaAlani = (bool) $ayar?->calisan_imza_alani;
+        $this->isverenHatirlatma = $ayar?->isveren_hatirlatma ?? true;
         $this->icerikOnayi = $this->onayli;
     }
 
@@ -181,6 +187,7 @@ class UzaktanEgitimFirmaAyarlari extends Page
             'kase_bas' => $this->kaseBas,
             'logo_konumu' => $this->logoKonumu,
             'calisan_imza_alani' => $this->calisanImzaAlani,
+            'isveren_hatirlatma' => $this->isverenHatirlatma,
         ]);
 
         // İçerik onayı: işaretliyse mevcut paket + içerik sürümü onaylanır; kaldırılırsa geri alınır.

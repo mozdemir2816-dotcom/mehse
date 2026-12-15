@@ -1,5 +1,8 @@
 <?php
 
+use App\Models\Basvuru;
+use App\Models\Firma;
+use App\Models\TeklifTalebi;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -22,7 +25,7 @@ Schedule::call(fn () => Artisan::call('queue:work', ['--stop-when-empty' => true
 // Firmalar Çöp Kutusu: süresi (Firma::COP_SURESI_AY) dolanları kalıcı sil.
 // KVKK saklama süreleri: teklif talepleri 1 yıl, reddedilen başvurular 1 yıl (yasal/kvkk.blade.php).
 // Sunucuda cron yoksa Firmalar listesi açılırken de temizlenir (ListFirmas::mount).
-Schedule::call(fn () => Artisan::call('model:prune', ['--model' => [\App\Models\Firma::class, \App\Models\TeklifTalebi::class, \App\Models\Basvuru::class]]))
+Schedule::call(fn () => Artisan::call('model:prune', ['--model' => [Firma::class, TeklifTalebi::class, Basvuru::class]]))
     ->name('model:prune')->daily()->withoutOverlapping(60);
 
 // Telefon bildirimi: her sabah yeni kritik/uyarıların özeti (App\Support\TelefonBildirimi).
@@ -64,3 +67,10 @@ Schedule::call(fn () => Artisan::call('isg:send-unacknowledged-teblig-reminders'
     ->hourly()
     ->timezone('Europe/Istanbul')
     ->withoutOverlapping(15);
+
+// Online eğitim işveren hatırlatması (14.12.2026): eğitimi bitirmeyen personel listesi, 3 günde bir, 10:00.
+Schedule::call(fn () => Artisan::call('egitim:isveren-hatirlat'))
+    ->name('egitim:isveren-hatirlat')
+    ->dailyAt('10:00')
+    ->timezone('Europe/Istanbul')
+    ->withoutOverlapping(30);

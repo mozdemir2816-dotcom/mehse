@@ -22,6 +22,8 @@
     </div>
 
 
+    @include('filament.pages.partials.uzaktan-egitim-isveren-hatirlatma')
+
     {{-- ===================== GÖNDERİLENLER (kart listesi) ===================== --}}
     @if ($this->gorunum === 'kart')
         @php
