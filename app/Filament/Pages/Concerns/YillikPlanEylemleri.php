@@ -155,6 +155,93 @@ trait YillikPlanEylemleri
                         ->send();
                 }),
 
+            Action::make('egitimKatilimdanGuncelle')
+                ->label("Eğitim Katılım'dan Güncelle")
+                ->icon('heroicon-o-arrow-down-on-square-stack')
+                ->color('success')
+                ->visible(fn () => $this->plan() !== null && $this->sekme === 'egitim')
+                ->modalHeading("Eğitim Katılım'dan 4 Bölümü Güncelle")
+                ->modalDescription("Eğitim Katılım'da kayıtlı 4 bölümden (Genel, Sağlık, Teknik, İşe ve İşyerine Özgü Riskler) seçtiklerinizi doğrudan Yıllık Eğitim Planı'na aktarın. Eşleşen konulardaki mevcut Planlandı (P) / Gerçekleşti (G) ayları ile 5. Bölüm (Diğer Eğitimler) korunur.")
+                ->modalSubmitActionLabel('Güncelle')
+                ->modalWidth(Width::TwoExtraLarge)
+                ->schema([
+                    \Filament\Forms\Components\Select::make('kaynak_id')
+                        ->label('Eğitim Katılım Kaynağı')
+                        ->options(fn () => $this->egitimKatilimKaynakSecenekleri())
+                        ->default(fn () => array_key_first($this->egitimKatilimKaynakSecenekleri()) ?? 'varsayilan')
+                        ->searchable()
+                        ->required()
+                        ->helperText('Firmanın kayıtlı 4 bölümlü Eğitim Katılım formları en yeniden eskiye listelenir; kayıt yoksa güncel Firma / Sektör 4 bölüm şablonu seçilebilir.'),
+                    CheckboxList::make('bolumler')
+                        ->label('Aktarılacak 4 Bölüm')
+                        ->options([
+                            'genel' => '1. Genel Konular',
+                            'saglik' => '2. Sağlık Konuları',
+                            'teknik' => '3. Teknik Konular',
+                            'ise_ozgu' => '4. İşe ve İşyerine Özgü Riskler',
+                        ])
+                        ->default(['genel', 'saglik', 'teknik', 'ise_ozgu'])
+                        ->columns(2)
+                        ->required()
+                        ->minItems(1),
+                    Radio::make('islem')
+                        ->label('Güncelleme Şekli')
+                        ->options([
+                            'guncelle' => "Seçili bölümleri Eğitim Katılım'daki konularla güncelle (tamamlanan G ayları korunur)",
+                            'ekle' => 'Mevcut konulara dokunmadan yalnızca eksik konuları ekle',
+                        ])
+                        ->default('guncelle')
+                        ->required(),
+                ])
+                ->action(function (array $data): void {
+                    $sonuc = $this->egitimKatilimdan4BolumGuncelle(
+                        (string) ($data['kaynak_id'] ?? 'varsayilan'),
+                        (array) ($data['bolumler'] ?? ['genel', 'saglik', 'teknik', 'ise_ozgu']),
+                        (string) ($data['islem'] ?? 'guncelle'),
+                    );
+
+                    if (! ($sonuc['ok'] ?? false)) {
+                        Notification::make()
+                            ->title('Güncelleme yapılamadı')
+                            ->body($sonuc['mesaj'] ?? 'Lütfen geçerli bir kaynak ve en az bir bölüm seçin.')
+                            ->warning()
+                            ->send();
+
+                        return;
+                    }
+
+                    $etiketler = [
+                        'genel' => '1. Genel',
+                        'saglik' => '2. Sağlık',
+                        'teknik' => '3. Teknik',
+                        'ise_ozgu' => '4. İşe Özgü',
+                    ];
+                    $guncellenen = collect($sonuc['guncellenen_bolumler'])
+                        ->map(fn (string $k) => $etiketler[$k] ?? $k)
+                        ->implode(', ');
+                    $bos = collect($sonuc['bos_bolumler'])
+                        ->map(fn (string $k) => $etiketler[$k] ?? $k)
+                        ->implode(', ');
+
+                    $govde = sprintf(
+                        'Güncellenen bölümler: %s · %d yeni konu eklendi, %d mevcut konu korundu (toplam %d konu). RG 02.04.2026 süreleri dengelendi.',
+                        $guncellenen !== '' ? $guncellenen : '—',
+                        $sonuc['eklenen'],
+                        $sonuc['korunan'],
+                        $sonuc['toplam'],
+                    );
+
+                    if ($bos !== '') {
+                        $govde .= " Kaynakta konusu boş olan bölümler korundu: {$bos}.";
+                    }
+
+                    Notification::make()
+                        ->title("Yıllık Eğitim Planı Eğitim Katılım'dan güncellendi")
+                        ->body($govde)
+                        ->success()
+                        ->send();
+                }),
+
             Action::make('otomatikPlanUret')
                 ->label('Otomatik Plan Üret')
                 ->icon('heroicon-o-sparkles')

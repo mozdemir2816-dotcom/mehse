@@ -279,6 +279,23 @@ class YillikEgitimPlanlayici
             $kalanOnline = max(0.0, round($b['ilk_online'] - $elleOnlineToplam, 2));
             $kalanYy = max(0.0, round($b['ilk_yuz_yuze'] - $elleYyToplam, 2));
 
+            // Bölümde yüz yüze/karma satır kalmadıysa (ör. S4 veya T4/T5/T10/T12 seçilmemişse)
+            // yasal yüz yüze saat boşa düşmesin: bölümün son satırını karma yap.
+            if ($kalanYy > 0 && $yyIdx === [] && $indeksler !== []) {
+                $sonIdx = $indeksler[array_key_last($indeksler)];
+                $yyIdx[] = $sonIdx;
+                $satirlar[$sonIdx]['yontem'] = in_array($sonIdx, $onlineIdx, true) ? 'karma' : 'yuz_yuze';
+                if (empty($satirlar[$sonIdx]['egitim_yeri']) || array_key_exists((string) $satirlar[$sonIdx]['egitim_yeri'], self::EGITIM_YERLERI)) {
+                    $satirlar[$sonIdx]['egitim_yeri'] = self::varsayilanEgitimYeri($satirlar[$sonIdx]['yontem'], $kat);
+                }
+            }
+
+            // Bölümde online satır kalmadıysa kalan online saati yüz yüze havuzuna aktar (yüz yüze her zaman geçerlidir).
+            if ($kalanOnline > 0 && $onlineIdx === [] && $yyIdx !== []) {
+                $kalanYy = round($kalanYy + $kalanOnline, 2);
+                $kalanOnline = 0.0;
+            }
+
             $onlinePay = self::saatDagit($kalanOnline, $onlineIdx);
             $yyPay = self::saatDagit($kalanYy, $yyIdx);
 

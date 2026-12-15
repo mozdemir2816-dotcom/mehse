@@ -2,6 +2,12 @@
 
 namespace App\Filament\Pages\Concerns;
 
+use App\Models\EgitimKatilim;
+use App\Support\EgitimFirmaIcerigi;
+use App\Support\EgitimIcerikOlusturucu;
+use App\Support\EgitimKonulari;
+use App\Support\IseOzguEgitimKutuphanesi;
+use App\Support\IseOzguSenkron;
 use App\Support\IsKalemiKutuphanesi;
 use App\Support\YillikEgitimPlanlayici;
 use Filament\Notifications\Notification;
@@ -622,5 +628,341 @@ trait YillikEgitimPlaniIslemleri
 
         $p->update(['egitimler' => $egitimler]);
         unset($this->plan, $this->egitimAnalizi);
+    }
+
+    /**
+     * Yıllık Eğitim Planı için Eğitim Katılım kaynak seçeneklerini döndürür:
+     * Firmanın kayıtlı "İş Sağlığı ve Güvenliği" (genel, 4 bölümlü) Eğitim Katılım formları
+     * + her zaman erişilebilen güncel firma/sektör 4 bölüm şablonu.
+     *
+     * @return array<string, string>
+     */
+    public function egitimKatilimKaynakSecenekleri(): array
+    {
+        $secenekler = [];
+
+        if ($this->firma) {
+            $kayitlar = EgitimKatilim::query()
+                ->where('firma_id', $this->firma->id)
+                ->where(fn ($q) => $q->whereNull('baslik_anahtari')->orWhere('baslik_anahtari', 'genel'))
+                ->latest('belge_tarihi')
+                ->latest('id')
+                ->limit(30)
+                ->get();
+
+            foreach ($kayitlar as $k) {
+                $secimler = (array) ($k->konu_secimleri ?? []);
+                $g = $this->dahilMaddeSayisi($secimler['genel_konular'] ?? []);
+                $s = $this->dahilMaddeSayisi($secimler['saglik_konulari'] ?? []);
+                $t = $this->dahilMaddeSayisi($secimler['teknik_konular'] ?? []);
+                $o = $this->dahilMaddeSayisi($secimler['isyerine_ozgu']['maddeler'] ?? []);
+                $toplam = $g + $s + $t + $o;
+
+                $tarih = $k->belge_tarihi ? $k->belge_tarihi->format('d.m.Y') : 'Tarihsiz';
+                $tur = $k->egitim_turu === 'tekrar' ? 'Tekrar' : 'İlk Eğitim';
+                $ekip = filled($k->is_kolu) ? ' · '.$k->is_kolu : '';
+                $belgeNo = $k->belge_no ?: ('#'.$k->id);
+
+                $secenekler['katilim:'.$k->id] = sprintf(
+                    '%s · %s (%s)%s — %d konu (G:%d / S:%d / T:%d / Ö:%d)',
+                    $belgeNo,
+                    $tarih,
+                    $tur,
+                    $ekip,
+                    $toplam,
+                    $g,
+                    $s,
+                    $t,
+                    $o,
+                );
+            }
+        }
+
+        $secenekler['varsayilan'] = 'Eğitim Katılım güncel 4 bölüm içeriği (Firma / Sektör Şablonu)';
+
+        return $secenekler;
+    }
+
+    /**
+     * Seçilen Eğitim Katılım kaynağından 4 bölümün dahil edilmiş konularını çözer.
+     * Başka firmaya ait veya geçersiz kayıt ID'sinde null döndürür (IDOR koruması).
+     *
+     * @return array<string, array<int, array{konu: string, kod: ?string}>>|null
+     */
+    public function egitimKatilimdanKonulariCoz(string $kaynak): ?array
+    {
+        if (! $this->firma) {
+            return null;
+        }
+
+        if (str_starts_with($kaynak, 'katilim:')) {
+            $id = (int) substr($kaynak, 8);
+            $katilim = EgitimKatilim::query()
+                ->where('firma_id', $this->firma->id)
+                ->where(fn ($q) => $q->whereNull('baslik_anahtari')->orWhere('baslik_anahtari', 'genel'))
+                ->find($id);
+
+            if (! $katilim) {
+                return null;
+            }
+
+            $secimler = (array) ($katilim->konu_secimleri ?? []);
+        } elseif ($kaynak === 'varsayilan') {
+            $sektor = IseOzguSenkron::firmaGrubuOku($this->firma)
+                ?: EgitimIcerikOlusturucu::naceSektoru($this->firma->nace_kodu);
+            $secimler = EgitimFirmaIcerigi::bosForm($this->firma, 'genel', $sektor, 'ilk');
+
+            if (empty($secimler['isyerine_ozgu']['maddeler'])) {
+                $kutuphane = IseOzguEgitimKutuphanesi::firmaIcin($this->firma)
+                    ->map(fn (array $k) => ['madde' => $k['ad'], 'dahil' => true])
+                    ->values()
+                    ->all();
+                if ($kutuphane !== []) {
+                    $secimler['isyerine_ozgu'] = ['maddeler' => $kutuphane];
+                }
+            }
+        } else {
+            return null;
+        }
+
+        $blokHaritasi = [
+            'genel' => $secimler['genel_konular'] ?? [],
+            'saglik' => $secimler['saglik_konulari'] ?? [],
+            'teknik' => $secimler['teknik_konular'] ?? [],
+            'ise_ozgu' => $secimler['isyerine_ozgu']['maddeler'] ?? [],
+        ];
+
+        $sonuc = [];
+        foreach ($blokHaritasi as $kategori => $maddeler) {
+            $sonuc[$kategori] = [];
+            $gorulen = [];
+
+            foreach ((array) $maddeler as $m) {
+                if (! is_array($m)) {
+                    $metin = trim((string) $m);
+                    $dahil = true;
+                    $kod = $kategori !== 'ise_ozgu' ? EgitimKonulari::kodBul($metin) : null;
+                } else {
+                    $dahil = ($m['dahil'] ?? true) !== false;
+                    $metin = trim((string) ($m['madde'] ?? $m['konu'] ?? ''));
+                    $kod = $kategori !== 'ise_ozgu' ? EgitimKonulari::maddeKodu($m) : null;
+                }
+
+                if (! $dahil || $metin === '') {
+                    continue;
+                }
+
+                $anahtar = $kod ? 'kod:'.$kod : 'ad:'.EgitimKonulari::normalize($metin);
+                if (isset($gorulen[$anahtar])) {
+                    continue;
+                }
+                $gorulen[$anahtar] = true;
+
+                $sonuc[$kategori][] = [
+                    'konu' => $metin,
+                    'kod' => $kod,
+                ];
+            }
+        }
+
+        return $sonuc;
+    }
+
+    /**
+     * Eğitim Katılım'da kayıtlı 4 bölümden seçilenleri Yıllık Eğitim Planı'na aktarır/günceller.
+     * Mevcut eşleşen satırların Planlandı (P) / Gerçekleşti (G) ayları, seçilmeyen bölümler
+     * ve 5. Bölüm (Diğer Eğitimler) her zaman korunur.
+     *
+     * @param  array<int, string>  $bolumler
+     * @return array{ok: bool, mesaj?: string, eklenen: int, korunan: int, guncellenen_bolumler: array<int, string>, bos_bolumler: array<int, string>, toplam: int}
+     */
+    public function egitimKatilimdan4BolumGuncelle(string $kaynak, array $bolumler, string $islem = 'guncelle'): array
+    {
+        $plan = $this->plan();
+        if (! $plan || ! $this->firma) {
+            return ['ok' => false, 'mesaj' => 'Aktif firma veya yıllık plan bulunamadı.', 'eklenen' => 0, 'korunan' => 0, 'guncellenen_bolumler' => [], 'bos_bolumler' => [], 'toplam' => 0];
+        }
+
+        $gecerliBolumler = ['genel', 'saglik', 'teknik', 'ise_ozgu'];
+        $seciliBolumler = array_values(array_intersect($gecerliBolumler, array_map('strval', $bolumler)));
+        if ($seciliBolumler === []) {
+            return ['ok' => false, 'mesaj' => 'En az bir bölüm seçmelisiniz.', 'eklenen' => 0, 'korunan' => 0, 'guncellenen_bolumler' => [], 'bos_bolumler' => [], 'toplam' => 0];
+        }
+
+        $kaynakKonulari = $this->egitimKatilimdanKonulariCoz($kaynak);
+        if ($kaynakKonulari === null) {
+            return ['ok' => false, 'mesaj' => 'Seçilen Eğitim Katılım kaydı bu firmaya ait değil veya bulunamadı.', 'eklenen' => 0, 'korunan' => 0, 'guncellenen_bolumler' => [], 'bos_bolumler' => [], 'toplam' => 0];
+        }
+
+        $islem = $islem === 'ekle' ? 'ekle' : 'guncelle';
+        $mevcutEgitimler = array_values((array) ($plan->egitimler ?? []));
+
+        // Mevcut satırları kategoriye göre grupla + eşleştirme indekslerini kur (P/G aylarını korumak için).
+        $kategoriGruplari = ['genel' => [], 'saglik' => [], 'teknik' => [], 'ise_ozgu' => [], 'diger' => []];
+        $bilinmeyenler = [];
+        $kodIndeks = [];
+        $adIndeks = [];
+
+        foreach ($mevcutEgitimler as $satir) {
+            $kat = (string) ($satir['kategori'] ?? 'diger');
+            if (array_key_exists($kat, $kategoriGruplari)) {
+                $kategoriGruplari[$kat][] = $satir;
+            } else {
+                $bilinmeyenler[] = $satir;
+            }
+
+            $kod = $satir['kod'] ?? ($kat !== 'ise_ozgu' && $kat !== 'diger' ? EgitimKonulari::kodBul($satir['konu'] ?? null) : null);
+            if ($kod && ! isset($kodIndeks[$kat][$kod])) {
+                $kodIndeks[$kat][$kod] = $satir;
+            }
+
+            $norm = EgitimKonulari::normalize($satir['konu'] ?? '');
+            if ($norm !== '' && ! isset($adIndeks[$kat][$norm])) {
+                $adIndeks[$kat][$norm] = $satir;
+            }
+        }
+
+        $eklenen = 0;
+        $korunan = 0;
+        $guncellenenBolumler = [];
+        $bosBolumler = [];
+
+        foreach ($seciliBolumler as $kat) {
+            $gelenler = $kaynakKonulari[$kat] ?? [];
+            if ($gelenler === []) {
+                $bosBolumler[] = $kat;
+                continue;
+            }
+
+            $ornekSatir = $kategoriGruplari[$kat][0] ?? null;
+            $varsayilanAylar = is_array($ornekSatir['aylar'] ?? null)
+                ? array_map(fn ($d) => $d === 'tamamlandi' ? 'planlandi' : $d, array_pad($ornekSatir['aylar'], 12, 'bos'))
+                : array_fill(0, 12, 'bos');
+
+            $yeniBolum = $islem === 'ekle' ? $kategoriGruplari[$kat] : [];
+            $ekliAnahtarlar = [];
+
+            if ($islem === 'ekle') {
+                foreach ($yeniBolum as $mevcut) {
+                    $mKod = $mevcut['kod'] ?? ($kat !== 'ise_ozgu' ? EgitimKonulari::kodBul($mevcut['konu'] ?? null) : null);
+                    if ($mKod) {
+                        $ekliAnahtarlar['kod:'.$mKod] = true;
+                    }
+                    $mNorm = EgitimKonulari::normalize($mevcut['konu'] ?? '');
+                    if ($mNorm !== '') {
+                        $ekliAnahtarlar['ad:'.$mNorm] = true;
+                    }
+                    $korunan++;
+                }
+            }
+
+            foreach ($gelenler as $madde) {
+                $konu = $madde['konu'];
+                $kod = $madde['kod'];
+                $norm = EgitimKonulari::normalize($konu);
+
+                if ($islem === 'ekle') {
+                    if (($kod && isset($ekliAnahtarlar['kod:'.$kod])) || ($norm !== '' && isset($ekliAnahtarlar['ad:'.$norm]))) {
+                        continue;
+                    }
+                }
+
+                $eslesen = ($kod && isset($kodIndeks[$kat][$kod]))
+                    ? $kodIndeks[$kat][$kod]
+                    : ($norm !== '' && isset($adIndeks[$kat][$norm]) ? $adIndeks[$kat][$norm] : null);
+
+                if ($eslesen !== null && $islem === 'guncelle') {
+                    $satir = $eslesen;
+                    $satir['konu'] = $konu;
+                    $satir['kategori'] = $kat;
+                    if ($kod) {
+                        $satir['kod'] = $kod;
+                    }
+                    $yeniBolum[] = $satir;
+                    $korunan++;
+                } else {
+                    $yontem = YillikEgitimPlanlayici::zorunluYuzYuzeMi(['kategori' => $kat, 'konu' => $konu], $this->firma)
+                        ? 'yuz_yuze'
+                        : 'uzaktan';
+
+                    $satir = [
+                        'konu' => $konu,
+                        'kategori' => $kat,
+                        'yontem' => $yontem,
+                        'egitim_yeri' => YillikEgitimPlanlayici::varsayilanEgitimYeri($yontem, $kat),
+                        'plan_modu' => $this->egitimPlanModu,
+                        'hafta' => $ornekSatir['hafta'] ?? 2,
+                        'sure_saat' => null,
+                        'online_saat' => 0.0,
+                        'yuz_yuze_saat' => 0.0,
+                        'egitici' => $ornekSatir['egitici'] ?? ($kat === 'saglik' ? 'İŞYERİ HEKİMİ' : 'İŞ GÜVENLİĞİ UZMANI'),
+                        'hedef' => IsKalemiKutuphanesi::hedefOlustur($konu),
+                        'hedef_kitle' => $ornekSatir['hedef_kitle'] ?? 'Tüm Çalışanlar',
+                        'firma_ozel' => $kat === 'ise_ozgu',
+                        'aylar' => $varsayilanAylar,
+                    ];
+                    if ($kod) {
+                        $satir['kod'] = $kod;
+                    }
+
+                    $yeniBolum[] = $satir;
+                    $eklenen++;
+                }
+
+                if ($kod) {
+                    $ekliAnahtarlar['kod:'.$kod] = true;
+                }
+                if ($norm !== '') {
+                    $ekliAnahtarlar['ad:'.$norm] = true;
+                }
+            }
+
+            $kategoriGruplari[$kat] = $yeniBolum;
+            $guncellenenBolumler[] = $kat;
+        }
+
+        $yeniEgitimler = array_values([
+            ...$kategoriGruplari['genel'],
+            ...$kategoriGruplari['saglik'],
+            ...$kategoriGruplari['teknik'],
+            ...$kategoriGruplari['ise_ozgu'],
+            ...$kategoriGruplari['diger'],
+            ...$bilinmeyenler,
+        ]);
+
+        $yeniEgitimler = YillikEgitimPlanlayici::satirlaraUygula($yeniEgitimler, $this->firma, $this->egitimPlanModu, true);
+
+        $plan->update(['egitimler' => $yeniEgitimler]);
+        unset($this->plan, $this->egitimAnalizi);
+
+        return [
+            'ok' => true,
+            'eklenen' => $eklenen,
+            'korunan' => $korunan,
+            'guncellenen_bolumler' => $guncellenenBolumler,
+            'bos_bolumler' => $bosBolumler,
+            'toplam' => count($yeniEgitimler),
+        ];
+    }
+
+    /** @param  mixed  $maddeler */
+    private function dahilMaddeSayisi(mixed $maddeler): int
+    {
+        if (! is_array($maddeler)) {
+            return 0;
+        }
+
+        $sayi = 0;
+        foreach ($maddeler as $m) {
+            if (is_array($m)) {
+                if (($m['dahil'] ?? true) !== false && filled(trim((string) ($m['madde'] ?? $m['konu'] ?? '')))) {
+                    $sayi++;
+                }
+            } elseif (filled(trim((string) $m))) {
+                $sayi++;
+            }
+        }
+
+        return $sayi;
     }
 }

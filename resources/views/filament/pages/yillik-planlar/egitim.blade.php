@@ -106,6 +106,9 @@
                     <span style="font-family:monospace;font-size:.68rem;color:var(--mt-metin-soluk, #64748b)" title="SHA-256 Belge Bütünlük Özeti">SHA-256: {{ $yepHashKisa }}</span>
                 </div>
                 <div style="display:flex;flex-wrap:wrap;align-items:center;gap:.35rem">
+                    <x-filament::button size="xs" color="success" icon="heroicon-o-arrow-down-on-square-stack" wire:click="mountAction('egitimKatilimdanGuncelle')">
+                        Eğitim Katılım'dan 4 Bölümü Güncelle
+                    </x-filament::button>
                     @if (\App\Filament\Pages\UzaktanEgitimAtama::canAccess())
                         <x-filament::button size="xs" color="info" icon="heroicon-o-computer-desktop" tag="a" :href="\App\Filament\Pages\UzaktanEgitimAtama::getUrl(['firma' => $this->firmaId])">
                             Online Eğitim Ata →
