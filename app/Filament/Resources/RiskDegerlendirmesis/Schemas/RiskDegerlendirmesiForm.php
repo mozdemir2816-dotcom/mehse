@@ -82,7 +82,7 @@ class RiskDegerlendirmesiForm
                             TextInput::make('unvan')->label('Unvanı / Görevi')
                                 ->placeholder('İşveren / İGU / Çalışan temsilcisi / Destek elemanı / Bilgi sahibi çalışan'),
                             FileUpload::make('imza_gorseli')->label('İmza (opsiyonel)')
-                                ->image()->disk('public')->directory('risk-ekip-imza')->imageEditor()
+                                ->image()->maxSize(5120)->disk('public')->directory('risk-ekip-imza')->imageEditor()
                                 ->columnSpanFull(),
                         ]),
                 ]),

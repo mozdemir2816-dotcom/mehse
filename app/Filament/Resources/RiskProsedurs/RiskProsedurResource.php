@@ -90,6 +90,7 @@ class RiskProsedurResource extends Resource
                             ->disk('local')->directory('risk-prosedur-yukleme')
                             ->preserveFilenames()
                             ->acceptedFileTypes(['application/vnd.openxmlformats-officedocument.wordprocessingml.document'])
+                            ->maxSize(20480)
                             ->required(),
                     ])
                     ->action(function (array $data): void {

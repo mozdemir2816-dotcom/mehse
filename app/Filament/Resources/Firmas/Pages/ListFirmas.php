@@ -76,6 +76,7 @@ class ListFirmas extends ListRecords
                                 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
                                 'application/vnd.ms-excel',
                             ])
+                            ->maxSize(15360)
                             ->required(),
                         Radio::make('kapsam')
                             ->label('Ne yapılsın?')
@@ -155,6 +156,7 @@ class ListFirmas extends ListRecords
                             'application/vnd.ms-excel',
                             'text/csv',
                         ])
+                        ->maxSize(15360)
                         ->required()
                         ->helperText('Beklenen sütunlar (şablonu indirin): '.implode(', ', FirmaExcelIceAktarici::SABLON_BASLIKLARI)),
                 ])

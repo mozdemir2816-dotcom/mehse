@@ -602,6 +602,7 @@ class TalimatOlustur extends Page
                                 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
                                 'application/vnd.ms-excel',
                             ])
+                            ->maxSize(20480)
                             ->helperText('Word (.docx), PDF veya Excel (.xlsx). Eski .doc dosyalarını Word\'de .docx olarak kaydedin; taranmış (resim) PDF okunamaz.')
                             ->required(),
                         Select::make('kategori')->label('Kategori')
@@ -628,12 +629,12 @@ class TalimatOlustur extends Page
                         FileUpload::make('dosya')->label('Dosya (Word/PDF)')
                             ->disk('public')
                             ->directory(fn () => 'talimatlar/'.$this->firmaId)
-                            ->preserveFilenames()
                             ->acceptedFileTypes([
                                 'application/pdf',
                                 'application/msword',
                                 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
                             ])
+                            ->maxSize(20480)
                             ->required(),
                     ])
                     ->action(function (array $data): void {
@@ -667,6 +668,7 @@ class TalimatOlustur extends Page
                                 'application/vnd.ms-excel',
                                 'text/csv',
                             ])
+                            ->maxSize(15360)
                             ->required()
                             ->helperText('Beklenen sütunlar (şablonu indirin): '.implode(', ', TalimatSablonuExcelIceAktarici::SABLON_BASLIKLARI)),
                     ])

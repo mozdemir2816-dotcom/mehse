@@ -281,7 +281,7 @@ Route::get('/paylasim/{tur}/{id}', \App\Http\Controllers\PaylasimPdfController::
 Route::post('/teklif-talebi', TeklifTalebiController::class)->middleware('throttle:5,60')->name('tanitim.teklif');
 
 // Yıllık Planlar tek sayfadan üç ayrı sayfaya bölündü (01.10.2026) — eski yer imleri (yalnızca Uzman/Admin).
-Route::middleware('role:admin,uzman')->group(function () {
+Route::middleware(['auth:web,isyeri', 'role:admin,uzman'])->group(function () {
     Route::redirect('/admin/yillik-planlar', '/admin/yillik-calisma-plani');
     Route::redirect('/admin/is-izni', '/admin/is-izin-formu', 301);
     Route::redirect('/admin/sertifika-olustur', '/admin/sertifika', 301);
@@ -344,9 +344,21 @@ Route::middleware(['auth:web,isyeri', 'role:admin,uzman'])->group(function () {
 
             /** @var User $user */
             $user = $request->user();
+            $firmaId = isset($veri['firma_id']) ? (int) $veri['firma_id'] : null;
+
+            if ($firmaId !== null) {
+                $erisimVar = \App\Models\Firma::query()
+                    ->whereKey($firmaId)
+                    ->where(function ($q) use ($user): void {
+                        $q->where('user_id', $user->id)
+                            ->orWhereIn('id', $user->erisilebilirFirmaIdleri());
+                    })
+                    ->exists();
+                abort_unless($erisimVar, 403, 'Bu firmaya not ekleme yetkiniz yok.');
+            }
 
             return response()->json([
-                'notlar' => \App\Support\UzmanNotlari::ekle($user, $veri['metin'], $veri['etiket'] ?? 'genel', $veri['firma_id'] ?? null),
+                'notlar' => \App\Support\UzmanNotlari::ekle($user, $veri['metin'], $veri['etiket'] ?? 'genel', $firmaId),
             ]);
         })->name('mehse.notlar.ekle');
 

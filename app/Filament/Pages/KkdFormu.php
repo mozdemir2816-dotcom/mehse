@@ -561,6 +561,7 @@ class KkdFormu extends Page
                         ->disk('local')
                         ->directory('sgk-ice-aktarim')
                         ->acceptedFileTypes(['application/pdf'])
+                        ->maxSize(15360)
                         ->multiple()
                         ->maxFiles(30)
                         ->required(),

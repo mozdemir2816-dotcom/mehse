@@ -75,9 +75,9 @@ class IsgProfesyoneliResource extends Resource
                 TextInput::make('telefon')->label('Telefon')->tel()->maxLength(30),
                 Toggle::make('aktif')->label('Aktif')->default(true),
                 FileUpload::make('kase_gorseli')->label('Kaşe görseli')
-                    ->image()->disk('public')->directory('isg-profesyonel-kase')->imageEditor(),
+                    ->image()->maxSize(5120)->disk('public')->directory('isg-profesyonel-kase')->imageEditor(),
                 FileUpload::make('imza_gorseli')->label('İmza görseli')
-                    ->image()->disk('public')->directory('isg-profesyonel-imza')->imageEditor(),
+                    ->image()->maxSize(5120)->disk('public')->directory('isg-profesyonel-imza')->imageEditor(),
             ]),
         ]);
     }

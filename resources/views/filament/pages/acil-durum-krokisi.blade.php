@@ -403,7 +403,7 @@
                     async kaydet() {
                         this.kaydediliyor = true;
                         try {
-                            let png = null; try { png = await this.pngVerisi(1.5); } catch (e) { console.warn('PNG üretilemedi', e); }
+                            let png = null; try { png = await this.pngVerisi(1.5); } catch (_) { png = null; }
                             await this.$wire.kaydet(kopya(this.d), png);
                             this.degisti = false;
                         } finally { this.kaydediliyor = false; }

@@ -71,6 +71,7 @@ class CalisanAksiyonlari
                         ->disk('local')
                         ->directory('sgk-ice-aktarim')
                         ->acceptedFileTypes(['application/pdf'])
+                        ->maxSize(15360)
                         ->multiple()
                         ->maxFiles(30)
                         ->required(),
@@ -125,6 +126,7 @@ class CalisanAksiyonlari
                             'application/vnd.ms-excel',
                             'text/csv',
                         ])
+                        ->maxSize(15360)
                         ->required()
                         ->live()
                         ->helperText('Beklenen sütunlar (Örnek Excel\'i indirin): '.implode(', ', CalisanExcelIceAktarici::SABLON_BASLIKLARI)),

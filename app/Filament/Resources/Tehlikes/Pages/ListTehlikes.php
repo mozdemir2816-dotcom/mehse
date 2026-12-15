@@ -44,6 +44,7 @@ class ListTehlikes extends ListRecords
                             'application/vnd.ms-excel',
                             'text/csv',
                         ])
+                        ->maxSize(20480)
                         ->required()
                         ->helperText('Beklenen sütunlar (şablonu indirin): '.implode(', ', TehlikeExcelIceAktarici::SABLON_BASLIKLARI)),
                     \Filament\Forms\Components\Toggle::make('yeni_klasor')
@@ -135,6 +136,7 @@ class ListTehlikes extends ListRecords
                             'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
                             'application/vnd.ms-excel',
                         ])
+                        ->maxSize(20480)
                         ->required()
                         ->helperText('Olasılık, Frekans ve Şiddet sütunları bulunan risk tablosu. Büyük dosyalarda yükleme birkaç dakika sürebilir.'),
                 ])
@@ -193,6 +195,7 @@ class ListTehlikes extends ListRecords
                     ->schema([
                         FileUpload::make('dosya')->label('Doldurulmuş Excel')->disk('local')->directory('excel-ice-aktarim')
                             ->acceptedFileTypes(['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'application/vnd.ms-excel', 'text/csv'])
+                            ->maxSize(20480)
                             ->required(),
                     ])
                     ->action(function (array $data): void {

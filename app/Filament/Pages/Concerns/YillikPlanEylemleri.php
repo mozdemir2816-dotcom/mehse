@@ -826,6 +826,7 @@ trait YillikPlanEylemleri
                 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
                 'application/vnd.ms-excel',
             ])
+            ->maxSize(15360)
             ->required();
     }
 

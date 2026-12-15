@@ -307,6 +307,7 @@ class IsbasiEgitim extends Page
                         ->disk('local')
                         ->directory('sgk-ice-aktarim')
                         ->acceptedFileTypes(['application/pdf'])
+                        ->maxSize(15360)
                         ->required(),
                 ])
                 ->action(function (array $data): void {
@@ -358,12 +359,12 @@ class IsbasiEgitim extends Page
                     FileUpload::make('dosya')->label('Sunum Dosyası (PowerPoint/PDF)')
                         ->disk('public')
                         ->directory(fn () => 'egitim-sunumlari/'.Filament::auth()->id())
-                        ->preserveFilenames()
                         ->acceptedFileTypes([
                             'application/pdf',
                             'application/vnd.ms-powerpoint',
                             'application/vnd.openxmlformats-officedocument.presentationml.presentation',
                         ])
+                        ->maxSize(20480)
                         ->required(),
                 ])
                 ->action(function (array $data): void {

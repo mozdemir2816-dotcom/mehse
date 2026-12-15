@@ -135,8 +135,9 @@
                             @if ($b->sorumlu) · Sorumlu: {{ $b->sorumlu }}@endif
                         </div>
                         @if ($b->onayBekliyorMu())
+                            @php $kanitZamani = ($b->submitted_for_approval_at ?? $b->isveren_kapanis_talebi_at)?->copy()->timezone('Europe/Istanbul')->format('d.m.Y H:i'); @endphp
                             <div style="font-size:.75rem;color:#b45309;font-weight:600;margin-top:.2rem">
-                                ⏳ {{ $b->isveren_kapanis_talebi_at->format('d.m.Y H:i') }} tarihinde kanıt gönderildi — İSG uzmanı onayı bekleniyor.
+                                ⏳ {{ $kanitZamani ? $kanitZamani.' tarihinde kanıt gönderildi' : 'Kanıt gönderildi' }} — İSG uzmanı onayı bekleniyor.
                             </div>
                         @elseif (! empty($b->isveren_ret_gecmisi))
                             @php $sonRet = end($b->isveren_ret_gecmisi); @endphp

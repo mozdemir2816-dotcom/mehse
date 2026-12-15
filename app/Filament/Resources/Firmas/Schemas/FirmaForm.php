@@ -96,9 +96,9 @@ class FirmaForm
                     TextInput::make('isveren_ad')->label('İşveren')->maxLength(255),
                     TextInput::make('isveren_vekili')->label('İşveren vekili')->maxLength(255),
                     FileUpload::make('isveren_kase_gorseli')->label('İşveren kaşesi (opsiyonel)')
-                        ->image()->disk('public')->directory('isveren-kase')->imageEditor(),
+                        ->image()->maxSize(5120)->disk('public')->directory('isveren-kase')->imageEditor(),
                     FileUpload::make('isveren_imza_gorseli')->label('İşveren imzası')
-                        ->image()->disk('public')->directory('isveren-imza')->imageEditor(),
+                        ->image()->maxSize(5120)->disk('public')->directory('isveren-imza')->imageEditor(),
                     TextInput::make('telefon')->label('Telefon')->tel()->maxLength(30),
                     TextInput::make('eposta')->label('E-posta')->email()->maxLength(255),
                     TextInput::make('il')->label('İl')->maxLength(50),
@@ -153,7 +153,7 @@ class FirmaForm
                     DatePicker::make('sozlesme_baslangic')->label('Sözleşme başlangıcı')->native(false)->displayFormat('d.m.Y'),
                     DatePicker::make('sozlesme_bitis')->label('Sözleşme bitişi')->native(false)->displayFormat('d.m.Y')
                         ->afterOrEqual('sozlesme_baslangic'),
-                    FileUpload::make('logo')->label('Firma logosu')->image()
+                    FileUpload::make('logo')->label('Firma logosu')->image()->maxSize(5120)
                         ->disk('public')->directory('firma-logo')->imageEditor(),
                     Toggle::make('aktif')->label('Aktif')->default(true),
                     Textarea::make('notlar')->label('Notlar')->rows(2)->columnSpanFull(),

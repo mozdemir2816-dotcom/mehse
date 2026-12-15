@@ -507,6 +507,7 @@ class MuayeneFormu extends Page
                         ->disk('local')
                         ->directory('sgk-ice-aktarim')
                         ->acceptedFileTypes(['application/pdf'])
+                        ->maxSize(15360)
                         ->required(),
                 ])
                 ->action(function (array $data): void {

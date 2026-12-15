@@ -1196,14 +1196,20 @@ class KurulToplantisi extends Page
         // 10.12.2026: Kapalı DÖF değiştirilemez; DÖF yalnız kapanış fotoğrafı varsa kapanır
         // (her kapanışta fotoğraf kuralı) — yoksa açık kalır ve uzman uyarılır (önceden 500 veriyordu).
         if (filled($kararlar[$index]['bulgu_id'] ?? null)) {
-            $bulgu = SahaBulgusu::find($kararlar[$index]['bulgu_id']);
+            $bulgu = SahaBulgusu::query()
+                ->where('firma_id', $t->firma_id)
+                ->find((int) $kararlar[$index]['bulgu_id']);
             if ($bulgu && ! $bulgu->kapaliMi()) {
                 if ($durum === 'tamamlandi') {
                     $foto = $bulgu->kapanis_kaniti_dosya ?: $bulgu->employer_proof_photo_path;
                     if (filled($foto)) {
+                        $simdi = now();
                         $bulgu->update([
                             'durum' => 'kapandi',
-                            'kapanis_tarihi' => now()->toDateString(),
+                            'kapanis_tarihi' => $simdi->toDateString(),
+                            'closed_at' => $simdi,
+                            'closed_by' => Filament::auth()->id(),
+                            'closed_by_name' => Filament::auth()->user()?->name,
                             'kapanis_kaniti_dosya' => $foto,
                         ]);
                     } else {
@@ -1213,7 +1219,7 @@ class KurulToplantisi extends Page
                             ->warning()
                             ->send();
                     }
-                } elseif ($bulgu->durum !== 'acik') {
+                } elseif (! $bulgu->onayBekliyorMu() && $bulgu->durum !== 'acik') {
                     $bulgu->update(['durum' => 'acik', 'kapanis_tarihi' => null]);
                 }
             }

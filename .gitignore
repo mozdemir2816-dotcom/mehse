@@ -34,3 +34,4 @@ Thumbs.db
 /.claude/settings.local.json
 
 /storage/fonts
+/public/indir/

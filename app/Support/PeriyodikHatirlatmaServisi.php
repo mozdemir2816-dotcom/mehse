@@ -239,7 +239,7 @@ class PeriyodikHatirlatmaServisi
                         return;
                     }
                     $baslik = trim((string) $ek->belge_no) ?: 'İSG Eğitim Yenilemesi';
-                    $isle('egitim', $firma, EgitimKatilim::class, (int) $ek->id, 'İSG Eğitimi', $baslik, $bitis, url('/admin/egitim-yenileme-takibi?firma='.$firma->id), false);
+                    $isle('egitim', $firma, EgitimKatilim::class, (int) $ek->id, 'İSG Eğitimi', $baslik, $bitis, url('/admin/egitim-takibi?firma='.$firma->id), false);
                 });
         }
 
@@ -260,7 +260,7 @@ class PeriyodikHatirlatmaServisi
                         return;
                     }
                     $baslik = $calisan->ad_soyad.' — İSG Eğitimi';
-                    $isle('egitim', $firma, EgitimKaydi::class, (int) $kayit->id, 'İSG Eğitimi', $baslik, $bitis, url('/admin/egitim-yenileme-takibi?firma='.$firma->id), false);
+                    $isle('egitim', $firma, EgitimKaydi::class, (int) $kayit->id, 'İSG Eğitimi', $baslik, $bitis, url('/admin/egitim-takibi?firma='.$firma->id), false);
                 });
         }
 

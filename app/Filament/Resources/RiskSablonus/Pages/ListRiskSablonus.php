@@ -47,6 +47,7 @@ class ListRiskSablonus extends ListRecords
                             'application/vnd.ms-excel',
                             'text/csv',
                         ])
+                        ->maxSize(15360)
                         ->required()
                         ->helperText('Sütun adlarınız ve sıralamanız önemli değil — başlık satırı ve olasılık/şiddet/frekans otomatik bulunur.'),
                 ])

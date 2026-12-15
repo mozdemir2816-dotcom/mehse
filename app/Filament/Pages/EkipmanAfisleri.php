@@ -147,7 +147,8 @@ class EkipmanAfisleri extends Page
                         ->label('Excel dosyası')
                         ->disk('local')
                         ->directory('afis-yukleme')
-                        ->acceptedFileTypes(['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'application/vnd.ms-excel']),
+                        ->acceptedFileTypes(['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'application/vnd.ms-excel'])
+                        ->maxSize(15360),
                     Textarea::make('metin')
                         ->label('ya da Gemini tablosunu yapıştırın')
                         ->rows(8),

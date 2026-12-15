@@ -504,6 +504,7 @@ class PeriyodikKontrol extends Page
                             'application/vnd.ms-excel',
                             'text/csv',
                         ])
+                        ->maxSize(15360)
                         ->required()
                         ->helperText('Beklenen sütunlar: '.implode(', ', EkipmanExcelIceAktarici::SABLON_BASLIKLARI)),
                 ])

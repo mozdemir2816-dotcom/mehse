@@ -46,7 +46,7 @@ class RamakKalaBildirimServisi
         $nokta->setRelation('firma', $firma);
 
         $adminUrl = url('/admin/hizli-saha-bulgusu?firma='.$firma->id);
-        $isyeriUrl = url('/isyeri/evraklar');
+        $isyeriUrl = url('/isyeri/dofler');
 
         // 1. İŞVEREN BİLDİRİMİ (DB + Mail + WhatsApp Cloud API)
         $isverenBildirildi = self::isvereneBildir($firma, $bulgu, $nokta, $bildirimTuru, $anonim, $bildirenAd, $isyeriUrl);

@@ -391,6 +391,7 @@ class JsaDegerlendirmesi extends Page
                             'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
                             'application/vnd.ms-excel',
                         ])
+                        ->maxSize(15360)
                         ->required(),
                 ])
                 ->action(function (array $data): void {

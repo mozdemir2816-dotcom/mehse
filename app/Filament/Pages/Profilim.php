@@ -706,6 +706,7 @@ class Profilim extends Page
                         'application/vnd.ms-excel',
                         'text/csv',
                     ])
+                    ->maxSize(15360)
                     ->required(),
             ])
             ->action(function (array $data): void {
