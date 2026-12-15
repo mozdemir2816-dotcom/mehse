@@ -165,11 +165,9 @@ Route::get('/isyeri/sifre-belirle/{token}', [\App\Http\Controllers\IsyeriSifreCo
 Route::post('/isyeri/sifre-belirle/{token}', [\App\Http\Controllers\IsyeriSifreController::class, 'belirleKaydet'])
     ->where('token', '[A-Za-z0-9]{20,80}')->middleware('throttle:10,1')->name('isyeri.sifre.belirle.kaydet');
 
-// Çalışanlar için giriş gerektirmeyen QR kod ile Saha Risk / Ramak Kala Bildirimi (C16).
+// Eski basılı QR posterleri için geriye uyumlu 301 yönlendirme → tek standart /bildir/{token}.
 Route::get('/risk-bildir/{firma}/{imza}', [\App\Http\Controllers\QrRiskBildirimController::class, 'goster'])
     ->whereNumber('firma')->where('imza', '[a-f0-9]{20}')->middleware('throttle:60,1')->name('risk.bildir');
-Route::post('/risk-bildir/{firma}/{imza}', [\App\Http\Controllers\QrRiskBildirimController::class, 'kaydet'])
-    ->whereNumber('firma')->where('imza', '[a-f0-9]{20}')->middleware('throttle:10,1')->name('risk.bildir.kaydet');
 
 // Taşeron Self-Servis Evrak & Başvuru Portalı — giriş gerektirmeden taşeron evrak yükler (K2).
 Route::get('/taseron-basvuru/{token}', [\App\Http\Controllers\TaseronBasvuruController::class, 'goster'])

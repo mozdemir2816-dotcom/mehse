@@ -262,8 +262,8 @@
                     {{ $ad }}
                 </label>
             @endforeach
-            <label title="İşe başlama tebliği ayrı bir kayıttır; Ön Bilgilendirme / Tebliğ sekmesinden hazırlanır" style="display:inline-flex;align-items:center;gap:.55rem;min-height:2.9rem;padding:0 1rem;border:1px dashed rgb(107 114 128 / .35);border-radius:9999px;font-size:.85rem;color:rgb(107 114 128)">
-                <a href="{{ \App\Filament\Pages\OnBilgilendirmeler::getUrl(['firma' => $firmaId]) }}" style="color:inherit;text-decoration:underline">İşe Başlama Tebliği → ayrı sekme</a>
+            <label title="Resmi işveren tebliği (SHA-256 + IP loglu) İşveren Tebliğ Kutusu'ndan hazırlanır" style="display:inline-flex;align-items:center;gap:.55rem;min-height:2.9rem;padding:0 1rem;border:1px dashed rgb(107 114 128 / .35);border-radius:9999px;font-size:.85rem;color:rgb(107 114 128)">
+                <a href="{{ \App\Filament\Pages\IsverenTebligleri::getUrl(['firma' => $firmaId]) }}" style="color:inherit;text-decoration:underline">İşveren Tebliğ Kutusu → ayrı sekme</a>
             </label>
         </div>
 

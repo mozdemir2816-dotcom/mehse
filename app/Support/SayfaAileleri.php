@@ -45,7 +45,7 @@ class SayfaAileleri
                 [Pages\DofOlustur::class, 'DÖF'],
                 [Pages\TespitOneriDefteri::class, 'Tespit Öneri Defteri'],
                 [Pages\OnayliDefterNushalari::class, 'Onaylı Defter Nüshaları'],
-                [Pages\OnBilgilendirmeler::class, 'Ön Bilgilendirme / Tebliğ'],
+                [Pages\IsverenTebligleri::class, 'İşveren Tebliğ Kutusu'],
             ],
             // Risk & Tehlike Yönetimi: 12 sayfa → 3 ana sekme (30.10.2026); GRUPLAR['risk'] bkz.
             'risk' => [
@@ -299,7 +299,7 @@ class SayfaAileleri
             [
                 'etiket' => 'Yasal Rapor & Defter',
                 'ikon' => 'heroicon-o-document-text',
-                'siniflar' => [Pages\TespitOneriDefteri::class, Pages\OnayliDefterNushalari::class, Pages\AiSahaAnalizi::class, Pages\OnBilgilendirmeler::class],
+                'siniflar' => [Pages\TespitOneriDefteri::class, Pages\OnayliDefterNushalari::class, Pages\AiSahaAnalizi::class, Pages\IsverenTebligleri::class],
             ],
         ],
     ];

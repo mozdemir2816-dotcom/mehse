@@ -129,8 +129,11 @@ class IsverenTebligleri extends Page
         }
 
         if ($firmaId = request()->integer('firma') ?: KomutaFirma::baslangic($this->firmalar)) {
-            $this->firmaId = $firmaId;
-            $this->firmaMuhatapDoldur();
+            if (array_key_exists($firmaId, $this->firmalar)) {
+                $this->firmaId = $firmaId;
+                KomutaFirma::sec($this->firmaId);
+                $this->firmaMuhatapDoldur();
+            }
         }
     }
 

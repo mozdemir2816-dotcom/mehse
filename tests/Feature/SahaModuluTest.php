@@ -5,7 +5,7 @@ namespace Tests\Feature;
 use App\Filament\Pages\AiSahaAnalizi;
 use App\Filament\Pages\DofOlustur;
 use App\Filament\Pages\HizliSahaBulgusu;
-use App\Filament\Pages\OnBilgilendirmeler;
+use App\Filament\Pages\IsverenTebligleri;
 use App\Filament\Pages\SahaDenetimi;
 use App\Filament\Pages\TespitOneriDefteri;
 use App\Filament\Pages\ZiyaretModu;
@@ -61,7 +61,7 @@ class SahaModuluTest extends TestCase
         $this->assertSame([false, false, true], array_column($defter['ust'], 'aktif'));
         $this->assertCount(4, $defter['alt']);
 
-        foreach ([HizliSahaBulgusu::class, SahaDenetimi::class, TespitOneriDefteri::class, OnBilgilendirmeler::class] as $sinif) {
+        foreach ([HizliSahaBulgusu::class, SahaDenetimi::class, TespitOneriDefteri::class, IsverenTebligleri::class] as $sinif) {
             $this->assertNotNull(SayfaAileleri::sekmeGruplari([$sinif]), $sinif);
         }
 
@@ -80,7 +80,7 @@ class SahaModuluTest extends TestCase
         Livewire::test(SahaDenetimi::class)->assertSet('firmaId', $diger->id);
         Livewire::test(AiSahaAnalizi::class)->assertSet('firmaId', $diger->id);
         Livewire::test(TespitOneriDefteri::class)->assertSet('firmaId', $diger->id);
-        Livewire::test(OnBilgilendirmeler::class)->assertSet('firmaId', $diger->id);
+        Livewire::test(IsverenTebligleri::class)->assertSet('firmaId', $diger->id);
 
         // Başka sayfada firma değişince ortak bağlam da değişir.
         Livewire::test(DofOlustur::class)->set('firmaId', $this->firma->id);
@@ -114,7 +114,7 @@ class SahaModuluTest extends TestCase
 
     public function test_adresten_gelen_firma_tum_saha_sayfalarinda_ortak_baglama_yazilir(): void
     {
-        foreach ([HizliSahaBulgusu::class, OnBilgilendirmeler::class, DofOlustur::class, TespitOneriDefteri::class, SahaDenetimi::class, AiSahaAnalizi::class] as $sinif) {
+        foreach ([HizliSahaBulgusu::class, IsverenTebligleri::class, DofOlustur::class, TespitOneriDefteri::class, SahaDenetimi::class, AiSahaAnalizi::class] as $sinif) {
             KomutaFirma::sec(null);
 
             $this->get($sinif::getUrl(['firma' => $this->firma->id]))->assertOk();

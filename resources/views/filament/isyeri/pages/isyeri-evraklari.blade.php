@@ -80,35 +80,32 @@
         </div>
     @endif
 
-    {{-- İSG BİLGİLENDİRMELERİ (Ön Bilgilendirme / Tebliğ) --}}
-    @if ($this->bilgilendirmeler->isNotEmpty())
-        @php $bekleyen = $this->bilgilendirmeler->whereNull('isyeri_okundu_at')->count(); @endphp
-        <div style="{{ $kart }};border-left:4px solid {{ $bekleyen ? '#D97706' : '#16A34A' }}">
-            <div style="font-weight:700;margin-bottom:.2rem">İSG Bilgilendirmeleri</div>
-            <div style="font-size:.8rem;color:rgb(107 114 128);margin-bottom:.6rem">
-                İSG uzmanınızın işe başlamadan önce bildirdiği tedbirler.
-                @if ($bekleyen)
-                    <strong style="color:#92400e">{{ $bekleyen }} yazı okuma onayınızı bekliyor.</strong>
-                @endif
+    {{-- RESMİ İSG TEBLİĞLERİ (SHA-256 + IP LOGLU TEK TEBLİĞ KUTUSU) --}}
+    @if ($this->bekleyenTebligler->isNotEmpty())
+        <div style="{{ $kart }};border-left:4px solid #DC2626">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex-wrap:wrap;margin-bottom:.5rem">
+                <div>
+                    <div style="font-weight:700;color:#0F172A">Onayınızı Bekleyen Resmi İSG Tebliğleri ({{ $this->bekleyenTebligler->count() }})</div>
+                    <div style="font-size:.8rem;color:#64748B">Tüm tebliğler SHA-256 bütünlük kodu ve değiştirilemez IP/zaman damgasıyla İşveren Tebliğ Kutusu'nda saklanır.</div>
+                </div>
+                <x-filament::button size="sm" color="danger" icon="heroicon-o-inbox-arrow-down" tag="a" :href="\App\Filament\Isyeri\Pages\IsyeriTebligleri::getUrl()">
+                    Tebliğ Kutusuna Git →
+                </x-filament::button>
             </div>
-            @foreach ($this->bilgilendirmeler as $b)
+            @foreach ($this->bekleyenTebligler as $t)
                 <div style="display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;border-top:1px solid rgb(107 114 128 / .15);padding:.55rem 0">
                     <div style="flex:1;min-width:14rem">
-                        <div style="font-weight:600;font-size:.88rem">{{ $b->konu }}</div>
-                        <div style="font-size:.76rem;color:rgb(107 114 128)">
-                            {{ $b->bildirim_tarihi?->format('d.m.Y') }}
-                            @if ($b->isyeri_okundu_at)
-                                · <span style="color:#00704A">Onaylandı {{ $b->isyeri_okundu_at->format('d.m.Y H:i') }}</span>
-                            @endif
+                        <div style="font-weight:600;font-size:.87rem;color:#0F172A">
+                            <span style="color:{{ $t->hayatiTehlikeMi() ? '#DC2626' : '#1D4ED8' }}">{{ $t->teblig_no }}</span> · {{ $t->title }}
                         </div>
-                        @if ($b->aciklama)
-                            <div style="font-size:.78rem;margin-top:.15rem">{{ $b->aciklama }}</div>
-                        @endif
+                        <div style="font-size:.75rem;color:#64748B">
+                            {{ $t->kategoriEtiketi() }} · Gönderim: {{ \App\Models\Teblig::trTarihSaat($t->sent_at) }}
+                            @if ($t->due_date) · Termin: <strong>{{ $t->due_date->format('d.m.Y') }}</strong>@endif
+                        </div>
                     </div>
-                    <x-filament::button size="sm" color="gray" icon="heroicon-o-arrow-down-tray" wire:click="bilgilendirmeIndir({{ $b->id }})">Yazıyı İndir</x-filament::button>
-                    @unless ($b->isyeri_okundu_at)
-                        <x-filament::button size="sm" color="warning" icon="heroicon-o-check-badge" wire:click="mountAction('tebellug', { id: {{ $b->id }} })">Okudum, tebellüğ ettim</x-filament::button>
-                    @endunless
+                    <x-filament::button size="xs" :color="$t->hayatiTehlikeMi() ? 'danger' : 'warning'" icon="heroicon-o-check-badge" tag="a" :href="\App\Filament\Isyeri\Pages\IsyeriTebligleri::getUrl(['teblig' => $t->id])">
+                        İncele ve Tebellüğ Et
+                    </x-filament::button>
                 </div>
             @endforeach
         </div>

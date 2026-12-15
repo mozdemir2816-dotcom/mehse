@@ -5,8 +5,8 @@ namespace App\Filament\Isyeri\Pages;
 use App\Models\Firma;
 use App\Models\IsIzinFormu;
 use App\Models\IsyeriHesabi;
-use App\Models\OnBilgilendirme;
 use App\Models\SahaBulgusu;
+use App\Models\Teblig;
 use App\Support\CalisanDosyasiUretici;
 use App\Support\CalisanListesiUretici;
 use App\Support\FirmaEvrakZipUretici;
@@ -82,94 +82,25 @@ class IsyeriEvraklari extends Page
     }
 
     /**
-     * İGU'nun panele gönderdiği ön bilgilendirme yazıları (Ön Bilgilendirme / Tebliğ).
+     * İşverenin onayını bekleyen resmi (SHA-256 + IP loglu) İSG Tebliğleri.
+     * 15.12.2026: Eski paralel OnBilgilendirme akışı kapatılıp tek İşveren Tebliğ Kutusu'nda birleştirildi.
      *
-     * @return Collection<int, OnBilgilendirme>
+     * @return Collection<int, Teblig>
      */
     #[Computed]
-    public function bilgilendirmeler(): Collection
+    public function bekleyenTebligler(): Collection
     {
-        return OnBilgilendirme::where('firma_id', $this->firma->id)
-            ->whereNotNull('isyerine_gonderildi_at')
-            ->latest('bildirim_tarihi')->latest('id')
-            ->get();
-    }
-
-    private function bilgilendirme(int $id): ?OnBilgilendirme
-    {
-        return OnBilgilendirme::where('firma_id', $this->firma->id)->whereNotNull('isyerine_gonderildi_at')->find($id);
-    }
-
-    public function bilgilendirmeIndir(int $id)
-    {
-        $b = $this->bilgilendirme($id);
-
-        if (! $b || ! Storage::disk('local')->exists($b->dosya_yolu)) {
-            Notification::make()->title('Dosya bulunamadı')->danger()->send();
-
-            return null;
+        if (! \Illuminate\Support\Facades\Schema::hasTable('tebligler')) {
+            return collect();
         }
 
-        return Storage::disk('local')->download($b->dosya_yolu, $b->dosya_adi);
-    }
-
-    /** İşveren yazıyı okuduğunu onaylar — tebliğ kaydı (yalnız bir kez). */
-    public function tebellugAction(): Action
-    {
-        return Action::make('tebellug')
-            ->modalHeading('Okudum, tebellüğ ettim')
-            ->modalDescription('Bu yazıyı okuduğunuzu ve içeriğinden haberdar olduğunuzu onaylarsınız; onay tarihi ve adınız İSG uzmanınızın kaydına işlenir.')
-            ->modalSubmitActionLabel('Onaylıyorum')
-            ->schema([
-                TextInput::make('ad')->label('Adınız soyadınız / göreviniz')->required()->maxLength(150),
-            ])
-            ->action(function (array $data, array $arguments): void {
-                $b = $this->bilgilendirme((int) ($arguments['id'] ?? 0));
-
-                if ($b && ! $b->isyeri_okundu_at) {
-                    $ip = \App\Support\GercekIp::al(request());
-                    $ua = mb_substr((string) request()?->userAgent(), 0, 500);
-                    $hash = $b->dosya_sha256;
-                    if (blank($hash) && filled($b->dosya_yolu) && Storage::disk('local')->exists($b->dosya_yolu)) {
-                        $tam = Storage::disk('local')->path($b->dosya_yolu);
-                        if (is_readable($tam)) {
-                            $hash = hash_file('sha256', $tam) ?: null;
-                        }
-                    }
-
-                    $guncelle = [
-                        'isyeri_okundu_at' => now(),
-                        'isyeri_onaylayan' => trim($data['ad']),
-                    ];
-
-                    if (\Illuminate\Support\Facades\Schema::hasColumn('on_bilgilendirmeler', 'isyeri_onay_ip')) {
-                        $guncelle['isyeri_onay_ip'] = $ip;
-                        $guncelle['isyeri_onay_ua'] = $ua;
-                        $guncelle['isyeri_hesabi_id'] = Filament::auth()->id();
-                        $guncelle['dosya_sha256'] = $hash;
-                    }
-
-                    $b->update($guncelle);
-
-                    \App\Support\DenetimKaydedici::kaydet(
-                        'Ön Bilgilendirme / Tebliğ',
-                        'onayladi',
-                        $b->konu.' — Tebellüğ eden: '.trim($data['ad']).' (IP: '.($ip ?: '—').')',
-                        $b->firma_id,
-                        OnBilgilendirme::class,
-                        $b->id,
-                    );
-                    \App\Models\ErisimKaydi::kaydet(
-                        'tebellug_onay',
-                        $this->firma,
-                        $b->konu,
-                        'Onaylayan: '.trim($data['ad']).' | SHA-256: '.($hash ?: '—'),
-                    );
-                }
-
-                unset($this->bilgilendirmeler);
-                Notification::make()->title('Tebellüğ onayınız IP ve zaman damgasıyla kaydedildi')->success()->send();
-            });
+        return Teblig::query()
+            ->where('company_id', $this->firma->id)
+            ->whereIn('status', ['SENT', 'VIEWED'])
+            ->latest('sent_at')
+            ->latest('id')
+            ->take(10)
+            ->get();
     }
 
     /** Firmanın açık saha bulguları / DÖF maddeleri — işveren kapanış kanıtı yükleyip İGU onayına sunar (F1). */
