@@ -44,13 +44,19 @@ class GeminiAcilIletisimBulucu
         }
 
         try {
-            $aramali = true;
-            $yanit = GeminiIstemci::post(static::govde($adres, true), 60);
+            $aramaKapali = ! app()->runningUnitTests() && \Illuminate\Support\Facades\Cache::has('gemini-acil-arama-kapali');
+            $aramali = ! $aramaKapali;
+            $yanit = $aramali
+                ? GeminiIstemci::post(static::govde($adres, true), 60)
+                : GeminiIstemci::post(static::govde($adres, false), 45);
 
             // Arama aracı bu modelde / anahtarda yoksa (400) ya da arama kotası dolduysa (429) aracı
-            // kaldırıp yapılandırılmış yanıt iste (02.11.2026 yerel anahtar aramada 429 verdi).
-            if ($yanit->failed()) {
+            // kaldırıp yapılandırılmış yanıt iste ve arama aracını 6 saatliğine atla (gereksiz kota yanmasın).
+            if ($aramali && $yanit->failed()) {
                 Log::info('Gemini aramalı acil iletişim başarısız, aramasız deneniyor', ['durum' => $yanit->status()]);
+                if (! app()->runningUnitTests() && in_array($yanit->status(), [400, 403, 429], true)) {
+                    \Illuminate\Support\Facades\Cache::put('gemini-acil-arama-kapali', true, now()->addHours(6));
+                }
                 $aramali = false;
                 $yanit = GeminiIstemci::post(static::govde($adres, false), 45);
             }

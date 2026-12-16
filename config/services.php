@@ -37,9 +37,18 @@ return [
 
     'gemini' => [
         'key' => env('GEMINI_API_KEY'),
-        'model' => env('GEMINI_MODEL', 'gemini-3.6-flash'),
-        // Ana model yoğunken (503/429/500) sırayla denenir — App\Support\GeminiIstemci.
-        'yedek_modeller' => array_values(array_filter(explode(',', (string) env('GEMINI_YEDEK_MODELLER', 'gemini-3.5-flash,gemini-3.8-flash')))),
+        // İsteğe bağlı yedek API anahtarları (virgülle ayrılmış): biri 429 kotasına takılınca diğeri otomatik devreye girer.
+        'yedek_anahtarlar' => array_values(array_filter(array_map('trim', explode(',', (string) env('GEMINI_YEDEK_ANAHTARLAR', ''))))),
+        // Yüksek günlük kotalı ve hızlı Flash-Lite varsayılan ana model.
+        'model' => env('GEMINI_MODEL', 'gemini-3.5-flash-lite'),
+        // Ana model yoğunken / kotası dolunca / zaman aşımında (404/429/500/503/timeout) sırayla denenir.
+        // Her modelin Google tarafında kendi bağımsız dakikalık/günlük kotası vardır — App\Support\GeminiIstemci.
+        'yedek_modeller' => array_values(array_filter(array_map('trim', explode(',', (string) env(
+            'GEMINI_YEDEK_MODELLER',
+            'gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-flash-lite-latest,gemini-3.5-flash,gemini-3.6-flash,gemini-3.7-flash,gemini-3.8-flash'
+        ))))),
+        // Tekrar eden metin/JSON istemlerinin önbellek süresi (saat, 0 = kapalı). Fotoğraflı istekler önbelleklenmez.
+        'onbellek_saat' => (int) env('GEMINI_ONBELLEK_SAAT', 24),
     ],
 
     // Yönetici anlık bildirimi (App\Support\YoneticiBildirimi): BotFather'dan alınan token + kendi sohbet kimliğiniz.
