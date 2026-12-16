@@ -233,7 +233,7 @@ class EgitimKatilimUretici
         return $satirlar;
     }
 
-    public static function excel(EgitimKatilim $kayit): StreamedResponse
+    public static function excel(EgitimKatilim $kayit, bool $imzali = true): StreamedResponse
     {
         $kayit->loadMissing('firma');
         ExcelBellek::artir();
@@ -258,9 +258,8 @@ class EgitimKatilimUretici
         $katilimciIlkSatir = self::KATILIMCI_ILK_SATIR + $ekSatir;
 
         $s->setCellValue("F{$firmaSatiri}", $kayit->firma?->unvan ?? '');
-        if ($tarihler->isNotEmpty()) {
-            $s->setCellValue('L4', $tarihler->implode(' - '));
-        }
+        // Matbu (imzasız) çıktıda veya tarih boş bırakıldığında şablondaki örnek tarih silinir, boşluk yazılır.
+        $s->setCellValue('L4', ($imzali && $tarihler->isNotEmpty()) ? $tarihler->implode(' - ') : '..... / ..... / ..........');
         if (filled($kayit->egitim_yeri)) {
             $s->setCellValue('F4', $kayit->egitim_yeri);
         }
@@ -362,9 +361,11 @@ class EgitimKatilimUretici
             : '.......... Ders Saati';
         $gunTarihleri = collect($kayit->gun_tarihleri ?? [])->filter()
             ->map(fn ($t) => Carbon::parse($t)->format('d.m.Y'))->values();
-        $tarihMetni = $gunTarihleri->count() > 1
-            ? $gunTarihleri->map(fn ($t, $i) => ($i + 1).'. Gün: '.$t)->implode(' · ')
-            : ($gunTarihleri->first() ?? $kayit->belge_tarihi?->format('d.m.Y') ?? '..... / ..... / ..........');
+        $tarihMetni = ! $imzali
+            ? '..... / ..... / ..........'
+            : ($gunTarihleri->count() > 1
+                ? $gunTarihleri->map(fn ($t, $i) => ($i + 1).'. Gün: '.$t)->implode(' · ')
+                : ($gunTarihleri->first() ?? $kayit->belge_tarihi?->format('d.m.Y') ?? '..... / ..... / ..........'));
         $tekrarMi = ($kayit->egitim_turu ?? 'ilk') === 'tekrar';
         $sekil = $kayit->egitim_sekli ?? 'yuz_yuze';
         $tik = fn (bool $v) => $v ? '☑' : '☐';

@@ -7,8 +7,11 @@ use App\Models\Calisan;
 use App\Models\EgitimKatilim;
 use App\Models\Firma;
 use App\Models\User;
+use App\Support\EgitimKatilimUretici;
+use App\Support\YillikEgitimPlanlayici;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
+use PhpOffice\PhpSpreadsheet\IOFactory;
 use Tests\TestCase;
 
 /**
@@ -189,5 +192,118 @@ class EgitimKatilimYenilemeVeSabitDorduncuBolumTest extends TestCase
             ->call('gecmisDuzenle', $yabanci->id)
             ->assertSet('kayitNo', null)
             ->assertSet('egitimTuru', 'ilk');
+    }
+
+    public function test_matbu_ciktida_egitim_tarihi_pdf_word_ve_excelde_bos_kalir(): void
+    {
+        $firma = Firma::factory()->for($this->uzman)->create(['tehlike_sinifi' => 'tehlikeli']);
+        $kayit = EgitimKatilim::create([
+            'firma_id' => $firma->id,
+            'baslik_anahtari' => 'genel',
+            'egitim_turu' => 'ilk',
+            'egitim_sekli' => 'yuz_yuze',
+            'belge_tarihi' => '2026-07-15',
+            'sure_gun' => 2,
+            'gun_tarihleri' => ['2026-07-15', '2026-07-16'],
+            'konu_secimleri' => [
+                'tip' => 'genel',
+                'saat' => 12,
+                'genel_konular' => [['madde' => 'Çalışma mevzuatı', 'dakika' => 90, 'dahil' => true]],
+                'saglik_konulari' => [['madde' => 'Meslek hastalıkları', 'dakika' => 90, 'dahil' => true]],
+                'teknik_konular' => [['madde' => 'Risk etmenleri', 'dakika' => 180, 'dahil' => true]],
+                'isyerine_ozgu' => ['sektor' => 'Metal', 'maddeler' => [['madde' => 'CNC', 'dakika' => 180, 'dahil' => true]]],
+            ],
+            'katilimcilar' => [],
+        ]);
+
+        // 1) PDF: İmzalıda tarih yazar, Matbu (imzali=false) çıktıda tarih boş noktalı çizgi çıkar
+        $imzaliHtml = view('pdf.egitim-katilim', ['kayit' => $kayit, 'firma' => $firma, 'icerik' => $kayit->konu_secimleri, 'imzali' => true])->render();
+        $matbuHtml = view('pdf.egitim-katilim', ['kayit' => $kayit, 'firma' => $firma, 'icerik' => $kayit->konu_secimleri, 'imzali' => false])->render();
+        $this->assertStringContainsString('15.07.2026', $imzaliHtml);
+        $this->assertStringNotContainsString('15.07.2026', $matbuHtml);
+        $this->assertStringContainsString('..... / ..... / ..........', $matbuHtml);
+
+        // 2) Word: Matbu (imzali=false) çıktıda tarih boş kalır
+        ob_start();
+        EgitimKatilimUretici::word($kayit, false)->sendContent();
+        $docxTmp = tempnam(sys_get_temp_dir(), 'matbu-w').'.docx';
+        file_put_contents($docxTmp, ob_get_clean());
+        $zip = new \ZipArchive;
+        $zip->open($docxTmp);
+        $xml = (string) $zip->getFromName('word/document.xml');
+        $zip->close();
+        @unlink($docxTmp);
+        $this->assertStringNotContainsString('15.07.2026', $xml);
+        $this->assertStringContainsString('..... / ..... / ..........', $xml);
+
+        // 3) Excel: Matbu (imzali=false) çıktıda L4 hücresi tarih yerine boş noktalı çizgi olur
+        ob_start();
+        EgitimKatilimUretici::excel($kayit, false)->sendContent();
+        $xlsxTmp = tempnam(sys_get_temp_dir(), 'matbu-x').'.xlsx';
+        file_put_contents($xlsxTmp, ob_get_clean());
+        $sheet = IOFactory::load($xlsxTmp)->getSheet(0);
+        $l4 = (string) $sheet->getCell('L4')->getValue();
+        @unlink($xlsxTmp);
+        $this->assertSame('..... / ..... / ..........', $l4);
+    }
+
+    public function test_egitim_tarihi_silindiginde_iki_gunluk_egitimde_bile_tarih_bos_kalir(): void
+    {
+        $firma = Firma::factory()->for($this->uzman)->create([
+            'tehlike_sinifi' => 'cok_tehlikeli',
+            'nace_kodu' => '41.00.01',
+        ]);
+
+        // Çok tehlikeli = 16 saat = 2 gün (başlangıçta bugünün ve yarının tarihi dolu gelir)
+        $sayfa = Livewire::test(EgitimSayfasi::class)
+            ->set('firmaId', $firma->id)
+            ->assertSet('sureGun', 2);
+
+        $this->assertNotEmpty(array_filter($sayfa->get('gunTarihleri')));
+
+        // Kullanıcı belge tarihini sildiğinde ('' veya tarihiTemizle), 1. ve 2. gün tarihleri de boşalır ve bugüne dönmez!
+        $sayfa->set('belgeTarihi', '')
+            ->assertSet('belgeTarihi', null);
+
+        $this->assertSame([], array_values(array_filter($sayfa->get('gunTarihleri'))));
+
+        // Ders saati veya başka bir alan tetiklense bile boş bırakılmış tarih bugüne geri dolmamalı
+        $sayfa->set('dersSaati', 16);
+        $this->assertSame([], array_values(array_filter($sayfa->get('gunTarihleri'))));
+
+        // Kaydet + imzalı PDF'te bile tarih silindiği için boş çıkmalı
+        $sayfa->callAction('sadeceKaydet');
+        $kayit = EgitimKatilim::where('firma_id', $firma->id)->firstOrFail();
+        $this->assertNull($kayit->belge_tarihi);
+        $this->assertNull($kayit->gun_tarihleri);
+
+        $html = view('pdf.egitim-katilim', ['kayit' => $kayit, 'firma' => $firma, 'icerik' => $kayit->konu_secimleri, 'imzali' => true])->render();
+        $this->assertStringContainsString('..... / ..... / ..........', $html);
+    }
+
+    public function test_tum_tehlike_siniflarinda_ve_modlarda_yenileme_egitimi_8_saat_planlanir(): void
+    {
+        foreach (['az_tehlikeli', 'tehlikeli', 'cok_tehlikeli'] as $sinif) {
+            $firma = Firma::factory()->for($this->uzman)->create([
+                'tehlike_sinifi' => $sinif,
+                'nace_kodu' => $sinif === 'cok_tehlikeli' ? '41.00.01' : ($sinif === 'tehlikeli' ? '25.62.01' : '62.01.01'),
+            ]);
+
+            // YillikEgitimPlanlayici: tüm 3 modda yenileme toplamı 8 saat
+            foreach (['yuz_yuze', 'karma_lms', 'karma_tavan'] as $mod) {
+                $dagilim = YillikEgitimPlanlayici::bolumDagilimi($firma, $mod);
+                $this->assertSame(8.0, $dagilim['tekrar_toplam'], "{$sinif} / {$mod} yenileme 8 saat olmalı");
+            }
+
+            // Eğitim Katılım sayfası: Yenileme seçilince ders saati 8, gün 1, yasal uyarı yok!
+            $sayfa = Livewire::test(EgitimSayfasi::class)
+                ->set('firmaId', $firma->id)
+                ->set('egitimTuru', 'tekrar')
+                ->assertSet('dersSaati', 8)
+                ->assertSet('sureGun', 1);
+
+            $this->assertSame(8, $sayfa->instance()->asgariDersSaati);
+            $this->assertNull($sayfa->instance()->sureYasalUyarisi);
+        }
     }
 }

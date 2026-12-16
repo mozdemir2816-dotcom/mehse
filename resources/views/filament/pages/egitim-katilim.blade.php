@@ -197,9 +197,20 @@
                     class="mehse-girdi">
             </div>
             <div>
-                <label class="mehse-etiket">Belge Düzenleme Tarihi</label>
-                <input type="date" wire:model="belgeTarihi"
-                    class="mehse-girdi">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:.4rem">
+                    <label class="mehse-etiket" style="margin-bottom:0">Belge Düzenleme Tarihi</label>
+                    @if (filled($belgeTarihi) || collect($gunTarihleri)->filter()->isNotEmpty())
+                        <button type="button" wire:click="tarihiTemizle"
+                            style="font-size:.72rem;color:var(--mt-tehlike-koyu, #b91c1c);background:none;border:none;cursor:pointer;text-decoration:underline;padding:0">
+                            Boş bırak
+                        </button>
+                    @endif
+                </div>
+                <input type="date" wire:model.live="belgeTarihi"
+                    class="mehse-girdi" style="margin-top:.25rem">
+                <p style="font-size:.73rem;color:rgb(107 114 128);margin-top:.22rem">
+                    Tarihi silerseniz veya Matbu (İmzasız) çıktı alırsanız belgede tarih boş kalır.
+                </p>
             </div>
             <div>
                     <label class="mehse-etiket">Ders Saati</label>
@@ -233,7 +244,7 @@
                 @foreach (range(1, $sureGun) as $g)
                     <div>
                         <label class="mehse-etiket">{{ $g }}. Gün Eğitim Tarihi</label>
-                        <input type="date" wire:model="gunTarihleri.{{ $g - 1 }}"
+                        <input type="date" wire:model.live="gunTarihleri.{{ $g - 1 }}"
                             class="mehse-girdi">
                         @if ($g === 1)
                             <p style="font-size:.75rem;color:rgb(107 114 128);margin-top:.25rem">

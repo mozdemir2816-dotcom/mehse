@@ -126,11 +126,16 @@ class YillikEgitimPlanlayici
                 'tehlikeli' => 3.0,
                 default => 4.0,
             };
+            // Tüm yenileme (tekrar) eğitimleri her tehlike sınıfında toplam 8 saat;
+            // Tehlikeli ve Çok Tehlikeli sınıfta 4. bölüm sabit 4 saat (1+1+2+4=8s), Az Tehlikeli'de 2+2+2+2=8s.
+            $tekrarDagilim = $sinif === 'az_tehlikeli'
+                ? ['genel' => 2.0, 'saglik' => 2.0, 'teknik' => 2.0, 'ise_ozgu' => 2.0]
+                : ['genel' => 1.0, 'saglik' => 1.0, 'teknik' => 2.0, 'ise_ozgu' => 4.0];
             $bolumler = [
-                'genel' => ['ilk_online' => 0.0, 'ilk_yuz_yuze' => $b, 'tekrar_online' => 0.0, 'tekrar_yuz_yuze' => 2.0],
-                'saglik' => ['ilk_online' => 0.0, 'ilk_yuz_yuze' => $b, 'tekrar_online' => 0.0, 'tekrar_yuz_yuze' => 2.0],
-                'teknik' => ['ilk_online' => 0.0, 'ilk_yuz_yuze' => $b, 'tekrar_online' => 0.0, 'tekrar_yuz_yuze' => 2.0],
-                'ise_ozgu' => ['ilk_online' => 0.0, 'ilk_yuz_yuze' => $b, 'tekrar_online' => 0.0, 'tekrar_yuz_yuze' => 2.0],
+                'genel' => ['ilk_online' => 0.0, 'ilk_yuz_yuze' => $b, 'tekrar_online' => 0.0, 'tekrar_yuz_yuze' => $tekrarDagilim['genel']],
+                'saglik' => ['ilk_online' => 0.0, 'ilk_yuz_yuze' => $b, 'tekrar_online' => 0.0, 'tekrar_yuz_yuze' => $tekrarDagilim['saglik']],
+                'teknik' => ['ilk_online' => 0.0, 'ilk_yuz_yuze' => $b, 'tekrar_online' => 0.0, 'tekrar_yuz_yuze' => $tekrarDagilim['teknik']],
+                'ise_ozgu' => ['ilk_online' => 0.0, 'ilk_yuz_yuze' => $b, 'tekrar_online' => 0.0, 'tekrar_yuz_yuze' => $tekrarDagilim['ise_ozgu']],
             ];
         } elseif ($mod === 'karma_tavan') {
             $bolumler = match ($sinif) {

@@ -293,6 +293,9 @@ class SertifikaOlustur extends Page
 
     public function updatedTur(): void
     {
+        if ($this->tur === 'tekrar' && $this->cokluEgiticiMi) {
+            $this->sureMetni = '8 saat';
+        }
         $this->icerikYenile();
     }
 

@@ -443,6 +443,10 @@ class EgitimKatilim extends Page
         }
 
         // Tehlike sınıfına ve seçili oturum moduna göre ders saati (8/12/16 tam; 8/4 online; 4/8 karma) — kullanıcı elle değiştirebilir.
+        // Yenileme (tekrar) eğitimlerinde tüm tehlike sınıflarında tam eğitim her zaman 8 saat olarak planlanır.
+        if ($this->baslikAnahtari === 'genel' && $this->egitimTuru === 'tekrar' && $this->egitimSekli === 'yuz_yuze') {
+            $this->icerik['saat'] = 8;
+        }
         $this->dersSaati = $this->icerik['saat'] ?? null;
         if ($this->egitimSekli === 'karma' && $yuzYuze !== null) {
             $this->dersSaati = $yuzYuze;
@@ -756,9 +760,22 @@ class EgitimKatilim extends Page
         $this->gunTarihleriYenile();
     }
 
-    /** Belge tarihi değişince, henüz doldurulmamış gün tarihlerini türet ve yıl değiştiyse 4. bölümü o yılın planından çek. */
+    /** Belge düzenleme tarihini ve 2+ günlük eğitim tarihlerini tek tıkla boş bırakır. */
+    public function tarihiTemizle(): void
+    {
+        $this->belgeTarihi = null;
+        $this->gunTarihleri = $this->sureGun >= 2 ? array_fill(0, $this->sureGun, '') : [];
+    }
+
+    /** Belge tarihi değişince: silindiyse tüm gün tarihlerini de boş bırak; doluysa eksik günleri türet. */
     public function updatedBelgeTarihi(): void
     {
+        if (blank($this->belgeTarihi)) {
+            $this->tarihiTemizle();
+
+            return;
+        }
+
         if ($this->baslikAnahtari === 'genel' && $this->isKolu === '' && $this->firma && $this->planOzguBolumunuKur()) {
             $this->blokSuresiniDagit('isyerine_ozgu');
         }
@@ -768,8 +785,8 @@ class EgitimKatilim extends Page
 
     /**
      * 2+ günlük eğitimde her gün için bir tarih alanı bulundur; kullanıcının
-     * girdiği değerleri koru, boş kalanları belge tarihinden gün gün türet.
-     * Tek günlükte alanları temizle.
+     * girdiği (veya bilerek sildiği) değerleri koru. Belge tarihi boş bırakıldıysa
+     * bugünün tarihini otomatik doldurma — tarih boş kalsın.
      */
     private function gunTarihleriYenile(): void
     {
@@ -780,10 +797,21 @@ class EgitimKatilim extends Page
         }
 
         $mevcut = array_values($this->gunTarihleri);
-        $baz = $this->belgeTarihi ?: now()->toDateString();
+
+        if (blank($this->belgeTarihi)) {
+            $this->gunTarihleri = collect(range(0, $this->sureGun - 1))
+                ->map(fn (int $i) => array_key_exists($i, $mevcut) ? (string) ($mevcut[$i] ?? '') : '')
+                ->all();
+
+            return;
+        }
+
+        $baz = $this->belgeTarihi;
 
         $this->gunTarihleri = collect(range(0, $this->sureGun - 1))
-            ->map(fn (int $i) => $mevcut[$i] ?? Carbon::parse($baz)->addDays($i)->toDateString())
+            ->map(fn (int $i) => array_key_exists($i, $mevcut)
+                ? (string) ($mevcut[$i] ?? '')
+                : Carbon::parse($baz)->addDays($i)->toDateString())
             ->all();
     }
 
@@ -1355,7 +1383,7 @@ Formda yazdığınız gibi görünür; Çalışanlar sayfasından düzeltebilirs
             'egitim_yeri' => $this->egitimYeri,
             'is_kolu' => $this->isKolu !== '' ? $this->isKolu : null,
             'is_kolu_kalemleri' => $this->isKoluKalemleri ?: null,
-            'belge_tarihi' => $this->belgeTarihi,
+            'belge_tarihi' => filled($this->belgeTarihi) ? $this->belgeTarihi : null,
             'sure_gun' => $this->sureGun,
             'gun_tarihleri' => $this->sureGun >= 2
                 ? (array_values(array_filter($this->gunTarihleri)) ?: null)
@@ -1401,12 +1429,16 @@ Formda yazdığınız gibi görünür; Çalışanlar sayfasından düzeltebilirs
         return $kayit;
     }
 
-    /** Çalışanların İSG Eğitimleri Yön. m.11: tehlike sınıfına göre temel eğitim asgari ders saati. */
+    /** Çalışanların İSG Eğitimleri Yön. m.11: yenileme eğitimleri tüm sınıflarda 8 saat; ilk defa 8/12/16 saat. */
     #[Computed]
     public function asgariDersSaati(): ?int
     {
         if ($this->baslikAnahtari !== 'genel' || ! $this->firma) {
             return null;
+        }
+
+        if ($this->egitimTuru === 'tekrar') {
+            return 8;
         }
 
         return match ($this->firma->tehlike_sinifi) {
@@ -1675,7 +1707,7 @@ Formda yazdığınız gibi görünür; Çalışanlar sayfasından düzeltebilirs
                 ->color('gray')
                 ->visible(fn () => $this->firma !== null)
                 ->schema([ImzaSecenegi::alan()])
-                ->action(function () {
+                ->action(function (array $data) {
                     $kayit = $this->kaydet();
 
                     if (! $kayit) {
@@ -1686,7 +1718,7 @@ Formda yazdığınız gibi görünür; Çalışanlar sayfasından düzeltebilirs
 
                     Notification::make()->title('Eğitim katılım formu kaydedildi')->body($kayit->belge_no)->success()->send();
 
-                    return EgitimKatilimUretici::excel($kayit);
+                    return EgitimKatilimUretici::excel($kayit, ImzaSecenegi::secili($data));
                 }),
 
             Action::make('word')
