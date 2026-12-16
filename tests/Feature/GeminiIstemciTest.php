@@ -2,11 +2,15 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Pages\Ayarlar;
+use App\Models\User;
 use App\Support\GeminiIstemci;
 use App\Support\GeminiTalimatUretici;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
@@ -14,17 +18,22 @@ use Tests\TestCase;
  *  - 503/429/404 geçici hatalarında yedek modele geçiş
  *  - Zaman aşımında (ConnectionException) yedek modele geçiş
  *  - Model+anahtar bazlı soğuma (circuit breaker) ile kotası dolan modeli atlama
- *  - Çoklu API anahtarı rotasyonu (GEMINI_YEDEK_ANAHTARLAR)
+ *  - Çoklu API anahtarı rotasyonu (GEMINI_YEDEK_ANAHTARLAR + Ayarlar paneli şifreli depo)
  *  - Tekrar eden metin/JSON istemlerinde önbellek (fotoğraflı isteklerde önbellek kapalı)
  *  - Bozuk/boş JSON yanıtında yedek modele geçiş
  */
 class GeminiIstemciTest extends TestCase
 {
+    use RefreshDatabase;
+
+    private ?string $geciciPanelDosyasi = null;
+
     protected function setUp(): void
     {
         parent::setUp();
         Cache::flush();
         GeminiIstemci::$testOnbellekAktif = false;
+        GeminiIstemci::$testPanelDosyasi = null;
         config([
             'services.gemini.key' => 'test',
             'services.gemini.yedek_anahtarlar' => [],
@@ -37,6 +46,10 @@ class GeminiIstemciTest extends TestCase
     protected function tearDown(): void
     {
         GeminiIstemci::$testOnbellekAktif = false;
+        GeminiIstemci::$testPanelDosyasi = null;
+        if ($this->geciciPanelDosyasi && is_file($this->geciciPanelDosyasi)) {
+            @unlink($this->geciciPanelDosyasi);
+        }
         parent::tearDown();
     }
 
@@ -174,5 +187,72 @@ class GeminiIstemciTest extends TestCase
 
         $this->assertSame(['Temiz JSON'], GeminiTalimatUretici::uret('Boya', 'Kimya', []));
         Http::assertSentCount(2);
+    }
+
+    public function test_panel_yedek_anahtari_sifreli_saklanir_ve_oncelik_sirasina_gore_kullanilir(): void
+    {
+        $this->geciciPanelDosyasi = tempnam(sys_get_temp_dir(), 'gem-enc-');
+        @unlink($this->geciciPanelDosyasi);
+        GeminiIstemci::$testPanelDosyasi = $this->geciciPanelDosyasi;
+
+        config(['services.gemini.key' => 'env-anahtar-1']);
+
+        $this->assertSame(1, GeminiIstemci::panelDepoKaydet(['AIzaSyUcretliAnahtar9999'], true));
+        $hamDosya = (string) file_get_contents($this->geciciPanelDosyasi);
+        $this->assertStringNotContainsString('AIzaSyUcretliAnahtar9999', $hamDosya);
+        $this->assertSame(['AIzaSyUcretliAnahtar9999', 'env-anahtar-1'], GeminiIstemci::anahtarlar());
+
+        // Öncelik kapatılırsa .env anahtarı 1. sırada, panel yedek anahtarı 2. sırada olur
+        GeminiIstemci::panelDepoKaydet(['AIzaSyUcretliAnahtar9999'], false);
+        $this->assertSame(['env-anahtar-1', 'AIzaSyUcretliAnahtar9999'], GeminiIstemci::anahtarlar());
+    }
+
+    public function test_ayarlar_ekranindan_sadece_sahip_yedek_anahtar_ekleyebilir_ve_gecersiz_anahtar_reddedilir(): void
+    {
+        $this->geciciPanelDosyasi = tempnam(sys_get_temp_dir(), 'gem-ui-');
+        @unlink($this->geciciPanelDosyasi);
+        GeminiIstemci::$testPanelDosyasi = $this->geciciPanelDosyasi;
+
+        $sahip = User::factory()->create(['rol' => 'sahip', 'aktif' => true]);
+        $uzman = User::factory()->create(['rol' => 'uzman', 'aktif' => true]);
+
+        // Sahip olmayan kullanıcı Gemini anahtar aksiyonunu göremez
+        $this->actingAs($uzman);
+        Livewire::test(Ayarlar::class)->assertActionHidden('geminiAyarlari');
+
+        // Sahip kullanıcı geçersiz anahtar girerse test başarısız olur ve kaydedilmez; geçerli anahtar kaydedilir
+        $this->actingAs($sahip);
+        Http::fake(function ($request) {
+            if (($request->header('x-goog-api-key')[0] ?? '') === 'AIzaSyGecerliYeniAnahtar7777') {
+                return Http::response(['candidates' => [['content' => ['parts' => [['text' => 'OK']]]]]]);
+            }
+
+            return Http::response(['error' => ['message' => 'API key not valid']], 400);
+        });
+
+        Livewire::test(Ayarlar::class)
+            ->assertActionVisible('geminiAyarlari')
+            ->callAction('geminiAyarlari', data: [
+                'yeni_anahtarlar' => 'BOZUK_ANAHTAR_12345',
+                'oncelikli' => true,
+                'test_et' => true,
+                'mevcutlari_temizle' => false,
+            ])
+            ->assertNotified();
+
+        $this->assertSame([], GeminiIstemci::panelDepoOku()['anahtarlar']);
+
+        // Geçerli anahtar canlı testten geçip şifreli olarak kaydedilir
+        Livewire::test(Ayarlar::class)
+            ->callAction('geminiAyarlari', data: [
+                'yeni_anahtarlar' => 'AIzaSyGecerliYeniAnahtar7777',
+                'oncelikli' => true,
+                'test_et' => true,
+                'mevcutlari_temizle' => false,
+            ])
+            ->assertHasNoActionErrors()
+            ->assertNotified();
+
+        $this->assertSame(['AIzaSyGecerliYeniAnahtar7777'], GeminiIstemci::panelDepoOku()['anahtarlar']);
     }
 }

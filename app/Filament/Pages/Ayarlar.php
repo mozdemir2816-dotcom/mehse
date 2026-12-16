@@ -357,6 +357,113 @@ class Ayarlar extends Page
     protected function getHeaderActions(): array
     {
         return [
+            \Filament\Actions\Action::make('geminiAyarlari')
+                ->label('✨ Yapay Zekâ (Gemini) Anahtarları')
+                ->icon('heroicon-o-sparkles')
+                ->color('primary')
+                ->visible(fn (): bool => $this->kullanici()->sahipMi())
+                ->modalHeading('✨ Yapay Zekâ (Gemini) API Anahtarları & Kota Yönetimi')
+                ->modalDescription(function (): string {
+                    $ozet = \App\Support\GeminiIstemci::durumOzeti();
+                    $depo = \App\Support\GeminiIstemci::panelDepoOku();
+                    $maskeli = collect($depo['anahtarlar'])
+                        ->map(fn (string $k) => \App\Support\GeminiIstemci::anahtarMaskele($k))
+                        ->implode(', ');
+                    $soguma = $ozet['sogumada_modeller'] !== []
+                        ? implode(', ', $ozet['sogumada_modeller'])
+                        : 'Yok (tüm modeller aktif)';
+
+                    return sprintf(
+                        'Toplam aktif anahtar: %d · Paneldeki kayıtlı yedek anahtarlar: %s · Bugün API çağrısı: %d · Önbellekten kurtarılan: %d · Soğumada: %s',
+                        $ozet['anahtar_sayisi'],
+                        $maskeli !== '' ? $maskeli : 'Henüz eklenmedi (.env anahtarı kullanılıyor)',
+                        $ozet['bugun_api_cagri'],
+                        $ozet['bugun_onbellek_isabet'],
+                        $soguma,
+                    );
+                })
+                ->modalSubmitActionLabel('Anahtarları Kaydet ve Aktifleştir')
+                ->fillForm(function (): array {
+                    $depo = \App\Support\GeminiIstemci::panelDepoOku();
+
+                    return [
+                        'yeni_anahtarlar' => '',
+                        'oncelikli' => $depo['oncelikli'],
+                        'test_et' => true,
+                        'mevcutlari_temizle' => false,
+                    ];
+                })
+                ->schema([
+                    \Filament\Forms\Components\Textarea::make('yeni_anahtarlar')
+                        ->label('Yeni / Yedek Gemini API Anahtarı')
+                        ->rows(3)
+                        ->placeholder("AIzaSy... (birden fazla anahtar eklemek için her satıra bir tane yapıştırın)")
+                        ->helperText('Kod veya cPanel dosyasına dokunmadan ücretli (Pay-as-you-go) ya da ücretsiz yedek Google AI Studio anahtarınızı buraya yapıştırın. Anahtarlar sunucuda şifreli saklanır.'),
+                    Toggle::make('oncelikli')
+                        ->label('Panelden eklenen anahtarları 1. sırada (öncelikli) kullan')
+                        ->helperText('Ücretli anahtar eklediyseniz açık tutun; sistem önce bu anahtarı kullanır, kota dolarsa diğerine geçer.')
+                        ->default(true),
+                    Toggle::make('test_et')
+                        ->label('Kaydetmeden önce yeni anahtarı Google API ile canlı test et')
+                        ->default(true),
+                    Toggle::make('mevcutlari_temizle')
+                        ->label('Daha önce panelden eklenen yedek anahtarları sil (yalnız yukarıdakileri sakla)')
+                        ->default(false),
+                ])
+                ->action(function (array $data): void {
+                    abort_unless($this->kullanici()->sahipMi(), 403);
+
+                    $depo = \App\Support\GeminiIstemci::panelDepoOku();
+                    $ham = (string) ($data['yeni_anahtarlar'] ?? '');
+                    $girilenler = array_values(array_unique(array_filter(array_map(
+                        'trim',
+                        preg_split('/[\r\n,]+/', $ham) ?: [],
+                    ))));
+
+                    if (! empty($data['test_et']) && $girilenler !== []) {
+                        foreach ($girilenler as $anahtar) {
+                            $test = \App\Support\GeminiIstemci::anahtarTestEt($anahtar);
+                            if (! $test['ok']) {
+                                Notification::make()
+                                    ->title('Anahtar doğrulanamadı ('.\App\Support\GeminiIstemci::anahtarMaskele($anahtar).')')
+                                    ->body($test['mesaj'].' — Lütfen Google AI Studio anahtarınızı eksiksiz kopyalayıp tekrar deneyin.')
+                                    ->danger()
+                                    ->persistent()
+                                    ->send();
+
+                                return;
+                            }
+                        }
+                    }
+
+                    $kaydedilecek = ! empty($data['mevcutlari_temizle'])
+                        ? $girilenler
+                        : array_values(array_unique([...$depo['anahtarlar'], ...$girilenler]));
+
+                    $sayi = \App\Support\GeminiIstemci::panelDepoKaydet($kaydedilecek, (bool) ($data['oncelikli'] ?? true));
+
+                    if ($sayi === 0) {
+                        Notification::make()
+                            ->title('Panel yedek anahtarları temizlendi')
+                            ->body('Sistem varsayılan .env anahtarı ile çalışmaya devam eder; model soğumaları sıfırlandı.')
+                            ->info()
+                            ->send();
+
+                        return;
+                    }
+
+                    $maskeli = implode(', ', array_map(
+                        fn (string $k) => \App\Support\GeminiIstemci::anahtarMaskele($k),
+                        $kaydedilecek,
+                    ));
+
+                    Notification::make()
+                        ->title("Yapay Zekâ yedek anahtarları kaydedildi ({$sayi} anahtar)")
+                        ->body('Aktif panel anahtarları: '.$maskeli.' · Tüm model soğumaları sıfırlandı ve rotasyon aktif edildi.')
+                        ->success()
+                        ->send();
+                }),
+
             \Filament\Actions\Action::make('smsAyarlari')
                 ->label('📱 SMS Bildirim Ayarları')
                 ->icon('heroicon-o-chat-bubble-bottom-center-text')

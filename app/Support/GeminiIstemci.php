@@ -6,8 +6,10 @@ use GuzzleHttp\Psr7\Response as Psr7Response;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Throwable;
 
 /**
  * Tüm Gemini sınıflarının ortak generateContent çağrısı.
@@ -30,6 +32,9 @@ class GeminiIstemci
     /** Testlerde önbellek davranışını özellikle sınamak için açılabilir (varsayılan: testlerde kapalı). */
     public static bool $testOnbellekAktif = false;
 
+    /** Testlerde panel yedek anahtar deposu için geçici yol (boşsa varsayılan storage/app/private kullanılır). */
+    public static ?string $testPanelDosyasi = null;
+
     /** @return array<int, string> denenecek modeller, sırasıyla */
     public static function modeller(): array
     {
@@ -42,22 +47,197 @@ class GeminiIstemci
             ->all();
     }
 
-    /** @return array<int, string> kullanılacak API anahtarları (ana + yedekler) */
+    /**
+     * Kullanılacak API anahtarları (ana + .env yedekleri + Ayarlar panelinden şifreli eklenenler).
+     * Panel anahtarları "öncelikli" işaretliyse (ör. ücretli anahtar) 1. sıraya alınır.
+     *
+     * @return array<int, string>
+     */
     public static function anahtarlar(): array
     {
-        return collect([config('services.gemini.key')])
+        $envAnahtarlar = collect([config('services.gemini.key')])
             ->concat((array) config('services.gemini.yedek_anahtarlar', []))
             ->map(fn ($k) => trim((string) $k))
-            ->filter()
-            ->unique()
-            ->values()
-            ->all();
+            ->filter();
+
+        $panel = self::panelDepoOku();
+        $panelAnahtarlar = collect($panel['anahtarlar'])->map(fn ($k) => trim((string) $k))->filter();
+
+        $sirali = $panel['oncelikli']
+            ? $panelAnahtarlar->concat($envAnahtarlar)
+            : $envAnahtarlar->concat($panelAnahtarlar);
+
+        return $sirali->unique()->values()->all();
     }
 
     /** En az bir Gemini API anahtarı tanımlı mı? */
     public static function anahtarVarMi(): bool
     {
         return self::anahtarlar() !== [];
+    }
+
+    /** Panelden şifreli kaydedilmiş anahtarları ve öncelik bayrağını okur (birim testlerinde özel yol verilmedikçe boş döner). */
+    /** @return array{anahtarlar: array<int, string>, oncelikli: bool} */
+    public static function panelDepoOku(): array
+    {
+        if (app()->runningUnitTests() && self::$testPanelDosyasi === null) {
+            return ['anahtarlar' => [], 'oncelikli' => true];
+        }
+
+        $yol = self::panelDepoYolu();
+        if (! is_file($yol)) {
+            return ['anahtarlar' => [], 'oncelikli' => true];
+        }
+
+        try {
+            $ham = (string) file_get_contents($yol);
+            if ($ham === '') {
+                return ['anahtarlar' => [], 'oncelikli' => true];
+            }
+
+            $cozulmus = json_decode(Crypt::decryptString($ham), true);
+            if (! is_array($cozulmus)) {
+                return ['anahtarlar' => [], 'oncelikli' => true];
+            }
+
+            return [
+                'anahtarlar' => array_values(array_unique(array_filter(array_map(
+                    fn ($k) => trim((string) $k),
+                    (array) ($cozulmus['anahtarlar'] ?? []),
+                )))),
+                'oncelikli' => (bool) ($cozulmus['oncelikli'] ?? true),
+            ];
+        } catch (Throwable $e) {
+            Log::warning('Panel Gemini yedek anahtar deposu okunamadı', ['hata' => $e->getMessage()]);
+
+            return ['anahtarlar' => [], 'oncelikli' => true];
+        }
+    }
+
+    /**
+     * Panelden girilen yedek/ücretli Gemini API anahtarlarını şifreli olarak kaydeder.
+     *
+     * @param  array<int, string>  $anahtarlar
+     */
+    public static function panelDepoKaydet(array $anahtarlar, bool $oncelikli = true): int
+    {
+        $temiz = array_values(array_unique(array_filter(array_map(
+            fn ($k) => trim((string) $k),
+            $anahtarlar,
+        ))));
+
+        $yol = self::panelDepoYolu();
+        $dizin = dirname($yol);
+        if (! is_dir($dizin)) {
+            @mkdir($dizin, 0750, true);
+        }
+
+        if ($temiz === []) {
+            if (is_file($yol)) {
+                @unlink($yol);
+            }
+            self::sogumalariTemizle();
+
+            return 0;
+        }
+
+        $sifreli = Crypt::encryptString((string) json_encode([
+            'anahtarlar' => $temiz,
+            'oncelikli' => $oncelikli,
+            'guncellendi_at' => now()->toIso8601String(),
+        ], JSON_UNESCAPED_UNICODE));
+
+        file_put_contents($yol, $sifreli, LOCK_EX);
+        @chmod($yol, 0600);
+        self::sogumalariTemizle();
+
+        return count($temiz);
+    }
+
+    /** Arayüzde tam anahtar göstermemek için maskeli önizleme döndürür (ör. AIza••••9x2Q). */
+    public static function anahtarMaskele(string $anahtar): string
+    {
+        $anahtar = trim($anahtar);
+        $uzunluk = strlen($anahtar);
+        if ($uzunluk <= 8) {
+            return str_repeat('•', max(4, $uzunluk));
+        }
+
+        return substr($anahtar, 0, 4).'••••'.substr($anahtar, -4);
+    }
+
+    /**
+     * Tek bir API anahtarını hızlı (8 token) canlı ping ile test eder.
+     *
+     * @return array{ok: bool, durum: int, model: string, ms: int, mesaj: string}
+     */
+    public static function anahtarTestEt(string $anahtar): array
+    {
+        $anahtar = trim($anahtar);
+        if ($anahtar === '') {
+            return ['ok' => false, 'durum' => 0, 'model' => '', 'ms' => 0, 'mesaj' => 'Anahtar boş.'];
+        }
+
+        $testModelleri = array_values(array_unique(array_merge(
+            ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-flash-lite-latest'],
+            self::modeller(),
+        )));
+
+        $govde = [
+            'contents' => [['role' => 'user', 'parts' => [['text' => 'Sadece OK yaz.']]]],
+            'generationConfig' => ['maxOutputTokens' => 8, 'temperature' => 0],
+        ];
+
+        $son = ['ok' => false, 'durum' => 0, 'model' => $testModelleri[0] ?? '', 'ms' => 0, 'mesaj' => 'Bağlanılamadı.'];
+
+        foreach (array_slice($testModelleri, 0, 3) as $model) {
+            $t0 = microtime(true);
+            try {
+                $yanit = Http::timeout(12)
+                    ->withHeaders(['x-goog-api-key' => $anahtar])
+                    ->post("https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent", $govde);
+                $ms = (int) round((microtime(true) - $t0) * 1000);
+
+                if ($yanit->successful()) {
+                    return [
+                        'ok' => true,
+                        'durum' => 200,
+                        'model' => $model,
+                        'ms' => $ms,
+                        'mesaj' => "{$model} modeli {$ms} ms içinde başarıyla yanıt verdi.",
+                    ];
+                }
+
+                $hata = (string) data_get($yanit->json(), 'error.message', 'HTTP '.$yanit->status());
+                $son = [
+                    'ok' => false,
+                    'durum' => $yanit->status(),
+                    'model' => $model,
+                    'ms' => $ms,
+                    'mesaj' => mb_substr($hata, 0, 180),
+                ];
+
+                // Geçersiz / yetkisiz anahtar (400/401/403) diğer modellerde de aynıdır, hemen dön.
+                if (in_array($yanit->status(), [400, 401, 403], true)) {
+                    return $son;
+                }
+            } catch (Throwable $e) {
+                $son = [
+                    'ok' => false,
+                    'durum' => 0,
+                    'model' => $model,
+                    'ms' => (int) round((microtime(true) - $t0) * 1000),
+                    'mesaj' => mb_substr($e->getMessage(), 0, 160),
+                ];
+            }
+        }
+
+        return $son;
+    }
+
+    private static function panelDepoYolu(): string
+    {
+        return self::$testPanelDosyasi ?: storage_path('app/private/gemini-yedek-anahtarlar.enc');
     }
 
     /** Tüm (anahtar, model) soğuma kayıtlarını temizler (test ve bakım için). */
