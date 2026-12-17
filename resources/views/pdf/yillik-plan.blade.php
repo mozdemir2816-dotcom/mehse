@@ -79,36 +79,37 @@
         $genelAdet = count($sayfa['geneller'] ?? []);
         $tahminiCalismaSatir = 0;
         foreach ($sayfa['calismalar'] as $dTmp) {
-            $sCal = max(1, (int) ceil(mb_strlen((string) ($dTmp['calisma'] ?? ''), 'UTF-8') / 38));
-            $sYap = max(1, (int) ceil(mb_strlen((string) ($dTmp['yapan_kisi'] ?? ''), 'UTF-8') / 32));
-            $sYon = max(1, (int) ceil(mb_strlen((string) ($dTmp['yontem'] ?? ''), 'UTF-8') / 35));
-            $sSon = max(1, (int) ceil(mb_strlen((string) ($dTmp['sonuc'] ?? ''), 'UTF-8') / 108));
+            $sCal = max(1, (int) ceil(mb_strlen((string) ($dTmp['calisma'] ?? ''), 'UTF-8') / 40));
+            $sYap = max(1, (int) ceil(mb_strlen((string) ($dTmp['yapan_kisi'] ?? ''), 'UTF-8') / 35));
+            $sYon = max(1, (int) ceil(mb_strlen((string) ($dTmp['yontem'] ?? ''), 'UTF-8') / 38));
+            $sSon = max(1, (int) ceil(mb_strlen((string) ($dTmp['sonuc'] ?? ''), 'UTF-8') / 118));
             $tahminiCalismaSatir += max($sCal, $sYap, $sYon, $sSon);
         }
         $tahminiGenelSatir = 0;
         foreach (($sayfa['geneller'] ?? []) as $gTmp) {
-            $sg1 = max(1, (int) ceil(mb_strlen((string) ($gTmp['calisma'] ?? ''), 'UTF-8') / 40));
-            $sg2 = max(1, (int) ceil(mb_strlen((string) ($gTmp['sonuc'] ?? ''), 'UTF-8') / 175));
+            $sg1 = max(1, (int) ceil(mb_strlen((string) ($gTmp['calisma'] ?? ''), 'UTF-8') / 42));
+            $sg2 = max(1, (int) ceil(mb_strlen((string) ($gTmp['sonuc'] ?? ''), 'UTF-8') / 205));
             $tahminiGenelSatir += max($sg1, $sg2);
         }
         $toplamMetinSatir = $tahminiCalismaSatir + $tahminiGenelSatir + ($genelAdet > 0 ? 2 : 0);
         $raporFontPx = match (true) {
-            $uzunRapor => 6.8,
-            $toplamMetinSatir <= 20 => 8.6,
-            $toplamMetinSatir <= 27 => 8.2,
-            $toplamMetinSatir <= 34 => 7.7,
-            default => 7.0,
+            $uzunRapor => 7.0,
+            $toplamMetinSatir <= 18 => 8.4,
+            $toplamMetinSatir <= 30 => 7.9,
+            $toplamMetinSatir <= 38 => 7.4,
+            default => 6.9,
         };
-        $genelFontPx = round($raporFontPx - 0.15, 2);
-        $satirYukPx = $raporFontPx * 1.38;
-        $kullanilabilirMm = 199 - ($sayfaIdx === 0 ? 41.5 : 28.5) - 21.5 - 5.0;
+        $genelFontPx = round($raporFontPx - 0.1, 2);
+        $tarihFontPx = round($raporFontPx - 0.6, 2);
+        $satirYukPx = $raporFontPx * 1.40;
+        $kullanilabilirMm = 199 - ($sayfaIdx === 0 ? 41.0 : 28.0) - 20.0 - 3.5;
         $kullanilabilirPx = $kullanilabilirMm * 3.7795;
-        $theadPx = 26.0 + ($genelAdet > 0 ? 28.0 : 0.0);
+        $theadPx = 27.0 + ($genelAdet > 0 ? 30.0 : 0.0);
         $toplamVeriSatir = $calismaAdet + $genelAdet;
-        $veriMetinPx = (($tahminiCalismaSatir + $tahminiGenelSatir) * $satirYukPx) + ($toplamVeriSatir * 1.5);
+        $veriMetinPx = (($tahminiCalismaSatir + $tahminiGenelSatir) * $satirYukPx) + ($toplamVeriSatir * 1.4);
         $boslukPx = max(0.0, $kullanilabilirPx - $theadPx - $veriMetinPx);
-        $hucrePadY = round(min(10.5, max(2.0, ($boslukPx * 0.86) / ($toplamVeriSatir * 2))), 2);
-        $genelPadY = round(min(8.5, max(2.2, $hucrePadY * 0.92)), 2);
+        $hucrePadY = round(min(13.0, max(2.2, ($boslukPx * 0.88) / ($toplamVeriSatir * 2))), 2);
+        $genelPadY = round(min(11.0, max(2.4, $hucrePadY * 0.94)), 2);
     @endphp
     <div class="sayfa-kapsa {{ $sayfaIdx > 0 ? 'sayfa-kir' : '' }}">
         <table class="ust-serit">
@@ -175,18 +176,18 @@
             <thead>
                 <tr>
                     <th style="width:2.6%;text-align:center">No</th>
-                    <th style="width:10.2%">Tarih / Dönem</th>
-                    <th style="width:16.4%">Yapılan çalışma</th>
-                    <th style="width:12.8%">Yapan kişi / Ünvan</th>
-                    <th style="width:14.5%">Kullanılan yöntem / Kanıt</th>
-                    <th style="width:43.5%">Sonuç ve yorum</th>
+                    <th style="width:11.4%">Tarih / Dönem</th>
+                    <th style="width:16.2%">Yapılan çalışma</th>
+                    <th style="width:13.0%">Yapan kişi / Ünvan</th>
+                    <th style="width:14.6%">Kullanılan yöntem / Kanıt</th>
+                    <th style="width:42.2%">Sonuç ve yorum</th>
                 </tr>
             </thead>
             <tbody>
                 @forelse ($sayfa['calismalar'] as $i => $d)
                     <tr>
                         <td style="text-align:center;font-weight:bold;color:#475569;padding:{{ $hucrePadY }}px 3px">{{ $sayfa['baslangic'] + $i + 1 }}</td>
-                        <td style="padding:{{ $hucrePadY }}px 3.5px">{{ filled($d['tarih'] ?? null) ? (preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $d['tarih']) ? \Illuminate\Support\Carbon::parse($d['tarih'])->format('d.m.Y') : $d['tarih']) : '… / … / …' }}</td>
+                        <td style="font-size:{{ $tarihFontPx }}px;padding:{{ $hucrePadY }}px 3px;white-space:nowrap">{{ filled($d['tarih'] ?? null) ? (preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $d['tarih']) ? \Illuminate\Support\Carbon::parse($d['tarih'])->format('d.m.Y') : $d['tarih']) : '… / … / …' }}</td>
                         <td style="font-weight:bold;padding:{{ $hucrePadY }}px 4px">{{ $d['calisma'] ?? '' }}</td>
                         <td style="padding:{{ $hucrePadY }}px 4px">{{ $d['yapan_kisi'] ?? '' }}</td>
                         <td style="padding:{{ $hucrePadY }}px 4px">{{ $d['yontem'] ?? '' }}</td>

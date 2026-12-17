@@ -82,29 +82,29 @@
                 $mevMetin .= ' · Not: '.$fTmp['kayit_notu'];
             }
             $sKonu = max(1, (int) ceil(mb_strlen((string) ($fTmp['ana_konu'] ?? ''), 'UTF-8') / 15));
-            $sFaal = max(1, (int) ceil(mb_strlen((string) ($fTmp['faaliyet'] ?? ''), 'UTF-8') / 39));
+            $sFaal = max(1, (int) ceil(mb_strlen((string) ($fTmp['faaliyet'] ?? ''), 'UTF-8') / 40));
             $sFrek = max(1, (int) ceil(mb_strlen((string) ($fTmp['frekans'] ?? ''), 'UTF-8') / 13));
             $sSor = max(1, (int) ceil(mb_strlen((string) ($fTmp['sorumlu'] ?? ''), 'UTF-8') / 18));
-            $sMev = max(1, (int) ceil(mb_strlen($mevMetin, 'UTF-8') / 52)) + ($kMuaf ? 2 : 0);
+            $sMev = max(1, (int) ceil(mb_strlen($mevMetin, 'UTF-8') / 53)) + ($kMuaf ? 2 : 0);
             $tahminiMetinSatir += max($sKonu, $sFaal, $sFrek, $sSor, $sMev);
         }
         $matrisFontPx = match (true) {
-            $tahminiMetinSatir <= 24 => 8.0,
-            $tahminiMetinSatir <= 34 => 7.4,
-            $tahminiMetinSatir <= 44 => 6.9,
-            default => 6.4,
+            $tahminiMetinSatir <= 24 => 8.1,
+            $tahminiMetinSatir <= 35 => 7.45,
+            $tahminiMetinSatir <= 45 => 7.0,
+            default => 6.5,
         };
-        $konuFontPx = round($matrisFontPx - 0.5, 2);
-        $mevzuatFontPx = round($matrisFontPx - 0.65, 2);
-        $pgFontPx = round($matrisFontPx - 0.6, 2);
-        $durumFontPx = round($matrisFontPx - 0.4, 2);
-        $satirYukPx = $matrisFontPx * 1.36;
-        $kullanilabilirMm = 199 - ($sayfaIdx === 0 ? 41.5 : 28.0) - ($sonSayfa ? 35.5 : 23.5) - 4.5;
+        $konuFontPx = round($matrisFontPx - 0.45, 2);
+        $mevzuatFontPx = round($matrisFontPx - 0.6, 2);
+        $pgFontPx = round($matrisFontPx - 0.55, 2);
+        $durumFontPx = round($matrisFontPx - 0.35, 2);
+        $satirYukPx = $matrisFontPx * 1.35;
+        $kullanilabilirMm = 199 - ($sayfaIdx === 0 ? 41.0 : 27.5) - ($sonSayfa ? 34.5 : 23.0) - 3.0;
         $kullanilabilirPx = $kullanilabilirMm * 3.7795;
-        $theadPx = 38.0;
-        $veriMetinPx = ($tahminiMetinSatir * $satirYukPx) + ($satirAdet * 1.4);
+        $theadPx = 37.0;
+        $veriMetinPx = ($tahminiMetinSatir * $satirYukPx) + ($satirAdet * 1.3);
         $boslukPx = max(0.0, $kullanilabilirPx - $theadPx - $veriMetinPx);
-        $hucrePadY = round(min(8.5, max(1.6, ($boslukPx * 0.80) / ($satirAdet * 2))), 2);
+        $hucrePadY = round(min(11.0, max(1.8, ($boslukPx * 0.90) / ($satirAdet * 2))), 2);
     @endphp
     <div class="sayfa-kapsa {{ $sayfaIdx > 0 ? 'sayfa-kir' : '' }}">
         <table class="ust-serit">
