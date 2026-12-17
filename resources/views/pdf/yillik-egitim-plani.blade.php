@@ -3,10 +3,12 @@
 <head>
 <meta charset="utf-8">
 <style>
-    @page { margin: 15px 17px 15px 17px; }
+    @page { margin: 4mm 5mm 4mm 5mm; }
     * { font-family: DejaVu Sans, sans-serif; }
     body { margin: 0; color: #0f172a; font-size: 7.8px; line-height: 1.2; }
+    .sayfa-kapsa { position: relative; height: 199mm; margin: 0; padding: 0; }
     .sayfa-kir { page-break-before: always; }
+    .sayfa-alt-imza { position: absolute; left: 0; right: 0; bottom: 0; }
     .ust-serit { width: 100%; border-collapse: collapse; margin-bottom: 5px; border: 1px solid #cbd5e1; }
     .ust-serit td { padding: 4px 7px; vertical-align: middle; }
     .ust-logo { width: 16%; text-align: center; border-right: 1px solid #cbd5e1; }
@@ -40,8 +42,8 @@
     table.matris td.g-dolu { background: #dcfce7; color: #166534; }
     table.matris td.g-gecik { background: #fee2e2; color: #b91c1c; }
     table.matris td.durum { text-align: center; font-weight: bold; font-size: 5.9px; }
-    .yasal-not { margin-top: 5px; padding: 3.5px 7px; background: #f8fafc; border: 1px solid #cbd5e1; font-size: 6.5px; color: #334155; line-height: 1.3; }
-    table.imza { width: 100%; border-collapse: collapse; margin-top: 6px; page-break-inside: avoid; }
+    .yasal-not { margin-bottom: 4px; padding: 3.5px 7px; background: #f8fafc; border: 1px solid #cbd5e1; font-size: 6.5px; color: #334155; line-height: 1.3; }
+    table.imza { width: 100%; border-collapse: collapse; margin-top: 0; page-break-inside: avoid; }
     table.imza td { width: 33.33%; border: 1px solid #94a3b8; padding: 4px 7px; text-align: center; vertical-align: top; height: 58px; font-size: 7.2px; }
     table.imza .rol { font-weight: bold; color: #1e3a8a; display: block; margin-bottom: 1.5px; }
     table.imza .ad { font-weight: bold; color: #0f172a; display: block; }
@@ -62,7 +64,7 @@
 
 @foreach ($sayfaGruplari as $sayfaIdx => $sayfa)
     @php $sayfaNo = $sayfaIdx + 1; $sonSayfa = $sayfaNo === $sayfaAdet; @endphp
-    <div class="{{ $sayfaIdx > 0 ? 'sayfa-kir' : '' }}">
+    <div class="sayfa-kapsa {{ $sayfaIdx > 0 ? 'sayfa-kir' : '' }}">
         <table class="ust-serit">
             <tr>
                 <td class="ust-logo">
@@ -207,48 +209,50 @@
             </tbody>
         </table>
 
-        @if ($sonSayfa)
-            <div class="yasal-not">
-                <strong>Yasal Dayanak (6331 s.K. md.17 · Çalışanların İSG Eğitimlerinin Usul ve Esasları Hakkında Yönetmelik, RG 02.04.2026 / 33212):</strong>
-                İşe başlama eğitimi (en az 2 saat) ve tehlikeli/çok tehlikeli sınıfta 4. Bölüm (İşe ve İşyerine Özgü Riskler) ile uygulamalı eğitimler <strong>yüz yüze</strong> verilir (Md.7, Md.12/3).
-                Bu plan <strong>31 Aralık {{ $plan->yil }}</strong> tarihine kadar geçerlidir. <strong>P</strong> = Planlandı · <strong>G</strong> = Gerçekleşti · <strong>!</strong> = Geciken.
-            </div>
-        @endif
-
-        <table class="imza">
-            <tr>
-                <td>
-                    <span class="rol">İŞVEREN / İŞVEREN VEKİLİ</span>
-                    <span class="ad">{{ $isverenAdi ?: '........................................' }}</span>
-                    <span class="belge">Onay / Kaşe / İmza</span>
-                    @if (! empty($kaseUri['isveren']))
-                        <img src="{{ $kaseUri['isveren'] }}" alt="İşveren Kaşe">
-                    @endif
-                </td>
-                <td>
-                    <span class="rol">İŞ GÜVENLİĞİ UZMANI</span>
-                    <span class="ad">{{ $iguAdi ?: '........................................' }}</span>
-                    <span class="belge">{{ $iguBelge ? 'Belge No: '.$iguBelge : 'Kaşe / İmza' }}</span>
-                    @if (! empty($kaseUri['igu']))
-                        <img src="{{ $kaseUri['igu'] }}" alt="İGU Kaşe">
-                    @endif
-                </td>
-                <td>
-                    <span class="rol">İŞYERİ HEKİMİ</span>
-                    <span class="ad">{{ $hekimAdi ?: '........................................' }}</span>
-                    <span class="belge">{{ $hekimBelge ? 'Belge No: '.$hekimBelge : 'Kaşe / İmza' }}</span>
-                    @if (! empty($kaseUri['hekim']))
-                        <img src="{{ $kaseUri['hekim'] }}" alt="İşyeri Hekimi Kaşe">
-                    @endif
-                </td>
-            </tr>
-        </table>
-
-        <div class="hash-alt">
-            @if ($mehseSembol)
-                <img src="{{ $mehseSembol }}" alt="MEHSE" style="height:10px;vertical-align:middle;margin-right:3px">
+        <div class="sayfa-alt-imza">
+            @if ($sonSayfa)
+                <div class="yasal-not">
+                    <strong>Yasal Dayanak (6331 s.K. md.17 · Çalışanların İSG Eğitimlerinin Usul ve Esasları Hakkında Yönetmelik, RG 02.04.2026 / 33212):</strong>
+                    İşe başlama eğitimi (en az 2 saat) ve tehlikeli/çok tehlikeli sınıfta 4. Bölüm (İşe ve İşyerine Özgü Riskler) ile uygulamalı eğitimler <strong>yüz yüze</strong> verilir (Md.7, Md.12/3).
+                    Bu plan <strong>31 Aralık {{ $plan->yil }}</strong> tarihine kadar geçerlidir. <strong>P</strong> = Planlandı · <strong>G</strong> = Gerçekleşti · <strong>!</strong> = Geciken.
+                </div>
             @endif
-            {{ $belgeNo }} · Sayfa {{ $sayfaNo }}/{{ $sayfaAdet }} · SHA-256: {{ strtoupper($belgeHash) }}
+
+            <table class="imza">
+                <tr>
+                    <td>
+                        <span class="rol">İŞVEREN / İŞVEREN VEKİLİ</span>
+                        <span class="ad">{{ $isverenAdi ?: '........................................' }}</span>
+                        <span class="belge">Onay / Kaşe / İmza</span>
+                        @if (! empty($kaseUri['isveren']))
+                            <img src="{{ $kaseUri['isveren'] }}" alt="İşveren Kaşe">
+                        @endif
+                    </td>
+                    <td>
+                        <span class="rol">İŞ GÜVENLİĞİ UZMANI</span>
+                        <span class="ad">{{ $iguAdi ?: '........................................' }}</span>
+                        <span class="belge">{{ $iguBelge ? 'Belge No: '.$iguBelge : 'Kaşe / İmza' }}</span>
+                        @if (! empty($kaseUri['igu']))
+                            <img src="{{ $kaseUri['igu'] }}" alt="İGU Kaşe">
+                        @endif
+                    </td>
+                    <td>
+                        <span class="rol">İŞYERİ HEKİMİ</span>
+                        <span class="ad">{{ $hekimAdi ?: '........................................' }}</span>
+                        <span class="belge">{{ $hekimBelge ? 'Belge No: '.$hekimBelge : 'Kaşe / İmza' }}</span>
+                        @if (! empty($kaseUri['hekim']))
+                            <img src="{{ $kaseUri['hekim'] }}" alt="İşyeri Hekimi Kaşe">
+                        @endif
+                    </td>
+                </tr>
+            </table>
+
+            <div class="hash-alt">
+                @if ($mehseSembol)
+                    <img src="{{ $mehseSembol }}" alt="MEHSE" style="height:10px;vertical-align:middle;margin-right:3px">
+                @endif
+                {{ $belgeNo }} · Sayfa {{ $sayfaNo }}/{{ $sayfaAdet }} · SHA-256: {{ strtoupper($belgeHash) }}
+            </div>
         </div>
     </div>
 @endforeach
