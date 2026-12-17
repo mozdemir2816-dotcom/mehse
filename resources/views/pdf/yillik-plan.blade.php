@@ -3,42 +3,44 @@
 <head>
 <meta charset="utf-8">
 <style>
-    @page { margin: 12px 15px 12px 15px; }
+    @page { margin: 4mm 5mm 4mm 5mm; }
     * { font-family: DejaVu Sans, sans-serif; }
-    body { margin: 0; color: #0f172a; font-size: 7.4px; line-height: 1.18; }
+    body { margin: 0; color: #0f172a; font-size: 8.4px; line-height: 1.24; }
+    .sayfa-kapsa { position: relative; height: 199mm; margin: 0; padding: 0; }
     .sayfa-kir { page-break-before: always; }
-    .ust-serit { width: 100%; border-collapse: collapse; margin-bottom: 4px; border: 1px solid #cbd5e1; }
-    .ust-serit td { padding: 3.5px 6px; vertical-align: middle; }
+    .sayfa-alt-imza { position: absolute; left: 0; right: 0; bottom: 0; }
+    .ust-serit { width: 100%; border-collapse: collapse; margin-bottom: 5px; border: 1px solid #cbd5e1; }
+    .ust-serit td { padding: 4.5px 7px; vertical-align: middle; }
     .ust-logo { width: 15%; text-align: center; border-right: 1px solid #cbd5e1; }
-    .ust-logo img { max-height: 27px; max-width: 110px; }
+    .ust-logo img { max-height: 32px; max-width: 122px; }
     .ust-baslik { text-align: center; border-right: 1px solid #cbd5e1; }
-    .ust-baslik h1 { font-size: 11.5px; margin: 0 0 1px; color: #1e3a8a; letter-spacing: .2px; }
-    .ust-baslik .alt { font-size: 8px; font-weight: bold; color: #334155; }
+    .ust-baslik h1 { font-size: 13px; margin: 0 0 2px; color: #1e3a8a; letter-spacing: .2px; }
+    .ust-baslik .alt { font-size: 8.8px; font-weight: bold; color: #334155; }
     .ust-firma-logo { width: 10%; text-align: center; border-right: 1px solid #cbd5e1; }
-    .ust-firma-logo img { max-height: 27px; max-width: 80px; }
-    .ust-meta { width: 26%; font-size: 6.7px; line-height: 1.35; }
-    .kunye { width: 100%; border-collapse: collapse; margin-bottom: 4px; font-size: 6.8px; }
-    .kunye td { border: 1px solid #cbd5e1; padding: 2px 4.5px; }
+    .ust-firma-logo img { max-height: 32px; max-width: 86px; }
+    .ust-meta { width: 26%; font-size: 7.4px; line-height: 1.42; }
+    .kunye { width: 100%; border-collapse: collapse; margin-bottom: 5px; font-size: 7.8px; }
+    .kunye td { border: 1px solid #cbd5e1; padding: 3.2px 6px; }
     .kunye td.e { background: #f1f5f9; font-weight: bold; color: #334155; width: 10.5%; }
-    .skor { width: 100%; border-collapse: collapse; margin-bottom: 4px; font-size: 6.7px; }
-    .skor th { background: #1e3a8a; color: #fff; padding: 2px 5px; border: 1px solid #1e3a8a; text-align: center; }
-    .skor td { border: 1px solid #cbd5e1; padding: 2.5px 5px; text-align: center; font-weight: bold; }
-    table.rapor { width: 100%; border-collapse: collapse; font-size: 6.35px; line-height: 1.16; table-layout: fixed; }
-    table.rapor th, table.rapor td { border: 1px solid #94a3b8; padding: 2px 3.5px; text-align: left; vertical-align: top; word-wrap: break-word; }
-    table.rapor th { background: #1e3a8a; color: #fff; font-weight: bold; font-size: 6.4px; padding: 2.5px 3.5px; }
+    .skor { width: 100%; border-collapse: collapse; margin-bottom: 5px; font-size: 7.5px; }
+    .skor th { background: #1e3a8a; color: #fff; padding: 3px 5px; border: 1px solid #1e3a8a; text-align: center; }
+    .skor td { border: 1px solid #cbd5e1; padding: 3.5px 5px; text-align: center; font-weight: bold; }
+    table.rapor { width: 100%; border-collapse: collapse; font-size: 7.8px; line-height: 1.24; table-layout: fixed; }
+    table.rapor th, table.rapor td { border: 1px solid #94a3b8; padding: 3.5px 4px; text-align: left; vertical-align: middle; word-wrap: break-word; }
+    table.rapor th { background: #1e3a8a; color: #fff; font-weight: bold; font-size: 7.4px; padding: 4px 4px; }
     table.rapor tr { page-break-inside: avoid; }
     table.rapor tr:nth-child(even) td { background: #f8fafc; }
-    table.genel { width: 100%; border-collapse: collapse; margin-top: 4px; font-size: 6.3px; line-height: 1.15; table-layout: fixed; }
-    table.genel th { background: #1e3a8a; color: #fff; font-weight: bold; font-size: 6.5px; padding: 2.3px 4px; text-align: left; border: 1px solid #1e3a8a; }
-    table.genel td { border: 1px solid #94a3b8; padding: 1.8px 3.5px; text-align: left; vertical-align: top; word-wrap: break-word; }
-    table.genel td.baslik { width: 17.5%; background: #f1f5f9; font-weight: bold; color: #1e293b; }
-    table.imza { width: 100%; border-collapse: collapse; margin-top: 6px; page-break-inside: avoid; }
-    table.imza td { width: 33.33%; text-align: center; font-size: 7.4px; vertical-align: top; padding: 0 8px; }
-    table.imza .kutu { height: 34px; border-bottom: 1px solid #111; text-align: center; }
-    table.imza .kutu img { max-height: 32px; max-width: 100%; }
+    table.genel { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 7.6px; line-height: 1.22; table-layout: fixed; }
+    table.genel th { background: #1e3a8a; color: #fff; font-weight: bold; font-size: 7.5px; padding: 3.5px 5px; text-align: left; border: 1px solid #1e3a8a; }
+    table.genel td { border: 1px solid #94a3b8; padding: 3px 4.5px; text-align: left; vertical-align: middle; word-wrap: break-word; }
+    table.genel td.baslik { width: 18%; background: #f1f5f9; font-weight: bold; color: #1e293b; }
+    table.imza { width: 100%; border-collapse: collapse; margin-top: 0; page-break-inside: avoid; }
+    table.imza td { width: 33.33%; text-align: center; font-size: 8px; vertical-align: top; padding: 0 10px; }
+    table.imza .kutu { height: 42px; border-bottom: 1px solid #111; text-align: center; }
+    table.imza .kutu img { max-height: 38px; max-width: 100%; }
     table.imza .ad { font-weight: bold; margin-top: 3px; }
-    table.imza .rol { color: #334155; font-size: 7.2px; font-weight: bold; margin-top: 2.5px; }
-    .hash-alt { margin-top: 3px; font-size: 6.2px; color: #64748b; text-align: right; font-family: DejaVu Sans Mono, monospace; }
+    table.imza .rol { color: #1e3a8a; font-size: 7.8px; font-weight: bold; margin-top: 3px; }
+    .hash-alt { margin-top: 4px; font-size: 6.8px; color: #64748b; text-align: right; font-family: DejaVu Sans Mono, monospace; }
 </style>
 </head>
 <body>
@@ -71,8 +73,44 @@
 @endif
 
 @foreach ($sayfaGruplari as $sayfaIdx => $sayfa)
-    @php $sayfaNo = $sayfaIdx + 1; @endphp
-    <div class="{{ $sayfaIdx > 0 ? 'sayfa-kir' : '' }}">
+    @php
+        $sayfaNo = $sayfaIdx + 1;
+        $calismaAdet = max(1, count($sayfa['calismalar']));
+        $genelAdet = count($sayfa['geneller'] ?? []);
+        $tahminiCalismaSatir = 0;
+        foreach ($sayfa['calismalar'] as $dTmp) {
+            $sCal = max(1, (int) ceil(mb_strlen((string) ($dTmp['calisma'] ?? ''), 'UTF-8') / 38));
+            $sYap = max(1, (int) ceil(mb_strlen((string) ($dTmp['yapan_kisi'] ?? ''), 'UTF-8') / 32));
+            $sYon = max(1, (int) ceil(mb_strlen((string) ($dTmp['yontem'] ?? ''), 'UTF-8') / 35));
+            $sSon = max(1, (int) ceil(mb_strlen((string) ($dTmp['sonuc'] ?? ''), 'UTF-8') / 108));
+            $tahminiCalismaSatir += max($sCal, $sYap, $sYon, $sSon);
+        }
+        $tahminiGenelSatir = 0;
+        foreach (($sayfa['geneller'] ?? []) as $gTmp) {
+            $sg1 = max(1, (int) ceil(mb_strlen((string) ($gTmp['calisma'] ?? ''), 'UTF-8') / 40));
+            $sg2 = max(1, (int) ceil(mb_strlen((string) ($gTmp['sonuc'] ?? ''), 'UTF-8') / 175));
+            $tahminiGenelSatir += max($sg1, $sg2);
+        }
+        $toplamMetinSatir = $tahminiCalismaSatir + $tahminiGenelSatir + ($genelAdet > 0 ? 2 : 0);
+        $raporFontPx = match (true) {
+            $uzunRapor => 6.8,
+            $toplamMetinSatir <= 20 => 8.6,
+            $toplamMetinSatir <= 27 => 8.2,
+            $toplamMetinSatir <= 34 => 7.7,
+            default => 7.0,
+        };
+        $genelFontPx = round($raporFontPx - 0.15, 2);
+        $satirYukPx = $raporFontPx * 1.38;
+        $kullanilabilirMm = 199 - ($sayfaIdx === 0 ? 41.5 : 28.5) - 21.5 - 5.0;
+        $kullanilabilirPx = $kullanilabilirMm * 3.7795;
+        $theadPx = 26.0 + ($genelAdet > 0 ? 28.0 : 0.0);
+        $toplamVeriSatir = $calismaAdet + $genelAdet;
+        $veriMetinPx = (($tahminiCalismaSatir + $tahminiGenelSatir) * $satirYukPx) + ($toplamVeriSatir * 1.5);
+        $boslukPx = max(0.0, $kullanilabilirPx - $theadPx - $veriMetinPx);
+        $hucrePadY = round(min(10.5, max(2.0, ($boslukPx * 0.86) / ($toplamVeriSatir * 2))), 2);
+        $genelPadY = round(min(8.5, max(2.2, $hucrePadY * 0.92)), 2);
+    @endphp
+    <div class="sayfa-kapsa {{ $sayfaIdx > 0 ? 'sayfa-kir' : '' }}">
         <table class="ust-serit">
             <tr>
                 <td class="ust-logo">
@@ -128,57 +166,59 @@
                         ({{ $yepAnaliz['gerceklesen'] }} G / {{ $yepAnaliz['planlanan_toplam'] }} P{{ $yepAnaliz['geciken'] > 0 ? ' · '.$yepAnaliz['geciken'].' Geciken' : '' }})
                     </td>
                     <td style="color:#166534">{{ $ydrAnaliz['otomatik'] }} / {{ $ydrAnaliz['toplam'] }} satır (Doluluk: %{{ $ydrAnaliz['doluluk_orani'] }})</td>
-                    <td style="font-family:DejaVu Sans Mono, monospace;font-size:6.3px;color:#334155">{{ strtoupper(substr($belgeHash, 0, 24)) }}…</td>
+                    <td style="font-family:DejaVu Sans Mono, monospace;font-size:6.8px;color:#334155">{{ strtoupper(substr($belgeHash, 0, 24)) }}…</td>
                 </tr>
             </table>
         @endif
 
-        <table class="rapor">
+        <table class="rapor" style="font-size:{{ $raporFontPx }}px">
             <thead>
                 <tr>
-                    <th style="width:2.8%;text-align:center">No</th>
-                    <th style="width:9.5%">Tarih / Dönem</th>
-                    <th style="width:16%">Yapılan çalışma</th>
-                    <th style="width:12.5%">Yapan kişi / Ünvan</th>
-                    <th style="width:14.2%">Kullanılan yöntem / Kanıt</th>
-                    <th style="width:45%">Sonuç ve yorum</th>
+                    <th style="width:2.6%;text-align:center">No</th>
+                    <th style="width:10.2%">Tarih / Dönem</th>
+                    <th style="width:16.4%">Yapılan çalışma</th>
+                    <th style="width:12.8%">Yapan kişi / Ünvan</th>
+                    <th style="width:14.5%">Kullanılan yöntem / Kanıt</th>
+                    <th style="width:43.5%">Sonuç ve yorum</th>
                 </tr>
             </thead>
             <tbody>
                 @forelse ($sayfa['calismalar'] as $i => $d)
                     <tr>
-                        <td style="text-align:center;font-weight:bold;color:#475569">{{ $sayfa['baslangic'] + $i + 1 }}</td>
-                        <td>{{ filled($d['tarih'] ?? null) ? (preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $d['tarih']) ? \Illuminate\Support\Carbon::parse($d['tarih'])->format('d.m.Y') : $d['tarih']) : '… / … / …' }}</td>
-                        <td style="font-weight:bold">{{ $d['calisma'] ?? '' }}</td>
-                        <td>{{ $d['yapan_kisi'] ?? '' }}</td>
-                        <td>{{ $d['yontem'] ?? '' }}</td>
-                        <td>{{ $d['sonuc'] ?? '' }}</td>
+                        <td style="text-align:center;font-weight:bold;color:#475569;padding:{{ $hucrePadY }}px 3px">{{ $sayfa['baslangic'] + $i + 1 }}</td>
+                        <td style="padding:{{ $hucrePadY }}px 3.5px">{{ filled($d['tarih'] ?? null) ? (preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $d['tarih']) ? \Illuminate\Support\Carbon::parse($d['tarih'])->format('d.m.Y') : $d['tarih']) : '… / … / …' }}</td>
+                        <td style="font-weight:bold;padding:{{ $hucrePadY }}px 4px">{{ $d['calisma'] ?? '' }}</td>
+                        <td style="padding:{{ $hucrePadY }}px 4px">{{ $d['yapan_kisi'] ?? '' }}</td>
+                        <td style="padding:{{ $hucrePadY }}px 4px">{{ $d['yontem'] ?? '' }}</td>
+                        <td style="padding:{{ $hucrePadY }}px 4px">{{ $d['sonuc'] ?? '' }}</td>
                     </tr>
                 @empty
-                    <tr><td colspan="6" style="color:#888">Çalışma eklenmedi.</td></tr>
+                    <tr><td colspan="6" style="color:#888;padding:6px">Çalışma eklenmedi.</td></tr>
                 @endforelse
             </tbody>
         </table>
 
         @if (! empty($sayfa['geneller']))
-            <table class="genel">
+            <table class="genel" style="font-size:{{ $genelFontPx }}px">
                 <tr><th colspan="2">GENEL SONUÇ, İYİLEŞTİRME KARARLARI VE GELECEK YIL ÖNERİLERİ</th></tr>
                 @foreach ($sayfa['geneller'] as $g)
                     <tr>
-                        <td class="baslik">{{ $g['calisma'] ?? '' }}</td>
-                        <td>{{ $g['sonuc'] ?? '' }}</td>
+                        <td class="baslik" style="padding:{{ $genelPadY }}px 4.5px">{{ $g['calisma'] ?? '' }}</td>
+                        <td style="padding:{{ $genelPadY }}px 4.5px">{{ $g['sonuc'] ?? '' }}</td>
                     </tr>
                 @endforeach
             </table>
         @endif
 
-        @include('pdf.partials.yillik-plan-imza')
+        <div class="sayfa-alt-imza">
+            @include('pdf.partials.yillik-plan-imza')
 
-        <div class="hash-alt">
-            @if ($mehseSembol)
-                <img src="{{ $mehseSembol }}" alt="MEHSE" style="height:10px;vertical-align:middle;margin-right:3px">
-            @endif
-            {{ $belgeNo }} · Sayfa {{ $sayfaNo }}/{{ $sayfaAdet }} · SHA-256: {{ strtoupper($belgeHash) }}
+            <div class="hash-alt">
+                @if ($mehseSembol)
+                    <img src="{{ $mehseSembol }}" alt="MEHSE" style="height:10px;vertical-align:middle;margin-right:3px">
+                @endif
+                {{ $belgeNo }} · Sayfa {{ $sayfaNo }}/{{ $sayfaAdet }} · SHA-256: {{ strtoupper($belgeHash) }}
+            </div>
         </div>
     </div>
 @endforeach
