@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Firmas\Schemas;
 
+use App\Models\Firma;
 use App\Models\IsgProfesyoneli;
 use App\Models\NaceKodu;
 use App\Support\KatipSozlesmeIceAktarici;
@@ -51,6 +52,7 @@ class FirmaForm
                         ->placeholder('NACE kodundan otomatik gelir')
                         ->required()
                         ->live()
+                        ->afterStateUpdated(fn (?string $state, Get $get, Set $set) => static::hizmetSuresiniGuncelle($get, $set))
                         ->helperText(fn (Get $get) => static::tehlikeSinifiIpucu($get('nace_kodu'), $get('tehlike_sinifi'))),
                     Select::make('risk_cikti_sablonu')->label('Risk çıktı şablonu')
                         ->options(['hastane' => 'Hastane / Sağlık Tesisi Formatı'])
@@ -66,9 +68,19 @@ class FirmaForm
                     TextInput::make('katip_no')->label('İSG-KATİP işyeri no')->maxLength(50)
                         ->live(onBlur: true)
                         ->afterStateUpdated(fn (?string $state, Get $get, Set $set, ?Model $record) => static::katiptenDoldur($state, $get, $set, $record)),
-                    TextInput::make('calisan_sayisi')->label('Çalışan sayısı')->numeric()->minValue(0)->default(0),
+                    TextInput::make('calisan_sayisi')->label('Çalışan sayısı')->numeric()->minValue(0)->default(0)
+                        ->live(debounce: 300)
+                        ->afterStateUpdated(fn ($state, Get $get, Set $set) => static::hizmetSuresiniGuncelle($get, $set)),
                     TextInput::make('katip_aylik_dk')->label('İSG-KATİP aylık süre (dk)')->numeric()->minValue(0)
-                        ->helperText('İGU sözleşme süresi; KATİP Excel\'i yüklenince en son dosyadaki değerle güncellenir. Boşsa çalışan sayısı × tehlike sınıfından hesaplanır.'),
+                        ->live()
+                        ->helperText(fn (Get $get) => static::hizmetSuresiOzeti($get('tehlike_sinifi'), $get('calisan_sayisi')))
+                        ->suffixAction(
+                            Action::make('hizmetSuresiHesapla')
+                                ->label('Otomatik hesapla')
+                                ->tooltip('Çalışan sayısı ve tehlike sınıfına göre yasal aylık süreyi hesapla')
+                                ->icon('heroicon-o-calculator')
+                                ->action(fn (Get $get, Set $set) => static::hizmetSuresiniGuncelle($get, $set)),
+                        ),
                     TextInput::make('nace_kodu')->label('NACE kodu')->maxLength(20)
                         ->placeholder('ör. 41.20.02')
                         ->live(onBlur: true)
@@ -210,6 +222,7 @@ class FirmaForm
 
         $onceki = $get('tehlike_sinifi');
         $set('tehlike_sinifi', $nace->tehlike_sinifi);
+        static::hizmetSuresiniGuncelle($get, $set, $nace->tehlike_sinifi);
 
         $ad = config('isg.tehlike_siniflari.'.$nace->tehlike_sinifi);
         Notification::make()
@@ -256,6 +269,51 @@ class FirmaForm
 
         return '⚠ NACE '.$nace->kod.' tebliğe göre '.config('isg.tehlike_siniflari.'.$nace->tehlike_sinifi)
             .'. Seçiminiz farklı — yasal süreler (RA, eğitim, sağlık, İGU dakikası) bu alana göre hesaplanır.';
+    }
+
+    /**
+     * Çalışan sayısı veya tehlike sınıfı değiştiğinde aylık İGU hizmet süresini (dk) otomatik hesaplayıp günceller.
+     */
+    public static function hizmetSuresiniGuncelle(Get $get, Set $set, ?string $tehlikeOverride = null): void
+    {
+        $sinif = $tehlikeOverride ?? (string) ($get('tehlike_sinifi') ?? '');
+        $calisan = max(0, (int) ($get('calisan_sayisi') ?? 0));
+
+        if ($sinif === '') {
+            return;
+        }
+
+        $set('katip_aylik_dk', Firma::yasalAylikDk($sinif, $calisan));
+    }
+
+    /** İGU, İşyeri Hekimi ve DSP yasal aylık hizmet süreleri özeti. */
+    public static function hizmetSuresiOzeti(?string $tehlikeSinifi, mixed $calisanSayisi): string
+    {
+        $calisan = max(0, (int) $calisanSayisi);
+        if (blank($tehlikeSinifi) || $calisan === 0) {
+            return 'Çalışan sayısı ve tehlike sınıfı girildiğinde 6331 yasal aylık hizmet süresi (İGU / Hekim / DSP) otomatik hesaplanır.';
+        }
+
+        $sureler = Firma::yasalHizmetSureleri($tehlikeSinifi, $calisan);
+        $bicim = static function (int $dk): string {
+            $saat = intdiv($dk, 60);
+            $kalan = $dk % 60;
+            if ($saat === 0) {
+                return "{$dk} dk";
+            }
+
+            return $kalan > 0 ? "{$dk} dk ({$saat} sa {$kalan} dk)" : "{$dk} dk ({$saat} sa)";
+        };
+
+        $parcalar = [
+            'İGU: '.$bicim($sureler['igu']),
+            'Hekim: '.$bicim($sureler['hekim']),
+        ];
+        if ($sureler['dsp'] > 0) {
+            $parcalar[] = 'DSP: '.$bicim($sureler['dsp']);
+        }
+
+        return 'Yasal asgari aylık süre — '.implode(' · ', $parcalar).' (çalışan sayısı / tehlike sınıfına göre otomatik güncellenir).';
     }
 
     /**

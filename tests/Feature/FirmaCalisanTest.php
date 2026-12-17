@@ -83,4 +83,34 @@ class FirmaCalisanTest extends TestCase
             ->assertSee('Acil Durum / Kroki')
             ->assertSee('az tehlikeli 10');   // KATİP formülü yalnız ipucunda
     }
+
+    public function test_hizmet_suresi_calisan_sayisi_ve_tehlike_sinifina_gore_otomatik_guncellenir(): void
+    {
+        $firma = Firma::factory()->for($this->uzman)->create([
+            'unvan' => 'Süre Hesap A.Ş.',
+            'tehlike_sinifi' => 'tehlikeli',
+            'calisan_sayisi' => 20,
+            'katip_aylik_dk' => 400,
+        ]);
+
+        // Formda çalışan sayısı ve tehlike sınıfı değişince katip_aylik_dk anında güncellenir
+        Livewire::test(EditFirma::class, ['record' => $firma->getRouteKey()])
+            ->set('data.calisan_sayisi', 25)
+            ->assertSet('data.katip_aylik_dk', 500)
+            ->set('data.tehlike_sinifi', 'cok_tehlikeli')
+            ->assertSet('data.katip_aylik_dk', 1000)
+            ->set('data.tehlike_sinifi', 'az_tehlikeli')
+            ->assertSet('data.katip_aylik_dk', 250);
+
+        // Model güncellemesinde de otomatik güncellenir
+        $firma->update(['calisan_sayisi' => 30]);
+        $this->assertSame(600, $firma->fresh()->katip_aylik_dk);
+
+        $firma->update(['tehlike_sinifi' => 'cok_tehlikeli']);
+        $this->assertSame(1200, $firma->fresh()->katip_aylik_dk);
+
+        // 6331 yasal süre kırılımı (İGU / Hekim / DSP)
+        $sureler = Firma::yasalHizmetSureleri('cok_tehlikeli', 60);
+        $this->assertSame(['igu' => 2400, 'hekim' => 900, 'dsp' => 900], $sureler);
+    }
 }

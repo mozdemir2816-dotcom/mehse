@@ -89,6 +89,12 @@ class Firma extends Model
                     'UTF-8',
                 );
             }
+
+            // Çalışan sayısı veya tehlike sınıfı değiştiğinde (ve katip_aylik_dk ayrıca elle değiştirilmediyse)
+            // İGU aylık hizmet süresini yasal dakika × çalışan sayısından otomatik güncelle.
+            if ($f->exists && $f->isDirty(['calisan_sayisi', 'tehlike_sinifi']) && ! $f->isDirty('katip_aylik_dk')) {
+                $f->katip_aylik_dk = static::yasalAylikDk($f->tehlike_sinifi, (int) $f->calisan_sayisi);
+            }
         });
 
         static::created(function (Firma $f): void {
@@ -441,6 +447,46 @@ class Firma extends Model
     }
 
     /**
+     * 6331 Yönetmeliklerine göre çalışan sayısı × tehlike sınıfı aylık İGU hizmet süresi (dk).
+     */
+    public static function yasalAylikDk(?string $tehlikeSinifi, ?int $calisanSayisi): int
+    {
+        $kisi = max(0, (int) $calisanSayisi);
+        if ($kisi === 0 || blank($tehlikeSinifi)) {
+            return 0;
+        }
+
+        return $kisi * (int) config('isg.igu_aylik_dk.'.$tehlikeSinifi, 10);
+    }
+
+    /**
+     * 6331 Yönetmeliklerine göre aylık İGU, İşyeri Hekimi ve DSP hizmet süreleri (dk).
+     *
+     * @return array{igu: int, hekim: int, dsp: int}
+     */
+    public static function yasalHizmetSureleri(?string $tehlikeSinifi, ?int $calisanSayisi): array
+    {
+        $kisi = max(0, (int) $calisanSayisi);
+        if ($kisi === 0 || blank($tehlikeSinifi)) {
+            return ['igu' => 0, 'hekim' => 0, 'dsp' => 0];
+        }
+
+        $igu = $kisi * (int) config('isg.igu_aylik_dk.'.$tehlikeSinifi, 10);
+        $hekim = $kisi * (int) config('isg.hekim_aylik_dk.'.$tehlikeSinifi, 5);
+        $dsp = 0;
+        if ($tehlikeSinifi === 'cok_tehlikeli' && $kisi >= 10) {
+            $dspKisiDk = match (true) {
+                $kisi >= 250 => 20,
+                $kisi >= 50 => 15,
+                default => 10,
+            };
+            $dsp = $kisi * $dspKisiDk;
+        }
+
+        return ['igu' => $igu, 'hekim' => $hekim, 'dsp' => $dsp];
+    }
+
+    /**
      * İGU'nun bu firmada ayda çalışması gereken süre (dk). İSG-KATİP sözleşmesindeki süre
      * (en son yüklenen KATİP Excel'i — güncel çalışan sayısı ve tehlike sınıfına göre KATİP
      * hesaplar) varsa o; yoksa çalışan sayısı × tehlike sınıfına göre yönetmelik dakikası.
@@ -451,7 +497,7 @@ class Firma extends Model
             return (int) $this->katip_aylik_dk;
         }
 
-        return ($calisan ?? (int) $this->calisan_sayisi) * (int) config('isg.igu_aylik_dk.'.$this->tehlike_sinifi, 10);
+        return static::yasalAylikDk($this->tehlike_sinifi, $calisan ?? (int) $this->calisan_sayisi);
     }
 
     public function tehlikeSinifiEtiketi(): string
