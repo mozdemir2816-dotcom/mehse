@@ -185,8 +185,10 @@ class FirmaEvrakZipUretici
     }
 
     /**
-     * Denetim Klasörü ZIP paketine dahil edilen ek 6331 belgeleri (KVKK m.6 gereği sağlık tebliğleri hariç):
-     * SGP, SSP, Maden SGD, Kimyasal/MSDS Envanteri, Acil Durum Krokisi, Çalışan Temsilcisi Tutanağı ve Resmi Tebliğler.
+     * Denetim Klasörü ZIP paketine dahil edilen ek 6331 belgeleri (KVKK m.6 gereği gizli tıbbi veriler hariç):
+     * SGP, SSP, Maden SGD, Kimyasal/MSDS Envanteri, Acil Durum Krokisi, Acil Ekip Tebellüğ, Çalışan Temsilcisi Tutanağı,
+     * PKD Künyeleri, KVKK Uyumlu İşveren Hekim Kanaat PDF'leri, Onaylı Defter Nüshaları, İSG-KATİP Sözleşme Özeti,
+     * Arşiv Dosyaları (akredite raporlar) ve Resmi İşveren Tebliğleri (DISPUTED dahil).
      *
      * @return array<string, string>
      */
@@ -219,23 +221,110 @@ class FirmaEvrakZipUretici
                 $ekler['acil-durum-krokisi.pdf'] = static::streamToString(AcilDurumKrokisiUretici::pdf($kroki));
             }
         }
+        if (\Illuminate\Support\Facades\Schema::hasTable('acil_ekipleri')) {
+            $ekipler = \App\Models\AcilEkip::where('firma_id', $firma->id)->whereHas('uyeler')->with('uyeler')->get();
+            if ($ekipler->isNotEmpty()) {
+                $ekler['acil-durum/ekipler-tebellug-listesi.pdf'] = static::streamToString(AcilEkipUretici::tebellugPdf($firma, $ekipler));
+            }
+        }
         if (\Illuminate\Support\Facades\Schema::hasTable('calisan_temsilcisi_secimleri')) {
             if ($secim = \App\Models\CalisanTemsilcisiSecimi::where('firma_id', $firma->id)->latest('id')->first()) {
                 $ekler['calisan-temsilcisi-atama-tutanagi.pdf'] = static::streamToString(CalisanTemsilcisiSecimiUretici::tutanakPdf($secim));
             }
         }
+        if (\Illuminate\Support\Facades\Schema::hasTable('pkd_kayitlari')) {
+            $pkdler = \App\Models\PkdKaydi::where('firma_id', $firma->id)->latest('id')->limit(10)->get();
+            foreach ($pkdler as $pkd) {
+                $ad = Str::slug(($pkd->dokuman_no ?: 'pkd').'-'.($pkd->bolum ?: $pkd->id));
+                $ekler['pkd/'.$ad.'.pdf'] = static::streamToString(PkdUretici::kunyePdf($pkd));
+            }
+        }
+        // KVKK m.6 & 6331 m.15/5 uyumlu İşveren Hekim Kanaat PDF'leri (yalnızca işe uygunluk kanaati — tıbbi anamnez/tetkik yok)
+        if (\Illuminate\Support\Facades\Schema::hasTable('muayene_formlari')) {
+            $kanaatler = \App\Models\MuayeneFormu::query()
+                ->where('firma_id', $firma->id)
+                ->whereNotNull('sonuc_kanaati')
+                ->where('sonuc_kanaati', '!=', '')
+                ->latest('muayene_tarihi')
+                ->latest('id')
+                ->limit(40)
+                ->get()
+                ->unique(fn ($m) => $m->calisan_id ?: mb_strtolower(trim((string) $m->calisan_ad_soyad)));
+            foreach ($kanaatler as $m) {
+                $ad = Str::slug(($m->calisan_ad_soyad ?: 'calisan').'-'.$m->id);
+                $ekler['hekim-kanaat/kanaat-'.$ad.'.pdf'] = static::streamToString(MuayeneFormuUretici::kanaatPdf($m));
+            }
+        }
+        // Onaylı Defter Nüshaları (taranmış/imzalı yüklemeler)
+        if (\Illuminate\Support\Facades\Schema::hasTable('onayli_defter_nushalari')) {
+            $nushalar = \App\Models\OnayliDefterNushasi::where('firma_id', $firma->id)->orderBy('nusha_no')->limit(30)->get();
+            foreach ($nushalar as $n) {
+                if (filled($n->dosya_yolu) && \Illuminate\Support\Facades\Storage::disk('public')->exists($n->dosya_yolu)) {
+                    $uzanti = pathinfo($n->dosya_adi ?: $n->dosya_yolu, PATHINFO_EXTENSION) ?: 'pdf';
+                    $ad = Str::slug(($n->defter_turu ?: 'defter').'-nusha-'.$n->nusha_no.'-'.$n->id).'.'.$uzanti;
+                    $ekler['onayli-defter/'.$ad] = (string) \Illuminate\Support\Facades\Storage::disk('public')->get($n->dosya_yolu);
+                }
+            }
+        }
+        // İSG-KATİP Aktif Hizmet Sözleşmeleri Özeti
+        if (\Illuminate\Support\Facades\Schema::hasTable('isg_katip_sozlesmeleri')) {
+            $sozlesmeler = \App\Models\IsgKatipSozlesmesi::where('firma_id', $firma->id)->aktif()->orderBy('sozlesme_tipi')->get();
+            if ($sozlesmeler->isNotEmpty()) {
+                $satirlar = [
+                    'İSG-KATİP AKTİF HİZMET SÖZLEŞMELERİ ÖZETİ — '.($firma->unvan ?: 'Firma'),
+                    str_repeat('=', 72),
+                ];
+                foreach ($sozlesmeler as $s) {
+                    $satirlar[] = sprintf(
+                        '%s | %s | Süre: %s | Başlangıç: %s | Bitiş: %s | Durum: %s',
+                        $s->sozlesme_tipi ?: ($s->sozlesme_adi ?: 'Hizmet'),
+                        $s->kisi_ad ?: '—',
+                        $s->calisma_suresi ?: '—',
+                        $s->baslangic_tarihi?->format('d.m.Y') ?: '—',
+                        $s->bitis_tarihi?->format('d.m.Y') ?: 'Süresiz',
+                        $s->statu ?: '—',
+                    );
+                }
+                $ekler['isg-katip/aktif-sozlesmeler.txt'] = implode("\r\n", $satirlar)."\r\n";
+            }
+        }
+        // Yüklenmiş Arşiv Dosyaları & Akredite Raporlar (KVKK: sağlık kategorileri hariç, maks 10 MB / 25 dosya)
+        if (\Illuminate\Support\Facades\Schema::hasTable('arsiv_dosyalari')) {
+            $arsivler = \App\Models\ArsivDosya::query()
+                ->where('firma_id', $firma->id)
+                ->where('aktif', true)
+                ->where(fn ($q) => $q->where('asama', \App\Models\ArsivDosya::DOSYADA)->orWhereNull('asama'))
+                ->latest('id')
+                ->limit(25)
+                ->get();
+            foreach ($arsivler as $d) {
+                $kat = mb_strtolower((string) $d->kategori, 'UTF-8');
+                if (str_contains($kat, 'saglik') || str_contains($kat, 'muayene') || str_contains($kat, 'tahlil') || str_contains($kat, 'ek2')) {
+                    continue;
+                }
+                if (filled($d->dosya_yolu) && \Illuminate\Support\Facades\Storage::disk('public')->exists($d->dosya_yolu)) {
+                    $boyut = \Illuminate\Support\Facades\Storage::disk('public')->size($d->dosya_yolu);
+                    if ($boyut > 0 && $boyut <= 10 * 1024 * 1024) {
+                        $uzanti = pathinfo($d->dosya_adi ?: $d->dosya_yolu, PATHINFO_EXTENSION) ?: 'pdf';
+                        $ad = Str::slug(($d->kategori ?: 'arsiv').'-'.($d->baslik ?: pathinfo((string) $d->dosya_adi, PATHINFO_FILENAME)).'-'.$d->id).'.'.$uzanti;
+                        $ekler['arsiv/'.$ad] = (string) \Illuminate\Support\Facades\Storage::disk('public')->get($d->dosya_yolu);
+                    }
+                }
+            }
+        }
+        // Resmi İşveren Tebliğleri (DISPUTED dahil — sağlık tebliğleri KVKK gereği hariç)
         if (\Illuminate\Support\Facades\Schema::hasTable('tebligler')) {
             $tebligler = \App\Models\Teblig::query()
                 ->where('company_id', $firma->id)
-                ->whereIn('status', ['SENT', 'VIEWED', 'ACKNOWLEDGED'])
+                ->whereIn('status', ['SENT', 'VIEWED', 'ACKNOWLEDGED', 'DISPUTED'])
                 ->where('category', '!=', 'SAGLIK_UYARI')
                 ->latest('id')
-                ->limit(20)
+                ->limit(25)
                 ->get();
 
             foreach ($tebligler as $teblig) {
-                $arsivYol = $teblig->pdf_path;
-                $icerik = filled($arsivYol) && \Illuminate\Support\Facades\Storage::disk('local')->exists($arsivYol)
+                $arsivYol = TebligBelgesiUretici::arsivYolu($teblig);
+                $icerik = $teblig->status === 'ACKNOWLEDGED' && \Illuminate\Support\Facades\Storage::disk('local')->exists($arsivYol)
                     ? (string) \Illuminate\Support\Facades\Storage::disk('local')->get($arsivYol)
                     : TebligBelgesiUretici::pdfIcerigi($teblig);
                 $ekler['tebligler/'.Str::slug($teblig->teblig_no ?: 'teblig-'.$teblig->id).'.pdf'] = $icerik;

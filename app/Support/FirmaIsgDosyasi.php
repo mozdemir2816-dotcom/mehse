@@ -192,7 +192,7 @@ class FirmaIsgDosyasi
         };
     }
 
-    /** Teftiş Paketi: son risk, ADEP, ekip tebellüğ ve son eğitim katılım tutanağı tek ZIP'te. */
+    /** Teftiş Paketi: ana 4 belge + ek 6331 denetim belgeleri ve SHA-256 doğrulama manifesti tek ZIP'te. */
     public static function teftisPaketi(Firma $firma): ?StreamedResponse
     {
         $secimler = [
@@ -210,6 +210,13 @@ class FirmaIsgDosyasi
             }
         }
 
+        foreach (FirmaEvrakZipUretici::ekDenetimBelgeleri($firma) as $ad => $icerik) {
+            if ($ad === 'acil-durum/ekipler-tebellug-listesi.pdf' && isset($icerikler['3-ekipler-tebellug-listesi.pdf'])) {
+                continue;
+            }
+            $icerikler[$ad] = $icerik;
+        }
+
         if (! $icerikler) {
             return null;
         }
@@ -218,10 +225,19 @@ class FirmaIsgDosyasi
         $zip = new ZipArchive;
         $zip->open($zipYolu, ZipArchive::CREATE | ZipArchive::OVERWRITE);
 
+        $manifest = [
+            'MEHSE İSG — TEFTİŞ PAKETİ (KVKK m.6 UYARINCA GİZLİ TIBBİ VERİLER HARİÇ)',
+            'Firma: '.($firma->unvan ?: '—'),
+            'Tarih: '.now()->format('d.m.Y H:i'),
+            str_repeat('-', 72),
+        ];
+
         foreach ($icerikler as $ad => $icerik) {
             $zip->addFromString($ad, $icerik);
+            $manifest[] = strtoupper(hash('sha256', $icerik)).'  '.$ad;
         }
 
+        $zip->addFromString('00_ICINDEKILER_SHA256.txt', implode("\r\n", $manifest)."\r\n");
         $zip->close();
 
         return response()->streamDownload(function () use ($zipYolu) {

@@ -2,19 +2,30 @@
 
 namespace App\Filament\Isyeri\Pages;
 
+use App\Models\AcilDurumKrokisi;
 use App\Models\AcilDurumPlani;
 use App\Models\AcilEkip;
+use App\Models\CalisanTemsilcisiSecimi;
 use App\Models\Firma;
 use App\Models\IsyeriHesabi;
+use App\Models\KurulToplantisi;
 use App\Models\RiskDegerlendirmesi;
+use App\Models\TatbikatTutanagi;
+use App\Models\YillikPlan;
+use App\Support\AcilDurumKrokisiUretici;
 use App\Support\AcilDurumPlaniUretici;
 use App\Support\AcilEkipUretici;
+use App\Support\CalisanTemsilcisiSecimiUretici;
 use App\Support\FirmaEvrakZipUretici;
+use App\Support\KurulToplantisiUretici;
+use App\Support\TatbikatTutanagiUretici;
+use App\Support\YillikPlanUretici;
 use BackedEnum;
 use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Schema;
 use Livewire\Attributes\Computed;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use UnitEnum;
@@ -115,5 +126,120 @@ class IsyeriZorunluPlanlar extends Page
         }
 
         return AcilEkipUretici::pdf($this->firma, $this->acilDurumEkipleri);
+    }
+
+    /** @return Collection<int, YillikPlan> */
+    #[Computed]
+    public function yillikPlanlar(): Collection
+    {
+        if (! Schema::hasTable('yillik_planlar')) {
+            return collect();
+        }
+
+        return YillikPlan::where('firma_id', $this->firma->id)->orderByDesc('yil')->limit(5)->get();
+    }
+
+    /** @return Collection<int, TatbikatTutanagi> */
+    #[Computed]
+    public function tatbikatlar(): Collection
+    {
+        if (! Schema::hasTable('tatbikat_tutanaklari')) {
+            return collect();
+        }
+
+        return TatbikatTutanagi::where('firma_id', $this->firma->id)->latest('tarih')->latest('id')->limit(6)->get();
+    }
+
+    #[Computed]
+    public function kroki(): ?AcilDurumKrokisi
+    {
+        if (! Schema::hasTable('acil_durum_krokileri')) {
+            return null;
+        }
+
+        return AcilDurumKrokisi::where('firma_id', $this->firma->id)->latest('id')->first();
+    }
+
+    #[Computed]
+    public function temsilciSecimi(): ?CalisanTemsilcisiSecimi
+    {
+        if (! Schema::hasTable('calisan_temsilcisi_secimleri')) {
+            return null;
+        }
+
+        return CalisanTemsilcisiSecimi::where('firma_id', $this->firma->id)->latest('id')->first();
+    }
+
+    /** @return Collection<int, KurulToplantisi> */
+    #[Computed]
+    public function kurulToplantilari(): Collection
+    {
+        if (! Schema::hasTable('kurul_toplantilari')) {
+            return collect();
+        }
+
+        return KurulToplantisi::where('firma_id', $this->firma->id)->latest('tarih')->latest('id')->limit(8)->get();
+    }
+
+    public function yillikPlanPdfIndir(int $id, string $sekme): ?StreamedResponse
+    {
+        $plan = YillikPlan::where('firma_id', $this->firma->id)->find($id);
+        if (! $plan) {
+            Notification::make()->title('Yıllık plan bulunamadı')->danger()->send();
+
+            return null;
+        }
+
+        return match ($sekme) {
+            'calisma' => YillikPlanUretici::calismaPdf($plan),
+            'egitim' => YillikPlanUretici::egitimPdf($plan),
+            default => YillikPlanUretici::degerlendirmePdf($plan),
+        };
+    }
+
+    public function tatbikatPdfIndir(int $id): ?StreamedResponse
+    {
+        $t = TatbikatTutanagi::where('firma_id', $this->firma->id)->find($id);
+        if (! $t) {
+            Notification::make()->title('Tatbikat tutanağı bulunamadı')->danger()->send();
+
+            return null;
+        }
+
+        return TatbikatTutanagiUretici::pdf($t);
+    }
+
+    public function krokiPdfIndir(): ?StreamedResponse
+    {
+        if (! $this->kroki) {
+            Notification::make()->title('Tahliye krokisi bulunamadı')->warning()->send();
+
+            return null;
+        }
+
+        return AcilDurumKrokisiUretici::pdf($this->kroki);
+    }
+
+    public function temsilciPdfIndir(): ?StreamedResponse
+    {
+        if (! $this->temsilciSecimi) {
+            Notification::make()->title('Çalışan temsilcisi atama tutanağı bulunamadı')->warning()->send();
+
+            return null;
+        }
+
+        return CalisanTemsilcisiSecimiUretici::tutanakPdf($this->temsilciSecimi);
+    }
+
+    public function kurulPdfIndir(int $id): ?StreamedResponse
+    {
+        $k = KurulToplantisi::where('firma_id', $this->firma->id)->find($id);
+        if (! $k) {
+            Notification::make()->title('Kurul toplantı tutanağı bulunamadı')->danger()->send();
+
+            return null;
+        }
+
+        return KurulToplantisiUretici::pdf($k);
     }
 }

@@ -185,18 +185,11 @@ class IsyeriEvraklari extends Page
 
     public function tumunuIndir(): ?StreamedResponse
     {
-        if (! $this->evraklar) {
+        if (! $this->evraklar && FirmaEvrakZipUretici::ekDenetimBelgeleri($this->firma) === []) {
             return null;
         }
 
-        \App\Models\ErisimKaydi::kaydet(
-            'denetim_zip',
-            $this->firma,
-            'İşveren Denetim Klasörü (ZIP)',
-            count($this->evraklar).' evrak (KVKK tıbbi veri filtrelenmiş)',
-        );
-
-        return FirmaEvrakZipUretici::zip($this->firma, array_column($this->evraklar, 'anahtar'));
+        return FirmaEvrakZipUretici::denetimDosyasiZip($this->firma);
     }
 
     public function personelListesi(): StreamedResponse

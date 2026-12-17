@@ -178,6 +178,10 @@ Route::post('/taseron-basvuru/{token}', [\App\Http\Controllers\TaseronBasvuruCon
 // Müfettiş / Denetçi için süreli, salt-okunur ve erişim loglu teftiş ekranı (C21).
 Route::get('/teftis/{token}', [\App\Http\Controllers\MufettisTeftisController::class, 'goster'])
     ->where('token', '[A-Za-z0-9]{20,64}')->middleware('throttle:60,1')->name('mufettis.teftis');
+Route::get('/teftis/{token}/denetim-zip', [\App\Http\Controllers\MufettisTeftisController::class, 'denetimZip'])
+    ->where('token', '[A-Za-z0-9]{20,64}')->middleware('throttle:15,1')->name('mufettis.teftis.zip');
+Route::get('/teftis/{token}/pdf/{anahtar}', [\App\Http\Controllers\MufettisTeftisController::class, 'pdfIndir'])
+    ->where('token', '[A-Za-z0-9]{20,64}')->where('anahtar', '[A-Za-z0-9\\\\_:.-]+')->middleware('throttle:40,1')->name('mufettis.teftis.pdf');
 
 // Canlı (Senkron) Eğitim Oturumu sınav ve >=70 puan QR sertifika (E5).
 Route::get('/canli-egitim/{token}', [\App\Http\Controllers\CanliEgitimController::class, 'goster'])

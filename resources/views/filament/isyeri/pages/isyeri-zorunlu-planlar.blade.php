@@ -111,4 +111,111 @@
             </div>
         @endif
     </x-filament::section>
+
+    {{-- 4. YILLIK PLANLAR (ÇALIŞMA, EĞİTİM, DEĞERLENDİRME) --}}
+    <x-filament::section icon="heroicon-o-calendar" icon-color="success">
+        <x-slot name="heading">Yıllık Çalışma, Eğitim ve Değerlendirme Planları ({{ $this->yillikPlanlar->count() }})</x-slot>
+        @if ($this->yillikPlanlar->isEmpty())
+            <div style="font-size:.84rem;color:#64748B">Henüz kayıtlı yıllık plan bulunmamaktadır.</div>
+        @else
+            <div style="overflow-x:auto">
+                <table style="width:100%;border-collapse:collapse;font-size:.84rem">
+                    <thead>
+                        <tr style="border-bottom:1px solid #E2E8F0;text-align:left;color:#475569">
+                            <th style="padding:.5rem">Yıl</th>
+                            <th style="padding:.5rem;text-align:right">PDF Çıktıları</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($this->yillikPlanlar as $yp)
+                            <tr style="border-bottom:1px solid #F1F5F9">
+                                <td style="padding:.55rem .5rem;font-weight:700">{{ $yp->yil }} Yılı İSG Plan ve Raporları</td>
+                                <td style="padding:.55rem .5rem;text-align:right">
+                                    <div style="display:inline-flex;gap:.35rem;flex-wrap:wrap;justify-content:flex-end">
+                                        <x-filament::button size="xs" color="gray" wire:click="yillikPlanPdfIndir({{ $yp->id }}, 'calisma')">Çalışma Planı</x-filament::button>
+                                        <x-filament::button size="xs" color="gray" wire:click="yillikPlanPdfIndir({{ $yp->id }}, 'egitim')">Eğitim Planı</x-filament::button>
+                                        <x-filament::button size="xs" color="gray" wire:click="yillikPlanPdfIndir({{ $yp->id }}, 'degerlendirme')">Değerlendirme Raporu</x-filament::button>
+                                    </div>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        @endif
+    </x-filament::section>
+
+    {{-- 5. TATBİKATLAR, TAHLİYE KROKİSİ & ÇALIŞAN TEMSİLCİSİ --}}
+    <x-filament::section icon="heroicon-o-map" icon-color="warning">
+        <x-slot name="heading">Acil Durum Tatbikatları ({{ $this->tatbikatlar->count() }}) · Kroki · Çalışan Temsilcisi</x-slot>
+        <x-slot name="afterHeader">
+            <div style="display:inline-flex;gap:.4rem;flex-wrap:wrap">
+                @if ($this->kroki)
+                    <x-filament::button size="xs" color="primary" wire:click="krokiPdfIndir">Tahliye Krokisi PDF</x-filament::button>
+                @endif
+                @if ($this->temsilciSecimi)
+                    <x-filament::button size="xs" color="gray" wire:click="temsilciPdfIndir">Çalışan Temsilcisi Tutanağı</x-filament::button>
+                @endif
+            </div>
+        </x-slot>
+        @if ($this->tatbikatlar->isEmpty())
+            <div style="font-size:.84rem;color:#64748B">Henüz kayıtlı acil durum tatbikat tutanağı bulunmamaktadır.</div>
+        @else
+            <div style="overflow-x:auto">
+                <table style="width:100%;border-collapse:collapse;font-size:.84rem">
+                    <thead>
+                        <tr style="border-bottom:1px solid #E2E8F0;text-align:left;color:#475569">
+                            <th style="padding:.5rem">Tatbikat Konusu / Türü</th>
+                            <th style="padding:.5rem">Tarih</th>
+                            <th style="padding:.5rem;text-align:right">İşlem</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($this->tatbikatlar as $t)
+                            <tr style="border-bottom:1px solid #F1F5F9">
+                                <td style="padding:.55rem .5rem;font-weight:600">{{ $t->senaryo ?: ($t->tur ?: 'Acil Durum Tatbikatı') }}</td>
+                                <td style="padding:.55rem .5rem">{{ $t->tarih?->format('d.m.Y') ?? '—' }}</td>
+                                <td style="padding:.55rem .5rem;text-align:right">
+                                    <x-filament::button size="xs" color="gray" wire:click="tatbikatPdfIndir({{ $t->id }})">PDF İndir</x-filament::button>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        @endif
+    </x-filament::section>
+
+    {{-- 6. İSG KURULU TOPLANTI & KARARLARI --}}
+    <x-filament::section icon="heroicon-o-users" icon-color="info">
+        <x-slot name="heading">İSG Kurulu Toplantı ve Kararları ({{ $this->kurulToplantilari->count() }})</x-slot>
+        @if ($this->kurulToplantilari->isEmpty())
+            <div style="font-size:.84rem;color:#64748B">Henüz kayıtlı İSG Kurulu toplantısı bulunmamaktadır.</div>
+        @else
+            <div style="overflow-x:auto">
+                <table style="width:100%;border-collapse:collapse;font-size:.84rem">
+                    <thead>
+                        <tr style="border-bottom:1px solid #E2E8F0;text-align:left;color:#475569">
+                            <th style="padding:.5rem">Toplantı No</th>
+                            <th style="padding:.5rem">Tarih</th>
+                            <th style="padding:.5rem">Karar Sayısı</th>
+                            <th style="padding:.5rem;text-align:right">İşlem</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($this->kurulToplantilari as $kr)
+                            <tr style="border-bottom:1px solid #F1F5F9">
+                                <td style="padding:.55rem .5rem;font-weight:600">{{ $kr->toplanti_no ?: 'Toplantı #'.$kr->id }}</td>
+                                <td style="padding:.55rem .5rem">{{ ($kr->tarih ?? $kr->created_at)?->format('d.m.Y') ?? '—' }}</td>
+                                <td style="padding:.55rem .5rem">{{ count((array) ($kr->kararlar ?? [])) }} karar</td>
+                                <td style="padding:.55rem .5rem;text-align:right">
+                                    <x-filament::button size="xs" color="gray" wire:click="kurulPdfIndir({{ $kr->id }})">Tutanak PDF</x-filament::button>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        @endif
+    </x-filament::section>
 </x-filament-panels::page>

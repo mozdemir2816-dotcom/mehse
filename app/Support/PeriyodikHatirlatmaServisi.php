@@ -10,11 +10,16 @@ use App\Models\HatirlatmaLogu;
 use App\Models\IsEkipmani;
 use App\Models\IsKazasiRaporu;
 use App\Models\IsyeriHesabi;
+use App\Models\KimyasalUrun;
 use App\Models\KkdZimmet;
 use App\Models\MeslekHastaligiBildirimi;
 use App\Models\MuayeneFormu;
+use App\Models\OlayKaydi;
+use App\Models\OnayliDefterNushasi;
 use App\Models\OrtamOlcumu;
 use App\Models\RiskDegerlendirmesi;
+use App\Models\Taseron;
+use App\Models\TaseronBelgesi;
 use App\Models\User;
 use App\Notifications\Channels\WhatsAppCloudChannel;
 use App\Notifications\PeriyodikSureHatirlatmaBildirimi;
@@ -73,6 +78,9 @@ class PeriyodikHatirlatmaServisi
             'ortam_olcum' => 0,
             'kkd' => 0,
             'sgk_3_is_gunu' => 0,
+            'taseron' => 0,
+            'kimyasal_gbf' => 0,
+            'onayli_defter' => 0,
         ];
 
         $isle = function (
@@ -85,14 +93,18 @@ class PeriyodikHatirlatmaServisi
             Carbon $bitis,
             string $hedefUrl,
             bool $hekimDahil = false,
+            ?array $izinliEsikler = null,
         ) use ($bugun, $atananHarita, &$gonderilen, &$atlanan, &$detay): void {
-            $kalanGun = (int) $bugun->diffInDays($bitis->copy()->startOfDay(), false);
-            if (! in_array($kalanGun, HatirlatmaLogu::ESIKLER, true)) {
+            $kalanGunHam = (int) $bugun->diffInDays($bitis->copy()->startOfDay(), false);
+            $izinli = $izinliEsikler ?? HatirlatmaLogu::ESIKLER;
+            // unsignedSmallInteger güvenliği: gecikmiş (< 0) SGK uyarıları milestone_days = 999 ile loglanır
+            $esikAnahtar = $kalanGunHam < 0 ? 999 : $kalanGunHam;
+            if (! in_array($esikAnahtar, $izinli, true)) {
                 return;
             }
 
             $bitisIso = $bitis->toDateString();
-            if (HatirlatmaLogu::gonderildiMi($remindableType, $remindableId, $kalanGun, $bitisIso)) {
+            if (HatirlatmaLogu::gonderildiMi($remindableType, $remindableId, $esikAnahtar, $bitisIso)) {
                 $atlanan++;
 
                 return;
@@ -109,7 +121,7 @@ class PeriyodikHatirlatmaServisi
                 modulEtiketi: $modulEtiketi,
                 kayitBasligi: $kayitBasligi,
                 bitisTarihi: $bitis->format('d.m.Y'),
-                kalanGun: $kalanGun,
+                kalanGun: max(0, $kalanGunHam),
                 hedefUrl: $hedefUrl,
                 remindableType: $remindableType,
                 remindableId: $remindableId,
@@ -161,7 +173,7 @@ class PeriyodikHatirlatmaServisi
                     'firma_id' => $firma->id,
                     'remindable_type' => $remindableType,
                     'remindable_id' => $remindableId,
-                    'milestone_days' => $kalanGun,
+                    'milestone_days' => $esikAnahtar,
                     'expiry_date' => $bitisIso,
                     'channels' => array_keys($kanallar),
                     'recipient_count' => $aliciSayisi,
@@ -356,33 +368,44 @@ class PeriyodikHatirlatmaServisi
                 });
         }
 
-        // 8. SGK 3 İş Günü Yasal Bildirim Acil Alarmı (6331 m.14 — İş Kazası & Meslek Hastalığı)
+        // 8. SGK 3 İş Günü Yasal Bildirim Alarmı (6331 m.14 — 1., 2., 3. gün + gecikme · İş Kazası, Meslek Hastalığı & Olay Kaydı)
+        $sgkEsikler = [2, 1, 0, 999];
+        $sgkBaslik = function (int $kalan, string $ad): string {
+            return match (true) {
+                $kalan < 0 => 'GECİKMİŞ SGK 3 İş Günü Bildirimi ('.abs($kalan).' gün geçti): '.$ad,
+                $kalan === 0 => 'ACİL SGK 3 İş Günü SON GÜNÜ: '.$ad,
+                default => "SGK 3 İş Günü Bildirimi ({$kalan} gün kaldı): ".$ad,
+            };
+        };
+
         if (Schema::hasTable('is_kazasi_raporlari')) {
             IsKazasiRaporu::query()
                 ->whereIn('firma_id', $firmaIdleri)
                 ->where('sgk_bildirimi_yapildi', false)
                 ->whereNotNull('kaza_tarihi')
                 ->get(['id', 'firma_id', 'belge_no', 'kaza_tarihi', 'kazazede_ad_soyad'])
-                ->each(function (IsKazasiRaporu $k) use ($firmalar, $bugun, $isle): void {
+                ->each(function (IsKazasiRaporu $k) use ($firmalar, $bugun, $isle, $sgkEsikler, $sgkBaslik): void {
                     $firma = $firmalar->get($k->firma_id);
                     if (! $firma || ! $k->kaza_tarihi) {
                         return;
                     }
-                    $sonGun = SgkBildirimSayaci::isGunuEkle(Carbon::parse($k->kaza_tarihi), SgkBildirimSayaci::IS_GUNU);
-                    if ($sonGun->toDateString() !== $bugun->toDateString()) {
+                    $sonGun = SgkBildirimSayaci::isGunuEkle(Carbon::parse($k->kaza_tarihi), SgkBildirimSayaci::IS_GUNU)->startOfDay();
+                    $kalan = (int) $bugun->diffInDays($sonGun, false);
+                    if ($kalan > 2 || $kalan < -30) {
                         return;
                     }
-                    $baslik = 'ACİL SGK 3 İş Günü Son Günü: '.($k->belge_no ?: 'İş Kazası #'.$k->id);
+                    $ad = (string) ($k->belge_no ?: 'İş Kazası #'.$k->id);
                     $isle(
                         'sgk_3_is_gunu',
                         $firma,
                         IsKazasiRaporu::class,
                         (int) $k->id,
                         'SGK 3 İş Günü Bildirimi (İş Kazası)',
-                        $baslik,
+                        $sgkBaslik($kalan, $ad),
                         $sonGun,
                         url('/admin/is-kazasi-raporu?firma='.$firma->id),
                         true,
+                        $sgkEsikler,
                     );
                 });
         }
@@ -391,26 +414,175 @@ class PeriyodikHatirlatmaServisi
             MeslekHastaligiBildirimi::query()
                 ->whereIn('firma_id', $firmaIdleri)
                 ->where('sgk_bildirimi_yapildi', false)
-                ->whereDate('bildirim_son_tarihi', $bugun->toDateString())
+                ->whereNotNull('bildirim_son_tarihi')
                 ->get(['id', 'firma_id', 'belge_no', 'bildirim_son_tarihi'])
-                ->each(function (MeslekHastaligiBildirimi $mh) use ($firmalar, $isle): void {
+                ->each(function (MeslekHastaligiBildirimi $mh) use ($firmalar, $bugun, $isle, $sgkEsikler, $sgkBaslik): void {
                     $firma = $firmalar->get($mh->firma_id);
                     if (! $firma || ! $mh->bildirim_son_tarihi) {
                         return;
                     }
-                    $baslik = 'ACİL SGK 3 İş Günü Son Günü: '.($mh->belge_no ?: 'Meslek Hastalığı #'.$mh->id);
+                    $sonGun = Carbon::parse($mh->bildirim_son_tarihi)->startOfDay();
+                    $kalan = (int) $bugun->diffInDays($sonGun, false);
+                    if ($kalan > 2 || $kalan < -30) {
+                        return;
+                    }
+                    $ad = (string) ($mh->belge_no ?: 'Meslek Hastalığı #'.$mh->id);
                     $isle(
                         'sgk_3_is_gunu',
                         $firma,
                         MeslekHastaligiBildirimi::class,
                         (int) $mh->id,
                         'SGK 3 İş Günü Bildirimi (Meslek Hastalığı)',
-                        $baslik,
-                        Carbon::parse($mh->bildirim_son_tarihi),
+                        $sgkBaslik($kalan, $ad),
+                        $sonGun,
                         url('/admin/meslek-hastaligi-bildirimi?firma='.$firma->id),
                         true,
+                        $sgkEsikler,
                     );
                 });
+        }
+
+        if (Schema::hasTable('olay_kayitlari')) {
+            OlayKaydi::query()
+                ->whereIn('firma_id', $firmaIdleri)
+                ->whereIn('olay_tipi', ['is_kazasi', 'meslek_hastaligi'])
+                ->where('sgk_bildirimi_yapildi', false)
+                ->whereNotNull('olay_tarihi')
+                ->get(['id', 'firma_id', 'belge_no', 'olay_tipi', 'olay_tarihi'])
+                ->each(function (OlayKaydi $o) use ($firmalar, $bugun, $isle, $sgkEsikler, $sgkBaslik): void {
+                    $firma = $firmalar->get($o->firma_id);
+                    if (! $firma || ! $o->olay_tarihi) {
+                        return;
+                    }
+                    $sonGun = SgkBildirimSayaci::isGunuEkle(Carbon::parse($o->olay_tarihi), SgkBildirimSayaci::IS_GUNU)->startOfDay();
+                    $kalan = (int) $bugun->diffInDays($sonGun, false);
+                    if ($kalan > 2 || $kalan < -30) {
+                        return;
+                    }
+                    $ad = (string) ($o->belge_no ?: 'Olay Kaydı #'.$o->id);
+                    $isle(
+                        'sgk_3_is_gunu',
+                        $firma,
+                        OlayKaydi::class,
+                        (int) $o->id,
+                        'SGK 3 İş Günü Bildirimi (Olay Kaydı)',
+                        $sgkBaslik($kalan, $ad),
+                        $sonGun,
+                        url('/admin/olay-kayitlari?firma='.$firma->id),
+                        true,
+                        $sgkEsikler,
+                    );
+                });
+        }
+
+        // 9. Taşeron / Alt İşveren Sözleşme ve Belge Vadeleri
+        if (Schema::hasTable('taseronlar')) {
+            Taseron::query()
+                ->whereIn('firma_id', $firmaIdleri)
+                ->where('aktif', true)
+                ->whereIn(DB::raw('DATE(sozlesme_bitis)'), array_keys($hedefTarihler))
+                ->get(['id', 'firma_id', 'unvan', 'sozlesme_bitis'])
+                ->each(function (Taseron $t) use ($firmalar, $isle): void {
+                    $firma = $firmalar->get($t->firma_id);
+                    if (! $firma || ! $t->sozlesme_bitis) {
+                        return;
+                    }
+                    $isle(
+                        'taseron',
+                        $firma,
+                        Taseron::class,
+                        (int) $t->id,
+                        'Taşeron Sözleşme Vadesi',
+                        (string) ($t->unvan ?: 'Taşeron #'.$t->id),
+                        Carbon::parse($t->sozlesme_bitis),
+                        url('/admin/taseron-yonetimi?firma='.$firma->id),
+                        false,
+                    );
+                });
+        }
+
+        if (Schema::hasTable('taseron_belgeleri') && Schema::hasTable('taseronlar')) {
+            TaseronBelgesi::query()
+                ->with('taseron:id,firma_id,unvan,aktif')
+                ->whereHas('taseron', fn ($q) => $q->whereIn('firma_id', $firmaIdleri)->where('aktif', true))
+                ->whereIn(DB::raw('DATE(gecerlilik_sonu)'), array_keys($hedefTarihler))
+                ->get(['id', 'taseron_id', 'tur', 'gecerlilik_sonu'])
+                ->each(function (TaseronBelgesi $b) use ($firmalar, $isle): void {
+                    $firma = $b->taseron ? $firmalar->get($b->taseron->firma_id) : null;
+                    if (! $firma || ! $b->gecerlilik_sonu) {
+                        return;
+                    }
+                    $belgeAd = config('isg.taseron.belge_turleri.'.$b->tur.'.ad', $b->tur ?: 'Taşeron Belgesi');
+                    $baslik = ($b->taseron?->unvan ?: 'Taşeron').' — '.$belgeAd;
+                    $isle(
+                        'taseron',
+                        $firma,
+                        TaseronBelgesi::class,
+                        (int) $b->id,
+                        'Taşeron Belge Vadesi',
+                        $baslik,
+                        Carbon::parse($b->gecerlilik_sonu),
+                        url('/admin/taseron-yonetimi?firma='.$firma->id),
+                        false,
+                    );
+                });
+        }
+
+        // 10. Kimyasal GBF (SDS) Gözden Geçirme Vadeleri (KKDİK m.27)
+        if (Schema::hasTable('kimyasal_urunler')) {
+            KimyasalUrun::query()
+                ->whereIn('firma_id', $firmaIdleri)
+                ->where('aktif', true)
+                ->whereIn(DB::raw('DATE(sonraki_gozden_gecirme)'), array_keys($hedefTarihler))
+                ->get(['id', 'firma_id', 'urun_adi', 'sonraki_gozden_gecirme'])
+                ->each(function (KimyasalUrun $k) use ($firmalar, $isle): void {
+                    $firma = $firmalar->get($k->firma_id);
+                    if (! $firma || ! $k->sonraki_gozden_gecirme) {
+                        return;
+                    }
+                    $isle(
+                        'kimyasal_gbf',
+                        $firma,
+                        KimyasalUrun::class,
+                        (int) $k->id,
+                        'Kimyasal GBF (SDS) Gözden Geçirme',
+                        (string) ($k->urun_adi ?: 'Kimyasal Ürün #'.$k->id),
+                        Carbon::parse($k->sonraki_gozden_gecirme),
+                        url('/admin/kimyasal-sicili?firma='.$firma->id),
+                        false,
+                    );
+                });
+        }
+
+        // 11. Onaylı Defter Periyodik Yükleme Vadeleri
+        if (Schema::hasTable('onayli_defter_nushalari')) {
+            $defterFirmaIdleri = OnayliDefterNushasi::query()
+                ->whereIn('firma_id', $firmaIdleri)
+                ->distinct()
+                ->pluck('firma_id')
+                ->all();
+
+            foreach ($defterFirmaIdleri as $fid) {
+                $firma = $firmalar->get($fid);
+                if (! $firma) {
+                    continue;
+                }
+                $vade = OnayliDefterNushasi::vadeTarihi((int) $fid);
+                if (! $vade || ! array_key_exists($vade->toDateString(), $hedefTarihler)) {
+                    continue;
+                }
+                $isle(
+                    'onayli_defter',
+                    $firma,
+                    OnayliDefterNushasi::class,
+                    (int) $fid,
+                    'Onaylı Defter Nüsha Yükleme Vadesi',
+                    'Tespit ve Öneri Defteri Periyodik Nüsha Yüklemesi',
+                    $vade,
+                    url('/admin/onayli-defter-nushalari?firma='.$firma->id),
+                    false,
+                );
+            }
         }
 
         return [

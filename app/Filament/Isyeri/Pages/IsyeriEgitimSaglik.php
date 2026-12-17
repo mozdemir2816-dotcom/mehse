@@ -7,12 +7,15 @@ use App\Models\Firma;
 use App\Models\IsyeriHesabi;
 use App\Models\MuayeneFormu;
 use App\Models\SaglikGozetimi;
+use App\Support\MuayeneFormuUretici;
 use BackedEnum;
 use Filament\Facades\Filament;
+use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Livewire\Attributes\Computed;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use UnitEnum;
 
 /**
@@ -98,16 +101,30 @@ class IsyeriEgitimSaglik extends Page
             'uygun_degil' => ['Uygun Değil', 'danger'],
         ];
 
+        $gorulenAnahtar = [];
+
         MuayeneFormu::query()
             ->where('firma_id', $this->firma->id)
             ->latest('muayene_tarihi')
-            ->get(['id', 'calisan_ad_soyad', 'muayene_turu', 'muayene_tarihi', 'onerilen_kontrol_tarihi', 'sonuc_kanaati'])
-            ->each(function (MuayeneFormu $m) use ($bugun, $satirlar, $kanaatEtiket): void {
+            ->latest('id')
+            ->get(['id', 'calisan_id', 'calisan_ad_soyad', 'muayene_turu', 'muayene_tarihi', 'onerilen_kontrol_tarihi', 'sonuc_kanaati'])
+            ->each(function (MuayeneFormu $m) use ($bugun, $satirlar, $kanaatEtiket, &$gorulenAnahtar): void {
+                $adAnahtar = mb_strtolower(preg_replace('/\s+/u', ' ', trim((string) $m->calisan_ad_soyad)), 'UTF-8');
+                $anahtar = $m->calisan_id ? 'id:'.$m->calisan_id : ($adAnahtar !== '' ? 'ad:'.$adAnahtar : 'm:'.$m->id);
+                if (isset($gorulenAnahtar[$anahtar])) {
+                    return;
+                }
+                $gorulenAnahtar[$anahtar] = true;
+                if ($adAnahtar !== '') {
+                    $gorulenAnahtar['ad:'.$adAnahtar] = true;
+                }
+
                 $sonraki = $m->onerilen_kontrol_tarihi ? Carbon::parse($m->onerilen_kontrol_tarihi)->startOfDay() : null;
                 $kalan = $sonraki ? (int) $bugun->diffInDays($sonraki, false) : null;
                 [$uygunlukEtiket, $uygunlukRenk] = $kanaatEtiket[(string) $m->sonuc_kanaati] ?? ['Belirtilmemiş', 'gray'];
 
                 $satirlar->push([
+                    'muayene_id' => filled($m->sonuc_kanaati) ? $m->id : null,
                     'ad_soyad' => (string) ($m->calisan_ad_soyad ?: 'Çalışan'),
                     'tur' => $m->muayene_turu === 'ise_giris' ? 'İşe Giriş Muayenesi' : 'Periyodik Muayene',
                     'son_tarih' => $m->muayene_tarihi?->format('d.m.Y') ?? '—',
@@ -119,10 +136,14 @@ class IsyeriEgitimSaglik extends Page
                 ]);
             });
 
-        // 2) Sağlık Gözetimi satırları — yalnızca ad, tür, tarih ve uygunluk (tıbbi not/değer gizli)
+        // 2) Sağlık Gözetimi satırları — yalnızca ad, tür, tarih ve uygunluk (tıbbi not/değer gizli, EK-2 ile çiftlenmez)
         $gozetim = SaglikGozetimi::query()->where('firma_id', $this->firma->id)->first();
         foreach (($gozetim?->satirlar ?? []) as $s) {
             if (! is_array($s) || empty($s['sonraki_tarih'])) {
+                continue;
+            }
+            $adAnahtar = mb_strtolower(preg_replace('/\s+/u', ' ', trim((string) ($s['calisan_adi'] ?? ''))), 'UTF-8');
+            if ($adAnahtar !== '' && isset($gorulenAnahtar['ad:'.$adAnahtar])) {
                 continue;
             }
             $sonraki = Carbon::parse((string) $s['sonraki_tarih'])->startOfDay();
@@ -130,6 +151,7 @@ class IsyeriEgitimSaglik extends Page
             [$uygunlukEtiket, $uygunlukRenk] = $kanaatEtiket[(string) ($s['sonuc'] ?? '')] ?? ['Bekliyor', 'gray'];
 
             $satirlar->push([
+                'muayene_id' => null,
                 'ad_soyad' => (string) ($s['calisan_adi'] ?: 'Çalışan'),
                 'tur' => 'Periyodik Sağlık Gözetimi',
                 'son_tarih' => ! empty($s['tarih']) ? Carbon::parse((string) $s['tarih'])->format('d.m.Y') : '—',
@@ -142,5 +164,21 @@ class IsyeriEgitimSaglik extends Page
         }
 
         return $satirlar->sortBy(fn (array $x) => $x['kalan_gun'] ?? 99999)->values();
+    }
+
+    /** KVKK m.6 & 6331 m.15/5 uyumlu İşveren Hekim Kanaat Belgesi PDF indir (tıbbi detay içermez). */
+    public function kanaatPdfIndir(int $muayeneId): ?StreamedResponse
+    {
+        $m = MuayeneFormu::query()
+            ->where('firma_id', $this->firma->id)
+            ->find($muayeneId);
+
+        if (! $m) {
+            Notification::make()->title('Hekim kanaat belgesi bulunamadı')->danger()->send();
+
+            return null;
+        }
+
+        return MuayeneFormuUretici::kanaatPdf($m);
     }
 }

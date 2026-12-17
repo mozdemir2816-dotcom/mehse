@@ -69,6 +69,7 @@
                             <th style="padding:.5rem">Sonraki Kontrol</th>
                             <th style="padding:.5rem">Uygunluk</th>
                             <th style="padding:.5rem">Süre Durumu</th>
+                            <th style="padding:.5rem;text-align:right">Kanaat Nüshası</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -95,6 +96,15 @@
                                             Belirsiz
                                         @endif
                                     </x-filament::badge>
+                                </td>
+                                <td style="padding:.55rem .5rem;text-align:right">
+                                    @if (! empty($s['muayene_id']))
+                                        <x-filament::button size="xs" color="gray" icon="heroicon-o-document-arrow-down" wire:click="kanaatPdfIndir({{ $s['muayene_id'] }})">
+                                            Hekim Kanaat PDF
+                                        </x-filament::button>
+                                    @else
+                                        <span style="font-size:.75rem;color:#94A3B8">—</span>
+                                    @endif
                                 </td>
                             </tr>
                         @endforeach
