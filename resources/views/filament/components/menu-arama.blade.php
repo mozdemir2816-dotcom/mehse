@@ -103,6 +103,25 @@
                     }
                     sidebar.__mehseBaslatildi = true;
                 }
+
+                // Mobil (390px) off-canvas menü backdrop tıklaması & ESC kesin kapatma
+                if (!window.__mehseMobilSidebarDinleyici) {
+                    window.__mehseMobilSidebarDinleyici = true;
+                    document.addEventListener('click', (ev) => {
+                        if (window.innerWidth >= 1024) return;
+                        const sb = window.Alpine?.store('sidebar');
+                        if (!sb?.isOpen) return;
+                        if (ev.target.closest('.fi-sidebar-close-overlay')) {
+                            sb.close();
+                        }
+                    }, true);
+                    document.addEventListener('keydown', (ev) => {
+                        if (ev.key === 'Escape' && window.innerWidth < 1024) {
+                            const sb = window.Alpine?.store('sidebar');
+                            if (sb?.isOpen) sb.close();
+                        }
+                    });
+                }
             },
             filtrele() {
                 const q = sade(this.q);
@@ -192,6 +211,15 @@
 </script>
 
 <div x-data="mehseMenuArama(@js($ekler))" x-show="$store.sidebar.isOpen" class="mehse-menu-arama">
+    <div class="mehse-mobil-menu-ust">
+        <span style="font-size:.76rem;font-weight:700;opacity:.85">Menü</span>
+        <button
+            type="button"
+            class="mehse-mobil-menu-kapat"
+            x-on:click="$store.sidebar.close()"
+            aria-label="Menüyü Kapat"
+        >✕ Kapat</button>
+    </div>
     <input
         id="mehse-menu-arama"
         type="search"
@@ -254,9 +282,26 @@
     }
     .mehse-menu-arama-ek a:hover, .mehse-menu-arama-ek a:focus-visible { background: color-mix(in srgb, currentColor 13%, transparent); }
     .mehse-menu-arama-ek small { font-size: .75rem; opacity: .65; }
-    /* Mobil off-canvas taşma koruması + aktif menü vurgusu (08.12.2026) */
+    /* Mobil off-canvas taşma koruması, kapatma butonu ve 390px topbar hizalaması */
+    .mehse-mobil-menu-ust { display: none; }
     @media (max-width: 1023px) {
         .fi-sidebar { max-width: min(86vw, 280px) !important; overflow-x: hidden !important; }
         .fi-sidebar-nav { overflow-x: hidden !important; }
+        .mehse-mobil-menu-ust {
+            display: flex; align-items: center; justify-content: space-between;
+            margin-bottom: .45rem; padding-bottom: .4rem;
+            border-bottom: 1px solid color-mix(in srgb, var(--mehse-sb-metin, currentColor) 18%, transparent);
+        }
+        .mehse-mobil-menu-kapat {
+            border: 1px solid color-mix(in srgb, var(--mehse-sb-metin, currentColor) 32%, transparent);
+            background: color-mix(in srgb, var(--mehse-sb-metin, currentColor) 12%, transparent);
+            color: inherit; border-radius: .45rem; padding: .22rem .55rem;
+            font-size: .76rem; font-weight: 700; cursor: pointer;
+        }
+    }
+    @media (max-width: 639px) {
+        .fi-topbar { padding-inline: .6rem !important; max-width: 100vw !important; overflow-x: clip !important; }
+        .fi-topbar nav { gap: .35rem !important; min-width: 0 !important; }
+        .fi-user-avatar { width: 1.9rem !important; height: 1.9rem !important; flex-shrink: 0 !important; }
     }
 </style>

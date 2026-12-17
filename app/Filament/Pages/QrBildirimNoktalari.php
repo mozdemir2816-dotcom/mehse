@@ -368,6 +368,28 @@ class QrBildirimNoktalari extends Page
         }, $dosya, ['Content-Type' => 'image/png']);
     }
 
+    public function afisPdfIndir(int $id)
+    {
+        $nokta = $this->firmaNoktasi($id);
+        if (! $nokta) {
+            return null;
+        }
+
+        $url = $nokta->bildirimUrl();
+        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('pdf.qr-ramak-kala-afisi', [
+            'nokta' => $nokta,
+            'firma' => $this->firma,
+            'url' => $url,
+            'qrUri' => QrBildirimKoduUretici::svgDataUri($url),
+        ])->setPaper('a4', 'portrait');
+
+        $dosya = 'qr-afis-'.Str::slug(($this->firma?->unvan ?: 'firma').'-'.$nokta->bolum).'.pdf';
+
+        return response()->streamDownload(static function () use ($pdf): void {
+            echo $pdf->output();
+        }, $dosya, ['Content-Type' => 'application/pdf']);
+    }
+
     public function bildirimIncele(int $id): void
     {
         if (! $this->firma) {

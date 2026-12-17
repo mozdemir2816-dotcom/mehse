@@ -44,11 +44,15 @@ class CalisanIsgDurumu
         };
 
         $son = $c->isg_son_muayene ?? null;
-        $periyotYil = (int) config('isg.saglik_periyodik_yili.'.($c->firma?->tehlike_sinifi ?? 'tehlikeli'), 3);
+        $periyot = \App\Models\SaglikGozetimi::ozelGrupPeriyotAyi($c, $c->firma?->tehlike_sinifi ?? 'tehlikeli');
+        $periyotAy = (int) ($periyot['ay'] ?? 36);
+        $periyotEtiket = $periyotAy < 12 ? $periyotAy.' ay' : ((int) round($periyotAy / 12)).' yıl';
+        $sebepNot = ! empty($periyot['sebep']) ? ' ('.$periyot['sebep'].')' : '';
+
         $rozetler[] = match (true) {
             ! $son => ['etiket' => 'Muayene Yok', 'renk' => 'sari', 'ipucu' => 'Muayene formu kaydı yok'],
-            \Illuminate\Support\Carbon::parse($son)->addYears($periyotYil)->isPast() => ['etiket' => 'Muayene Gecikmiş', 'renk' => 'kirmizi', 'ipucu' => 'Son muayene '.\Illuminate\Support\Carbon::parse($son)->format('d.m.Y').' — periyot '.$periyotYil.' yıl'],
-            default => ['etiket' => 'Muayene Tam', 'renk' => 'yesil', 'ipucu' => 'Son muayene '.\Illuminate\Support\Carbon::parse($son)->format('d.m.Y')],
+            \Illuminate\Support\Carbon::parse($son)->addMonthsNoOverflow($periyotAy)->isPast() => ['etiket' => 'Muayene Gecikmiş', 'renk' => 'kirmizi', 'ipucu' => 'Son muayene '.\Illuminate\Support\Carbon::parse($son)->format('d.m.Y').' — periyot '.$periyotEtiket.$sebepNot],
+            default => ['etiket' => 'Muayene Tam', 'renk' => 'yesil', 'ipucu' => 'Son muayene '.\Illuminate\Support\Carbon::parse($son)->format('d.m.Y').' · periyot '.$periyotEtiket.$sebepNot],
         };
 
         return $rozetler;

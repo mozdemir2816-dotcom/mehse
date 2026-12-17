@@ -31,8 +31,7 @@ class CalisanForm
                 ->schema([
                     ...($firmaSecimi ? [
                         Select::make('firma_id')->label('Firma')
-                            ->options(fn () => Firma::query()
-                                ->where('user_id', Filament::auth()->id())
+                            ->options(fn () => Firma::calismaPortfoyu()
                                 ->orderBy('unvan')->secenekler())
                             ->searchable()->preload()->required()->live(),
                     ] : []),
@@ -69,7 +68,8 @@ class CalisanForm
                         ->hintIcon('heroicon-o-information-circle', 'Çıkış tarihi girilince personel pasife alınır'),
                     TextInput::make('ozel_durum')->label('Özel durum (engelli / hükümlü vb.)')->maxLength(255)
                         ->datalist(Calisan::OZEL_DURUM_ONERILERI),
-                    DatePicker::make('dogum_tarihi')->label('Doğum tarihi')->native(false)->displayFormat('d.m.Y'),
+                    DatePicker::make('dogum_tarihi')->label('Doğum tarihi')->native(false)->displayFormat('d.m.Y')
+                        ->helperText('18 yaş altı çalışanlar 6331 m.15 gereği 6 aylık periyodik muayeneye tabidir; çok tehlikeli işlerde çalıştırılamaz (4857 m.85).'),
                     Select::make('kan_grubu')->label('Kan grubu')
                         ->options(collect(['0 Rh+', '0 Rh-', 'A Rh+', 'A Rh-', 'B Rh+', 'B Rh-', 'AB Rh+', 'AB Rh-'])
                             ->mapWithKeys(fn ($v) => [$v => $v])),

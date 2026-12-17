@@ -64,7 +64,8 @@ final class MevzuatYukumlulukMotoru
         $iguDk = $calisan * $iguOran;
         $hekimDk = $calisan * $hekimOran;
 
-        $dspZorunlu = $sinif === 'cok_tehlikeli' && $calisan >= 10;
+        $tamSureliHekim = (bool) ($firma->tam_sureli_hekim ?? false);
+        $dspZorunlu = $sinif === 'cok_tehlikeli' && $calisan >= 10 && ! $tamSureliHekim;
         $dspOran = match (true) {
             ! $dspZorunlu => 0,
             $calisan >= 250 => 20,
@@ -102,7 +103,25 @@ final class MevzuatYukumlulukMotoru
         if ($temsilciAtanan === 0) {
             $temsilciAtanan = $firma->atamaYazilari()->where('rol_anahtari', 'calisan_temsilcisi')->count() > 0 ? 1 : 0;
         }
-        $kurulZorunlu = $calisan >= 50;
+        // 6331 m.22/2 & Kurul Yön. m.4/2: 6 aydan uzun süren alt işveren çalışanları da ≥50 kurul hesabına dahil edilir
+        $aktifListeCalisan = $firma->calisanlar()->where('aktif', true)->count();
+        $uzunSureliAltIsverenCalisan = \Illuminate\Support\Facades\Schema::hasTable('taseronlar')
+            ? $firma->taseronlar()
+                ->where('aktif', true)
+                ->where('tur', 'alt_isveren')
+                ->withCount(['calisanlar as aktif_calisan_sayisi' => fn ($q) => $q->where('aktif', true)])
+                ->get(['id', 'sozlesme_baslangic', 'sozlesme_bitis'])
+                ->filter(function ($t): bool {
+                    if (! $t->sozlesme_baslangic || ! $t->sozlesme_bitis) {
+                        return false;
+                    }
+
+                    return $t->sozlesme_baslangic->diffInDays($t->sozlesme_bitis, false) > 180;
+                })
+                ->sum(fn ($t) => max(0, (int) ($t->aktif_calisan_sayisi ?? 0)))
+            : 0;
+        $toplamKurulCalisan = max($calisan, $aktifListeCalisan) + $uzunSureliAltIsverenCalisan;
+        $kurulZorunlu = $toplamKurulCalisan >= 50;
         $kurulToplantisiSayisi = $firma->kurulToplantilari()->count();
 
         // 4) Temel sayılar

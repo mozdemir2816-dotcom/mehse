@@ -84,6 +84,24 @@ class CalisansTable
                         true: fn (Builder $query) => $query->whereNotNull('tc')->where('tc', '!=', ''),
                         false: fn (Builder $query) => $query->where(fn (Builder $q) => $q->whereNull('tc')->orWhere('tc', '')),
                     ),
+                SelectFilter::make('ozel_politika')->label('Özel Politika Grubu (6331 m.15)')
+                    ->options([
+                        'genc' => '18 Yaş Altı (Çocuk / Genç — 6 ay)',
+                        'gebe' => 'Gebe / Emziren (6 ay)',
+                        'engelli' => 'Engelli Çalışan (6 ay)',
+                        'gece' => 'Gece Çalışanı (2 yıl)',
+                        'dolu' => 'Özel Durumu Tanımlı Tümü',
+                    ])
+                    ->query(function (Builder $query, array $data): Builder {
+                        return match ($data['value'] ?? null) {
+                            'genc' => $query->whereDate('dogum_tarihi', '>', now()->subYears(18)->toDateString()),
+                            'gebe' => $query->where(fn (Builder $q) => $q->where('ozel_durum', 'like', '%gebe%')->orWhere('ozel_durum', 'like', '%hamile%')->orWhere('ozel_durum', 'like', '%emzir%')),
+                            'engelli' => $query->where('ozel_durum', 'like', '%engelli%'),
+                            'gece' => $query->where(fn (Builder $q) => $q->where('ozel_durum', 'like', '%gece%')->orWhere('notlar', 'like', '%gece%')),
+                            'dolu' => $query->whereNotNull('ozel_durum')->where('ozel_durum', '!=', ''),
+                            default => $query,
+                        };
+                    }),
             ])
             ->recordActions([
                 EditAction::make()->iconButton()->tooltip('Düzenle')->modalWidth(\Filament\Support\Enums\Width::FiveExtraLarge)

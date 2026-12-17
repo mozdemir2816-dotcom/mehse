@@ -100,6 +100,9 @@
                                 </div>
 
                                 <div style="display:flex;flex-wrap:wrap;gap:6px;padding-top:10px;border-top:1px solid var(--mt-yuzey-2, #F1F5F9)">
+                                    <x-filament::button size="xs" color="success" icon="heroicon-o-document-arrow-down" wire:click="afisPdfIndir({{ $n->id }})">
+                                        A4 Afiş PDF
+                                    </x-filament::button>
                                     <x-filament::button size="xs" color="primary" icon="heroicon-o-arrow-down-tray" wire:click="svgIndir({{ $n->id }})">
                                         SVG İndir
                                     </x-filament::button>

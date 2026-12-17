@@ -47,13 +47,30 @@
                         @endif
                     </div>
 
-                    <div style="display:flex;gap:1rem;margin-top:.6rem;font-size:.8rem">
+                    <div style="display:flex;gap:1rem;margin-top:.6rem;font-size:.8rem;flex-wrap:wrap">
                         <div><span style="font-weight:700">{{ $kisi['aktif'] }}</span> <span class="mehse-soluk-metin">aktif sözleşme</span></div>
                         <div><span style="font-weight:700">{{ $kisi['firmalar']->count() }}</span> <span class="mehse-soluk-metin">firma</span></div>
+                        @if (($kisi['toplam_dk'] ?? 0) > 0)
+                            <div style="color:{{ ($kisi['kapasite_asimi'] ?? false) ? $kirmizi : 'inherit' }}">
+                                <span style="font-weight:700">{{ number_format($kisi['toplam_dk'], 0, ',', '.') }} dk</span>
+                                <span class="mehse-soluk-metin">({{ $kisi['kapasite_yuzde'] }}% / 180 sa)</span>
+                            </div>
+                        @endif
                         @if ($kisi['onay_bekleyen'] > 0)
                             <div style="color:{{ $sari }}"><span style="font-weight:700">{{ $kisi['onay_bekleyen'] }}</span> onay bekliyor</div>
                         @endif
                     </div>
+
+                    @if (($kisi['kapasite_asimi'] ?? false) || ($kisi['eksik_sure'] ?? 0) > 0)
+                        <div style="display:flex;gap:.35rem;flex-wrap:wrap;margin-top:.45rem">
+                            @if ($kisi['kapasite_asimi'] ?? false)
+                                <x-filament::badge color="danger" size="sm">180 sa (10.800 dk) Kapasite Aşımı!</x-filament::badge>
+                            @endif
+                            @if (($kisi['eksik_sure'] ?? 0) > 0)
+                                <x-filament::badge color="warning" size="sm">{{ $kisi['eksik_sure'] }} sözleşmede eksik yasal süre</x-filament::badge>
+                            @endif
+                        </div>
+                    @endif
 
                     @if ($kisi['sureler']->isNotEmpty())
                         <div style="display:flex;gap:.35rem;flex-wrap:wrap;margin-top:.5rem">
@@ -102,7 +119,17 @@
                                         @if ($s->firma) <x-filament::badge color="gray" size="sm">kayıtlı firma</x-filament::badge> @endif
                                     </td>
                                     <td style="padding:.4rem .5rem">{{ $s->hizmet_alan_tehlike_sinifi ?? '—' }}</td>
-                                    <td style="padding:.4rem .5rem">{{ $s->calisma_suresi ?? '—' }}</td>
+                                    @php
+                                        $gerekliDk = \App\Filament\Pages\IsgKatipSozlesmeleri::yasalAsgariDk($s);
+                                        $tanimliDk = \App\Filament\Pages\IsgKatipSozlesmeleri::dakikaCoz($s->calisma_suresi);
+                                        $sureEksik = $s->aktifMi() && $gerekliDk !== null && $gerekliDk > 0 && $tanimliDk > 0 && $tanimliDk < $gerekliDk;
+                                    @endphp
+                                    <td style="padding:.4rem .5rem">
+                                        {{ $s->calisma_suresi ?? '—' }}
+                                        @if ($sureEksik)
+                                            <div style="font-size:.7rem;color:{{ $kirmizi }};font-weight:700">Yasal asgari: {{ $gerekliDk }} dk</div>
+                                        @endif
+                                    </td>
                                     <td style="padding:.4rem .5rem">{{ $s->baslangic_tarihi?->format('d.m.Y') ?? '—' }}</td>
                                     <td style="padding:.4rem .5rem;color:{{ $s->suresiGecmisMi() ? $kirmizi : ($s->suresiYaklasiyorMu($this->yaklasanGun) ? $sari : 'inherit') }}">
                                         {{ $s->bitis_tarihi?->format('d.m.Y') ?? '—' }}

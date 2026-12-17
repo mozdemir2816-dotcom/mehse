@@ -65,16 +65,19 @@
                 <td>{{ $i + 1 }}</td>
                 <td>{{ $m['parametre'] ?? '' }}</td>
                 <td>{{ $m['grup'] ?? '' }}</td>
-                <td>{{ $m['bolge'] ?? '—' }}</td>
+                <td>
+                    {{ $m['bolge'] ?? '—' }}
+                    @if (!empty($m['calisan_ad'])) <br><span style="color:#475569">Kişi: {{ $m['calisan_ad'] }}</span> @endif
+                </td>
                 <td style="text-align:center">{{ $m['periyot_ay'] ?? '' }}</td>
                 <td>{{ !empty($m['olcum_tarihi']) ? \Illuminate\Support\Carbon::parse($m['olcum_tarihi'])->format('d.m.Y') : '—' }}</td>
                 <td>
                     {{ $m['laboratuvar'] ?? '—' }}
-                    @if (!empty($m['yetki_no'])) <br><span style="color:#1e40af">Yetki: {{ $m['yetki_no'] }}</span> @endif
+                    @if (!empty($m['yetki_no'])) <br><span style="color:#1e40af">Yetki/TÜRKAK: {{ $m['yetki_no'] }}</span> @endif
                     @if (!empty($m['rapor_no'])) <br><span style="color:#555">{{ $m['rapor_no'] }}</span> @endif
                 </td>
                 <td>
-                    {{ $m['olculen_deger'] ?? '—' }}{{ !empty($m['birim']) ? ' '.$m['birim'] : '' }}
+                    {{ $m['olculen_deger'] ?? '—' }}{{ !empty($m['belirsizlik']) ? ' ± '.$m['belirsizlik'] : '' }}{{ !empty($m['birim']) ? ' '.$m['birim'] : '' }}
                     @if (!empty($m['sinir_deger']))
                         @php $gurultuEylem = str_contains(\App\Support\TurkceMetin::kucuk((string) ($m['parametre'] ?? '')), 'gürültü') && (float) $m['sinir_deger'] <= 85; @endphp
                         <br><span style="color:#555">{{ $gurultuEylem ? 'Eylem: '.$m['sinir_deger'].' (Sınır: 87)' : 'Sınır: '.$m['sinir_deger'] }}{{ !empty($m['birim']) ? ' '.$m['birim'] : '' }}</span>

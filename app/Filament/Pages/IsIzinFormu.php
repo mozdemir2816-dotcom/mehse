@@ -776,6 +776,11 @@ class IsIzinFormu extends Page
                     $olcum[$alan] = mb_substr(trim((string) ($this->islemOlcum[$alan] ?? '')), 0, 80);
                 }
             }
+            foreach (['yangin_gozcusu', 'yangin_gozetim_dk', 'alan_gozcusu', 'periyodik_gaz'] as $alan) {
+                if (filled($this->islemOlcum[$alan] ?? null)) {
+                    $olcum[$alan] = mb_substr(trim((string) $this->islemOlcum[$alan]), 0, 160);
+                }
+            }
             $olcum = array_filter($olcum, fn ($v) => is_string($v) && $v !== '');
 
             $f->update(['kontroller' => $this->gecerliKontroller($this->islemKontroller, $olcum)]);

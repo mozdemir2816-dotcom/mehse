@@ -231,6 +231,28 @@ class PublicRamakKalaBildirimController extends Controller
         ]);
     }
 
+    public function afisPdf(QrBildirimNoktasi $nokta): Response
+    {
+        $this->yetkiKontrol($nokta);
+        $nokta->loadMissing(['firma' => fn ($q) => $q->withoutGlobalScope('gorunurluk')]);
+
+        $url = $nokta->bildirimUrl();
+        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('pdf.qr-ramak-kala-afisi', [
+            'nokta' => $nokta,
+            'firma' => $nokta->firma,
+            'url' => $url,
+            'qrUri' => QrBildirimKoduUretici::svgDataUri($url),
+        ])->setPaper('a4', 'portrait');
+
+        $dosya = 'qr-afis-'.Str::slug(($nokta->firma?->unvan ?: 'firma').'-'.$nokta->bolum).'.pdf';
+
+        return response($pdf->output(), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="'.$dosya.'"',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
     private function aktifNoktaBul(string $token): QrBildirimNoktasi
     {
         $nokta = QrBildirimNoktasi::query()

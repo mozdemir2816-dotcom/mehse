@@ -29,17 +29,20 @@
             $label = method_exists($controllerClass, 'getNavigationLabel') ? $controllerClass::getNavigationLabel() : null;
             $aktifBaslik = $label ?: class_basename($controllerClass);
 
-            foreach (\App\Support\SayfaAileleri::aileler() as $uyeler) {
-                $anaSinif = $uyeler[0][0] ?? null;
-                foreach ($uyeler as [$sinif, $etiket]) {
-                    if ($sinif === $controllerClass && $anaSinif && $anaSinif !== $controllerClass && class_exists($anaSinif)) {
-                        $ustBaslik = method_exists($anaSinif, 'getNavigationLabel') ? $anaSinif::getNavigationLabel() : ($uyeler[0][1] ?? null);
-                        $ustUrl = method_exists($anaSinif, 'getUrl') ? $anaSinif::getUrl() : null;
-                        $aktifBaslik = $etiket ?: $aktifBaslik;
-                        if (! $grup && method_exists($anaSinif, 'getNavigationGroup')) {
-                            $grup = $anaSinif::getNavigationGroup();
+            $kendiMenudeMi = method_exists($controllerClass, 'shouldRegisterNavigation') && $controllerClass::shouldRegisterNavigation();
+            if (! $kendiMenudeMi) {
+                foreach (\App\Support\SayfaAileleri::aileler() as $uyeler) {
+                    $anaSinif = $uyeler[0][0] ?? null;
+                    foreach ($uyeler as [$sinif, $etiket]) {
+                        if ($sinif === $controllerClass && $anaSinif && $anaSinif !== $controllerClass && class_exists($anaSinif)) {
+                            $ustBaslik = method_exists($anaSinif, 'getNavigationLabel') ? $anaSinif::getNavigationLabel() : ($uyeler[0][1] ?? null);
+                            $ustUrl = method_exists($anaSinif, 'getUrl') ? $anaSinif::getUrl() : null;
+                            $aktifBaslik = $etiket ?: $aktifBaslik;
+                            if (! $grup && method_exists($anaSinif, 'getNavigationGroup')) {
+                                $grup = $anaSinif::getNavigationGroup();
+                            }
+                            break 2;
                         }
-                        break 2;
                     }
                 }
             }

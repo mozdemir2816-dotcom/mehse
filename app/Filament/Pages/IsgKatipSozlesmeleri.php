@@ -65,7 +65,7 @@ class IsgKatipSozlesmeleri extends Page
     {
         return IsgKatipSozlesmesi::query()
             ->where('user_id', Filament::auth()->id())
-            ->with('firma:id,unvan')
+            ->with('firma:id,unvan,calisan_sayisi,tehlike_sinifi')
             ->orderByDesc('baslangic_tarihi')
             ->get();
     }
@@ -74,6 +74,62 @@ class IsgKatipSozlesmeleri extends Page
     public function sonIceAktarim(): ?string
     {
         return $this->tumu->max('son_iceaktarim_at')?->diffForHumans();
+    }
+
+    /** İGU/İH/DSP aylık yasal kapasite üst sınırı: 180 saat = 10.800 dakika. */
+    public const AZAMI_AYLIK_DK = 10800;
+
+    /** "2400 dk", "40 saat", "180 sa" gibi metinleri dakikaya çevirir. */
+    public static function dakikaCoz(?string $metin): int
+    {
+        $s = mb_strtolower(trim((string) $metin), 'UTF-8');
+        if ($s === '') {
+            return 0;
+        }
+        if (preg_match('/([\d.,]+)\s*(saat|sa)\b/u', $s, $m)) {
+            return (int) round(((float) str_replace(',', '.', $m[1])) * 60);
+        }
+        if (preg_match('/([\d.,]+)\s*(dk|dakika)?/u', $s, $m)) {
+            return (int) round((float) str_replace(',', '.', $m[1]));
+        }
+
+        return 0;
+    }
+
+    /** Sözleşmenin tehlike sınıfı + çalışan sayısına göre yasal minimum dakikasını döner (yoksa null). */
+    public static function yasalAsgariDk(IsgKatipSozlesmesi $s): ?int
+    {
+        $calisan = (int) ($s->hizmet_alan_calisan_sayisi ?: $s->firma?->calisan_sayisi ?: 0);
+        $sinif = $s->tehlikeSinifiAnahtari() ?: $s->firma?->tehlike_sinifi;
+        if ($calisan <= 0 || ! $sinif) {
+            return null;
+        }
+        $tip = mb_strtolower((string) ($s->sertifika_tipi ?: $s->sozlesme_tipi ?: ''), 'UTF-8');
+        if (str_contains($tip, 'hekim')) {
+            $oran = match ($sinif) {
+                'cok_tehlikeli' => 15,
+                'tehlikeli' => 10,
+                default => 5,
+            };
+
+            return $calisan * $oran;
+        }
+        if (str_contains($tip, 'sağlık') || str_contains($tip, 'saglik') || str_contains($tip, 'dsp')) {
+            if ($sinif !== 'cok_tehlikeli' || $calisan < 10) {
+                return 0;
+            }
+            $oran = $calisan >= 250 ? 20 : ($calisan >= 50 ? 15 : 10);
+
+            return $calisan * $oran;
+        }
+
+        $oran = match ($sinif) {
+            'cok_tehlikeli' => 40,
+            'tehlikeli' => 20,
+            default => 10,
+        };
+
+        return $calisan * $oran;
     }
 
     /** @return Collection<string, array<string, mixed>> kisi anahtarı (tc veya ad) => özet */
@@ -85,6 +141,13 @@ class IsgKatipSozlesmeleri extends Page
             ->groupBy(fn (IsgKatipSozlesmesi $s) => $s->kisi_tc ?: $s->kisi_ad)
             ->map(function (Collection $grup, string $anahtar) {
                 $aktifler = $grup->filter->aktifMi();
+                $toplamDk = $aktifler->sum(fn (IsgKatipSozlesmesi $s) => static::dakikaCoz($s->calisma_suresi));
+                $eksikSureSayisi = $aktifler->filter(function (IsgKatipSozlesmesi $s): bool {
+                    $gerekli = static::yasalAsgariDk($s);
+                    $tanimli = static::dakikaCoz($s->calisma_suresi);
+
+                    return $gerekli !== null && $gerekli > 0 && $tanimli > 0 && $tanimli < $gerekli;
+                })->count();
 
                 return [
                     'anahtar' => $anahtar,
@@ -94,13 +157,17 @@ class IsgKatipSozlesmeleri extends Page
                     'aktif' => $aktifler->count(),
                     'firmalar' => $aktifler->pluck('hizmet_alan_unvan')->filter()->unique()->values(),
                     'sureler' => $aktifler->countBy('calisma_suresi')->filter(fn ($v, $k) => filled($k)),
+                    'toplam_dk' => $toplamDk,
+                    'kapasite_yuzde' => (int) round(($toplamDk / self::AZAMI_AYLIK_DK) * 100),
+                    'kapasite_asimi' => $toplamDk > self::AZAMI_AYLIK_DK,
+                    'eksik_sure' => $eksikSureSayisi,
                     'onay_bekleyen' => $grup->filter->onayBekliyorMu()->count(),
                     'suresi_gecmis' => $aktifler->filter->suresiGecmisMi()->count(),
                     'suresi_yaklasan' => $aktifler->filter(fn ($s) => $s->suresiYaklasiyorMu($this->yaklasanGun) && ! $s->suresiGecmisMi())->count(),
                     'en_yakin_bitis' => $aktifler->pluck('bitis_tarihi')->filter()->sort()->first(),
                 ];
             })
-            ->sortByDesc(fn ($k) => $k['suresi_gecmis'] * 1000 + $k['suresi_yaklasan'] * 100 + $k['onay_bekleyen'])
+            ->sortByDesc(fn ($k) => ($k['kapasite_asimi'] ? 5000 : 0) + $k['suresi_gecmis'] * 1000 + $k['eksik_sure'] * 500 + $k['suresi_yaklasan'] * 100 + $k['onay_bekleyen'])
             ->values()
             ->keyBy('anahtar');
     }

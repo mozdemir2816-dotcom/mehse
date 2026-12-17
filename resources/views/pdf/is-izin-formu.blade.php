@@ -142,6 +142,19 @@
                         </td>
                     </tr>
                 @endif
+                @if (isset($olcum['yangin_gozcusu']) || isset($olcum['yangin_gozetim_dk']) || isset($olcum['alan_gozcusu']) || isset($olcum['periyodik_gaz']))
+                    <tr>
+                        <td style="width:24%;background:#fef2f2;font-weight:bold">Gözcü &amp; Gözetim</td>
+                        <td>
+                            {{ collect([
+                                isset($olcum['yangin_gozcusu']) ? 'Yangın Gözcüsü: '.$olcum['yangin_gozcusu'] : null,
+                                isset($olcum['yangin_gozetim_dk']) ? 'İş Sonrası Yangın Gözetimi: '.$olcum['yangin_gozetim_dk'].' dk' : null,
+                                isset($olcum['alan_gozcusu']) ? 'Kapalı Alan Gözcüsü: '.$olcum['alan_gozcusu'] : null,
+                                isset($olcum['periyodik_gaz']) ? 'Periyodik Gaz Kayıtları: '.$olcum['periyodik_gaz'] : null,
+                            ])->filter()->implode(' · ') }}
+                        </td>
+                    </tr>
+                @endif
             </table>
         @endif
     @endif

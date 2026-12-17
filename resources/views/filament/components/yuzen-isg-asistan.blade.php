@@ -39,7 +39,8 @@
 >
     <style>
         .mehse-yuzen-asistan { position: fixed; right: .6rem; bottom: .65rem; z-index: 55; }
-        @media (max-width: 1023px) { .mehse-yuzen-asistan { bottom: 4.75rem; right: .75rem; } }
+        @media (max-width: 1023px) { .mehse-yuzen-asistan { bottom: 4.5rem; right: .55rem; } }
+        @media (max-width: 639px) { .mehse-yuzen-asistan > div > button { width: 2.35rem !important; height: 2.35rem !important; opacity: .92; } }
     </style>
     <div
         x-show="acik"

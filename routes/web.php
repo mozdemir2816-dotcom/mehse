@@ -127,6 +127,8 @@ Route::middleware(['auth:web,isyeri', 'role:admin,uzman'])->group(function () {
         ->whereNumber('nokta')->name('mehse.qr-bildirim.svg');
     Route::get('/mehse/qr-bildirim/{nokta}/png', [\App\Http\Controllers\PublicRamakKalaBildirimController::class, 'pngIndir'])
         ->whereNumber('nokta')->name('mehse.qr-bildirim.png');
+    Route::get('/mehse/qr-bildirim/{nokta}/afis-pdf', [\App\Http\Controllers\PublicRamakKalaBildirimController::class, 'afisPdf'])
+        ->whereNumber('nokta')->name('mehse.qr-bildirim.afis');
     Route::post('/mehse/ramak-kala/{bildirim}/convert-to-dof', [\App\Http\Controllers\PublicRamakKalaBildirimController::class, 'convertToDof'])
         ->whereNumber('bildirim')->name('mehse.ramak-kala.convert-to-dof');
     Route::post('/mehse/dof/{bulgu}/kapat', [\App\Http\Controllers\DofOnayController::class, 'onaylaVeKapat'])
