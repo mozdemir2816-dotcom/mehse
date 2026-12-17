@@ -5,51 +5,51 @@
 <style>
     @page { margin: 4mm 5mm 4mm 5mm; }
     * { font-family: DejaVu Sans, sans-serif; }
-    body { margin: 0; color: #0f172a; font-size: 7.8px; line-height: 1.2; }
+    body { margin: 0; color: #0f172a; font-size: 8.4px; line-height: 1.24; }
     .sayfa-kapsa { position: relative; height: 199mm; margin: 0; padding: 0; }
     .sayfa-kir { page-break-before: always; }
     .sayfa-alt-imza { position: absolute; left: 0; right: 0; bottom: 0; }
     .ust-serit { width: 100%; border-collapse: collapse; margin-bottom: 5px; border: 1px solid #cbd5e1; }
-    .ust-serit td { padding: 4px 7px; vertical-align: middle; }
+    .ust-serit td { padding: 4.5px 7px; vertical-align: middle; }
     .ust-logo { width: 16%; text-align: center; border-right: 1px solid #cbd5e1; }
-    .ust-logo img { max-height: 30px; max-width: 118px; }
+    .ust-logo img { max-height: 32px; max-width: 122px; }
     .ust-baslik { text-align: center; border-right: 1px solid #cbd5e1; }
-    .ust-baslik h1 { margin: 0; font-size: 12px; color: #1e3a8a; letter-spacing: .2px; }
-    .ust-baslik .alt { font-size: 8.2px; color: #334155; margin-top: 1px; font-weight: bold; }
+    .ust-baslik h1 { margin: 0; font-size: 13px; color: #1e3a8a; letter-spacing: .2px; }
+    .ust-baslik .alt { font-size: 8.8px; color: #334155; margin-top: 2px; font-weight: bold; }
     .ust-firma-logo { width: 11%; text-align: center; border-right: 1px solid #cbd5e1; }
-    .ust-firma-logo img { max-height: 30px; max-width: 84px; }
-    .ust-meta { width: 25%; font-size: 6.9px; line-height: 1.38; }
-    .kunye { width: 100%; border-collapse: collapse; margin-bottom: 5px; font-size: 7.2px; }
-    .kunye td { border: 1px solid #cbd5e1; padding: 2.5px 5px; }
+    .ust-firma-logo img { max-height: 32px; max-width: 86px; }
+    .ust-meta { width: 25%; font-size: 7.4px; line-height: 1.42; }
+    .kunye { width: 100%; border-collapse: collapse; margin-bottom: 5px; font-size: 7.8px; }
+    .kunye td { border: 1px solid #cbd5e1; padding: 3.2px 6px; }
     .kunye td.e { background: #f1f5f9; font-weight: bold; color: #334155; width: 12%; }
-    .ozet-serit { width: 100%; border-collapse: collapse; margin-bottom: 5px; font-size: 7px; }
-    .ozet-serit th { background: #1e3a8a; color: #fff; padding: 2.5px 5px; border: 1px solid #1e3a8a; font-weight: bold; text-align: center; }
-    .ozet-serit td { border: 1px solid #cbd5e1; padding: 3px 5px; text-align: center; font-weight: bold; }
-    table.matris { width: 100%; border-collapse: collapse; font-size: 6.3px; line-height: 1.15; table-layout: fixed; }
-    table.matris th, table.matris td { border: 1px solid #94a3b8; padding: 2px 2.3px; vertical-align: middle; word-wrap: break-word; }
-    table.matris thead th { background: #1e3a8a; color: #fff; text-align: center; font-weight: bold; font-size: 6.2px; padding: 2.5px 1.5px; }
-    table.matris thead tr.alt-baslik th { background: #e2e8f0; color: #0f172a; font-size: 5.7px; padding: 1.2px 0; }
+    .ozet-serit { width: 100%; border-collapse: collapse; margin-bottom: 5px; font-size: 7.5px; }
+    .ozet-serit th { background: #1e3a8a; color: #fff; padding: 3px 5px; border: 1px solid #1e3a8a; font-weight: bold; text-align: center; }
+    .ozet-serit td { border: 1px solid #cbd5e1; padding: 3.5px 5px; text-align: center; font-weight: bold; }
+    table.matris { width: 100%; border-collapse: collapse; font-size: 7.6px; line-height: 1.24; table-layout: fixed; }
+    table.matris th, table.matris td { border: 1px solid #94a3b8; padding: 3.2px 2.8px; vertical-align: middle; word-wrap: break-word; }
+    table.matris thead th { background: #1e3a8a; color: #fff; text-align: center; font-weight: bold; font-size: 7.1px; padding: 3.5px 1.8px; }
+    table.matris thead tr.alt-baslik th { background: #e2e8f0; color: #0f172a; font-size: 6.4px; padding: 1.8px 0; }
     table.matris tr { page-break-inside: avoid; }
-    table.matris tr.kat-baslik td { background: #eff6ff; color: #1e3a8a; font-weight: bold; font-size: 6.6px; text-align: left; padding: 2.5px 5px; }
+    table.matris tr.kat-baslik td { background: #eff6ff; color: #1e3a8a; font-weight: bold; font-size: 7.8px; text-align: left; padding: 3.8px 6px; }
     table.matris td.no { text-align: center; font-weight: bold; color: #475569; }
     table.matris td.konu { text-align: left; }
-    table.matris td.yontem { text-align: center; font-weight: bold; font-size: 5.9px; }
+    table.matris td.yontem { text-align: center; font-weight: bold; font-size: 7px; }
     table.matris td.y-uzaktan { background: #dbeafe; color: #1d4ed8; }
     table.matris td.y-yuz_yuze { background: #dcfce7; color: #15803d; }
     table.matris td.y-karma { background: #ede9fe; color: #6d28d9; }
-    table.matris td.pg { text-align: center; font-weight: bold; font-size: 5.8px; padding: 1px 0; }
+    table.matris td.pg { text-align: center; font-weight: bold; font-size: 6.8px; padding: 1.5px 0; }
     table.matris td.p-dolu { background: #fef3c7; color: #92400e; }
     table.matris td.g-dolu { background: #dcfce7; color: #166534; }
     table.matris td.g-gecik { background: #fee2e2; color: #b91c1c; }
-    table.matris td.durum { text-align: center; font-weight: bold; font-size: 5.9px; }
-    .yasal-not { margin-bottom: 4px; padding: 3.5px 7px; background: #f8fafc; border: 1px solid #cbd5e1; font-size: 6.5px; color: #334155; line-height: 1.3; }
+    table.matris td.durum { text-align: center; font-weight: bold; font-size: 6.9px; }
+    .yasal-not { margin-bottom: 5px; padding: 4px 8px; background: #f8fafc; border: 1px solid #cbd5e1; font-size: 7.1px; color: #334155; line-height: 1.34; }
     table.imza { width: 100%; border-collapse: collapse; margin-top: 0; page-break-inside: avoid; }
-    table.imza td { width: 33.33%; border: 1px solid #94a3b8; padding: 4px 7px; text-align: center; vertical-align: top; height: 58px; font-size: 7.2px; }
-    table.imza .rol { font-weight: bold; color: #1e3a8a; display: block; margin-bottom: 1.5px; }
+    table.imza td { width: 33.33%; border: 1px solid #94a3b8; padding: 4.5px 8px; text-align: center; vertical-align: top; height: 62px; font-size: 7.8px; }
+    table.imza .rol { font-weight: bold; color: #1e3a8a; display: block; margin-bottom: 2px; }
     table.imza .ad { font-weight: bold; color: #0f172a; display: block; }
-    table.imza .belge { font-size: 6.4px; color: #475569; display: block; margin-bottom: 3px; }
-    table.imza img { max-height: 30px; max-width: 108px; display: block; margin: 1px auto 0; }
-    .hash-alt { margin-top: 4px; font-size: 6.4px; color: #64748b; text-align: right; font-family: DejaVu Sans Mono, monospace; }
+    table.imza .belge { font-size: 6.9px; color: #475569; display: block; margin-bottom: 3px; }
+    table.imza img { max-height: 32px; max-width: 112px; display: block; margin: 1px auto 0; }
+    .hash-alt { margin-top: 4px; font-size: 6.8px; color: #64748b; text-align: right; font-family: DejaVu Sans Mono, monospace; }
 </style>
 </head>
 <body>
@@ -63,7 +63,46 @@
 @endphp
 
 @foreach ($sayfaGruplari as $sayfaIdx => $sayfa)
-    @php $sayfaNo = $sayfaIdx + 1; $sonSayfa = $sayfaNo === $sayfaAdet; @endphp
+    @php
+        $sayfaNo = $sayfaIdx + 1;
+        $sonSayfa = $sayfaNo === $sayfaAdet;
+        $katAdet = count($sayfa['bolumler']);
+        $satirAdet = max(1, (int) ($sayfa['satir_sayisi'] ?? 0));
+        $tahminiMetinSatir = 0;
+        foreach ($sayfa['bolumler'] as $b) {
+            foreach ($b['satirlar'] as $st) {
+                $v = $st['veri'] ?? [];
+                $yTmp = (string) ($v['yontem'] ?? 'yuz_yuze');
+                $yerTmp = filled($v['egitim_yeri'] ?? null)
+                    ? (string) $v['egitim_yeri']
+                    : \App\Support\YillikEgitimPlanlayici::varsayilanEgitimYeri($yTmp, $b['kod']);
+                $s1 = max(1, (int) ceil(mb_strlen((string) ($v['konu'] ?? ''), 'UTF-8') / 48));
+                $s2 = max(1, (int) ceil(mb_strlen($yerTmp, 'UTF-8') / 26));
+                $s3 = max(1, (int) ceil(mb_strlen((string) ($v['egitici'] ?? ''), 'UTF-8') / 22));
+                $s4 = max(1, (int) ceil(mb_strlen((string) ($v['hedef_kitle'] ?? 'Tüm Çalışanlar'), 'UTF-8') / 15));
+                $tahminiMetinSatir += max($s1, $s2, $s3, $s4);
+            }
+        }
+        $matrisFontPx = match (true) {
+            $tahminiMetinSatir <= 14 => 8.8,
+            $tahminiMetinSatir <= 21 => 8.2,
+            $tahminiMetinSatir <= 25 => 7.7,
+            default => 7.1,
+        };
+        // DejaVu Sans DomPDF satır kutusu + tablo kenarlığı payı
+        $satirYukPx = $matrisFontPx * 1.38;
+        $kullanilabilirMm = 199 - ($sayfaIdx === 0 ? 41.5 : 28.0) - ($sonSayfa ? 34.5 : 23.5) - 5.0;
+        $kullanilabilirPx = $kullanilabilirMm * 3.7795;
+        $theadPx = 38.0;
+        $katSatirBasePx = $katAdet * (($matrisFontPx + 0.4) * 1.38 + 10.0);
+        $veriMetinPx = ($tahminiMetinSatir * $satirYukPx) + ($satirAdet * 1.4);
+        $boslukPx = max(0.0, $kullanilabilirPx - $theadPx - $katSatirBasePx - $veriMetinPx);
+        $hucrePadY = round(min(11.0, max(2.0, ($boslukPx * 0.88) / ($satirAdet * 2))), 2);
+        $katPadY = round(min(7.5, max(3.5, $hucrePadY * 0.82)), 2);
+        $kucukFontPx = round($matrisFontPx - 0.5, 2);
+        $pgFontPx = round($matrisFontPx - 0.8, 2);
+        $katFontPx = round($matrisFontPx + 0.4, 2);
+    @endphp
     <div class="sayfa-kapsa {{ $sayfaIdx > 0 ? 'sayfa-kir' : '' }}">
         <table class="ust-serit">
             <tr>
@@ -137,20 +176,20 @@
             </table>
         @endif
 
-        <table class="matris">
+        <table class="matris" style="font-size:{{ $matrisFontPx }}px">
             <thead>
                 <tr>
                     <th rowspan="2" style="width:2.2%">No</th>
-                    <th rowspan="2" style="width:21%">Eğitim Konusu / Hedef</th>
-                    <th rowspan="2" style="width:6.8%">Yöntem</th>
-                    <th rowspan="2" style="width:8.5%">Eğitim Yeri</th>
-                    <th rowspan="2" style="width:4.5%">Süre</th>
-                    <th rowspan="2" style="width:7.5%">Eğitici</th>
-                    <th rowspan="2" style="width:7.2%">Katılımcılar</th>
+                    <th rowspan="2" style="width:23.8%">Eğitim Konusu / Hedef</th>
+                    <th rowspan="2" style="width:6.0%">Yöntem</th>
+                    <th rowspan="2" style="width:11.2%">Eğitim Yeri</th>
+                    <th rowspan="2" style="width:4.4%">Süre</th>
+                    <th rowspan="2" style="width:9.6%">Eğitici</th>
+                    <th rowspan="2" style="width:6.7%">Katılımcılar</th>
                     @foreach ($ayKisa as $ay)
-                        <th colspan="2" style="width:3.1%">{{ $ay }}</th>
+                        <th colspan="2" style="width:2.55%">{{ $ay }}</th>
                     @endforeach
-                    <th rowspan="2" style="width:5.1%">Durum</th>
+                    <th rowspan="2" style="width:5.5%">Durum</th>
                 </tr>
                 <tr class="alt-baslik">
                     @foreach (range(0, 11) as $_)
@@ -162,7 +201,7 @@
             <tbody>
                 @foreach ($sayfa['bolumler'] as $bolum)
                     <tr class="kat-baslik">
-                        <td colspan="32">
+                        <td colspan="32" style="font-size:{{ $katFontPx }}px;padding:{{ $katPadY }}px 6px">
                             {{ $bolum['baslik'] }}{{ $bolum['devam'] ? ' (devam)' : '' }} ({{ $bolum['toplam'] }} konu)
                         </td>
                     </tr>
@@ -185,13 +224,13 @@
                             };
                         @endphp
                         <tr>
-                            <td class="no">{{ $siraNo }}</td>
-                            <td class="konu"><strong>{{ $e['konu'] ?? '' }}</strong></td>
-                            <td class="yontem y-{{ $yontem }}">{{ $yontemEtiket }}</td>
-                            <td style="text-align:left">{{ $yer }}</td>
-                            <td style="text-align:center">{{ \App\Support\YillikEgitimPlanlayici::saatMetni($e['sure_saat'] ?? null) }}</td>
-                            <td style="text-align:left">{{ $e['egitici'] ?? '—' }}</td>
-                            <td style="text-align:left">{{ $e['hedef_kitle'] ?? 'Tüm Çalışanlar' }}</td>
+                            <td class="no" style="padding:{{ $hucrePadY }}px 2px">{{ $siraNo }}</td>
+                            <td class="konu" style="padding:{{ $hucrePadY }}px 3.5px"><strong>{{ $e['konu'] ?? '' }}</strong></td>
+                            <td class="yontem y-{{ $yontem }}" style="font-size:{{ $kucukFontPx }}px;padding:{{ $hucrePadY }}px 2px">{{ $yontemEtiket }}</td>
+                            <td style="text-align:left;padding:{{ $hucrePadY }}px 3px">{{ $yer }}</td>
+                            <td style="text-align:center;padding:{{ $hucrePadY }}px 2px">{{ \App\Support\YillikEgitimPlanlayici::saatMetni($e['sure_saat'] ?? null) }}</td>
+                            <td style="text-align:left;padding:{{ $hucrePadY }}px 3px">{{ $e['egitici'] ?? '—' }}</td>
+                            <td style="text-align:left;padding:{{ $hucrePadY }}px 3px">{{ $e['hedef_kitle'] ?? 'Tüm Çalışanlar' }}</td>
                             @foreach (range(0, 11) as $ai)
                                 @php
                                     $d = $aylar[$ai] ?? 'bos';
@@ -199,10 +238,10 @@
                                     $gVar = $d === 'tamamlandi';
                                     $gecikti = $d === 'planlandi' && $ai < $sinir;
                                 @endphp
-                                <td class="pg {{ $pVar ? 'p-dolu' : '' }}">{{ $pVar ? 'P' : '' }}</td>
-                                <td class="pg {{ $gVar ? 'g-dolu' : ($gecikti ? 'g-gecik' : '') }}">{{ $gVar ? 'G' : ($gecikti ? '!' : '') }}</td>
+                                <td class="pg {{ $pVar ? 'p-dolu' : '' }}" style="font-size:{{ $pgFontPx }}px;padding:{{ $hucrePadY }}px 0">{{ $pVar ? 'P' : '' }}</td>
+                                <td class="pg {{ $gVar ? 'g-dolu' : ($gecikti ? 'g-gecik' : '') }}" style="font-size:{{ $pgFontPx }}px;padding:{{ $hucrePadY }}px 0">{{ $gVar ? 'G' : ($gecikti ? '!' : '') }}</td>
                             @endforeach
-                            <td class="durum" style="color:{{ $durumRenk }}">{{ $durumMetin }}</td>
+                            <td class="durum" style="color:{{ $durumRenk }};font-size:{{ $kucukFontPx }}px;padding:{{ $hucrePadY }}px 2px">{{ $durumMetin }}</td>
                         </tr>
                     @endforeach
                 @endforeach
