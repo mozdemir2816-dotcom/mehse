@@ -81,7 +81,7 @@ class YillikDegerlendirmeBelgeUretici
             $kunyeTablo = $section->addTable($tabloStil);
             foreach ([
                 ['SGK Sicil No', $firma?->sgk_sicil_no ?: '—', 'Dönem / Tehlike', $kunye['donem'].' · '.($firma?->tehlikeSinifiEtiketi() ?: '—')],
-                ['NACE / Adres', trim(($kunye['nace'] ? $kunye['nace'].' · ' : '').($firma?->adres ?: '')) ?: '—', 'Çalışan / Kurul', 'E:'.$kunye['erkek'].' K:'.$kunye['kadin'].' T:'.$kunye['toplam'].' · '.($kurulOnay ?: '50 çalışan altı')],
+                ['NACE / Adres', trim(($kunye['nace'] ? $kunye['nace'].' · ' : '').($firma?->adres ?: '')) ?: '—', 'Çalışan / Kurul', ($kunye['calisan_ozeti'] ?? ($kunye['toplam'].' kişi')).' · '.($kurulOnay ?: '50 çalışan altı')],
             ] as [$e1, $d1, $e2, $d2]) {
                 $row = $kunyeTablo->addRow();
                 $row->addCell(1900, ['bgColor' => 'F1F5F9'])->addText($e1, ['bold' => true, 'size' => 7], ['spaceAfter' => 0]);

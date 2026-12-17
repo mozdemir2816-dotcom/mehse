@@ -144,7 +144,7 @@
             </tr>
             <tr>
                 <td class="e">İşyeri Adresi</td><td>{{ $firma?->adres ?: '—' }}</td>
-                <td class="e">Çalışan Sayısı</td><td>E:{{ $k['erkek'] }} / K:{{ $k['kadin'] }} / T:{{ $k['toplam'] }} · Genç:{{ $k['genc'] }} · Çocuk:{{ $k['cocuk'] }}</td>
+                <td class="e">Çalışan Sayısı</td><td>{{ $k['calisan_ozeti'] ?? ($k['toplam'].' kişi') }}</td>
                 <td class="e">İSG Kurulu</td><td>{{ $kurulOnay ?: '50 çalışan altı (Zorunlu değil)' }}</td>
             </tr>
         </table>

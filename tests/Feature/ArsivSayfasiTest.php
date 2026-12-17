@@ -574,7 +574,7 @@ class ArsivSayfasiTest extends TestCase
         $this->assertSame('ÇOK TEHLİKELİ', $s->getCell('I8')->getValue());
         $this->assertSame('BİNA İNŞAATI', $s->getCell('C8')->getValue());
         $this->assertSame(3, $s->getCell('E11')->getValue());
-        $this->assertSame(3, $s->getCell('O11')->getValue());
+        $this->assertSame(20, $s->getCell('O11')->getValue());
         $this->assertSame('İSG KATİP SÖZLEŞME GİRİŞİ (UZMAN+HEKİM+DİĞER SAĞLIK PERSONELİ)', $s->getCell('B16')->getValue());
         $this->assertSame('01.05.2025', $s->getCell('D24')->getValue());
         $this->assertSame('1 TALİMAT OLUŞTURULARAK PERSONELE EĞİTİM OLARAK VERİLDİ.', $s->getCell('K24')->getValue());

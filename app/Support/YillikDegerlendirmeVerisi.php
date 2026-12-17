@@ -144,19 +144,34 @@ class YillikDegerlendirmeVerisi
         return [...$sonuc, ...static::genelSonuc($firma, $bas, $son, $sonuc)];
     }
 
-    /** Başlık bloğu: çalışan sayıları (erkek / kadın / toplam / genç / çocuk), NACE ve dönem. */
+    /** Firma bilgisindeki resmi çalışan sayısını esas alır; boşsa aktif çalışan listesine düşer. */
+    public static function firmaCalisanSayisi(Firma $firma): int
+    {
+        return (int) ($firma->calisan_sayisi ?: $firma->calisanlar()->where('aktif', true)->count());
+    }
+
+    /** Başlık bloğu: çalışan sayıları (firma bilgisindeki sayı esas), NACE ve dönem. */
     public static function kunye(Firma $firma, int $yil): array
     {
         [, $son] = static::donem($firma, $yil);
         $calisanlar = $firma->calisanlar()->where('aktif', true)->get(['cinsiyet', 'dogum_tarihi']);
         $yas = fn ($c) => $c->dogum_tarihi ? (int) $c->dogum_tarihi->diffInYears($son) : null;
+        $erkek = $calisanlar->where('cinsiyet', 'erkek')->count();
+        $kadin = $calisanlar->where('cinsiyet', 'kadin')->count();
+        $genc = $calisanlar->filter(fn ($c) => ($y = $yas($c)) !== null && $y >= 15 && $y < 18)->count();
+        $cocuk = $calisanlar->filter(fn ($c) => ($y = $yas($c)) !== null && $y < 15)->count();
+        $toplam = (int) ($firma->calisan_sayisi ?: $calisanlar->count());
+        $calisanOzeti = ($toplam > 0 && ($erkek + $kadin) === $toplam)
+            ? "{$toplam} kişi (E:{$erkek} / K:{$kadin} · Genç:{$genc} · Çocuk:{$cocuk})"
+            : "{$toplam} kişi";
 
         return [
-            'erkek' => $calisanlar->where('cinsiyet', 'erkek')->count(),
-            'kadin' => $calisanlar->where('cinsiyet', 'kadin')->count(),
-            'toplam' => $calisanlar->count() ?: (int) $firma->calisan_sayisi,
-            'genc' => $calisanlar->filter(fn ($c) => ($y = $yas($c)) !== null && $y >= 15 && $y < 18)->count(),
-            'cocuk' => $calisanlar->filter(fn ($c) => ($y = $yas($c)) !== null && $y < 15)->count(),
+            'erkek' => $erkek,
+            'kadin' => $kadin,
+            'toplam' => $toplam,
+            'genc' => $genc,
+            'cocuk' => $cocuk,
+            'calisan_ozeti' => $calisanOzeti,
             'nace' => trim(($firma->nace_kodu ?: '').' '.(NaceKodu::bul((string) $firma->nace_kodu)?->tanim ?? '')),
             'donem' => static::donemMetni($firma, $yil),
         ];
@@ -321,7 +336,7 @@ class YillikDegerlendirmeVerisi
                     return null;
                 }
                 $kisiler = $e->flatMap(fn ($k) => collect($k->katilimcilar ?? []))->map(fn ($k) => mb_strtolower(($k['tc'] ?? '') ?: ($k['ad_soyad'] ?? '')))->filter();
-                $aktif = $f->calisanlar()->where('aktif', true)->count();
+                $aktif = static::firmaCalisanSayisi($f);
 
                 return [
                     'tarih' => static::aralik($e->pluck('belge_tarihi')),
@@ -387,7 +402,7 @@ class YillikDegerlendirmeVerisi
                 if ($u->isEmpty()) {
                     return null;
                 }
-                $gerekli = AcilEkip::yasalMinimum('ilk_yardim', $f->tehlike_sinifi, AcilEkipDurumu::calisanSayisi($f));
+                $gerekli = AcilEkip::yasalMinimum('ilk_yardim', $f->tehlike_sinifi, static::firmaCalisanSayisi($f));
                 $gecerli = $u->filter(fn ($x) => in_array($x->belgeDurumu(), ['gecerli', 'yaklasan'], true))->count();
                 $yeni = $u->filter(fn ($x) => static::arada($x->belge_tarihi, $bas, $son));
 

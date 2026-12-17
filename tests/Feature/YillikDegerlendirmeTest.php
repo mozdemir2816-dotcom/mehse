@@ -123,4 +123,23 @@ class YillikDegerlendirmeTest extends TestCase
         $this->assertStringNotContainsString('Ad soyad: …', $hepsi);
         $this->assertStringContainsString('Sayfa &P / &N', $s->getHeaderFooter()->getOddFooter());
     }
+
+    public function test_ydr_calisan_sayisini_isim_listesinden_degil_firma_bilgisinden_alir(): void
+    {
+        $firma = Firma::factory()->for($this->uzman)->create([
+            'unvan' => 'Özdemir Makina A.Ş.',
+            'calisan_sayisi' => 45,
+            'tehlike_sinifi' => 'cok_tehlikeli',
+        ]);
+        \App\Models\Calisan::factory()->for($firma)->count(3)->create(['aktif' => true, 'cinsiyet' => 'erkek']);
+
+        $kunye = YillikDegerlendirmeVerisi::kunye($firma->fresh(), 2026);
+        $this->assertSame(45, $kunye['toplam']);
+        $this->assertSame('45 kişi', $kunye['calisan_ozeti']);
+
+        $plan = YillikPlan::firmaYilIcin($firma->fresh(), 2026);
+        $html = view('pdf.yillik-plan', \App\Support\YillikPlanUretici::veri($plan, false))->render();
+        $this->assertStringContainsString('45 kişi', $html);
+        $this->assertStringNotContainsString('T:3', $html);
+    }
 }

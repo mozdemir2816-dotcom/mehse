@@ -95,7 +95,7 @@ class YillikDegerlendirmeExcelUretici
             ['İşyeri unvanı: '.$bos($firma->unvan), 'Rapor yılı: '.$plan->yil.' | Dönem: '.$kunye['donem']],
             ['SGK sicil no: '.$bos($firma->sgk_sicil_no), 'NACE / Faaliyet: '.$bos($kunye['nace'])],
             ['Adres: '.$bos($firma->adres), 'Tehlike sınıfı: '.$firma->tehlikeSinifiEtiketi().'  |  Telefon / E-posta: '.$bos(collect([$firma->telefon, $firma->eposta])->filter()->implode(' / '))],
-            ['Çalışan: Erkek '.$kunye['erkek'].' / Kadın '.$kunye['kadin'].' / Toplam '.$kunye['toplam'].'  |  Genç '.$kunye['genc'].' / Çocuk '.$kunye['cocuk'],
+            ['Çalışan: '.($kunye['calisan_ozeti'] ?? ($kunye['toplam'].' kişi')),
                 'Rapor tarihi: '.$raporTarihi->format('d.m.Y').'  |  '.$sablon['dokuman']],
         ];
         $r = 2;
