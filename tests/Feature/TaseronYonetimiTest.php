@@ -96,7 +96,7 @@ class TaseronYonetimiTest extends TestCase
         $this->assertStringContainsString('SGK işyeri tescil', $eksik[0]);
         $this->assertSame('1 çalışanın sağlık raporu yok / süresi dolmuş', $eksik[1]);
 
-        foreach (['sgk_tescil', 'isg_hizmet', 'risk_degerlendirmesi', 'egitim_kaydi'] as $tur) {
+        foreach (['sgk_tescil', 'isg_hizmet', 'risk_degerlendirmesi', 'egitim_kaydi', 'kkd_zimmet', 'myk_belgeleri', 'sgk_ise_giris'] as $tur) {
             $t->belgeler()->create(['tur' => $tur]);
         }
         $t->calisanlar()->first()->update(['saglik_raporu_tarihi' => now()->subMonth()]);

@@ -216,22 +216,10 @@ class TaseronYonetimi extends Page
                     TextInput::make('sozlesme_no')->label('Sözleşme no')->maxLength(255),
                     DatePicker::make('sozlesme_baslangic')->label('Onay / sözleşme başlangıç')
                         ->default(fn () => now()->toDateString()),
-                    DatePicker::make('sozlesme_bitis')->label('6 aylık onay / sözleşme bitiş')
+                    DatePicker::make('sozlesme_bitis')->label('Sözleşme bitiş tarihi')
                         ->default(fn () => now()->addMonthsNoOverflow(Taseron::ONAY_SURESI_AY)->toDateString())
                         ->afterOrEqual('sozlesme_baslangic')
-                        ->helperText('Taşeron süresi en fazla 6 ay ile sınırlıdır; 6 ayda bir yeniden onaylanır.')
-                        ->rule(fn (\Filament\Schemas\Components\Utilities\Get $get) => function (string $attribute, $value, \Closure $fail) use ($get): void {
-                            if (blank($value)) {
-                                return;
-                            }
-                            $baslangic = filled($get('sozlesme_baslangic'))
-                                ? \Illuminate\Support\Carbon::parse($get('sozlesme_baslangic'))
-                                : now()->startOfDay();
-                            $azami = $baslangic->copy()->addMonthsNoOverflow(Taseron::ONAY_SURESI_AY)->endOfDay();
-                            if (\Illuminate\Support\Carbon::parse($value)->gt($azami)) {
-                                $fail('Taşeron onay süresi en fazla '.Taseron::ONAY_SURESI_AY.' ay olabilir (en geç '.$azami->format('d.m.Y').').');
-                            }
-                        }),
+                        ->helperText('6 aydan uzun süren alt işveren sözleşmelerinde 6331 m.22/2 ortak İSG Kurulu yükümlülüğü otomatik değerlendirilir.'),
                     TextInput::make('yetkili')->label('Yetkili')->maxLength(255),
                     TextInput::make('telefon')->label('Telefon')->tel()->maxLength(255),
                     TextInput::make('eposta')->label('E-posta')->email()->maxLength(255),

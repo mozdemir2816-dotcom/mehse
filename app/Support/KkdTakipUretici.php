@@ -114,7 +114,8 @@ class KkdTakipUretici
                 'departman' => $zimmet->bolum ?: $zimmet->calisan?->gorev,
             ]],
             'kkdler' => $kalemler->map(fn (KkdZimmet $k) => [
-                'ad' => collect([$k->tur, $k->markaModel() ?: null, $k->beden ? 'Beden '.$k->beden : null])->filter()->implode(' — '),
+                'ad' => $k->tur,
+                'marka_model' => collect([$k->markaModel() ?: null, $k->beden ? 'Beden: '.$k->beden : null])->filter()->implode(' · '),
                 'standart' => $k->standart() ?? '',
                 'kategori' => $k->kategori,
                 'donem' => $k->vade()?->format('d.m.Y'),

@@ -180,16 +180,29 @@
         @php
             $iguAd = $sertifika->egitici_igu_adi ?: ($firma?->igu?->ad_soyad ?: '');
             $firmaIguEslesiyor = $firma?->igu && (blank($sertifika->egitici_igu_adi) || mb_strtolower(trim($sertifika->egitici_igu_adi)) === mb_strtolower(trim((string) $firma->igu->ad_soyad)));
-            $iguUnvan = ($firmaIguEslesiyor && filled($firma->igu->unvan)) ? $firma->igu->unvan : 'İş Güvenliği Uzmanı';
+            $eslesenIgu = $firmaIguEslesiyor
+                ? $firma->igu
+                : (filled($sertifika->egitici_igu_adi)
+                    ? \App\Models\IsgProfesyoneli::query()->where('tip', 'igu')->where('ad_soyad', trim($sertifika->egitici_igu_adi))->first()
+                    : null);
+            $iguUnvan = ($eslesenIgu && filled($eslesenIgu->unvan)) ? $eslesenIgu->unvan : 'İş Güvenliği Uzmanı';
+            $iguBelgeNo = $eslesenIgu?->sertifika_no;
+
             $hekimAd = $sertifika->egitici_hekim_adi ?: ($firma?->isyeriHekimi?->ad_soyad ?: '');
             $firmaHekimEslesiyor = $firma?->isyeriHekimi && (blank($sertifika->egitici_hekim_adi) || mb_strtolower(trim($sertifika->egitici_hekim_adi)) === mb_strtolower(trim((string) $firma->isyeriHekimi->ad_soyad)));
+            $eslesenHekim = $firmaHekimEslesiyor
+                ? $firma->isyeriHekimi
+                : (filled($sertifika->egitici_hekim_adi)
+                    ? \App\Models\IsgProfesyoneli::query()->where('tip', 'isyeri_hekimi')->where('ad_soyad', trim($sertifika->egitici_hekim_adi))->first()
+                    : null);
+            $hekimBelgeNo = $eslesenHekim?->sertifika_no;
         @endphp
         <table class="imza">
             <tr>
                 @if ($sertifika->egitici_igu_dahil)
                     <td>
                         {{ $iguUnvan }}<br>
-                        Eğitici Adı Soyadı : {{ $iguAd }}@if ($firmaIguEslesiyor && $firma->igu->sertifika_no)<br>Belge No : {{ $firma->igu->sertifika_no }}@endif<br>
+                        Eğitici Adı Soyadı : {{ $iguAd }}@if (filled($iguBelgeNo))<br>Belge No : {{ $iguBelgeNo }}@endif<br>
                         @if (($imzali ?? true) && $sertifika->egitici_igu_kase && is_file(storage_path('app/public/'.$sertifika->egitici_igu_kase)))
                             <img src="{{ storage_path('app/public/'.$sertifika->egitici_igu_kase) }}">
                         @endif
@@ -199,7 +212,7 @@
                 @if ($sertifika->cokluEgiticiMi() && $sertifika->egitici_hekim_dahil)
                     <td>
                         İşyeri Hekimi<br>
-                        Eğitici Adı Soyadı : {{ $hekimAd }}@if ($firmaHekimEslesiyor && $firma->isyeriHekimi->sertifika_no)<br>Belge No : {{ $firma->isyeriHekimi->sertifika_no }}@endif<br>
+                        Eğitici Adı Soyadı : {{ $hekimAd }}@if (filled($hekimBelgeNo))<br>Belge No : {{ $hekimBelgeNo }}@endif<br>
                         @if (($imzali ?? true) && $sertifika->egitici_hekim_kase && is_file(storage_path('app/public/'.$sertifika->egitici_hekim_kase)))
                             <img src="{{ storage_path('app/public/'.$sertifika->egitici_hekim_kase) }}">
                         @endif

@@ -9,6 +9,7 @@
     $sorular = $form['sorular'] ?? [];
     $bugunYapildi = $sonKontrol && $sonKontrol->kontrol_zamani->isToday();
     $renk = $ekipman->uyariSeviyesi();
+    $kullanilamaz = \App\Support\EkipmanEk3Meta::kullanilamazMi($ekipman);
 @endphp
 <header class="bas">
     <div class="firma">{{ $ekipman->firma?->unvan }}</div>
@@ -23,7 +24,10 @@
 </header>
 
 <main class="sar">
-    @if (session('kaydedildi') === 'uygun')
+    @if ($kullanilamaz)
+        <div class="serit red" role="alert"><span aria-hidden="true">⛔</span><span>KULLANILAMAZ / YASAK (KIRMIZI ETİKET — EK-III UYGUNSUZ).
+            <small>Periyodik kontrol sonucu UYGUN DEĞİL veya giderilmemiş ağır kusur mevcut. Yetkili bakım ve yeni uygun rapor olmadan bu makineyi KESİNLİKLE ÇALIŞTIRMAYIN.</small></span></div>
+    @elseif (session('kaydedildi') === 'uygun')
         <div class="serit ok" role="status"><span aria-hidden="true">✓</span><span>Kontrol kaydedildi. Makine kullanıma uygun.</span></div>
     @elseif (session('kaydedildi') === 'uygunsuz')
         <div class="serit red" role="alert"><span aria-hidden="true">✕</span><span>Kontrol kaydedildi — uygunsuzluk var.
@@ -47,7 +51,11 @@
     <section id="kontrol" aria-labelledby="kontrol-baslik">
         <h2 id="kontrol-baslik">Günlük kontrol @if ($form)<span class="soluk">— {{ count($sorular) }} madde</span>@endif</h2>
 
-        @if (! $form)
+        @if ($kullanilamaz)
+            <div class="kart" style="border:2px solid #b91c1c;background:#fef2f2;color:#991b1b;font-weight:600">
+                ⛔ Bu ekipman periyodik kontrol sonucu uygunsuz / ağır kusurlu olduğundan kullanıma ve günlük onay girişine kilitlenmiştir. İSG uzmanınız ve bakım ekibi ile iletişime geçin.
+            </div>
+        @elseif (! $form)
             <div class="kart">Bu makine için kütüphanede günlük kontrol formu tanımlı değil. İSG uzmanınıza bildirin.</div>
         @else
             @if ($errors->any())
@@ -112,7 +120,7 @@
     </section>
 </main>
 
-@if ($form)
+@if ($form && ! $kullanilamaz)
     <div class="alt">
         <div class="ic">
             <span class="sayac" id="sayac" aria-live="polite">0 / {{ count($sorular) }}</span>

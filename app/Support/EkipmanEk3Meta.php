@@ -57,10 +57,10 @@ class EkipmanEk3Meta
                 'standart' => 'TS EN 1808',
             ],
             'T2_PLATFORM_MANLIFT' => [
-                'etiket' => 'Yükseltilebilir seyyar iş platformu / Manlift (EK-III / 2.2 — 6 ay)',
+                'etiket' => 'Yükseltilebilir seyyar iş platformu / Manlift (EK-III / 2.2 — 1 yıl)',
                 'kisa' => 'EK-III/2.2 İş Platformu',
                 'kategori' => 'kaldirma_iletme',
-                'periyot_ay' => 6,
+                'periyot_ay' => 12,
                 'standart' => 'TS EN 280',
             ],
             'T3_ELEKTRIK_TOPRAKLAMA' => [

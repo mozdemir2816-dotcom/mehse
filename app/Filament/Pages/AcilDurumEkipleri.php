@@ -339,10 +339,42 @@ class AcilDurumEkipleri extends Page
         ];
     }
 
-    private function uyeKaydet(array $data, ?AcilEkipUyesi $uye = null): void
+    private function uyeKaydet(array $data, ?AcilEkipUyesi $uye = null): bool
     {
         $ekip = $this->ekip((int) $data['acil_ekip_id']);
         $data['calisan_id'] = $data['calisan_id'] ?? null;
+
+        // ADHY m.11: 10 ve üzeri çalışanlı işyerinde aynı personel Söndürme / Kurtarma / Koruma ekiplerinin
+        // birden fazlasında asil görevlendirilerek yasal kota doldurulamaz.
+        $cekirdekEkipler = ['sondurme', 'kurtarma', 'koruma'];
+        $calisanSayisi = $this->firma ? AcilEkipDurumu::calisanSayisi($this->firma) : 0;
+        if ($this->firma && $calisanSayisi >= 10 && ($data['uyelik'] ?? 'asil') !== 'yedek' && in_array($ekip->tur, $cekirdekEkipler, true)) {
+            $adNorm = mb_strtolower(preg_replace('/\s+/u', ' ', trim((string) ($data['ad_soyad'] ?? ''))), 'UTF-8');
+            $digerEkipler = AcilEkipUyesi::query()
+                ->whereHas('ekip', fn ($q) => $q->where('firma_id', $this->firma->id)->whereIn('tur', $cekirdekEkipler)->where('id', '!=', $ekip->id))
+                ->where('uyelik', '!=', 'yedek')
+                ->when($uye, fn ($q) => $q->whereKeyNot($uye->id))
+                ->get(['calisan_id', 'ad_soyad', 'acil_ekip_id']);
+
+            $cakisan = $digerEkipler->first(function (AcilEkipUyesi $m) use ($data, $adNorm): bool {
+                if (! empty($data['calisan_id']) && (int) $m->calisan_id === (int) $data['calisan_id']) {
+                    return true;
+                }
+                $mAd = mb_strtolower(preg_replace('/\s+/u', ' ', trim((string) $m->ad_soyad)), 'UTF-8');
+
+                return $adNorm !== '' && $mAd === $adNorm;
+            });
+
+            if ($cakisan) {
+                Notification::make()
+                    ->danger()
+                    ->title('ADHY m.11 — Çapraz asil görevlendirme engeli')
+                    ->body('10 ve üzeri çalışanlı işyerinde aynı personel birden fazla destek ekibinde (Söndürme / Kurtarma / Koruma) asil olarak görevlendirilemez.')
+                    ->send();
+
+                return false;
+            }
+        }
 
         $uye ? $uye->update($data) : $uye = AcilEkipUyesi::create($data);
 
@@ -353,6 +385,8 @@ class AcilDurumEkipleri extends Page
 
         $this->yenile();
         $this->atamaVeEgitimiGuncelle();
+
+        return true;
     }
 
     public function uyeEkleAction(): Action
@@ -365,8 +399,9 @@ class AcilDurumEkipleri extends Page
             ->fillForm(fn (array $arguments) => ['acil_ekip_id' => $arguments['ekip'] ?? $this->ekipler->first()?->id, 'uyelik' => 'asil'])
             ->schema(fn () => $this->uyeSemasi())
             ->action(function (array $data): void {
-                $this->uyeKaydet($data);
-                Notification::make()->success()->title('Destek elemanı eklendi')->send();
+                if ($this->uyeKaydet($data)) {
+                    Notification::make()->success()->title('Destek elemanı eklendi')->send();
+                }
             });
     }
 
@@ -384,8 +419,9 @@ class AcilDurumEkipleri extends Page
             })
             ->schema(fn () => $this->uyeSemasi())
             ->action(function (array $data, array $arguments): void {
-                $this->uyeKaydet($data, $this->uye($arguments['id']));
-                Notification::make()->success()->title('Destek elemanı güncellendi')->send();
+                if ($this->uyeKaydet($data, $this->uye($arguments['id']))) {
+                    Notification::make()->success()->title('Destek elemanı güncellendi')->send();
+                }
             });
     }
 

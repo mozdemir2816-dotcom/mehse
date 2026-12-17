@@ -112,6 +112,7 @@ class PublicRamakKalaBildirimController extends Controller
         ]);
 
         // Ayrı Ramak Kala / Tehlikeli Durum arşiv kaydı (Resmi DÖF'e dönüştürme izlenebilirliği için)
+        $rk = null;
         if (Schema::hasTable('ramak_kala_bildirimleri')) {
             $rk = RamakKalaBildirimi::create([
                 'company_id' => $firma->id,
@@ -125,7 +126,7 @@ class PublicRamakKalaBildirimController extends Controller
                 'anonim' => $anonim,
                 'bildiren_ad' => $bildirenAd,
                 'bildiren_telefon' => $bildirenTel,
-                'ip_adresi' => GercekIp::al($request),
+                'ip_adresi' => $anonim ? null : GercekIp::al($request),
                 'status' => RamakKalaBildirimi::STATUS_NEW,
                 'saha_bulgusu_id' => $bulgu->id,
             ]);
@@ -142,10 +143,12 @@ class PublicRamakKalaBildirimController extends Controller
 
         RamakKalaBildirimServisi::bildir($bulgu, $nokta, $bildirimTuru, $anonim, $bildirenAd);
 
+        $takipNo = $rk?->takip_no ?: $bulgu->bulgu_no;
+
         return redirect()
             ->route('qr.bildir.goster', ['token' => $nokta->token])
-            ->with('basarili', 'Bildiriminiz işveren ve İSG uzmanına anında iletildi. Takip No: '.$bulgu->bulgu_no)
-            ->with('takip_no', $bulgu->bulgu_no);
+            ->with('basarili', 'Bildiriminiz işveren ve İSG uzmanına anında iletildi. Takip No: '.$takipNo)
+            ->with('takip_no', $takipNo);
     }
 
     /**

@@ -354,6 +354,30 @@ class KkdTakip extends Page
             ])
             ->schema(fn () => $this->zimmetSemasi(false))
             ->action(function (array $data): void {
+                if (! empty($data['kkd_stok_karti_id'])) {
+                    $kart = $this->firma->kkdStokKartlari()->find((int) $data['kkd_stok_karti_id']);
+                    $vade = $kart?->vade();
+                    if ($kart && $vade !== null && $vade->isPast() && ! $vade->isToday()) {
+                        Notification::make()
+                            ->danger()
+                            ->title('Son kullanma tarihi dolmuş KKD zimmetlenemez')
+                            ->body("{$kart->tur} stok kartının SKT/yenileme tarihi ({$vade->format('d.m.Y')}) geçmiştir; yeni lot/stok girişi yapın.")
+                            ->send();
+
+                        return;
+                    }
+                    $istenen = max(1, (int) ($data['adet'] ?? 1));
+                    if ($kart && (int) $kart->mevcut < $istenen) {
+                        Notification::make()
+                            ->danger()
+                            ->title('Yetersiz KKD stoğu')
+                            ->body("{$kart->tur} için mevcut stok {$kart->mevcut} adet; {$istenen} adet zimmet çıkışı yapılamaz.")
+                            ->send();
+
+                        return;
+                    }
+                }
+
                 $z = $this->firma->kkdZimmetleri()->create($data);
 
                 if ($z->aktifMi()) {

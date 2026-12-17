@@ -82,8 +82,25 @@ class RiskEkibiOtomatik
             ->filter(fn ($u) => ($u['ekip_gorevi'] ?? null) === 'Destek Elemanı' && filled($u['ad_soyad'] ?? null))
             ->values()->all();
 
+        // RD ekip yazısında destek elemanı yoksa firmanın acil durum asil destek elemanlarından çek (RD Yön. m.6)
+        if ($destek === []) {
+            $destek = \App\Models\AcilEkipUyesi::query()
+                ->whereHas('ekip', fn ($q) => $q->where('firma_id', $firma->id))
+                ->where('uyelik', '!=', 'yedek')
+                ->orderByDesc('lider')
+                ->orderBy('ad_soyad')
+                ->get(['ad_soyad'])
+                ->pluck('ad_soyad')
+                ->filter()
+                ->unique(fn ($ad) => self::anahtar($ad))
+                ->take(3)
+                ->map(fn ($ad) => ['ad_soyad' => $ad, 'ekip_gorevi' => 'Destek Elemanı'])
+                ->values()
+                ->all();
+        }
+
         return collect([
-            ...array_slice($uyeler['Çalışan Temsilcisi'], 0, 1),
+            ...$uyeler['Çalışan Temsilcisi'],
             ...$destek,
             ...$uyeler['Bilgi Sahibi Çalışan'],
         ])->map(fn (array $u) => ['ad' => $u['ad_soyad'], 'unvan' => $u['ekip_gorevi']])->all();

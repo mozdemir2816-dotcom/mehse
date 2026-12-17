@@ -8,6 +8,7 @@ use App\Models\Firma;
 use App\Models\IsbasiEgitimTutanagi;
 use App\Models\IseDonusBelgesi;
 use App\Models\IsKazasiRaporu;
+use App\Models\Sertifika;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
@@ -52,10 +53,15 @@ class EgitimTakibi
         $yil = config('isg.egitim_yenileme_yili.'.$firma->tehlike_sinifi);
         $esik = KullaniciAyarlari::esik('egitim');
 
-        // Yüz yüze katılım formlarından: tc / ad anahtarı → en son tarih
+        // Yüz yüze / karma katılım formlarından: tc / ad anahtarı → en son tarih
+        // RG 02.04.2026 Md.12/3: Tehlikeli / Çok Tehlikeli sınıfta yalnız "uzaktan" oturum
+        // 4. Bölüm yüz yüze olmadan tam temel eğitim sayılmaz.
         $katilimTc = [];
         $katilimAd = [];
         foreach (EgitimKatilim::query()->where('firma_id', $firma->id)->where('baslik_anahtari', 'genel')->get() as $k) {
+            if ($dorduncuYuzYuze && ($k->egitim_sekli ?? null) === 'uzaktan') {
+                continue;
+            }
             $tarih = static::katilimTarihi($k);
             if (! $tarih) {
                 continue;
@@ -68,6 +74,28 @@ class EgitimTakibi
                 }
                 if ($ad !== '' && (! isset($katilimAd[$ad]) || $tarih->gt($katilimAd[$ad]))) {
                     $katilimAd[$ad] = $tarih;
+                }
+            }
+        }
+
+        // Temel İSG sertifikaları (tip = 'isg') da yenileme takibine yansır
+        foreach (Sertifika::query()->where('firma_id', $firma->id)->where('tip', 'isg')->get(['sekil', 'egitim_tarihleri', 'belge_tarihi', 'katilimcilar']) as $s) {
+            if ($dorduncuYuzYuze && ($s->sekil ?? null) === 'uzaktan') {
+                continue;
+            }
+            $sonTarihHam = collect($s->egitim_tarihleri ?? [])->filter()->sort()->last();
+            $sTarih = $sonTarihHam ? Carbon::parse($sonTarihHam) : $s->belge_tarihi;
+            if (! $sTarih) {
+                continue;
+            }
+            foreach ($s->katilimcilar ?? [] as $kisi) {
+                $tc = static::tcAnahtari($kisi['tc'] ?? null);
+                $ad = static::adAnahtari($kisi['ad_soyad'] ?? null);
+                if ($tc !== '' && (! isset($katilimTc[$tc]) || $sTarih->gt($katilimTc[$tc]))) {
+                    $katilimTc[$tc] = $sTarih;
+                }
+                if ($ad !== '' && (! isset($katilimAd[$ad]) || $sTarih->gt($katilimAd[$ad]))) {
+                    $katilimAd[$ad] = $sTarih;
                 }
             }
         }

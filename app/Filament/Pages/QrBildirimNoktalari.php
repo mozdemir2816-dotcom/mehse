@@ -368,6 +368,34 @@ class QrBildirimNoktalari extends Page
         }, $dosya, ['Content-Type' => 'image/png']);
     }
 
+    public function bildirimIncele(int $id): void
+    {
+        if (! $this->firma) {
+            return;
+        }
+        $kayit = RamakKalaBildirimi::query()->where('company_id', $this->firma->id)->find($id);
+        if (! $kayit || $kayit->status !== RamakKalaBildirimi::STATUS_NEW) {
+            return;
+        }
+        $kayit->update(['status' => RamakKalaBildirimi::STATUS_IN_REVIEW]);
+        unset($this->gelenBildirimler);
+        Notification::make()->title($kayit->takip_no.' incelemeye alındı')->info()->send();
+    }
+
+    public function bildirimKapat(int $id): void
+    {
+        if (! $this->firma) {
+            return;
+        }
+        $kayit = RamakKalaBildirimi::query()->where('company_id', $this->firma->id)->find($id);
+        if (! $kayit || in_array($kayit->status, [RamakKalaBildirimi::STATUS_CONVERTED_TO_DOF, RamakKalaBildirimi::STATUS_CLOSED], true)) {
+            return;
+        }
+        $kayit->update(['status' => RamakKalaBildirimi::STATUS_CLOSED]);
+        unset($this->gelenBildirimler);
+        Notification::make()->title($kayit->takip_no.' kapatıldı (arşiv)')->success()->send();
+    }
+
     private function firmaNoktasi(int $id): ?QrBildirimNoktasi
     {
         if (! $this->firma) {

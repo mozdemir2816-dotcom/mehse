@@ -51,8 +51,29 @@ class CanliEgitimYonetici
             ->filter()
             ->all();
 
-        return $calisanlar->reject(fn (Calisan $c) => in_array($c->id, $egitimliIdler, true)
-            || in_array(mb_strtolower(trim((string) $c->ad_soyad), 'UTF-8'), $katilimAdlar, true))->values();
+        $isbasiKayitlar = \App\Models\IsbasiEgitimTutanagi::query()
+            ->where('firma_id', $firma->id)
+            ->get(['calisan_ad_soyad', 'calisan_tc']);
+        $isbasiAdlar = $isbasiKayitlar
+            ->pluck('calisan_ad_soyad')
+            ->map(fn ($a) => mb_strtolower(trim((string) $a), 'UTF-8'))
+            ->filter()
+            ->all();
+        $isbasiTcler = $isbasiKayitlar
+            ->pluck('calisan_tc')
+            ->map(fn ($t) => preg_replace('/\D+/', '', (string) $t) ?? '')
+            ->filter()
+            ->all();
+
+        return $calisanlar->reject(function (Calisan $c) use ($egitimliIdler, $katilimAdlar, $isbasiAdlar, $isbasiTcler): bool {
+            $ad = mb_strtolower(trim((string) $c->ad_soyad), 'UTF-8');
+            $tc = preg_replace('/\D+/', '', (string) ($c->tc ?? '')) ?? '';
+
+            return in_array($c->id, $egitimliIdler, true)
+                || in_array($ad, $katilimAdlar, true)
+                || in_array($ad, $isbasiAdlar, true)
+                || ($tc !== '' && in_array($tc, $isbasiTcler, true));
+        })->values();
     }
 
     /** Kategoriye özel 5 hızlı ölçme-değerlendirme sorusu. */

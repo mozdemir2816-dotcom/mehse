@@ -1092,7 +1092,23 @@ class DofOlustur extends Page
 
     public function gecmisSil(int $id): void
     {
-        $this->firma?->dofRaporlari()->find($id)?->delete();
+        $d = $this->firma?->dofRaporlari()->find($id);
+        if (! $d) {
+            return;
+        }
+        $kapaliVar = collect($d->maddeler ?? [])->contains(
+            fn ($m) => in_array((string) ($m['durum'] ?? ''), ['tamamlandi', 'CLOSED', 'kapandi'], true)
+        );
+        if ($kapaliVar) {
+            Notification::make()
+                ->title('Kapatılmış madde içeren DÖF raporu silinemez')
+                ->body('6331 arşiv ve denetim izi gereği kapatılan kayıtlar silmeye kilitlidir.')
+                ->danger()
+                ->send();
+
+            return;
+        }
+        $d->delete();
         unset($this->gecmisKayitlar);
         Notification::make()->title('Kayıt silindi')->success()->send();
     }

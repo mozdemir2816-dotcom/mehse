@@ -439,24 +439,31 @@ class KimyasalKatalogVerisi
      */
     public static function bekraAnalizi(Collection $urunler): array
     {
-        // [CAS => [alt_esik_ton, ust_esik_ton]]
+        // BEKRA Yönetmeliği (RG 02.03.2019 / 30702) Ek-1:
+        // [CAS => [alt_esik_ton, ust_esik_ton, grup ('H' | 'P' | 'E')]]
         $esikler = [
-            '7782-50-5' => [10.0, 25.0],     // Klor
-            '74-86-2' => [5.0, 50.0],        // Asetilen
-            '50-00-0' => [5.0, 50.0],        // Formaldehit
-            '1333-74-0' => [5.0, 50.0],      // Hidrojen
-            '7647-01-0' => [25.0, 250.0],    // HCl (gaz/sıvılaşmış referans)
-            '68476-85-7' => [50.0, 200.0],   // LPG
-            '1336-21-6' => [50.0, 200.0],    // Amonyak
-            '7782-44-7' => [200.0, 2000.0],  // Oksijen
-            '67-56-1' => [500.0, 5000.0],    // Metanol
-            '86290-81-5' => [2500.0, 25000.0], // Benzin
-            '68334-30-5' => [2500.0, 25000.0], // Motorin
+            '7782-50-5' => [10.0, 25.0, 'H'],      // Klor
+            '74-86-2' => [5.0, 50.0, 'P'],         // Asetilen
+            '50-00-0' => [5.0, 50.0, 'H'],         // Formaldehit
+            '1333-74-0' => [5.0, 50.0, 'P'],       // Hidrojen
+            '7647-01-0' => [25.0, 250.0, 'H'],     // HCl
+            '68476-85-7' => [50.0, 200.0, 'P'],    // LPG
+            '74-98-6' => [50.0, 200.0, 'P'],       // Propan
+            '106-97-8' => [50.0, 200.0, 'P'],      // Bütan
+            '1336-21-6' => [50.0, 200.0, 'H'],     // Amonyak
+            '7782-44-7' => [200.0, 2000.0, 'P'],   // Oksijen
+            '67-56-1' => [500.0, 5000.0, 'H'],     // Metanol
+            '86290-81-5' => [2500.0, 25000.0, 'P'], // Benzin
+            '68334-30-5' => [2500.0, 25000.0, 'P'], // Motorin
         ];
 
+        // Ek-1 Not 4: Toplama kuralı Sağlık (H), Fiziksel (P) ve Çevre (E) grupları için AYRI AYRI uygulanır.
+        $gruplar = [
+            'H' => ['alt' => 0.0, 'ust' => 0.0],
+            'P' => ['alt' => 0.0, 'ust' => 0.0],
+            'E' => ['alt' => 0.0, 'ust' => 0.0],
+        ];
         $kalemler = [];
-        $toplamAltOran = 0.0;
-        $toplamUstOran = 0.0;
 
         foreach ($urunler as $u) {
             $d = static::detayOku($u);
@@ -477,46 +484,70 @@ class KimyasalKatalogVerisi
 
             $cas = trim((string) $u->cas_no);
             $ghs = $u->ghsKodlari();
+            $hMetin = mb_strtoupper((string) ($u->h_kodlari ?? '').' '.(string) ($d['h_ifadeleri'] ?? ''), 'UTF-8');
+            $fiziksel = mb_strtolower((string) ($d['fiziksel_hal'] ?? '').' '.(string) ($u->urun_adi ?? ''), 'UTF-8');
 
+            $eslesmeler = [];
             if (isset($esikler[$cas])) {
-                [$alt, $ust] = $esikler[$cas];
-            } elseif (in_array('ghs06', $ghs, true)) {
-                [$alt, $ust] = [5.0, 20.0]; // H1/H2 Akut Toksik
-            } elseif (in_array('ghs03', $ghs, true)) {
-                [$alt, $ust] = [50.0, 200.0]; // P8 Oksitleyici
-            } elseif (in_array('ghs02', $ghs, true)) {
-                [$alt, $ust] = [5000.0, 50000.0]; // P5c Alevlenir sıvı
+                $eslesmeler[] = $esikler[$cas];
             } else {
-                continue;
+                if (in_array('ghs06', $ghs, true)) {
+                    $eslesmeler[] = [5.0, 20.0, 'H']; // H1/H2 Akut Toksik
+                }
+                if (in_array('ghs01', $ghs, true)) {
+                    $eslesmeler[] = [10.0, 50.0, 'P']; // P1a Patlayıcı
+                } elseif (in_array('ghs03', $ghs, true)) {
+                    $eslesmeler[] = [50.0, 200.0, 'P']; // P8 Oksitleyici
+                } elseif (in_array('ghs02', $ghs, true)) {
+                    $gazMi = in_array('ghs04', $ghs, true)
+                        || str_contains($fiziksel, 'gaz')
+                        || str_contains($hMetin, 'H220')
+                        || str_contains($hMetin, 'H221');
+                    $eslesmeler[] = $gazMi
+                        ? [10.0, 50.0, 'P']       // P2 Alevlenir Gazlar
+                        : [5000.0, 50000.0, 'P']; // P5c Alevlenir Sıvılar
+                }
+                if (in_array('ghs09', $ghs, true)) {
+                    $e1Mi = str_contains($hMetin, 'H400') || str_contains($hMetin, 'H410');
+                    $eslesmeler[] = $e1Mi
+                        ? [100.0, 200.0, 'E']  // E1 Sucul Ortam Akut 1 / Kronik 1
+                        : [200.0, 500.0, 'E']; // E2 Sucul Ortam Kronik 2
+                }
             }
 
-            $oranAlt = $ton / $alt;
-            $oranUst = $ton / $ust;
-            $toplamAltOran += $oranAlt;
-            $toplamUstOran += $oranUst;
+            foreach ($eslesmeler as [$alt, $ust, $grup]) {
+                $oranAlt = $ton / $alt;
+                $oranUst = $ton / $ust;
+                $gruplar[$grup]['alt'] += $oranAlt;
+                $gruplar[$grup]['ust'] += $oranUst;
 
-            if ($oranAlt >= 0.1) {
-                $kalemler[] = [
-                    'madde' => $u->urun_adi,
-                    'ton' => round($ton, 3),
-                    'alt_esik' => $alt,
-                    'ust_esik' => $ust,
-                    'oran_alt' => round($oranAlt * 100, 1),
-                ];
+                if ($oranAlt >= 0.1) {
+                    $kalemler[] = [
+                        'madde' => $u->urun_adi,
+                        'grup' => $grup,
+                        'ton' => round($ton, 3),
+                        'alt_esik' => $alt,
+                        'ust_esik' => $ust,
+                        'oran_alt' => round($oranAlt * 100, 1),
+                    ];
+                }
             }
         }
 
-        if ($toplamUstOran >= 1.0) {
-            return ['seviye' => 'ust', 'etiket' => 'ÜST SEVİYELİ BEKRA KURULUŞU — Güvenlik Raporu, BÖP ve Dahili Acil Durum Planı ZORUNLU!', 'kalemler' => $kalemler];
+        $maxUstOran = max($gruplar['H']['ust'], $gruplar['P']['ust'], $gruplar['E']['ust']);
+        $maxAltOran = max($gruplar['H']['alt'], $gruplar['P']['alt'], $gruplar['E']['alt']);
+
+        if ($maxUstOran >= 1.0) {
+            return ['seviye' => 'ust', 'etiket' => 'ÜST SEVİYELİ BEKRA KURULUŞU — Güvenlik Raporu, BÖP ve Dahili Acil Durum Planı ZORUNLU!', 'kalemler' => $kalemler, 'gruplar' => $gruplar];
         }
-        if ($toplamAltOran >= 1.0) {
-            return ['seviye' => 'alt', 'etiket' => 'ALT SEVİYELİ BEKRA KURULUŞU — Büyük Kaza Önleme Politikası (BÖP) & BEKRA Bildirimi ZORUNLU!', 'kalemler' => $kalemler];
+        if ($maxAltOran >= 1.0) {
+            return ['seviye' => 'alt', 'etiket' => 'ALT SEVİYELİ BEKRA KURULUŞU — Büyük Kaza Önleme Politikası (BÖP) & BEKRA Bildirimi ZORUNLU!', 'kalemler' => $kalemler, 'gruplar' => $gruplar];
         }
-        if ($toplamAltOran >= 0.5) {
-            return ['seviye' => 'yaklasan', 'etiket' => 'BEKRA Eşiği Yaklaşıyor (%'.round($toplamAltOran * 100).' — stok artışı yakından izlenmelidir)', 'kalemler' => $kalemler];
+        if ($maxAltOran >= 0.5) {
+            return ['seviye' => 'yaklasan', 'etiket' => 'BEKRA Eşiği Yaklaşıyor (%'.round($maxAltOran * 100).' — stok artışı yakından izlenmelidir)', 'kalemler' => $kalemler, 'gruplar' => $gruplar];
         }
 
-        return ['seviye' => 'kapsam_disi', 'etiket' => 'BEKRA Kapsam Dışı', 'kalemler' => $kalemler];
+        return ['seviye' => 'kapsam_disi', 'etiket' => 'BEKRA Kapsam Dışı', 'kalemler' => $kalemler, 'gruplar' => $gruplar];
     }
 
     /**

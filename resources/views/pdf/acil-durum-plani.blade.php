@@ -477,7 +477,7 @@
 <table class="tablo">
     <tr><th style="width:18%">İŞYERİNİN</th><td colspan="2"><b>{{ $unvan }}</b></td></tr>
     <tr><th></th><td>İşveren / vekili: {{ $n(implode(' / ', array_filter([$d['isveren'], $d['isveren_vekili']]))) }}</td><td style="width:30%">ÇALIŞAN SAYISI: {{ $d['calisan'] ?: $nokta }}</td></tr>
-    <tr><th>İGU / İH</th><td>İGU: {{ $hz['ad'] }}{{ $hz['unvan'] ? ' — '.$hz['unvan'] : '' }}{{ $firma?->igu?->sertifika_no ? ' (Belge No: '.$firma->igu->sertifika_no.')' : '' }}</td><td>İşyeri Hekimi: {{ $hekim?->sertifika_no ? 'Belge No: '.$hekim->sertifika_no : '........................' }}</td></tr>
+    <tr><th>İGU / İH</th><td>İGU: {{ $hz['ad'] }}{{ $hz['unvan'] ? ' — '.$hz['unvan'] : '' }}{{ $firma?->igu?->sertifika_no ? ' (Belge No: '.$firma->igu->sertifika_no.')' : '' }}</td><td>İşyeri Hekimi{{ $hekim?->sertifika_no ? ' (Belge No: '.$hekim->sertifika_no.')' : '' }}: ........................</td></tr>
     <tr><th>FAALİYETİN TÜRÜ</th><td colspan="2">
         Faaliyet: {{ $n($d['faaliyet']) }}<br>
         NACE: {{ $n($firma?->nace_kodu) }} &nbsp;·&nbsp; Tehlike sınıfı: {{ $n($d['tehlike']) }}<br>
@@ -569,6 +569,8 @@
             <b>İşyeri Hekimi</b><br>(İmza – Kaşe)@if ($hekim?->sertifika_no)<br>Belge No: {{ $hekim->sertifika_no }}@endif
         </td>
         <td class="orta">
+            @if ($imzali && ($yol = $gorselYol($firma?->isveren_kase_gorseli)))<img src="{{ $yol }}" style="max-height:36pt"><br>@endif
+            @if ($imzali && ($yol = $gorselYol($firma?->isveren_imza_gorseli)))<img src="{{ $yol }}" style="max-height:28pt"><br>@endif
             <b>Onaylayan — İşveren / İşveren Vekili</b><br>{{ $d['isveren'] ?? $d['isveren_vekili'] ?? '........................' }}<br>(İmza – Kaşe – Onay Tarihi)
         </td>
     </tr>

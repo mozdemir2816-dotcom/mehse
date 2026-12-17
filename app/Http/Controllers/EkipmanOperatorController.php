@@ -63,6 +63,13 @@ class EkipmanOperatorController extends Controller
     {
         $ekipman = $this->ekipman($anahtar);
         abort_unless($this->pinGecti($request, $ekipman), 403);
+
+        if (\App\Support\EkipmanEk3Meta::kullanilamazMi($ekipman)) {
+            return back()->withErrors([
+                'ekipman' => 'Bu ekipman periyodik kontrol sonucu UYGUN DEĞİL / ağır kusurlu olarak işaretlidir; kullanıma kilitlidir.',
+            ]);
+        }
+
         abort_unless(EkipmanKatalogu::kontrolFormu($ekipman->tip), 404);
 
         $veri = $request->validate([

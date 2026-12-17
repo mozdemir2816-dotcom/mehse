@@ -153,9 +153,17 @@
                                     <div style="font-size:13.5px;color:var(--mt-metin-koyu, #0F172A);line-height:1.5;white-space:pre-wrap">{{ $r->aciklama }}</div>
                                 </div>
                                 <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-                                    @if (! $donustu)
+                                    @if (! $donustu && $r->status !== \App\Models\RamakKalaBildirimi::STATUS_CLOSED)
                                         <x-filament::button size="sm" color="primary" icon="heroicon-o-arrow-right-circle" wire:click="mountAction('dofeDonustur', { id: {{ $r->id }} })">
                                             Resmi DÖF'e Dönüştür
+                                        </x-filament::button>
+                                        @if ($r->status === \App\Models\RamakKalaBildirimi::STATUS_NEW)
+                                            <x-filament::button size="sm" color="gray" outlined icon="heroicon-o-eye" wire:click="bildirimIncele({{ $r->id }})">
+                                                İncele
+                                            </x-filament::button>
+                                        @endif
+                                        <x-filament::button size="sm" color="success" outlined icon="heroicon-o-check-circle" wire:click="bildirimKapat({{ $r->id }})" wire:confirm="Bu bildirimi DÖF açmadan (yerinde çözüldü/mükerrer) kapatmak istiyor musunuz?">
+                                            Kapat
                                         </x-filament::button>
                                     @elseif ($r->dof)
                                         <a href="{{ \App\Filament\Pages\DofOlustur::getUrl(['firma' => $r->company_id, 'kayit' => $r->dof_id]) }}"

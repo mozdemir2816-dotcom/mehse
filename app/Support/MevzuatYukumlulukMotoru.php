@@ -179,7 +179,7 @@ final class MevzuatYukumlulukMotoru
             'tehlikeli' => 'En geç 3 yılda 1 (özel grup: 6 ayda 1)',
             default => 'En geç 5 yılda 1 (özel grup: 6 ayda 1)',
         };
-        $adepPeriyot = $madenMi ? 'En geç 6 ayda 1 (maden)' : match ($sinif) {
+        $adepPeriyot = match ($sinif) {
             'cok_tehlikeli' => 'En geç 2 yılda bir',
             'tehlikeli' => 'En geç 4 yılda bir',
             default => 'En geç 6 yılda bir',
