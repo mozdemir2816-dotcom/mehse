@@ -63,9 +63,22 @@
     $gy = $rapor->gozetimYapanBilgisi();
     $isveren = $rapor->isverenAdi();
     $maddeler = array_values($rapor->maddeler ?? []);
-    $fotoHamYolu = fn (array $m) => \Illuminate\Support\Facades\Storage::disk('public')->path((string) ($m['foto_yolu'] ?? ''));
-    $fotoVar = fn (array $m) => filled($m['foto_yolu'] ?? null) && is_file($fotoHamYolu($m));
-    $fotoYolu = fn (array $m) => \App\Support\PdfMedyaOptimize::yol($fotoHamYolu($m));
+    $dosyaCoz = static function (?string $yol): ?string {
+        if (blank($yol)) {
+            return null;
+        }
+        foreach (['public', 'local'] as $disk) {
+            $tam = \Illuminate\Support\Facades\Storage::disk($disk)->path((string) $yol);
+            if (is_file($tam)) {
+                return \App\Support\PdfMedyaOptimize::yol($tam);
+            }
+        }
+
+        return null;
+    };
+    $fotoYolu = fn (array $m) => $dosyaCoz($m['foto_yolu'] ?? null);
+    $fotoVar = fn (array $m) => $fotoYolu($m) !== null;
+    $kapanisFotoYolu = fn (array $m) => $dosyaCoz($m['kapatma_foto'] ?? null);
 @endphp
 
 @include('pdf.partials.mehse-antet-serit')
@@ -207,13 +220,26 @@
 @php
     $fotoListesi = [];
     foreach ($maddeler as $i => $m) {
-        if ($fotoVar($m)) {
+        $tespitFoto = $fotoYolu($m);
+        $sonrasiFoto = $kapanisFotoYolu($m);
+        if ($tespitFoto !== null) {
             $fotoListesi[] = [
                 'no' => count($fotoListesi) + 1,
                 'madde_no' => $i + 1,
-                'tespit' => (string) ($m['tespit'] ?? ''),
+                'tespit' => ($sonrasiFoto ? '[ÖNCESİ] ' : '').(string) ($m['tespit'] ?? ''),
                 'oncelik' => $m['oncelik'] ?? 'orta',
-                'yol' => $fotoYolu($m),
+                'yol' => $tespitFoto,
+            ];
+        }
+        if ($sonrasiFoto !== null) {
+            $kapanisBilgi = trim((string) ($m['kapatma_notu'] ?? ''));
+            $kapanisTarih = filled($m['kapatma_tarihi'] ?? null) ? \Illuminate\Support\Carbon::parse($m['kapatma_tarihi'])->format('d.m.Y') : null;
+            $fotoListesi[] = [
+                'no' => count($fotoListesi) + 1,
+                'madde_no' => $i + 1,
+                'tespit' => '[SONRASI / KAPANIŞ KANITI'.($kapanisTarih ? ' · '.$kapanisTarih : '').'] '.($kapanisBilgi !== '' ? $kapanisBilgi : (string) ($m['tespit'] ?? '')),
+                'oncelik' => 'dusuk',
+                'yol' => $sonrasiFoto,
             ];
         }
     }

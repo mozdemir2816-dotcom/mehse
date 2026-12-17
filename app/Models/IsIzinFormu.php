@@ -149,7 +149,7 @@ class IsIzinFormu extends Model
 
     public function lotoGerekliMi(): bool
     {
-        return array_intersect($this->izin_turleri ?? [], ['elektrik', 'bakim', 'kapali_alan']) !== [];
+        return array_intersect($this->izin_turleri ?? [], ['loto', 'elektrik', 'bakim', 'kapali_alan']) !== [];
     }
 
     /** Enerji izolasyonu (EKED/LOTO) gereken işlerde kilit numarası girilmemişse engel mesajı döner. */
@@ -161,7 +161,7 @@ class IsIzinFormu extends Model
 
         $olcum = $this->olcumVerileri();
         if (blank($olcum['loto_kilit_no'] ?? null)) {
-            return 'EKED / LOTO kilit veya etiket numarası girilmeden elektrik / bakım / kapalı alan iznine tam onay verilemez.';
+            return 'EKED / LOTO kilit veya etiket numarası girilmeden LOTO / elektrik / bakım / kapalı alan iznine tam onay verilemez.';
         }
 
         return null;

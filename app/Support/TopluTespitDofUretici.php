@@ -66,12 +66,14 @@ class TopluTespitDofUretici
             if (blank($yol)) {
                 return null;
             }
-            $tam = Storage::disk('public')->path((string) $yol);
-            if (! is_file($tam)) {
-                return null;
+            foreach (['public', 'local'] as $disk) {
+                $tam = Storage::disk($disk)->path((string) $yol);
+                if (is_file($tam)) {
+                    return PdfMedyaOptimize::yol($tam);
+                }
             }
 
-            return PdfMedyaOptimize::yol($tam);
+            return null;
         };
 
         // 1. TESPİT VE ÖNERİ DEFTERİ MADDELERİ
@@ -250,6 +252,8 @@ class TopluTespitDofUretici
 
                 $ilkFoto = is_array($b->fotograflar) ? ($b->fotograflar[0] ?? null) : null;
                 $fotoYolu = $fotoDahil ? $fotoCoz($ilkFoto) : null;
+                $kapanisHam = $b->kapanis_kaniti_dosya ?: $b->employer_proof_photo_path;
+                $kapanisFotoYolu = ($fotoDahil && $kapali) ? $fotoCoz($kapanisHam) : null;
                 $termin = $b->termin ? Carbon::parse($b->termin)->format('d.m.Y') : '—';
 
                 $bulguSatirlari[] = [
@@ -264,16 +268,28 @@ class TopluTespitDofUretici
                     'termin' => $termin,
                     'kapali' => $kapali,
                     'durum_etiketi' => $kapali ? 'Kapatıldı (Arşiv)' : 'Açık',
+                    'kapanis_tarihi' => $b->closed_at?->format('d.m.Y H:i') ?? $b->kapanis_tarihi?->format('d.m.Y'),
+                    'kapatan' => $b->closed_by_name ?? null,
                     'foto' => $fotoYolu,
+                    'kapanis_foto' => $kapanisFotoYolu,
                 ];
 
                 if ($fotoYolu !== null) {
                     $fotoListesi[] = [
                         'no' => count($fotoListesi) + 1,
-                        'kaynak' => ($b->bulgu_no ?: 'Saha Bulgusu').' · '.($b->bolum ?: 'Saha'),
+                        'kaynak' => ($b->bulgu_no ?: 'Saha Bulgusu').' · '.($b->bolum ?: 'Saha').($kapanisFotoYolu ? ' (Öncesi)' : ''),
                         'tespit' => trim((string) $b->uygunsuzluk),
                         'oncelik' => $oncelik,
                         'yol' => $fotoYolu,
+                    ];
+                }
+                if ($kapanisFotoYolu !== null) {
+                    $fotoListesi[] = [
+                        'no' => count($fotoListesi) + 1,
+                        'kaynak' => ($b->bulgu_no ?: 'Saha Bulgusu').' · '.($b->bolum ?: 'Saha').' (Sonrası / Kapanış Kanıtı)',
+                        'tespit' => trim((string) ($b->kapanis_notu ?: $b->employer_note ?: $b->uygunsuzluk)),
+                        'oncelik' => 'dusuk',
+                        'yol' => $kapanisFotoYolu,
                     ];
                 }
             }

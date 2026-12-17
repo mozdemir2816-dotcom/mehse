@@ -170,7 +170,11 @@ class BulguHavuzu
 
                     if ($dofDurumu === 'tamamlandi') {
                         $maddeler[$i]['kapatma_tarihi'] = $b->kapanis_tarihi?->toDateString() ?? today()->toDateString();
-                        $maddeler[$i]['kapatma_notu'] = $b->kapanis_notu;
+                        $maddeler[$i]['kapatma_notu'] = $b->kapanis_notu ?: $b->employer_note;
+                        $maddeler[$i]['kapatma_foto'] = $b->kapanis_kaniti_dosya ?: $b->employer_proof_photo_path;
+                        $maddeler[$i]['closed_at'] = $b->closed_at?->toIso8601String() ?? now()->toIso8601String();
+                        $maddeler[$i]['closed_by'] = $b->closed_by;
+                        $maddeler[$i]['closed_by_name'] = $b->closed_by_name;
                     }
 
                     $degisti = true;

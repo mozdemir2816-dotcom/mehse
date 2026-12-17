@@ -81,14 +81,48 @@ class OrtamOlcumu extends Model
             return null;
         }
 
-        $gurultuMu = str_contains(mb_strtolower((string) $birim, 'UTF-8'), 'db')
-            || str_contains(mb_strtolower((string) $parametre, 'UTF-8'), 'gürültü')
-            || str_contains(mb_strtolower((string) $parametre, 'UTF-8'), 'gurultu');
+        $birimK = mb_strtolower((string) $birim, 'UTF-8');
+        $paramK = mb_strtolower((string) $parametre, 'UTF-8');
+
+        $gurultuMu = str_contains($birimK, 'db')
+            || str_contains($paramK, 'gürültü')
+            || str_contains($paramK, 'gurultu');
 
         if ($gurultuMu) {
             return match (true) {
                 $o > $s => 'asim',
                 $o >= 80.0 => 'sinir',
+                default => 'uygun',
+            };
+        }
+
+        // Aydınlatma (TS EN 12464-1): verilen sınır değer ASGARİ (alt) sınırdır.
+        $aydinlatmaMu = str_contains($birimK, 'lüks')
+            || str_contains($birimK, 'lux')
+            || str_contains($paramK, 'aydınlatma')
+            || str_contains($paramK, 'aydinlatma');
+
+        if ($aydinlatmaMu) {
+            return match (true) {
+                $o < $s => 'asim',
+                $o <= $s * 1.15 => 'sinir',
+                default => 'uygun',
+            };
+        }
+
+        // Titreşim Yön. m.5: El-Kol eylem değeri 2,5 m/s² (sınır 5), Tüm Vücut eylem değeri 0,5 m/s² (sınır 1,15).
+        $titresimMu = str_contains($paramK, 'titreşim')
+            || str_contains($paramK, 'titresim')
+            || str_contains($birimK, 'm/s²')
+            || str_contains($birimK, 'm/s2');
+
+        if ($titresimMu) {
+            $tumVucut = str_contains($paramK, 'vücut') || str_contains($paramK, 'vucut') || $s <= 1.5;
+            $eylem = $tumVucut ? 0.5 : 2.5;
+
+            return match (true) {
+                $o > $s => 'asim',
+                $o >= $eylem => 'sinir',
                 default => 'uygun',
             };
         }

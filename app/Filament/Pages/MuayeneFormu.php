@@ -378,8 +378,13 @@ class MuayeneFormu extends Page
             return;
         }
 
-        $yil = config('isg.muayene.periyot_yili.'.$this->firma->tehlike_sinifi, 1);
-        $this->onerilenKontrolTarihi = Carbon::parse($this->muayeneTarihi)->addYears($yil)->toDateString();
+        $calisan = $this->calisanHizliSecId ? \App\Models\Calisan::find($this->calisanHizliSecId) : null;
+        if (! $calisan && filled($this->calisanDogumTarihi)) {
+            $calisan = new \App\Models\Calisan(['dogum_tarihi' => $this->calisanDogumTarihi]);
+        }
+        $gece = (bool) ($this->ek2['kanaat']['gece'] ?? false);
+        $periyot = \App\Models\SaglikGozetimi::ozelGrupPeriyotAyi($calisan, $this->firma->tehlike_sinifi, $gece);
+        $this->onerilenKontrolTarihi = Carbon::parse($this->muayeneTarihi)->addMonths((int) $periyot['ay'])->toDateString();
     }
 
     /*
@@ -419,7 +424,7 @@ class MuayeneFormu extends Page
             'sistemik_muayene' => $this->sistemikMuayene,
             'tetkikler' => $this->tetkikler,
             'sonuc_kanaati' => $this->sonucKanaati,
-            'sart_aciklamasi' => $this->sonucKanaati === 'sartli_uygun' ? $this->sartAciklamasi : null,
+            'sart_aciklamasi' => in_array($this->sonucKanaati, ['sartli_uygun', 'uygun_degil', 'is_degisikligi'], true) ? $this->sartAciklamasi : null,
             'onerilen_kontrol_tarihi' => $this->onerilenKontrolTarihi,
             'hekim_adi' => $this->hekimAdi,
             'hekim_kase' => $this->firma->isyeriHekimi?->kase_gorseli,

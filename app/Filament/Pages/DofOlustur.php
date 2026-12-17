@@ -1017,7 +1017,7 @@ class DofOlustur extends Page
                                     'oneri' => trim((string) ($m['oneri'] ?? '')) ?: \App\Models\TespitOneriDefteri::VARSAYILAN_ONERI,
                                     'oncelik' => $m['oncelik'] ?? 'orta',
                                     'dayanak' => 'DÖF Raporu Aktarımı (6331 SK m.4 & m.10)',
-                                    'hayati' => ($m['oncelik'] ?? '') === 'kritik',
+                                    'hayati_tehlike' => ($m['oncelik'] ?? '') === 'kritik',
                                 ];
                                 $eklenen++;
                             }

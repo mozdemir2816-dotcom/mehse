@@ -134,7 +134,7 @@ class IsKazasiRaporuUretici
 
     /**
      * 6331 s.K. m.14 & 5510 s.K. m.13 uyarınca kazadan sonraki 3 iş günü son bildirim tarihi.
-     * Hafta sonları (Cumartesi/Pazar) atlanarak hesaplanır.
+     * Hafta sonları ve Türkiye resmî / dinî bayram tatilleri (SgkBildirimSayaci) atlanarak hesaplanır.
      */
     public static function sgkSonBildirimTarihi(?CarbonInterface $kazaTarihi): ?Carbon
     {
@@ -142,17 +142,10 @@ class IsKazasiRaporuUretici
             return null;
         }
 
-        $tarih = Carbon::parse($kazaTarihi->toDateString());
-        $eklenen = 0;
-
-        while ($eklenen < 3) {
-            $tarih->addDay();
-            if (! $tarih->isWeekend()) {
-                $eklenen++;
-            }
-        }
-
-        return $tarih;
+        return SgkBildirimSayaci::isGunuEkle(
+            \Illuminate\Support\Carbon::parse($kazaTarihi->toDateString()),
+            SgkBildirimSayaci::IS_GUNU,
+        );
     }
 
     /**

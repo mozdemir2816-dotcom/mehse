@@ -156,8 +156,7 @@ class IsIzinFormu extends Page
     #[Computed]
     public function firmalar(): array
     {
-        return Firma::query()
-            ->where('user_id', Filament::auth()->id())
+        return Firma::calismaPortfoyu()
             ->orderBy('unvan')
             ->secenekler()
             ->all();
@@ -167,7 +166,7 @@ class IsIzinFormu extends Page
     public function firma(): ?Firma
     {
         return $this->firmaId
-            ? Firma::where('user_id', Filament::auth()->id())->find($this->firmaId)
+            ? Firma::calismaPortfoyu()->find($this->firmaId)
             : null;
     }
 
@@ -768,11 +767,16 @@ class IsIzinFormu extends Page
 
             $olcum = $f->olcumVerileri();
             if ($f->gazOlcumuGerekliMi()) {
-                foreach (['gaz_o2', 'gaz_lel', 'gaz_co', 'gaz_h2s', 'gaz_saat'] as $alan) {
-                    $olcum[$alan] = mb_substr(trim((string) ($this->islemOlcum[$alan] ?? '')), 0, 20);
+                foreach (['gaz_o2', 'gaz_lel', 'gaz_co', 'gaz_h2s', 'gaz_saat', 'gaz_kalibrasyon'] as $alan) {
+                    $olcum[$alan] = mb_substr(trim((string) ($this->islemOlcum[$alan] ?? '')), 0, 40);
                 }
-                $olcum = array_filter($olcum, fn (string $v) => $v !== '');
             }
+            if ($f->lotoGerekliMi() || filled($this->islemOlcum['loto_kilit_no'] ?? null) || filled($this->islemOlcum['loto_cihaz'] ?? null)) {
+                foreach (['loto_kilit_no', 'loto_cihaz'] as $alan) {
+                    $olcum[$alan] = mb_substr(trim((string) ($this->islemOlcum[$alan] ?? '')), 0, 80);
+                }
+            }
+            $olcum = array_filter($olcum, fn ($v) => is_string($v) && $v !== '');
 
             $f->update(['kontroller' => $this->gecerliKontroller($this->islemKontroller, $olcum)]);
             Notification::make()->title($f->izin_no.' kontrolleri kaydedildi')->success()->send();
@@ -807,7 +811,16 @@ class IsIzinFormu extends Page
 
     public function gecmisSil(int $id): void
     {
-        $this->kayit($id)?->delete();
+        $f = $this->kayit($id);
+        if (! $f) {
+            return;
+        }
+        if ($f->durum === 'kapatildi') {
+            Notification::make()->title('Kapatılmış iş izni silinemez')->body('Arşiv ve 6331 denetim izi için kapatılmış iş izinleri kilitlidir.')->danger()->send();
+
+            return;
+        }
+        $f->delete();
         unset($this->gecmisFormlar);
         Notification::make()->title('Kayıt silindi')->success()->send();
     }

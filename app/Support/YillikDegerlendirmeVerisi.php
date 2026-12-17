@@ -6,11 +6,13 @@ use App\Models\AcilDurumPlani;
 use App\Models\AcilEkip;
 use App\Models\AtamaYazisi;
 use App\Models\DofRaporu;
+use App\Models\EgitimAtamasi;
 use App\Models\EgitimKatilim;
 use App\Models\Firma;
 use App\Models\IsbasiEgitimTutanagi;
 use App\Models\IsEkipmani;
 use App\Models\IsEkipmaniKontrolu;
+use App\Models\IsKazasiRaporu;
 use App\Models\KimyasalUrun;
 use App\Models\KkdZimmet;
 use App\Models\KurulToplantisi;
@@ -20,6 +22,7 @@ use App\Models\NaceKodu;
 use App\Models\OlayKaydi;
 use App\Models\OnayliDefterNushasi;
 use App\Models\OrtamOlcumu;
+use App\Models\RamakKalaBildirimi;
 use App\Models\RiskDegerlendirmesi;
 use App\Models\SaglikGozetimi;
 use App\Models\SahaDenetimi;
@@ -30,6 +33,7 @@ use App\Models\YillikPlan;
 use App\Models\Ziyaretci;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Schema;
 use Throwable;
 
 /**
@@ -332,17 +336,30 @@ class YillikDegerlendirmeVerisi
 
             'temel_egitim' => function (Firma $f, Carbon $bas, Carbon $son) {
                 $e = EgitimKatilim::query()->where('firma_id', $f->id)->where('baslik_anahtari', 'genel')->whereBetween('belge_tarihi', [$bas, $son])->get();
-                if ($e->isEmpty()) {
+                $lms = Schema::hasTable('egitim_atamalari')
+                    ? EgitimAtamasi::query()
+                        ->whereHas('calisan', fn ($q) => $q->where('firma_id', $f->id))
+                        ->where('durum', 'tamamlandi')
+                        ->whereBetween('tamamlandi_at', [$bas, $son])
+                        ->with('calisan:id,tc,ad_soyad')
+                        ->get(['id', 'calisan_id', 'tamamlandi_at'])
+                    : collect();
+
+                if ($e->isEmpty() && $lms->isEmpty()) {
                     return null;
                 }
                 $kisiler = $e->flatMap(fn ($k) => collect($k->katilimcilar ?? []))->map(fn ($k) => mb_strtolower(($k['tc'] ?? '') ?: ($k['ad_soyad'] ?? '')))->filter();
+                $lmsKisiler = $lms->map(fn ($a) => mb_strtolower((string) ($a->calisan?->tc ?: ($a->calisan?->ad_soyad ?: 'lms-'.$a->calisan_id))))->filter();
+                $tumKisiler = $kisiler->merge($lmsKisiler);
                 $aktif = static::firmaCalisanSayisi($f);
+                $tarihler = $e->pluck('belge_tarihi')->merge($lms->pluck('tamamlandi_at'));
 
                 return [
-                    'tarih' => static::aralik($e->pluck('belge_tarihi')),
-                    'sonuc' => $kisiler->unique()->count().' çalışana eğitim verildi (toplam katılım: '.$kisiler->count().'). Eğitim oturumu: '.$e->count()
+                    'tarih' => static::aralik($tarihler),
+                    'sonuc' => $tumKisiler->unique()->count().' çalışana eğitim verildi (toplam katılım: '.$tumKisiler->count().'). Eğitim oturumu: '.$e->count()
                         .' (ilk: '.$e->where('egitim_turu', 'ilk')->count().', tekrar: '.$e->where('egitim_turu', 'tekrar')->count().')'
-                        .($aktif ? '; eksik eğitimi bulunan: '.max(0, $aktif - $kisiler->unique()->count()).' kişi.' : '.'),
+                        .($lms->isNotEmpty() ? ', LMS tamamlanan: '.$lms->count() : '')
+                        .($aktif ? '; eksik eğitimi bulunan: '.max(0, $aktif - $tumKisiler->unique()->count()).' kişi.' : '.'),
                 ];
             },
 
@@ -474,27 +491,47 @@ class YillikDegerlendirmeVerisi
 
             'is_kazasi' => function (Firma $f, Carbon $bas, Carbon $son) {
                 $o = OlayKaydi::query()->where('firma_id', $f->id)->where('olay_tipi', 'is_kazasi')->whereBetween('olay_tarihi', [$bas, $son])->get();
-                if ($o->isEmpty()) {
+                $raporlar = Schema::hasTable('is_kazasi_raporlari')
+                    ? IsKazasiRaporu::query()->where('firma_id', $f->id)->whereBetween('kaza_tarihi', [$bas, $son])->get()
+                    : collect();
+                if ($o->isEmpty() && $raporlar->isEmpty()) {
                     return null;
                 }
 
+                $toplamKaza = $o->count() + $raporlar->count();
+                $yaralanan = $o->pluck('etkilenen_ad_soyad')->filter()->count() + $raporlar->pluck('calisan_ad_soyad')->filter()->count();
+                $kayipGun = (int) $o->sum('kayip_gun_sayisi') + (int) $raporlar->sum('kayip_gun_sayisi');
+                $sgkBildirilen = $o->where('sgk_bildirimi_yapildi', true)->count() + $raporlar->where('sgk_bildirimi_yapildi', true)->count();
+                $kokNeden = $o->filter(fn ($x) => filled($x->kok_neden))->count()
+                    + $raporlar->filter(fn ($x) => filled($x->kok_neden_ozeti ?? null) || ! empty($x->bes_neden))->count();
+                $tarihler = $o->pluck('olay_tarihi')->merge($raporlar->pluck('kaza_tarihi'));
+
                 return [
-                    'tarih' => static::aralik($o->pluck('olay_tarihi')),
-                    'sonuc' => 'İş kazası: '.$o->count().'; yaralanan kişi: '.$o->pluck('etkilenen_ad_soyad')->filter()->count().'; kayıp iş günü: '.(int) $o->sum('kayip_gun_sayisi').'.'
-                        .' SGK bildirimi yapılan: '.$o->where('sgk_bildirimi_yapildi', true)->count().'; kök neden analizi yapılan: '.$o->filter(fn ($x) => filled($x->kok_neden))->count().'.',
+                    'tarih' => static::aralik($tarihler),
+                    'sonuc' => 'İş kazası: '.$toplamKaza.'; yaralanan kişi: '.$yaralanan.'; kayıp iş günü: '.$kayipGun.'.'
+                        .' SGK bildirimi yapılan: '.$sgkBildirilen.'; kök neden analizi yapılan: '.$kokNeden.'.',
                 ];
             },
 
             'ramak_kala' => function (Firma $f, Carbon $bas, Carbon $son) {
                 $o = OlayKaydi::query()->where('firma_id', $f->id)->whereIn('olay_tipi', ['ramak_kala', 'tehlikeli_durum', 'tehlikeli_davranis'])->whereBetween('olay_tarihi', [$bas, $son])->get();
-                if ($o->isEmpty()) {
+                $qr = Schema::hasTable('ramak_kala_bildirimleri')
+                    ? RamakKalaBildirimi::query()->where('company_id', $f->id)->whereBetween('created_at', [$bas, $son])->get()
+                    : collect();
+                if ($o->isEmpty() && $qr->isEmpty()) {
                     return null;
                 }
 
+                $toplam = $o->count() + $qr->count();
+                $ramakAdet = $o->where('olay_tipi', 'ramak_kala')->count() + $qr->where('tur', 'ramak_kala')->count();
+                $kapali = $o->where('durum', 'kapali')->count()
+                    + $qr->whereIn('status', [RamakKalaBildirimi::STATUS_CLOSED, RamakKalaBildirimi::STATUS_CONVERTED_TO_DOF])->count();
+                $tarihler = $o->pluck('olay_tarihi')->merge($qr->pluck('created_at'));
+
                 return [
-                    'tarih' => static::aralik($o->pluck('olay_tarihi')),
-                    'sonuc' => $o->count().' ramak kala/tehlike bildirimi alındı (ramak kala: '.$o->where('olay_tipi', 'ramak_kala')->count().'). Kapatılan: '
-                        .$o->where('durum', 'kapali')->count().'; açık konu: '.$o->where('durum', '!=', 'kapali')->count().'.',
+                    'tarih' => static::aralik($tarihler),
+                    'sonuc' => $toplam.' ramak kala/tehlike bildirimi alındı (ramak kala: '.$ramakAdet.($qr->isNotEmpty() ? ', QR: '.$qr->count() : '').'). Kapatılan/işleme alınan: '
+                        .$kapali.'; açık konu: '.max(0, $toplam - $kapali).'.',
                 ];
             },
 
@@ -608,7 +645,16 @@ class YillikDegerlendirmeVerisi
         $sonuc = [];
 
         $e = EgitimKatilim::query()->where('firma_id', $f->id)->whereBetween('belge_tarihi', [$bas, $son])->get();
-        $kisiler = $e->flatMap(fn ($k) => collect($k->katilimcilar ?? []))->map(fn ($k) => mb_strtolower(($k['tc'] ?? '') ?: ($k['ad_soyad'] ?? '')))->filter();
+        $lms = Schema::hasTable('egitim_atamalari')
+            ? EgitimAtamasi::query()
+                ->whereHas('calisan', fn ($q) => $q->where('firma_id', $f->id))
+                ->where('durum', 'tamamlandi')
+                ->whereBetween('tamamlandi_at', [$bas, $son])
+                ->with('calisan:id,tc,ad_soyad')
+                ->get(['id', 'calisan_id'])
+            : collect();
+        $kisiler = $e->flatMap(fn ($k) => collect($k->katilimcilar ?? []))->map(fn ($k) => mb_strtolower(($k['tc'] ?? '') ?: ($k['ad_soyad'] ?? '')))->filter()
+            ->merge($lms->map(fn ($a) => mb_strtolower((string) ($a->calisan?->tc ?: ($a->calisan?->ad_soyad ?: 'lms-'.$a->calisan_id))))->filter());
         $giris = MuayeneFormu::query()->where('firma_id', $f->id)->where('muayene_turu', 'ise_giris')->whereBetween('muayene_tarihi', [$bas, $son])->count();
         $periyodik = MuayeneFormu::query()->where('firma_id', $f->id)->where('muayene_turu', 'periyodik')->whereBetween('muayene_tarihi', [$bas, $son])->count();
         if ($kisiler->isNotEmpty() || $giris || $periyodik) {
@@ -617,9 +663,18 @@ class YillikDegerlendirmeVerisi
         }
 
         $kaza = OlayKaydi::query()->where('firma_id', $f->id)->where('olay_tipi', 'is_kazasi')->whereBetween('olay_tarihi', [$bas, $son])->get(['kayip_gun_sayisi', 'kok_neden']);
-        $ramak = OlayKaydi::query()->where('firma_id', $f->id)->where('olay_tipi', 'ramak_kala')->whereBetween('olay_tarihi', [$bas, $son])->count();
-        $sonuc['genel_2'] = ['sonuc' => 'İş kazası: '.$kaza->count().'; ramak kala: '.$ramak.'; kayıp iş günü: '.(int) $kaza->sum('kayip_gun_sayisi').'. Öne çıkan kök nedenler: '
-            .($kaza->pluck('kok_neden')->filter()->take(3)->implode('; ') ?: '…').'. Tekrarını önlemek için kararlar: … .'];
+        $kazaRapor = Schema::hasTable('is_kazasi_raporlari')
+            ? IsKazasiRaporu::query()->where('firma_id', $f->id)->whereBetween('kaza_tarihi', [$bas, $son])->get(['kayip_gun_sayisi', 'kok_neden_ozeti'])
+            : collect();
+        $ramak = OlayKaydi::query()->where('firma_id', $f->id)->where('olay_tipi', 'ramak_kala')->whereBetween('olay_tarihi', [$bas, $son])->count()
+            + (Schema::hasTable('ramak_kala_bildirimleri')
+                ? RamakKalaBildirimi::query()->where('company_id', $f->id)->whereBetween('created_at', [$bas, $son])->count()
+                : 0);
+        $toplamKaza = $kaza->count() + $kazaRapor->count();
+        $toplamKayipGun = (int) $kaza->sum('kayip_gun_sayisi') + (int) $kazaRapor->sum('kayip_gun_sayisi');
+        $kokNedenler = $kaza->pluck('kok_neden')->merge($kazaRapor->pluck('kok_neden_ozeti'))->filter()->take(3)->implode('; ');
+        $sonuc['genel_2'] = ['sonuc' => 'İş kazası: '.$toplamKaza.'; ramak kala: '.$ramak.'; kayıp iş günü: '.$toplamKayipGun.'. Öne çıkan kök nedenler: '
+            .($kokNedenler ?: '…').'. Tekrarını önlemek için kararlar: … .'];
 
         if (isset($hesap['gerceklesmeyen'])) {
             $sonuc['genel_4'] = ['sonuc' => $hesap['gerceklesmeyen']['sonuc']];

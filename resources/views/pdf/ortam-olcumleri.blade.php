@@ -80,7 +80,17 @@
                         <br><span style="color:#555">{{ $gurultuEylem ? 'Eylem: '.$m['sinir_deger'].' (Sınır: 87)' : 'Sınır: '.$m['sinir_deger'] }}{{ !empty($m['birim']) ? ' '.$m['birim'] : '' }}</span>
                     @endif
                 </td>
-                <td class="s-{{ $m['sonuc'] ?? 'bekliyor' }}">{{ $sonuclar[$m['sonuc'] ?? 'bekliyor'] ?? ($m['sonuc'] ?? '') }}</td>
+                <td class="s-{{ $m['sonuc'] ?? 'bekliyor' }}">
+                    {{ $sonuclar[$m['sonuc'] ?? 'bekliyor'] ?? ($m['sonuc'] ?? '') }}
+                    @php
+                        $gurultuParam = str_contains(\App\Support\TurkceMetin::kucuk((string) ($m['parametre'] ?? '')), 'gürültü')
+                            || str_contains(\App\Support\TurkceMetin::kucuk((string) ($m['birim'] ?? '')), 'db');
+                        $gurultuSeviye = $gurultuParam ? \App\Models\OrtamOlcumu::gurultuEylemSeviyesi($m['olculen_deger'] ?? null) : null;
+                    @endphp
+                    @if ($gurultuSeviye && $gurultuSeviye['kod'] !== 'uygun')
+                        <br><span style="font-size:6.5px;font-weight:normal;color:#334155">{{ $gurultuSeviye['etiket'] }}</span>
+                    @endif
+                </td>
                 <td>{{ !empty($m['sonraki_olcum_tarihi']) ? \Illuminate\Support\Carbon::parse($m['sonraki_olcum_tarihi'])->format('d.m.Y') : '—' }}</td>
                 <td>{{ config('isg.ortam_olcum.termin_durumlari.'.\App\Models\OrtamOlcumu::terminDurumu($m)) }}@if (!empty($m['gecmis']))<br><span style="color:#555">{{ count($m['gecmis']) }} önceki ölçüm</span>@endif</td>
             </tr>

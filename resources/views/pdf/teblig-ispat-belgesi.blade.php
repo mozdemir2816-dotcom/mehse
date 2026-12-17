@@ -242,7 +242,7 @@
     $gonderenUnvan = trim(implode(' / ', array_filter([
         $teblig->gonderen?->unvanEtiketi() !== '—' ? $teblig->gonderen?->unvanEtiketi() : null,
         $teblig->gonderen?->sertifika_no ? 'Belge No: '.$teblig->gonderen->sertifika_no : null,
-        (! $teblig->gonderen?->sertifika_no && $firma?->igu?->belge_no) ? 'Belge No: '.$firma->igu->belge_no : null,
+        (! $teblig->gonderen?->sertifika_no && $firma?->igu?->sertifika_no) ? 'Belge No: '.$firma->igu->sertifika_no : null,
     ]))) ?: 'İSG Profesyoneli';
     $gonderenEposta = $teblig->gonderen?->email ?: '—';
 

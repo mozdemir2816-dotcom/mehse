@@ -20,6 +20,7 @@ class TebligLogu extends Model
         'CREATED' => 'Taslak Oluşturuldu',
         'SENT' => 'Gönderildi ve Kilitlendi (SHA-256)',
         'EMAIL_DELIVERED' => 'E-posta Bildirimi İletildi',
+        'EMAIL_FAILED' => 'E-posta Bildirimi İletilemedi (Hata)',
         'SMS_SENT' => 'SMS Bildirimi Gönderildi',
         'VIEWED' => 'İşveren Tarafından Görüntülendi',
         'OTP_SENT' => 'Tek Kullanımlık Doğrulama Kodu (OTP) Gönderildi',
@@ -56,6 +57,10 @@ class TebligLogu extends Model
 
     public function olayEtiketi(): string
     {
+        if ($this->event_type === 'EMAIL_DELIVERED' && (($this->metadata['delivered'] ?? true) === false)) {
+            return self::OLAY_ETIKETLERI['EMAIL_FAILED'];
+        }
+
         return self::OLAY_ETIKETLERI[$this->event_type] ?? $this->event_type;
     }
 }

@@ -68,8 +68,7 @@ class OnayliDefterNushalari extends Page
     #[Computed]
     public function firmalar(): array
     {
-        return Firma::query()
-            ->where('user_id', Filament::auth()->id())
+        return Firma::calismaPortfoyu()
             ->orderBy('unvan')
             ->secenekler()
             ->all();
@@ -79,7 +78,7 @@ class OnayliDefterNushalari extends Page
     public function firma(): ?Firma
     {
         return $this->firmaId
-            ? Firma::where('user_id', Filament::auth()->id())->find($this->firmaId)
+            ? Firma::calismaPortfoyu()->find($this->firmaId)
             : null;
     }
 
@@ -188,7 +187,7 @@ class OnayliDefterNushalari extends Page
                     Textarea::make('aciklama')->label('Açıklama (opsiyonel)')->rows(1),
                 ])
                 ->action(function (array $data): void {
-                    $firma = Firma::where('user_id', Filament::auth()->id())->find($this->firmaId);
+                    $firma = Firma::calismaPortfoyu()->find($this->firmaId);
 
                     if (! $firma) {
                         Notification::make()->title('Önce bir firma seçin')->danger()->send();

@@ -126,6 +126,7 @@
                                 isset($olcum['gaz_co']) ? 'CO: '.$olcum['gaz_co'].' ppm' : null,
                                 isset($olcum['gaz_h2s']) ? 'H₂S: '.$olcum['gaz_h2s'].' ppm' : null,
                                 isset($olcum['gaz_saat']) ? 'Saat: '.$olcum['gaz_saat'] : null,
+                                isset($olcum['gaz_kalibrasyon']) ? 'Kalibrasyon: '.$olcum['gaz_kalibrasyon'] : null,
                             ])->filter()->implode(' · ') }}
                         </td>
                     </tr>
@@ -198,7 +199,7 @@
 
     <table class="imza">
         <tr>
-            <td style="width:25%"><strong>İşi Talep Eden / Ekip Sorumlusu</strong><br>{{ $form->ekip_lideri ?: '—' }}<br>(İmza)</td>
+            <td style="width:25%"><strong>İşi Talep Eden / Ekip Sorumlusu</strong><br>{{ $form->ekip_lideri ?: ($form->taseron ?: ($form->calisanlar[0]['ad_soyad'] ?? '—')) }}<br>(İmza)</td>
             <td style="width:25%"><strong>{{ $form->onay1_baslik ?: '1. Onaycı (Saha Sorumlusu)' }}</strong><br>{{ $form->onay1_ad ?: '—' }}<br>(İmza)</td>
             <td style="width:25%"><strong>{{ $form->onay2_baslik ?: '2. Onaycı (İGU / İşveren V.)' }}</strong><br>{{ $form->onay2_ad ?: '—' }}<br>(İmza)</td>
             <td style="width:25%"><strong>İş Bitimi / Saha Güvenli Teslim</strong><br>{{ $form->kapatan ?: '—' }}<br>(Kapanış İmzası)</td>

@@ -3,9 +3,8 @@
 namespace App\Support;
 
 use App\Models\AcilDurumPlani;
-use App\Models\Calisan;
 use App\Models\Firma;
-use App\Models\FirmaEkipmani;
+use App\Models\IsEkipmani;
 use App\Models\RiskDegerlendirmesi;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Schema;
@@ -31,7 +30,7 @@ class Firma6331SureUyarilari
         $bugun = now()->startOfDay();
         $sinif = $firma->tehlike_sinifi ?: 'tehlikeli';
         $rdYil = (int) config('isg.risk_gecerlilik_yili.'.$sinif, 4);
-        $adepYil = (int) config('isg.acil_durum.gecerlilik_yili.'.$sinif, 4);
+        $adepYil = (int) config('isg.acil_durum_gecerlilik_yili.'.$sinif, 4);
         $egitimYil = match ($sinif) {
             'cok_tehlikeli' => 1,
             'az_tehlikeli' => 3,
@@ -122,27 +121,14 @@ class Firma6331SureUyarilari
             }
         }
 
-        // 3. Çalışan Periyodik İSG Eğitimleri (1/2/3 yıl)
-        if (Schema::hasTable('calisanlar') && Schema::hasColumn('calisanlar', 'son_egitim_tarihi')) {
-            $calisanlar = Calisan::query()
-                ->where('firma_id', $firma->id)
-                ->where('aktif', true)
-                ->get(['id', 'son_egitim_tarihi']);
-
-            $gecmis = 0;
-            $yaklasan = 0;
-            foreach ($calisanlar as $c) {
-                if (! $c->son_egitim_tarihi) {
-                    continue;
-                }
-                $sonraki = Carbon::parse($c->son_egitim_tarihi)->addYears($egitimYil)->startOfDay();
-                $kalan = (int) $bugun->diffInDays($sonraki, false);
-                if ($kalan < 0) {
-                    $gecmis++;
-                } elseif ($kalan <= self::UYARI_GUN) {
-                    $yaklasan++;
-                }
-            }
+        // 3. Çalışan Periyodik İSG Eğitimleri (1/2/3 yıl — EgitimTakibi motoru)
+        if (Schema::hasTable('calisanlar')) {
+            $egitimSatirlari = EgitimTakibi::satirlar($firma);
+            $gecmis = $egitimSatirlari->where('durum', 'dolmus')->count();
+            $yaklasan = $egitimSatirlari->filter(
+                fn (array $s): bool => $s['durum'] === 'yaklasan'
+                    || ($s['kalan_gun'] !== null && $s['kalan_gun'] >= 0 && $s['kalan_gun'] <= self::UYARI_GUN)
+            )->count();
 
             if ($gecmis > 0) {
                 $uyarilar[] = [
@@ -163,27 +149,36 @@ class Firma6331SureUyarilari
             }
         }
 
-        // 4. Ekipman Periyodik Kontrolleri
-        if (Schema::hasTable('firma_ekipmanlari') && Schema::hasColumn('firma_ekipmanlari', 'sonraki_kontrol_tarihi')) {
-            $gecmisEkipman = FirmaEkipmani::query()
+        // 4. İş Ekipmanları Periyodik Kontrolleri (is_ekipmanlari)
+        if (Schema::hasTable('is_ekipmanlari')) {
+            $ekipmanlar = IsEkipmani::query()
                 ->where('firma_id', $firma->id)
                 ->where('aktif', true)
-                ->whereNotNull('sonraki_kontrol_tarihi')
-                ->whereDate('sonraki_kontrol_tarihi', '<', $bugun)
-                ->count();
+                ->get(['sonraki_vize_tarihi', 'sonuc', 'ozel_notlar']);
 
-            $yaklasanEkipman = FirmaEkipmani::query()
-                ->where('firma_id', $firma->id)
-                ->where('aktif', true)
-                ->whereNotNull('sonraki_kontrol_tarihi')
-                ->whereDate('sonraki_kontrol_tarihi', '>=', $bugun)
-                ->whereDate('sonraki_kontrol_tarihi', '<=', $bugun->copy()->addDays(self::UYARI_GUN))
-                ->count();
+            $gecmisEkipman = 0;
+            $yaklasanEkipman = 0;
+            foreach ($ekipmanlar as $ek) {
+                if ($ek->sonuc === 'uygun_degil' || EkipmanEk3Meta::kullanilamazMi($ek)) {
+                    $gecmisEkipman++;
+
+                    continue;
+                }
+                if (! $ek->sonraki_vize_tarihi) {
+                    continue;
+                }
+                $kalan = (int) $bugun->diffInDays(Carbon::parse($ek->sonraki_vize_tarihi)->startOfDay(), false);
+                if ($kalan < 0) {
+                    $gecmisEkipman++;
+                } elseif ($kalan <= self::UYARI_GUN) {
+                    $yaklasanEkipman++;
+                }
+            }
 
             if ($gecmisEkipman > 0) {
                 $uyarilar[] = [
                     'seviye' => 'kirmizi',
-                    'baslik' => "Periyodik Kontrolü Geciken Ekipman ({$gecmisEkipman} adet)",
+                    'baslik' => "Periyodik Kontrolü Geciken / Uygunsuz Ekipman ({$gecmisEkipman} adet)",
                     'detay' => 'İş Ekipmanları Yönetmeliği gereği akredite periyodik kontrol yaptırılmalıdır.',
                     'kalan_gun' => -1,
                     'tarih' => null,

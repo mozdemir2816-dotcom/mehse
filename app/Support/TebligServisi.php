@@ -546,7 +546,7 @@ class TebligServisi
                     'approval_url' => $onayLink,
                 ], $request);
             } catch (Throwable $e) {
-                self::logla($teblig, 'EMAIL_DELIVERED', null, [
+                self::logla($teblig, 'EMAIL_FAILED', null, [
                     'to' => $eposta,
                     'delivered' => false,
                     'error' => mb_substr($e->getMessage(), 0, 200),

@@ -95,8 +95,7 @@ class TaseronYonetimi extends Page
     #[Computed]
     public function firmalar(): array
     {
-        return Firma::query()
-            ->where('user_id', Filament::auth()->id())
+        return Firma::calismaPortfoyu()
             ->where('aktif', true)
             ->orderBy('unvan')
             ->secenekler()
@@ -649,7 +648,7 @@ class TaseronYonetimi extends Page
                 ->color('info')
                 ->visible(fn () => (bool) $this->firmaId)
                 ->action(function () {
-                    $firma = Firma::where('user_id', Filament::auth()->id())->find($this->firmaId);
+                    $firma = Firma::calismaPortfoyu()->find($this->firmaId);
 
                     return $firma ? \App\Support\TaseronKoordinasyonUretici::pdf($firma) : null;
                 }),
@@ -660,7 +659,7 @@ class TaseronYonetimi extends Page
                 ->color('gray')
                 ->visible(fn () => (bool) $this->firmaId)
                 ->action(function () {
-                    $firma = Firma::where('user_id', Filament::auth()->id())->find($this->firmaId);
+                    $firma = Firma::calismaPortfoyu()->find($this->firmaId);
 
                     return $firma ? \App\Support\TaseronKoordinasyonUretici::word($firma) : null;
                 }),

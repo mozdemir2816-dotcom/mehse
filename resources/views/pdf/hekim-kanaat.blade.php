@@ -37,19 +37,29 @@
         'periyodik' => $en ? 'Periyodik Muayene / Periodic Exam' : 'Periyodik Muayene',
         default => $en ? 'İşe Dönüş / Ek Muayene / Return-to-Work Exam' : 'İşe Dönüş / Ek Muayene',
     };
-    $periyotYil = match ($firma?->tehlike_sinifi) {
-        'cok_tehlikeli' => 1,
-        'tehlikeli' => 3,
-        default => 5,
-    };
-    $sonrakiTarih = $form->muayene_tarihi
-        ? \Illuminate\Support\Carbon::parse($form->muayene_tarihi)->addYears($periyotYil)->format('d.m.Y')
-        : '—';
     $kanaat = $e['kanaat'] ?? [];
-    $elverisli = (bool) ($kanaat['elverisli'] ?? ($form->sonuc === 'uygun'));
-    $sartli = (bool) ($kanaat['sartli'] ?? ($form->sonuc === 'kosullu'));
     $gece = (bool) ($kanaat['gece'] ?? false);
     $yuksekte = (bool) ($kanaat['yuksekte'] ?? false);
+    $calisanModel = $form->calisan;
+    if (! $calisanModel && filled($form->calisan_dogum_tarihi)) {
+        $calisanModel = new \App\Models\Calisan(['dogum_tarihi' => $form->calisan_dogum_tarihi]);
+    }
+    $periyot = \App\Models\SaglikGozetimi::ozelGrupPeriyotAyi($calisanModel, $firma?->tehlike_sinifi, $gece);
+    $periyotAy = (int) $periyot['ay'];
+    $periyotEtiket = $periyotAy < 12
+        ? $periyotAy.' '.($en ? 'ay / mo' : 'ay')
+        : (int) ($periyotAy / 12).' '.($en ? 'yıl / yr' : 'yıl');
+    $sonrakiTarih = filled($form->onerilen_kontrol_tarihi)
+        ? \Illuminate\Support\Carbon::parse($form->onerilen_kontrol_tarihi)->format('d.m.Y')
+        : ($form->muayene_tarihi
+            ? \Illuminate\Support\Carbon::parse($form->muayene_tarihi)->addMonths($periyotAy)->format('d.m.Y')
+            : '—');
+    $sonucKod = (string) ($form->sonuc_kanaati ?? '');
+    $elverisli = $sonucKod !== '' ? $sonucKod === 'uygun' : (bool) ($kanaat['elverisli'] ?? false);
+    $sartli = $sonucKod !== '' ? $sonucKod === 'sartli_uygun' : (bool) ($kanaat['sartli'] ?? false);
+    $uygunDegil = $sonucKod === 'uygun_degil';
+    $isDegisikligi = $sonucKod === 'is_degisikligi';
+    $sartAciklama = filled($form->sart_aciklamasi) ? (string) $form->sart_aciklamasi : (string) ($kanaat['sart_aciklama'] ?? '');
     $kaseYol = $firma?->isyeriHekimi?->kase_gorseli;
     $kaseDosya = $kaseYol
         ? (is_file(storage_path('app/public/'.$kaseYol))
@@ -97,7 +107,7 @@
             <td class="etk">{{ $en ? 'Muayene Tarihi / Date' : 'Muayene Tarihi' }}</td>
             <td>{{ $tr($form->muayene_tarihi) }}</td>
             <td class="etk">{{ $en ? 'Sonraki Kontrol / Next Exam' : 'Sonraki Periyodik Muayene' }}</td>
-            <td>{{ $sonrakiTarih }} ({{ $periyotYil }} {{ $en ? 'yıl / yr' : 'yıl' }})</td>
+            <td>{{ $sonrakiTarih }} ({{ $periyotEtiket }}{{ ! empty($periyot['sebep']) ? ' · Özel Grup' : '' }})</td>
         </tr>
     </table>
 </div>
@@ -111,10 +121,16 @@
     </div>
     <div class="kanaat-madde">
         {{ $isaret($sartli) }} <strong>{{ $gorev }}</strong> {{ $en ? 'işinde KOŞULLU OLARAK çalışmaya elverişlidir. / FIT WITH CONDITIONS.' : 'işinde KOŞULLU OLARAK çalışmaya elverişlidir.' }}
-        @if (! empty($kanaat['sart_aciklama']))
-            <div style="margin:3px 0 0 18px;color:#b45309"><strong>{{ $en ? 'Koşul / Condition' : 'Koşul' }}:</strong> {{ $kanaat['sart_aciklama'] }}</div>
-        @endif
     </div>
+    <div class="kanaat-madde">
+        {{ $isaret($uygunDegil) }} <strong>{{ $gorev }}</strong> {{ $en ? 'işinde çalışmaya ELVERİŞLİ DEĞİLDİR. / UNFIT to work in the stated job.' : 'işinde çalışmaya ELVERİŞLİ DEĞİLDİR.' }}
+    </div>
+    <div class="kanaat-madde">
+        {{ $isaret($isDegisikligi) }} <strong>{{ $gorev }}</strong> {{ $en ? 'işi için İŞ DEĞİŞİKLİĞİ ÖNERİLİR. / JOB TRANSFER RECOMMENDED.' : 'işi için İŞ DEĞİŞİKLİĞİ ÖNERİLİR.' }}
+    </div>
+    @if (filled($sartAciklama))
+        <div style="margin:5px 0 0 18px;color:#b45309"><strong>{{ $en ? 'Koşul / Kısıt / Gerekçe / Condition' : 'Koşul / Kısıt / Gerekçe' }}:</strong> {{ $sartAciklama }}</div>
+    @endif
     <div class="kanaat-madde" style="margin-top:8px">
         {{ $isaret($gece) }} {{ $en ? 'Gece ve vardiyalı çalışabilir / Fit for night & shift work' : 'Gece ve vardiyalı çalışabilir' }}
         &nbsp;&nbsp;&nbsp;&nbsp;
