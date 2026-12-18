@@ -450,6 +450,24 @@ class IsverenTebligleri extends Page
         return TebligBelgesiUretici::pdf($teblig, $uzman);
     }
 
+    /** 6331 m.8/2: Hayati tehlike tebliği için ÇSGB / İŞKUR Bildirim Dilekçesi & İmtina Tutanağı PDF'i. */
+    public function csgbDilekcesiIndir(int $id)
+    {
+        $teblig = $this->firmaTebligi($id);
+        if (! $teblig || $teblig->taslakMi() || $teblig->category !== 'HAYATI_TEHLIKE') {
+            Notification::make()->title('ÇSGB dilekçesi yalnızca gönderilmiş Hayati Tehlike tebliğleri için üretilebilir')->warning()->send();
+
+            return null;
+        }
+
+        /** @var User $uzman */
+        $uzman = Filament::auth()->user();
+
+        unset($this->tebligler, $this->seciliTeblig);
+
+        return TebligBelgesiUretici::csgbDilekcePdf($teblig, $uzman, request());
+    }
+
     private function firmaTebligi(int $id): ?Teblig
     {
         if (! $this->firma) {

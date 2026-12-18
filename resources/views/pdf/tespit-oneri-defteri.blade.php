@@ -127,10 +127,10 @@
 
 <table class="kunye" style="margin-top:10px;margin-bottom:6px;font-size:8.5px;page-break-inside:avoid">
     <tr>
-        <td class="e" style="width:24%">3 Nüsha Dağılımı (İSG Hiz. Yön. m.7/4)</td>
-        <td>[ ] 1. Nüsha: İşveren / İşveren Vekili (Asıl)</td>
-        <td>[ ] 2. Nüsha: İGU / İşyeri Hekimi</td>
-        <td>[ ] 3. Nüsha: Onaylı Defter Koçanı</td>
+        <td class="e" style="width:24%">3 Suret Dağılımı (İSG Hiz. Yön. m.7/4)</td>
+        <td>[ ] 1. Asıl Suret: İşveren / İşveren Vekili</td>
+        <td>[ ] 2. Suret: İş Güvenliği Uzmanı</td>
+        <td>[ ] 3. Suret: İşyeri Hekimi</td>
     </tr>
 </table>
 <p style="margin-top:4px;font-size:8px;color:#475569">

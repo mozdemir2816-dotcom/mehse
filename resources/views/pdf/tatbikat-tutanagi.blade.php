@@ -50,11 +50,25 @@
     $sonrakiTatbikat = $t->sonrakiTatbikatTarihi();
     $mehseSembol = \App\Support\MarkaLogosu::sembolDataUri();
     $sec = config('isg.tatbikat.degerlendirme_secenekleri');
+    $temsilciAd = collect($firma?->calisanTemsilcisiSecimi?->secilenAdaylar() ?? [])->pluck('ad_soyad')->filter()->implode(', ');
+    if ($temsilciAd === '' && $firma) {
+        $tAtama = $firma->atamaYazilari()->where('rol_anahtari', 'calisan_temsilcisi')->latest('tarih')->first();
+        $temsilciAd = collect($tAtama?->uyeler ?? [])->pluck('ad_soyad')->filter()->implode(', ');
+    }
+    $kaseBul = function (?string $yol): ?string {
+        if (! $yol) {
+            return null;
+        }
+        $tam = storage_path('app/public/'.$yol);
+
+        return is_file($tam) ? $tam : null;
+    };
     $imzalar = array_values(array_filter([
-        ['rol' => 'İşveren / İşveren Vekili', 'ad' => $t->isverenAdi(), 'not' => 'İmza – Kaşe'],
-        ['rol' => 'İş Güvenliği Uzmanı', 'ad' => $t->iguAdi(), 'not' => 'İmza'],
-        $t->isyeri_hekimi_imzasi ? ['rol' => 'İşyeri Hekimi', 'ad' => $t->hekimAdi(), 'not' => 'İmza'] : null,
-        ['rol' => 'Tatbikat Koordinatörü', 'ad' => $t->tatbikat_koordinatoru, 'not' => 'İmza'],
+        ['rol' => 'İşveren / İşveren Vekili', 'ad' => $t->isverenAdi(), 'not' => 'İmza – Kaşe', 'kase' => $kaseBul($firma?->isveren_kase_gorseli)],
+        ['rol' => 'İş Güvenliği Uzmanı', 'ad' => $t->iguAdi(), 'not' => 'İmza – Kaşe', 'kase' => $kaseBul($firma?->igu?->kase_gorseli)],
+        $t->isyeri_hekimi_imzasi ? ['rol' => 'İşyeri Hekimi', 'ad' => $t->hekimAdi(), 'not' => 'İmza – Kaşe', 'kase' => $kaseBul($firma?->isyeriHekimi?->kase_gorseli)] : null,
+        ['rol' => 'Çalışan Temsilcisi', 'ad' => $temsilciAd, 'not' => 'İmza', 'kase' => null],
+        ['rol' => 'Tatbikat Koordinatörü', 'ad' => $t->tatbikat_koordinatoru, 'not' => 'İmza', 'kase' => null],
     ]));
 @endphp
 <div class="sayfa">
@@ -200,6 +214,8 @@
                     <div class="alan">
                         @if ($idx === 0 && ! empty($canliImza))
                             <img src="{{ $canliImza }}" style="max-height:46px;display:block;margin:2px auto">
+                        @elseif (! empty($im['kase']))
+                            <img src="{{ $im['kase'] }}" style="max-height:46px;display:block;margin:2px auto">
                         @endif
                     </div>
                     <div class="rol">{{ $im['rol'] }}</div>

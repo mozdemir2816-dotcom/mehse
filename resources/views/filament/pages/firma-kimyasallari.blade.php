@@ -72,6 +72,9 @@
                     <x-filament::button size="sm" color="gray" outlined icon="heroicon-o-arrow-down-tray" wire:click="$toggle('indirAcik')">
                         İndir ▾
                     </x-filament::button>
+                    <x-filament::button size="sm" color="warning" outlined icon="heroicon-o-table-cells" wire:click="depolamaMatrisiPdfIndir">
+                        Depolama Matrisi (PDF)
+                    </x-filament::button>
                     <x-filament::button tag="a" size="sm" color="info" outlined icon="heroicon-o-shield-exclamation"
                         :href="\App\Filament\Pages\KimyasalRiskDegerlendirmesi::getUrl(['firma' => $firma->id])">
                         COSHH risk değerlendirmesi oluştur

@@ -578,6 +578,26 @@ class IsIzinFormu extends Page
             return;
         }
 
+        // Evrakı eksik veya sözleşmesi bitmiş taşeron/alt işverene yüksek riskli PTW onayı açılmaz
+        if (filled($f->taseron) && \Illuminate\Support\Facades\Schema::hasTable('taseronlar')) {
+            $taseronKayit = \App\Models\Taseron::query()
+                ->where('firma_id', $f->firma_id)
+                ->where('aktif', true)
+                ->where('unvan', trim((string) $f->taseron))
+                ->with(['belgeler', 'calisanlar'])
+                ->first();
+
+            if ($taseronKayit && ($tEksik = $taseronKayit->eksikler()) !== []) {
+                Notification::make()
+                    ->title('Taşeron evrakları eksik — PTW onaya gönderilemez')
+                    ->body($taseronKayit->unvan.': '.implode(' · ', array_slice($tEksik, 0, 3)))
+                    ->danger()
+                    ->send();
+
+                return;
+            }
+        }
+
         $f->update([
             'durum' => 'onay_bekliyor',
             'onay1_durum' => 'bekliyor',

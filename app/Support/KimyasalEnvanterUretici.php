@@ -38,6 +38,24 @@ class KimyasalEnvanterUretici
         return response()->streamDownload(fn () => print ($pdf->output()), $ad);
     }
 
+    /** Sahaya asılabilir N×N Kimyasal Depolama Uyumluluk Matrisi PDF'i (A4 yatay). */
+    public static function depolamaMatrisiPdf(Firma $firma): StreamedResponse
+    {
+        $urunler = $firma->kimyasalUrunler()->where('aktif', true)->orderBy('urun_adi')->limit(24)->get();
+        $matris = KimyasalKatalogVerisi::depolamaMatrisi($urunler);
+        $uyumsuzluklar = KimyasalKatalogVerisi::depolamaUyumsuzluklari($urunler);
+
+        $pdf = Pdf::loadView('pdf.kimyasal-depolama-matrisi', [
+            'firma' => $firma,
+            'matris' => $matris,
+            'uyumsuzluklar' => $uyumsuzluklar,
+        ])->setPaper('a4', 'landscape');
+
+        $ad = 'kimyasal-depolama-matrisi-'.Str::slug($firma->unvan ?? 'firma').'.pdf';
+
+        return response()->streamDownload(fn () => print ($pdf->output()), $ad, ['Content-Type' => 'application/pdf']);
+    }
+
     /**
      * 2 biçimli profesyonel Kimyasal Envanter PDF'i:
      * - 'belge': 1) Özet tablo + 2) Her madde için GHS görselli tam teknik Madde Kartları (ÖNERİLEN)

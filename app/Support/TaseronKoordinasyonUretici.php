@@ -28,8 +28,27 @@ class TaseronKoordinasyonUretici
         ])->setPaper('a4', 'portrait');
 
         $ad = 'isg-koordinasyon-tutanagi-'.Str::slug($firma->unvan ?: 'firma').'-'.now()->format('Y-m-d').'.pdf';
+        $icerik = $pdf->output();
 
-        return response()->streamDownload(fn () => print ($pdf->output()), $ad);
+        // 6331 m.23: Üretilen koordinasyon tutanağını firma arşivine kalıcı olarak kaydet (Denetim ZIP'ine de girer)
+        if (\Illuminate\Support\Facades\Schema::hasTable('arsiv_dosyalari')) {
+            $arsivYol = 'arsiv/taseron-koordinasyon/'.$firma->id.'/'.now()->format('Y-m-d-His').'-'.$ad;
+            \Illuminate\Support\Facades\Storage::disk('public')->put($arsivYol, $icerik);
+            \App\Models\ArsivDosya::create([
+                'firma_id' => $firma->id,
+                'kategori' => 'taseron_koordinasyon',
+                'baslik' => 'Asıl-Alt İşveren İSG Koordinasyon Tutanağı ('.now()->format('d.m.Y').')',
+                'dosya_adi' => $ad,
+                'dosya_yolu' => $arsivYol,
+                'boyut' => strlen($icerik),
+                'baslangic_tarihi' => now()->toDateString(),
+                'aktif' => true,
+            ]);
+        }
+
+        return response()->streamDownload(static function () use ($icerik): void {
+            echo $icerik;
+        }, $ad, ['Content-Type' => 'application/pdf']);
     }
 
     public static function word(Firma $firma): StreamedResponse

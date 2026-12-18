@@ -935,6 +935,15 @@ class FirmaKimyasallari extends Page
         return $liste;
     }
 
+    public function depolamaMatrisiPdfIndir(): ?StreamedResponse
+    {
+        if (! $this->firma) {
+            return null;
+        }
+
+        return KimyasalEnvanterUretici::depolamaMatrisiPdf($this->firma);
+    }
+
     private function yenile(): void
     {
         unset($this->tumUrunler, $this->gosterilenUrunler, $this->ozet, $this->uyumsuzluklar);

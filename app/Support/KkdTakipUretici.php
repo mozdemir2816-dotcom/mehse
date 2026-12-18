@@ -113,14 +113,22 @@ class KkdTakipUretici
                 'tc' => $zimmet->calisan?->tc,
                 'departman' => $zimmet->bolum ?: $zimmet->calisan?->gorev,
             ]],
-            'kkdler' => $kalemler->map(fn (KkdZimmet $k) => [
-                'ad' => $k->tur,
-                'marka_model' => collect([$k->markaModel() ?: null, $k->beden ? 'Beden: '.$k->beden : null])->filter()->implode(' · '),
-                'standart' => $k->standart() ?? '',
-                'kategori' => $k->kategori,
-                'donem' => $k->vade()?->format('d.m.Y'),
-                'miktar' => $k->adet,
-            ])->values()->all(),
+            'kkdler' => $kalemler->map(function (KkdZimmet $k): array {
+                $standart = trim((string) ($k->standart() ?? ''));
+                if (preg_match('/\[([^\]]*(?:EN:|CE-NB:|Kat:)[^\]]*)\]/u', (string) ($k->aciklama ?? ''), $m)) {
+                    $ek = trim($m[1]);
+                    $standart = $standart !== '' && ! str_contains($ek, $standart) ? $standart.' · '.$ek : $ek;
+                }
+
+                return [
+                    'ad' => $k->tur,
+                    'marka_model' => collect([$k->markaModel() ?: null, $k->beden ? 'Beden: '.$k->beden : null])->filter()->implode(' · '),
+                    'standart' => $standart,
+                    'kategori' => $k->kategori,
+                    'donem' => $k->vade()?->format('d.m.Y'),
+                    'miktar' => $k->adet,
+                ];
+            })->values()->all(),
         ]);
         $form->setRelation('firma', $zimmet->firma);
 

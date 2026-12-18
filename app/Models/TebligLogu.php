@@ -29,6 +29,7 @@ class TebligLogu extends Model
         'REMINDER_SENT' => 'Otomatik Hatırlatma Gönderildi',
         'PDF_ARCHIVED' => 'Tebliğ ve Tebellüğ Belgesi (PDF) Sunucuda Arşivlendi',
         'PDF_DOWNLOADED' => 'Tebliğ ve Tebellüğ Belgesi (PDF) İndirildi',
+        'MINISTRY_ESCALATED' => '6331 m.8/2 ÇSGB Bildirim Dilekçesi / İmtina Tutanağı Üretildi',
         'CANCELLED' => 'İptal / Düzeltme Tebliği Yayınlandı',
     ];
 

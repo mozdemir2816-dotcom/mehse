@@ -326,6 +326,20 @@ class KkdTakip extends Page
                     ->required()
                     ->visible(! $duzenleme),
                 TextInput::make('teslim_eden')->label('Teslim Eden')->maxLength(255),
+                TextInput::make('en_standardi')->label('EN Standardı')->placeholder('Örn. EN 397 / EN 361 / EN ISO 20345')->maxLength(120),
+                TextInput::make('ce_nb_no')->label('CE / Onaylanmış Kuruluş No (AB 2016/425)')->placeholder('Örn. CE 0082 (Kat III için 4 hane)')->maxLength(60),
+                Select::make('kkd_kategorisi_ab')->label('AB 2016/425 Risk Kategorisi')->options([
+                    'Kat I' => 'Kategori I (Basit Risk)',
+                    'Kat II' => 'Kategori II (Orta Risk)',
+                    'Kat III' => 'Kategori III (Ölümcül / Kalıcı Risk — NB 4 hane zorunlu)',
+                ]),
+                \Filament\Forms\Components\FileUpload::make('imzali_tutanak_pdf')
+                    ->label('Islak İmzalı Zimmet Tutanağı (PDF/Foto — Arşivlenir)')
+                    ->disk('public')
+                    ->directory(fn () => 'arsiv/kkd-zimmet/'.($this->firma?->id ?? 0))
+                    ->acceptedFileTypes(['application/pdf', 'image/jpeg', 'image/png', 'image/webp'])
+                    ->maxSize(8192)
+                    ->visible(! $duzenleme),
             ]),
             Textarea::make('risk_alani')->label('Risk / Kullanım Alanı')->rows(2),
             Textarea::make('aciklama')->label('Açıklama')->rows(2),
@@ -378,7 +392,38 @@ class KkdTakip extends Page
                     }
                 }
 
+                $enStandart = trim((string) ($data['en_standardi'] ?? ''));
+                $ceNb = trim((string) ($data['ce_nb_no'] ?? ''));
+                $abKat = trim((string) ($data['kkd_kategorisi_ab'] ?? ''));
+                $imzaliYol = is_string($data['imzali_tutanak_pdf'] ?? null) ? trim($data['imzali_tutanak_pdf']) : null;
+                unset($data['en_standardi'], $data['ce_nb_no'], $data['kkd_kategorisi_ab'], $data['imzali_tutanak_pdf']);
+
+                $metaParca = array_filter([
+                    $enStandart !== '' ? 'EN: '.$enStandart : null,
+                    $ceNb !== '' ? 'CE-NB: '.$ceNb : null,
+                    $abKat !== '' ? 'Kat: '.$abKat : null,
+                ]);
+                if ($metaParca !== []) {
+                    $etiket = '['.implode(' | ', $metaParca).']';
+                    $mevcutAciklama = trim((string) ($data['aciklama'] ?? ''));
+                    $data['aciklama'] = $mevcutAciklama !== '' ? $etiket."\n".$mevcutAciklama : $etiket;
+                }
+
                 $z = $this->firma->kkdZimmetleri()->create($data);
+
+                if ($imzaliYol && \Illuminate\Support\Facades\Schema::hasTable('arsiv_dosyalari') && \Illuminate\Support\Facades\Storage::disk('public')->exists($imzaliYol)) {
+                    \App\Models\ArsivDosya::create([
+                        'firma_id' => $this->firma->id,
+                        'kategori' => 'kkd_zimmet',
+                        'baslik' => 'İmzalı KKD Zimmet Tutanağı — '.$z->personel_ad_soyad.' ('.$z->tur.')',
+                        'dosya_adi' => basename($imzaliYol),
+                        'dosya_yolu' => $imzaliYol,
+                        'boyut' => (int) \Illuminate\Support\Facades\Storage::disk('public')->size($imzaliYol),
+                        'baslangic_tarihi' => $z->teslim_tarihi,
+                        'gecerlilik_sonu' => $z->vade(),
+                        'aktif' => true,
+                    ]);
+                }
 
                 if ($z->aktifMi()) {
                     KkdStok::zimmetCikisi($z->load('stokKarti'));
@@ -401,6 +446,22 @@ class KkdTakip extends Page
             ->fillForm(fn (array $arguments): array => $this->formDegerleri($this->zimmet($arguments['id'])))
             ->schema(fn () => $this->zimmetSemasi(true))
             ->action(function (array $data, array $arguments): void {
+                $enStandart = trim((string) ($data['en_standardi'] ?? ''));
+                $ceNb = trim((string) ($data['ce_nb_no'] ?? ''));
+                $abKat = trim((string) ($data['kkd_kategorisi_ab'] ?? ''));
+                unset($data['en_standardi'], $data['ce_nb_no'], $data['kkd_kategorisi_ab'], $data['imzali_tutanak_pdf']);
+
+                $metaParca = array_filter([
+                    $enStandart !== '' ? 'EN: '.$enStandart : null,
+                    $ceNb !== '' ? 'CE-NB: '.$ceNb : null,
+                    $abKat !== '' ? 'Kat: '.$abKat : null,
+                ]);
+                if ($metaParca !== []) {
+                    $etiket = '['.implode(' | ', $metaParca).']';
+                    $mevcutAciklama = preg_replace('/^\[[^\]]*(?:EN:|CE-NB:|Kat:)[^\]]*\]\s*/u', '', trim((string) ($data['aciklama'] ?? ''))) ?? '';
+                    $data['aciklama'] = $mevcutAciklama !== '' ? $etiket."\n".$mevcutAciklama : $etiket;
+                }
+
                 $this->zimmet($arguments['id'])->update($data);
                 $this->yenile();
 

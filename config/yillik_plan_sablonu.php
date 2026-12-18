@@ -614,9 +614,9 @@ return array (
     ),
     26 => 
     array (
-      'konu' => 'Söndürme EkibiEğitimi (4 saat)',
+      'konu' => 'Söndürme Ekibi Eğitimi (4 saat)',
       'kategori' => 'diger',
-      'hedef' => 'Yangın sündürme konularında bilgi sahibi olmak',
+      'hedef' => 'Yangın söndürme konularında bilgi sahibi olmak',
       'egitici' => 'Yetkili Eğitmen',
       'hafta' => 3,
       'varsayilan_aylar' => 
@@ -678,7 +678,7 @@ return array (
     ),
     31 => 
     array (
-      'konu' => 'Yeni iş başı eğitimi',
+      'konu' => 'Yeni İşbaşı (Oryantasyon) Eğitimi (En az 2 saat)',
       'kategori' => 'diger',
       'hedef' => 'Yapacağı işe, kullanacağı ekipmana ve çalışma ortamına özgü tehlike ve riskleri tanımasını, korunma tedbirlerini öğrenmesini ve güvenli çalışma yöntemlerini uygulayabilecek bilgi ve beceri kazanmasını sağlamak.',
       'egitici' => 'Formen, Ustabaşı',
@@ -690,9 +690,9 @@ return array (
     ),
     32 => 
     array (
-      'konu' => 'Mesleki Yeterlilik Gerektiren Eğitimler (Operatörler Katılım Sağlayacaktır. Forklift, Ekstrüzyon Makinası)',
+      'konu' => 'Mesleki Yeterlilik Gerektiren Eğitimler (Operatörler — Forklift, Vinç, İş Makineleri vb.)',
       'kategori' => 'diger',
-      'hedef' => 'Kullanılan İş Ekipmanlarının Kullanımı Hakkında Yetkili Kuruluşutan Eğitim Alınması',
+      'hedef' => 'Kullanılan İş Ekipmanlarının Kullanımı Hakkında Yetkili Kuruluştan Eğitim Alınması',
       'egitici' => 'Yetkili Firma Eğitmeni',
       'hafta' => 3,
       'varsayilan_aylar' => 

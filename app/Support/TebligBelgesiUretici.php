@@ -100,4 +100,55 @@ class TebligBelgesiUretici
             'X-Content-Type-Options' => 'nosniff',
         ]);
     }
+
+    /**
+     * 6331 sayılı Kanun m.8/2 gereği hayati tehlike arz eden ve işverence yerine getirilmeyen /
+     * tebellüğden imtina edilen tebliğler için ÇSGB / İŞKUR Bildirim Dilekçesi & İmtina Tutanağı PDF'i.
+     */
+    public static function csgbDilekcePdf(Teblig $teblig, ?User $aktor = null, ?Request $request = null): StreamedResponse
+    {
+        $teblig->loadMissing(['firma.igu', 'firma.isyeriHekimi', 'gonderen', 'loglar']);
+
+        if (! $teblig->taslakMi()) {
+            TebligServisi::logla($teblig, 'MINISTRY_ESCALATED', $aktor, [
+                'teblig_no' => $teblig->teblig_no,
+                'status_at_escalation' => $teblig->status,
+                'content_hash' => $teblig->content_hash,
+            ], $request);
+            $teblig->load('loglar');
+        }
+
+        $firma = $teblig->firma;
+        $hekimMi = $aktor?->hekimMi() ?? false;
+        $prof = $hekimMi ? $firma?->isyeriHekimi : $firma?->igu;
+        $bildirenAd = $prof?->ad_soyad ?: ($aktor?->name ?: ($teblig->gonderen?->name ?: 'İSG Profesyoneli'));
+        $bildirenUnvan = $prof?->unvan ?: ($hekimMi ? 'İşyeri Hekimi' : 'İş Güvenliği Uzmanı');
+        $bildirenBelgeNo = $prof?->sertifika_no ?: ($aktor?->belge_no ?? null);
+
+        $html = view('pdf.teblig-csgb-dilekcesi', [
+            'teblig' => $teblig,
+            'firma' => $firma,
+            'butunlukGecerli' => $teblig->butunlukDogrula(),
+            'bildirenAd' => $bildirenAd,
+            'bildirenUnvan' => $bildirenUnvan,
+            'bildirenBelgeNo' => $bildirenBelgeNo,
+        ])->render();
+
+        $icerik = Pdf::loadHTML($html)
+            ->setOptions([
+                'defaultFont' => 'DejaVu Sans',
+                'isHtml5ParserEnabled' => true,
+            ])
+            ->setPaper('a4', 'portrait')
+            ->output();
+
+        $dosyaAdi = strtolower($teblig->teblig_no ?: 'teblig-'.$teblig->id).'-csgb-m8-2-bildirim-dilekcesi.pdf';
+
+        return response()->streamDownload(static function () use ($icerik): void {
+            echo $icerik;
+        }, $dosyaAdi, [
+            'Content-Type' => 'application/pdf',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
 }

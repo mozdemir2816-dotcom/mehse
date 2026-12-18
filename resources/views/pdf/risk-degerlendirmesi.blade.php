@@ -140,6 +140,20 @@
         9.5,                                              // Açıklama
     ]);
     $bantlar = collect($metodoloji['bantlar'] ?? [])->map(fn ($b) => $b + ['kisa' => \App\Support\RiskSkorlama::kisaltma($rd->yontem, $b['ad'])]);
+    $ekipImzaBul = function (string $rol) use ($rd): ?string {
+        foreach ((array) ($rd->ekip ?? []) as $u) {
+            $unvan = mb_strtolower((string) ($u['unvan'] ?? ($u['rol'] ?? '')), 'UTF-8');
+            $yol = $u['imza_gorseli'] ?? null;
+            if ($yol && str_contains($unvan, $rol)) {
+                $tam = storage_path('app/public/'.$yol);
+                if (is_file($tam)) {
+                    return $tam;
+                }
+            }
+        }
+
+        return null;
+    };
 @endphp
 @if (($bolum ?? null) !== 'yatay')
 <div class="kapak">
@@ -232,15 +246,15 @@
             </td>
             <td>
                 <span class="rol">ÇALIŞAN TEMSİLCİSİ</span>
-                <span class="ad">{{ (isset($temsilciler) && $temsilciler->isNotEmpty() ? $temsilciler->pluck('ad')->filter()->implode(', ') : ($temsilci['ad'] ?? null)) ?: '........................................' }}</span>
+                <span class="ad">{{ (isset($temsilciler) && $temsilciler->isNotEmpty() ? $temsilciler->pluck('ad')->filter()->implode(', ') : ($temsilci['ad'] ?? null)) ?: '........................................' }}</span>@if ($tImza = $ekipImzaBul('temsilci'))<div style="margin-top:4px"><img src="{{ $tImza }}" style="max-height:36px;max-width:110px" alt="İmza"></div>@endif
             </td>
             <td>
                 <span class="rol">DESTEK ELEMANI</span>
-                <span class="ad">{{ ($destekElemani['ad'] ?? null) ?: '........................................' }}</span>
+                <span class="ad">{{ ($destekElemani['ad'] ?? null) ?: '........................................' }}</span>@if ($dImza = $ekipImzaBul('destek'))<div style="margin-top:4px"><img src="{{ $dImza }}" style="max-height:36px;max-width:110px" alt="İmza"></div>@endif
             </td>
             <td>
                 <span class="rol">BİLGİ SAHİBİ PERSONEL</span>
-                <span class="ad">{{ (isset($bilgiSahibiCalisanlar) && $bilgiSahibiCalisanlar->isNotEmpty() ? $bilgiSahibiCalisanlar->pluck('ad')->filter()->implode(', ') : ($bilgiSahibiCalisan['ad'] ?? null)) ?: '........................................' }}</span>
+                <span class="ad">{{ (isset($bilgiSahibiCalisanlar) && $bilgiSahibiCalisanlar->isNotEmpty() ? $bilgiSahibiCalisanlar->pluck('ad')->filter()->implode(', ') : ($bilgiSahibiCalisan['ad'] ?? null)) ?: '........................................' }}</span>@if ($bImza = $ekipImzaBul('bilgi'))<div style="margin-top:4px"><img src="{{ $bImza }}" style="max-height:36px;max-width:110px" alt="İmza"></div>@endif
             </td>
             {{-- Sayfa numarası bu boş hücrenin ortasına page_script ile yazılır (RiskDegerlendirmesiUretici::SAYFA_NO_HUCRE). --}}
             <td class="sayfa-no" style="width:9%"></td>
@@ -468,7 +482,57 @@
         elemanlarından oluşan bir ekip tarafından gerçekleştirilir.
     </p>
 
-    <h2 style="margin-top:24px">ONAY</h2>
+    @php
+        $revGecmisi = $firma
+            ? \App\Models\RiskDegerlendirmesi::query()
+                ->where('firma_id', $firma->id)
+                ->orderBy('revizyon_no')
+                ->orderBy('rapor_tarihi')
+                ->orderBy('id')
+                ->get(['id', 'belge_no', 'revizyon_no', 'revizyon_nedeni', 'rapor_tarihi', 'gecerlilik_tarihi'])
+            : collect([$rd]);
+        $ekipImzaBul = function (string $rol) use ($rd): ?string {
+            foreach ((array) ($rd->ekip ?? []) as $u) {
+                $unvan = mb_strtolower((string) ($u['unvan'] ?? ($u['rol'] ?? '')), 'UTF-8');
+                $yol = $u['imza_gorseli'] ?? null;
+                if ($yol && str_contains($unvan, $rol)) {
+                    $tam = storage_path('app/public/'.$yol);
+                    if (is_file($tam)) {
+                        return $tam;
+                    }
+                }
+            }
+
+            return null;
+        };
+    @endphp
+    @if ($revGecmisi->isNotEmpty())
+        <h2 style="margin-top:16px">REVİZYON TARİHÇESİ</h2>
+        <table class="tablo" style="width:100%;border-collapse:collapse;font-size:8.2px;margin-bottom:10px">
+            <thead>
+                <tr>
+                    <th style="border:1px solid #cbd5e1;background:#f1f5f9;padding:3px 6px;width:10%">Rev. No</th>
+                    <th style="border:1px solid #cbd5e1;background:#f1f5f9;padding:3px 6px;width:20%">Doküman No</th>
+                    <th style="border:1px solid #cbd5e1;background:#f1f5f9;padding:3px 6px;width:16%">Tarih</th>
+                    <th style="border:1px solid #cbd5e1;background:#f1f5f9;padding:3px 6px">Revizyon Nedeni / Açıklama</th>
+                    <th style="border:1px solid #cbd5e1;background:#f1f5f9;padding:3px 6px;width:16%">Geçerlilik</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach ($revGecmisi as $rv)
+                    <tr>
+                        <td style="border:1px solid #cbd5e1;padding:3px 6px;text-align:center">{{ $rv->revizyon_no ?: '00' }}</td>
+                        <td style="border:1px solid #cbd5e1;padding:3px 6px">{{ $rv->belge_no ?: 'RD-'.$rv->id }}</td>
+                        <td style="border:1px solid #cbd5e1;padding:3px 6px;text-align:center">{{ $rv->rapor_tarihi?->format('d.m.Y') ?: '—' }}</td>
+                        <td style="border:1px solid #cbd5e1;padding:3px 6px">{{ $rv->revizyon_nedeni ?: ($rv->revizyon_no ? 'Periyodik / Değişiklik Revizyonu' : 'İlk Risk Değerlendirmesi') }}</td>
+                        <td style="border:1px solid #cbd5e1;padding:3px 6px;text-align:center">{{ $rv->gecerlilik_tarihi?->format('d.m.Y') ?: '—' }}</td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+    @endif
+
+    <h2 style="margin-top:16px">ONAY</h2>
     <table class="onay">
         <tr>
             <td>
@@ -487,15 +551,15 @@
         <tr>
             <td>
                 <span class="rol">ÇALIŞAN TEMSİLCİSİ</span>
-                <span class="ad">{{ (isset($temsilciler) && $temsilciler->isNotEmpty() ? $temsilciler->pluck('ad')->filter()->implode(', ') : ($temsilci['ad'] ?? null)) ?: '........................................' }}</span>
+                <span class="ad">{{ (isset($temsilciler) && $temsilciler->isNotEmpty() ? $temsilciler->pluck('ad')->filter()->implode(', ') : ($temsilci['ad'] ?? null)) ?: '........................................' }}</span>@if ($tImza = $ekipImzaBul('temsilci'))<div style="margin-top:4px"><img src="{{ $tImza }}" style="max-height:36px;max-width:110px" alt="İmza"></div>@endif
             </td>
             <td>
                 <span class="rol">DESTEK ELEMANI</span>
-                <span class="ad">{{ ($destekElemani['ad'] ?? null) ?: '........................................' }}</span>
+                <span class="ad">{{ ($destekElemani['ad'] ?? null) ?: '........................................' }}</span>@if ($dImza = $ekipImzaBul('destek'))<div style="margin-top:4px"><img src="{{ $dImza }}" style="max-height:36px;max-width:110px" alt="İmza"></div>@endif
             </td>
             <td>
                 <span class="rol">BİLGİ SAHİBİ PERSONEL</span>
-                <span class="ad">{{ (isset($bilgiSahibiCalisanlar) && $bilgiSahibiCalisanlar->isNotEmpty() ? $bilgiSahibiCalisanlar->pluck('ad')->filter()->implode(', ') : ($bilgiSahibiCalisan['ad'] ?? null)) ?: '........................................' }}</span>
+                <span class="ad">{{ (isset($bilgiSahibiCalisanlar) && $bilgiSahibiCalisanlar->isNotEmpty() ? $bilgiSahibiCalisanlar->pluck('ad')->filter()->implode(', ') : ($bilgiSahibiCalisan['ad'] ?? null)) ?: '........................................' }}</span>@if ($bImza = $ekipImzaBul('bilgi'))<div style="margin-top:4px"><img src="{{ $bImza }}" style="max-height:36px;max-width:110px" alt="İmza"></div>@endif
             </td>
         </tr>
     </table>

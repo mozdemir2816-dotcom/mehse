@@ -374,6 +374,10 @@ class KimyasalKatalogVerisi
         $hipokloritler = [];
         $oksitleyiciler = [];
         $alevlenirler = [];
+        $siyanurSulfur = [];
+        $patlayicilar = [];
+        $oksijenTupleri = [];
+        $yaniciGazlar = [];
 
         foreach ($urunler as $u) {
             $d = static::detayOku($u);
@@ -386,7 +390,7 @@ class KimyasalKatalogVerisi
             if (preg_match('/hidroksit|kostik|amonyak|kireç|1310-73-2|1310-58-3|1336-21-6/u', $metin)) {
                 $bazlar[] = $u->urun_adi;
             }
-            if (preg_match('/hipoklorit|çamaşır suyu|camasir suyu|7681-52-9/u', $metin)) {
+            if (preg_match('/hipoklorit|çamaşır suyu|camasir suyu|7681-52-9|7778-54-3/u', $metin)) {
                 $hipokloritler[] = $u->urun_adi;
             }
             if (in_array('ghs03', $ghs, true) || str_contains($metin, 'oksitleyici') || str_contains($metin, 'peroksit')) {
@@ -395,6 +399,18 @@ class KimyasalKatalogVerisi
             if (in_array('ghs02', $ghs, true)) {
                 $alevlenirler[] = $u->urun_adi;
             }
+            if (preg_match('/siyanür|siyanur|sülfür|sulfur|143-33-9|151-50-8|7783-06-4/u', $metin)) {
+                $siyanurSulfur[] = $u->urun_adi;
+            }
+            if (in_array('ghs01', $ghs, true) || str_contains($metin, 'patlayıcı')) {
+                $patlayicilar[] = $u->urun_adi;
+            }
+            if (in_array('ghs04', $ghs, true) && preg_match('/oksijen|7782-44-7/u', $metin)) {
+                $oksijenTupleri[] = $u->urun_adi;
+            }
+            if (in_array('ghs04', $ghs, true) && in_array('ghs02', $ghs, true)) {
+                $yaniciGazlar[] = $u->urun_adi;
+            }
         }
 
         $cakismalar = [];
@@ -402,8 +418,35 @@ class KimyasalKatalogVerisi
         if ($asitler && $hipokloritler) {
             $cakismalar[] = [
                 'baslik' => 'KRİTİK UYUMSUZLUK: Asit + Hipoklorit (Çamaşır Suyu) → Zehirli Klor Gazı!',
-                'aciklama' => 'Asitler ile sodyum hipoklorit temas ettiğinde ölümcül klor (Cl₂) gazı açığa çıkar. Kesinlikle ayrı bölmelerde ve ayrı taşma havuzlarında depolanmalıdır.',
+                'aciklama' => 'Asitler ile sodyum/kalsiyum hipoklorit temas ettiğinde ölümcül klor (Cl₂) gazı açığa çıkar. Kesinlikle ayrı bölmelerde ve ayrı taşma havuzlarında depolanmalıdır.',
                 'maddeler' => array_values(array_unique(array_merge($asitler, $hipokloritler))),
+                'seviye' => 'danger',
+            ];
+        }
+
+        if ($asitler && $siyanurSulfur) {
+            $cakismalar[] = [
+                'baslik' => 'ÖLÜMCÜL GAZ RİSKİ: Asit + Siyanür / Sülfür → HCN / H₂S Gazı!',
+                'aciklama' => 'Asitler siyanür veya sülfür tuzlarıyla temas ettiğinde saniyeler içinde ölümcül hidrojen siyanür (HCN) veya hidrojen sülfür (H₂S) gazı çıkarır. Çift kilitli ayrı depolar zorunludur.',
+                'maddeler' => array_values(array_unique(array_merge($asitler, $siyanurSulfur))),
+                'seviye' => 'danger',
+            ];
+        }
+
+        if ($patlayicilar && ($alevlenirler || $oksitleyiciler)) {
+            $cakismalar[] = [
+                'baslik' => 'PATLAMA RİSKİ: Patlayıcı (GHS01) + Alevlenir / Oksitleyici',
+                'aciklama' => 'Patlayıcı maddeler diğer tüm yanıcı, oksitleyici ve ısı kaynaklarından bağımsız patlayıcı deposunda izole edilmelidir.',
+                'maddeler' => array_values(array_unique(array_merge($patlayicilar, $alevlenirler, $oksitleyiciler))),
+                'seviye' => 'danger',
+            ];
+        }
+
+        if ($oksijenTupleri && $yaniciGazlar) {
+            $cakismalar[] = [
+                'baslik' => 'TÜP DEPOLAMA AYRIMI: Oksijen Tüpü + Yanıcı Gaz Tüpü (≥6 m Ayrım)',
+                'aciklama' => 'Basınçlı oksijen tüpleri ile asetilen/LPG/hidrojen gibi yanıcı gaz tüpleri arasında en az 6 metre mesafe veya en az 1,5 m yüksekliğinde yangına dayanıklı bölme duvarı bulunmalıdır.',
+                'maddeler' => array_values(array_unique(array_merge($oksijenTupleri, $yaniciGazlar))),
                 'seviye' => 'danger',
             ];
         }
@@ -427,6 +470,92 @@ class KimyasalKatalogVerisi
         }
 
         return $cakismalar;
+    }
+
+    /**
+     * Firmanın aktif kimyasalları için N×N Depolama Uyumluluk Matrisi üretir.
+     * Her hücre: 'kendi' | 'uyumlu' | 'ayri' | 'yasak'
+     *
+     * @param  Collection<int, KimyasalUrun>  $urunler
+     * @return array{maddeler: array<int, array{ad: string, depo: string, sinif: string}>, hucreler: array<int, array<int, string>>}
+     */
+    public static function depolamaMatrisi(Collection $urunler): array
+    {
+        $liste = $urunler->values();
+        $sinifla = function (KimyasalUrun $u): string {
+            $d = static::detayOku($u);
+            $metin = mb_strtolower($u->urun_adi.' '.$u->cas_no.' '.$d['zararlilik_sinifi'], 'UTF-8');
+            $ghs = $u->ghsKodlari();
+
+            return match (true) {
+                in_array('ghs01', $ghs, true) => 'patlayici',
+                preg_match('/siyanür|siyanur|sülfür|sulfur|143-33-9|7783-06-4/u', $metin) === 1 => 'siyanur',
+                preg_match('/hipoklorit|çamaşır suyu|7681-52-9|7778-54-3/u', $metin) === 1 => 'hipoklorit',
+                in_array('ghs03', $ghs, true) || str_contains($metin, 'oksitleyici') => 'oksitleyici',
+                in_array('ghs02', $ghs, true) => 'alevlenir',
+                preg_match('/asit|7647-01-0|7664-93-9|7697-37-2|7664-38-2/u', $metin) === 1 => 'asit',
+                preg_match('/hidroksit|kostik|amonyak|1310-73-2|1310-58-3/u', $metin) === 1 => 'baz',
+                in_array('ghs06', $ghs, true) => 'toksik',
+                default => 'genel',
+            };
+        };
+
+        $yasakCiftler = [
+            ['asit', 'hipoklorit'],
+            ['asit', 'siyanur'],
+            ['oksitleyici', 'alevlenir'],
+            ['patlayici', 'alevlenir'],
+            ['patlayici', 'oksitleyici'],
+            ['patlayici', 'asit'],
+            ['patlayici', 'baz'],
+        ];
+        $ayriCiftler = [
+            ['asit', 'baz'],
+            ['oksitleyici', 'asit'],
+            ['alevlenir', 'toksik'],
+            ['hipoklorit', 'alevlenir'],
+        ];
+
+        $ciftVar = static function (string $a, string $b, array $liste): bool {
+            foreach ($liste as [$x, $y]) {
+                if (($a === $x && $b === $y) || ($a === $y && $b === $x)) {
+                    return true;
+                }
+            }
+
+            return false;
+        };
+
+        $maddeler = [];
+        $siniflar = [];
+        foreach ($liste as $u) {
+            $d = static::detayOku($u);
+            $s = $sinifla($u);
+            $siniflar[] = $s;
+            $maddeler[] = [
+                'ad' => (string) $u->urun_adi,
+                'depo' => (string) ($d['depolama_yeri'] ?: 'Belirtilmedi'),
+                'sinif' => $s,
+            ];
+        }
+
+        $hucreler = [];
+        $n = count($siniflar);
+        for ($i = 0; $i < $n; $i++) {
+            for ($j = 0; $j < $n; $j++) {
+                if ($i === $j) {
+                    $hucreler[$i][$j] = 'kendi';
+                } elseif ($ciftVar($siniflar[$i], $siniflar[$j], $yasakCiftler)) {
+                    $hucreler[$i][$j] = 'yasak';
+                } elseif ($ciftVar($siniflar[$i], $siniflar[$j], $ayriCiftler)) {
+                    $hucreler[$i][$j] = 'ayri';
+                } else {
+                    $hucreler[$i][$j] = 'uyumlu';
+                }
+            }
+        }
+
+        return ['maddeler' => $maddeler, 'hucreler' => $hucreler];
     }
 
     /**

@@ -190,6 +190,9 @@
                                                 @else
                                                     <x-filament::button size="xs" color="gray" wire:click="detayAc({{ $t->id }})">İspat Günlüğü ({{ $t->loglar->count() }})</x-filament::button>
                                                     <x-filament::button size="xs" color="primary" icon="heroicon-o-document-arrow-down" wire:click="ispatPdfIndir({{ $t->id }})">PDF İndir</x-filament::button>
+                                                    @if ($t->category === 'HAYATI_TEHLIKE')
+                                                        <x-filament::button size="xs" color="danger" outlined icon="heroicon-o-exclamation-triangle" wire:click="csgbDilekcesiIndir({{ $t->id }})">ÇSGB Dilekçesi (m.8/2)</x-filament::button>
+                                                    @endif
                                                     <x-filament::button size="xs" color="gray" wire:click="duzeltmeBaslat({{ $t->id }})">İptal / Düzeltme</x-filament::button>
                                                 @endif
                                             </div>

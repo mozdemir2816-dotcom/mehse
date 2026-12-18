@@ -303,12 +303,22 @@ class YillikPlan extends Model
             return null;
         }
 
-        $toplanti = KurulToplantisi::query()
+        $toplantilar = KurulToplantisi::query()
             ->where('firma_id', $firma->id)
             ->where('durum', 'tamamlandi')
-            ->whereBetween('tarih', [($this->yil - 1).'-11-01', $this->yil.'-12-31'])
+            ->whereBetween('tarih', [($this->yil - 1).'-11-01', ($this->yil + 1).'-02-28'])
             ->latest('tarih')
-            ->first();
+            ->get();
+
+        // Öncelik: gündem/karar metninde "yıllık", "plan" veya "değerlendirme" geçen toplantı (Kurul Yön. md.8/1-ç)
+        $toplanti = $toplantilar->first(function (KurulToplantisi $k): bool {
+            $metin = mb_strtolower(
+                json_encode([$k->gundem ?? null, $k->kararlar ?? null, $k->notlar ?? null], JSON_UNESCAPED_UNICODE) ?: '',
+                'UTF-8',
+            );
+
+            return str_contains($metin, 'yıllık') || str_contains($metin, 'plan') || str_contains($metin, 'değerlendirme');
+        }) ?? $toplantilar->first();
 
         if (! $toplanti) {
             return '50+ çalışanlı işyeri — İSG Kurulu karar/onayı bekleniyor (Kurul Yön. md.8/1-ç)';

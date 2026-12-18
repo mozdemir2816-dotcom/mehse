@@ -270,7 +270,12 @@
                     <td>{{ $katilimcilar[$i]['gorev'] ?? '' }}</td>
                     <td></td>
                     @if ($ikiGun) <td></td> @endif
-                    <td></td><td></td>
+                    @php
+                        $onTest = $katilimcilar[$i]['on_test'] ?? null;
+                        $sonTest = $katilimcilar[$i]['son_test'] ?? ($katilimcilar[$i]['puan'] ?? null);
+                    @endphp
+                    <td style="text-align:center">{{ filled($onTest) ? $onTest : '' }}</td>
+                    <td style="text-align:center">{{ filled($sonTest) ? $sonTest : '' }}</td>
                 </tr>
             @endfor
         </tbody>
