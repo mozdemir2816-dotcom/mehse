@@ -344,7 +344,7 @@ class PeriyodikHatirlatmaServisi
                     $q->whereNotNull('yenileme_tarihi')->orWhereNotNull('son_kullanma');
                 })
                 ->with('calisan:id,ad_soyad')
-                ->get(['id', 'firma_id', 'calisan_id', 'tur', 'marka_model', 'yenileme_tarihi', 'son_kullanma'])
+                ->get(['id', 'firma_id', 'calisan_id', 'tur', 'marka', 'model', 'yenileme_tarihi', 'son_kullanma'])
                 ->each(function (KkdZimmet $z) use ($firmalar, $hedefTarihler, $isle): void {
                     $firma = $firmalar->get($z->firma_id);
                     $vade = $z->vade();
@@ -352,7 +352,7 @@ class PeriyodikHatirlatmaServisi
                         return;
                     }
                     $kisi = trim((string) ($z->calisan?->ad_soyad ?? ''));
-                    $kkdAd = trim((string) ($z->tur ?: ($z->marka_model ?: 'KKD')));
+                    $kkdAd = trim((string) ($z->tur ?: ($z->markaModel() ?: 'KKD')));
                     $baslik = $kkdAd.($kisi !== '' ? " — {$kisi}" : '');
                     $isle(
                         'kkd',

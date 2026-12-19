@@ -79,12 +79,13 @@ class EgitimTakibi
         }
 
         // Temel İSG sertifikaları (tip = 'isg') da yenileme takibine yansır
-        foreach (Sertifika::query()->where('firma_id', $firma->id)->where('tip', 'isg')->get(['sekil', 'egitim_tarihleri', 'belge_tarihi', 'katilimcilar']) as $s) {
+        // Not: Canlı veritabanında 'belge_tarihi' sütunu bulunmayabileceğinden açık sütun seçimi yapılmaz.
+        foreach (Sertifika::query()->where('firma_id', $firma->id)->where('tip', 'isg')->get() as $s) {
             if ($dorduncuYuzYuze && ($s->sekil ?? null) === 'uzaktan') {
                 continue;
             }
             $sonTarihHam = collect($s->egitim_tarihleri ?? [])->filter()->sort()->last();
-            $sTarih = $sonTarihHam ? Carbon::parse($sonTarihHam) : $s->belge_tarihi;
+            $sTarih = $sonTarihHam ? Carbon::parse($sonTarihHam) : ($s->belge_tarihi ?? $s->created_at);
             if (! $sTarih) {
                 continue;
             }
