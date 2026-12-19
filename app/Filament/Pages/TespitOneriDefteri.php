@@ -519,6 +519,42 @@ class TespitOneriDefteri extends Page
             ActionGroup::make([
                 \App\Support\TopluTespitDofUretici::filamentAction(fn (): ?Firma => $this->firma),
 
+                Action::make('resmiTebligGonder')
+                    ->label('Resmî İşveren Tebliği Gönder (SHA-256)')
+                    ->icon('heroicon-o-shield-check')
+                    ->color('primary')
+                    ->visible(fn () => $this->firma !== null && filled($this->defter()?->maddeler))
+                    ->requiresConfirmation()
+                    ->modalHeading('Defter Maddeleri İşverene Resmî Tebliğ Olarak Gönderilsin mi?')
+                    ->modalDescription('Onaylı defterdeki maddeler SHA-256 hash ile kilitlenerek İşveren Tebliğ Kutusu\'na gönderilir (hayati tehlike maddesi varsa HAYATI_TEHLIKE kategorisiyle).')
+                    ->action(function (): void {
+                        $d = $this->defter();
+                        $kullanici = Filament::auth()->user();
+                        if (! $d || ! $this->firma || ! $kullanici instanceof \App\Models\User || empty($d->maddeler)) {
+                            return;
+                        }
+                        $hayatiVar = collect($d->maddeler)->contains(fn ($m) => ! empty($m['hayati_tehlike']));
+                        $satirlar = collect($d->maddeler)->values()->map(function ($m, $i): string {
+                            $onEk = ! empty($m['hayati_tehlike']) ? '[HAYATİ TEHLİKE] ' : '';
+
+                            return ($i + 1).'. '.$onEk.trim((string) ($m['tespit'] ?? ''))."\n   Öneri: ".trim((string) ($m['oneri'] ?? ''));
+                        })->implode("\n\n");
+
+                        $taslak = \App\Support\TebligServisi::taslakOlustur($this->firma, $kullanici, [
+                            'category' => $hayatiVar ? 'HAYATI_TEHLIKE' : 'DOF_EKSIKLIK',
+                            'title' => 'Tespit ve Öneri Defteri Bildirimi ('.now()->format('d.m.Y').')',
+                            'content' => "6331 sayılı İş Sağlığı ve Güvenliği Kanunu gereği işyerinde tespit edilen aşağıdaki hususların giderilmesi önemle tebliğ olunur:\n\n".$satirlar,
+                            'due_date' => $hayatiVar ? now()->addDay()->toDateString() : now()->addDays(15)->toDateString(),
+                        ]);
+                        $teblig = \App\Support\TebligServisi::gonder($taslak, $kullanici);
+
+                        Notification::make()
+                            ->title('Resmî işveren tebliği gönderildi')
+                            ->body("Tebliğ No: {$teblig->teblig_no} — SHA-256 ile kilitlendi.")
+                            ->success()
+                            ->send();
+                    }),
+
                 Action::make('iskurHayatiTehlikePdf')
                     ->label('6331 m.8/2 İŞKUR Bildirimi (PDF)')
                     ->icon('heroicon-o-exclamation-triangle')

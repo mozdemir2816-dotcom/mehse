@@ -66,6 +66,15 @@
         </div>
     @endif
 
+    @if ($this->firma && ! empty($this->seriKopukluklari))
+        <div style="background:rgb(245 158 11 / .14);color:#92400e;border:1px solid rgb(245 158 11 / .35);border-radius:.75rem;padding:.85rem 1rem;font-size:.85rem">
+            <strong>⚠ Ardışık Nüsha / Sayfa Seri Kopukluğu Tespit Edildi:</strong>
+            @foreach ($this->seriKopukluklari as $turAd => $eksikNolar)
+                <span style="display:inline-block;margin-left:.35rem">{{ $turAd }} (Eksik nüsha no: <strong>{{ implode(', ', $eksikNolar) }}</strong>)</span>
+            @endforeach
+        </div>
+    @endif
+
     @if ($this->firma)
         @forelse ($this->nushalar as $turEtiketi => $liste)
             <x-filament::section :heading="$turEtiketi" icon="heroicon-o-book-open">

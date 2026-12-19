@@ -261,6 +261,11 @@
         <div class="uyari-basari" role="status">
             <strong>✓ Bildiriminiz Alındı</strong>
             <div style="margin-top:4px">{{ session('basarili') }}</div>
+            @if (session('takip_url'))
+                <div style="margin-top:8px">
+                    <a href="{{ session('takip_url') }}" style="color:#166534;font-weight:700;text-decoration:underline">Bildirim Durumunu Takip Et →</a>
+                </div>
+            @endif
         </div>
     @endif
 

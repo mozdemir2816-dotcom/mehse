@@ -119,7 +119,127 @@ class EgitimSinavKagidiUretici
                 ],
                 'dogru' => 'B',
             ],
+            [
+                'soru' => 'Yüksekte çalışma sırasında düşmeyi durdurma sistemleri (paraşüt tipi emniyet kemeri) nereye bağlanmalıdır?',
+                'siklar' => [
+                    'A' => 'Sertifikalı ve dayanımı doğrulanmış yaşam hattı veya ankraj noktasına',
+                    'B' => 'Elektrik kablo tavasına veya plastik su borusuna',
+                    'C' => 'Taşınabilir seyyar merdivenin en üst basamağına',
+                    'D' => 'Bağlantı yapılmadan sadece bele takılması yeterlidir',
+                ],
+                'dogru' => 'A',
+            ],
+            [
+                'soru' => 'Kapalı ve dar alanlara (tank, silo, menhol vb.) girmeden önce yapılması gereken en kritik kontrol hangisidir?',
+                'siklar' => [
+                    'A' => 'İçerideki gaz/oksijen ölçümünün kalibreli cihazla yapılması, iş izni alınması ve dış gözcü görevlendirilmesi',
+                    'B' => 'Hızlıca içeri girip nefes tutarak işi bitirmek',
+                    'C' => 'Sadece el feneri ile içeri bakıp girmek',
+                    'D' => 'Dışarıda kimseye haber vermeden tek başına çalışmak',
+                ],
+                'dogru' => 'A',
+            ],
+            [
+                'soru' => 'EKED / LOTO (Kilitleme-Etiketleme) uygulamasının temel amacı nedir?',
+                'siklar' => [
+                    'A' => 'Bakım ve onarım sırasında makine/ekipmanın kazara enerjilenmesini veya çalışmasını tamamen engellemek',
+                    'B' => 'Üretim hızını artırmak',
+                    'C' => 'Makineyi sadece vardiya sonunda kapatmak',
+                    'D' => 'Elektrik tüketimini ölçmek',
+                ],
+                'dogru' => 'A',
+            ],
+            [
+                'soru' => 'Gürültülü ortamlarda kulak koruyucu donanım (kulak tıkacı/manşon) ne zaman takılmalıdır?',
+                'siklar' => [
+                    'A' => 'Gürültü rahatsız ederse birkaç dakika takılıp çıkarılmalıdır',
+                    'B' => 'Yalnızca denetim sırasında takılmalıdır',
+                    'C' => 'Gürültülü alana girmeden önce takılmalı ve maruziyet boyunca kesintisiz kullanılmalıdır',
+                    'D' => 'Sadece mesai bitiminde takılmalıdır',
+                ],
+                'dogru' => 'C',
+            ],
+            [
+                'soru' => 'İşyerinde güvenlik ve sağlık işaretlerinde KIRMIZI renk ve daire içinde çapraz çizgi ne anlama gelir?',
+                'siklar' => [
+                    'A' => 'Zorunlu hareket (emredici)',
+                    'B' => 'Yasaklayıcı işaret (tehlikeli davranış/giriş yasak)',
+                    'C' => 'Acil çıkış ve ilk yardım',
+                    'D' => 'Genel bilgilendirme',
+                ],
+                'dogru' => 'B',
+            ],
+            [
+                'soru' => 'Forklift ve iş makinelerinin çalıştığı alanlarda yayaların uyması gereken temel kural nedir?',
+                'siklar' => [
+                    'A' => 'Yaya yürüyüş yollarını kullanmak, operatörle göz teması kurmadan araç yoluna çıkmamak ve yük altında durmamak',
+                    'B' => 'Forkliftin arkasından koşarak geçmek',
+                    'C' => 'Forklift çatallarının üzerinde yolculuk etmek',
+                    'D' => 'Kulaklıkla müzik dinleyerek araç yolundan yürümek',
+                ],
+                'dogru' => 'A',
+            ],
+            [
+                'soru' => '6331 sayılı Kanun kapsamında iş kazası SGK\'ya en geç kaç iş günü içinde bildirilmelidir?',
+                'siklar' => [
+                    'A' => '30 gün içinde',
+                    'B' => 'Kazadan sonraki 3 iş günü içinde',
+                    'C' => 'Ay sonunda toplu olarak',
+                    'D' => 'Yalnızca çalışan talep ederse',
+                ],
+                'dogru' => 'B',
+            ],
+            [
+                'soru' => 'Sıcak çalışma (kaynak, kesme, taşlama) öncesinde aşağıdakilerden hangisi zorunludur?',
+                'siklar' => [
+                    'A' => 'Çalışma alanındaki yanıcı maddelerin uzaklaştırılması, yangın söndürücünün hazır bulundurulması ve sıcak iş izni alınması',
+                    'B' => 'Yanıcı solvent bidonlarının hemen yanında kaynak yapılması',
+                    'C' => 'Kaynak gözlüğü takmadan hızlıca işlem yapılması',
+                    'D' => 'Havalandırmanın tamamen kapatılması',
+                ],
+                'dogru' => 'A',
+            ],
+            [
+                'soru' => 'Çalışanların periyodik sağlık muayeneleri (EK-2) hangi amaçla yapılır?',
+                'siklar' => [
+                    'A' => 'Çalışanın yaptığı işe sağlık yönünden uygunluğunu izlemek ve meslek hastalıklarını erken tespit etmek',
+                    'B' => 'Sadece işe girişte bir kez yapılıp bırakılmak için',
+                    'C' => 'Yalnızca idari dosya doldurmak için',
+                    'D' => 'İsteğe bağlı olarak çalışan isterse yapılır',
+                ],
+                'dogru' => 'A',
+            ],
+            [
+                'soru' => 'İşyerinde tertip, düzen ve temizlik (5S) neden iş güvenliği açısından kritik öneme sahiptir?',
+                'siklar' => [
+                    'A' => 'Takılma, düşme, yangın yükü birikimi ve acil çıkışların kapanması gibi kazaları doğrudan önlediği için',
+                    'B' => 'Yalnızca ziyaretçiler geldiğinde güzel görünmesi için',
+                    'C' => 'İş güvenliğiyle ilgisi yoktur',
+                    'D' => 'Sadece temizlik personelinin görevidir',
+                ],
+                'dogru' => 'A',
+            ],
         ];
+    }
+
+    /**
+     * 20 soruluk havuzdan firma + tarih + sınav türüne göre çeşitlendirilmiş N soru seçer (hep aynı sabit 10 soru çıkmaz).
+     *
+     * @return array<int, array{soru: string, siklar: array{A: string, B: string, C: string, D: string}, dogru: string}>
+     */
+    public static function soruSec(?Firma $firma = null, ?string $tarih = null, string $sinavTuru = '', int $adet = 10): array
+    {
+        $havuz = static::sorular();
+        if (count($havuz) <= $adet) {
+            return $havuz;
+        }
+
+        $tohum = crc32(($firma?->id ?? 0).'|'.($tarih ?: now()->toDateString()).'|'.$sinavTuru);
+        $indeksler = array_keys($havuz);
+        usort($indeksler, fn (int $a, int $b) => (crc32($tohum.'-'.$a) <=> crc32($tohum.'-'.$b)));
+        $secilen = array_slice($indeksler, 0, $adet);
+
+        return array_values(array_map(fn (int $i) => $havuz[$i], $secilen));
     }
 
     /**
@@ -142,7 +262,7 @@ class EgitimSinavKagidiUretici
             'tarih' => $tarih ?: now()->format('d.m.Y'),
             'sinavTuru' => $sinavTuru,
             'katilimcilar' => $liste,
-            'sorular' => static::sorular(),
+            'sorular' => static::soruSec($firma, $tarih, $sinavTuru, 10),
         ])->setPaper('a4');
 
         $ad = 'isg-egitim-sinav-kagidi-'.Str::slug($firma?->kisaEtiket() ?: 'bos').'.pdf';

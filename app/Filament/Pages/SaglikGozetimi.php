@@ -183,6 +183,7 @@ class SaglikGozetimi extends Page
 
         $bugun = \Illuminate\Support\Carbon::today();
         $satirlar = collect();
+        $gorulen = [];
         $kanaatMap = [
             'uygun' => ['Çalışmaya Uygun', 'success'],
             'sartli_uygun' => ['Şartlı Uygun', 'warning'],
@@ -195,16 +196,19 @@ class SaglikGozetimi extends Page
             ->where('firma_id', $this->firma->id)
             ->latest('muayene_tarihi')
             ->get(['id', 'calisan_ad_soyad', 'calisan_gorevi', 'muayene_turu', 'muayene_tarihi', 'onerilen_kontrol_tarihi', 'sonuc_kanaati'])
-            ->each(function (\App\Models\MuayeneFormu $m) use ($bugun, $satirlar, $kanaatMap): void {
+            ->each(function (\App\Models\MuayeneFormu $m) use ($bugun, $satirlar, $kanaatMap, &$gorulen): void {
                 $sonraki = $m->onerilen_kontrol_tarihi ? \Illuminate\Support\Carbon::parse($m->onerilen_kontrol_tarihi)->startOfDay() : null;
                 $kalan = $sonraki ? (int) $bugun->diffInDays($sonraki, false) : null;
                 [$uyg, $renk] = $kanaatMap[(string) $m->sonuc_kanaati] ?? ['Belirtilmemiş', 'gray'];
+                $tarihFmt = $m->muayene_tarihi?->format('d.m.Y') ?? '—';
+                $anahtar = mb_strtolower(trim((string) $m->calisan_ad_soyad), 'UTF-8').'|'.$tarihFmt;
+                $gorulen[$anahtar] = true;
 
                 $satirlar->push([
                     'ad_soyad' => (string) ($m->calisan_ad_soyad ?: 'Çalışan'),
                     'gorev' => (string) ($m->calisan_gorevi ?: '—'),
                     'tur' => $m->muayene_turu === 'ise_giris' ? 'İşe Giriş Muayenesi' : 'Periyodik Muayene',
-                    'tarih' => $m->muayene_tarihi?->format('d.m.Y') ?? '—',
+                    'tarih' => $tarihFmt,
                     'sonraki_tarih' => $sonraki?->format('d.m.Y') ?? '—',
                     'kalan_gun' => $kalan,
                     'uygunluk' => $uyg,
@@ -212,11 +216,16 @@ class SaglikGozetimi extends Page
                 ]);
             });
 
-        // 2. Sağlık Gözetimi satırları — sadece tarih + uygunluk (not/rapor_no/kursun_deger hariç!)
+        // 2. Sağlık Gözetimi satırları — sadece tarih + uygunluk (EK-2 ile aynı kişi+tarih çiftlenmez!)
         $gozetim = $this->gozetim();
         $turler = $this->turler;
         foreach (($gozetim?->satirlar ?? []) as $s) {
             if (! is_array($s)) {
+                continue;
+            }
+            $tarihFmt = ! empty($s['tarih']) ? \Illuminate\Support\Carbon::parse((string) $s['tarih'])->format('d.m.Y') : '—';
+            $anahtar = mb_strtolower(trim((string) ($s['calisan_adi'] ?? '')), 'UTF-8').'|'.$tarihFmt;
+            if (isset($gorulen[$anahtar])) {
                 continue;
             }
             $sonraki = ! empty($s['sonraki_tarih']) ? \Illuminate\Support\Carbon::parse((string) $s['sonraki_tarih'])->startOfDay() : null;
@@ -227,7 +236,7 @@ class SaglikGozetimi extends Page
                 'ad_soyad' => (string) ($s['calisan_adi'] ?? 'Çalışan'),
                 'gorev' => (string) ($s['gorev'] ?? '—'),
                 'tur' => (string) ($turler[$s['tetkik_turu'] ?? '']['ad'] ?? ($s['tetkik_turu'] ?? 'Periyodik Muayene')),
-                'tarih' => ! empty($s['tarih']) ? \Illuminate\Support\Carbon::parse((string) $s['tarih'])->format('d.m.Y') : '—',
+                'tarih' => $tarihFmt,
                 'sonraki_tarih' => $sonraki?->format('d.m.Y') ?? '—',
                 'kalan_gun' => $kalan,
                 'uygunluk' => $uyg,

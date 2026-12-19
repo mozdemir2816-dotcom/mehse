@@ -370,6 +370,7 @@ class YillikEgitimPlanlayici
         $karmaSayi = 0;
         $onlineSaat = 0.0;
         $yySaat = 0.0;
+        $bolum4Saat = 0.0;
         $digerSaat = 0.0;
         $uyarilar = [];
         $mevzuatIhlali = false;
@@ -407,6 +408,9 @@ class YillikEgitimPlanlayici
             if ($satirSaatVarMi) {
                 $onlineSaat += (float) ($s['online_saat'] ?? 0);
                 $yySaat += (float) ($s['yuz_yuze_saat'] ?? 0);
+                if ($kat === 'ise_ozgu') {
+                    $bolum4Saat += (float) ($s['online_saat'] ?? 0) + (float) ($s['yuz_yuze_saat'] ?? 0);
+                }
             }
         }
 
@@ -422,6 +426,16 @@ class YillikEgitimPlanlayici
 
         if ($toplamSaat + 0.05 < $yasalIlk) {
             $uyarilar[] = 'Planlanan temel eğitim süresi ('.self::saatMetni($toplamSaat).') yasal asgarinin ('.self::saatMetni($yasalIlk).') altında.';
+        }
+
+        // RG 02.04.2026 Bölüm 4 (İşe Özgü) asgari süre kontrolü (Az Tehlikeli: 2 sa, Tehlikeli: 3 sa, Çok Tehlikeli: 4 sa)
+        $bolum4Asgari = match ($sinif) {
+            'az_tehlikeli' => 2.0,
+            'tehlikeli' => 3.0,
+            default => 4.0,
+        };
+        if ($satirSaatVarMi && round($bolum4Saat, 1) + 0.05 < $bolum4Asgari) {
+            $uyarilar[] = '4. Bölüm (İşe Özgü) süresi ('.self::saatMetni(round($bolum4Saat, 1)).') yasal asgarinin ('.self::saatMetni($bolum4Asgari).') altında (RG 02.04.2026).';
         }
 
         return [

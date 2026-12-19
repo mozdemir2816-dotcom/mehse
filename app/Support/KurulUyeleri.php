@@ -87,12 +87,42 @@ class KurulUyeleri
         return Carbon::parse($tarih ?? now())->addMonthsNoOverflow($ay);
     }
 
-    /** "Ayda bir" / "2 ayda bir" — ekranda periyot bilgisi. */
+    /** Kurul Yön. m.9/1-a: Tehlikeli (2 ay) / Az Tehlikeli (3 ay) seyrek periyot için kurul kararı var mı? */
+    public static function seyrekPeriyotKarariVarMi(Firma $firma): bool
+    {
+        if ($firma->tehlike_sinifi === 'cok_tehlikeli') {
+            return true;
+        }
+
+        return $firma->kurulToplantilari()
+            ->where('durum', 'tamamlandi')
+            ->get(['notlar', 'gundem', 'kararlar'])
+            ->contains(function ($t): bool {
+                $metin = mb_strtolower(
+                    (string) ($t->notlar ?? '').' '.json_encode($t->gundem ?? [], JSON_UNESCAPED_UNICODE).' '.json_encode($t->kararlar ?? [], JSON_UNESCAPED_UNICODE),
+                    'UTF-8'
+                );
+
+                return str_contains($metin, 'periyot')
+                    || str_contains($metin, '2 ay')
+                    || str_contains($metin, '3 ay')
+                    || str_contains($metin, 'iki ay')
+                    || str_contains($metin, 'üç ay');
+            });
+    }
+
+    /** "Ayda bir" / "2 ayda bir" — ekranda periyot bilgisi (Kurul Yön. m.9/1-a uyumlu). */
     public static function periyotEtiketi(Firma $firma): string
     {
         $ay = (int) config("isg.kurul_toplantisi.periyot_ay.{$firma->tehlike_sinifi}", 3);
 
-        return $ay === 1 ? 'Ayda bir' : "{$ay} ayda bir";
+        if ($ay === 1) {
+            return 'Ayda bir';
+        }
+
+        return self::seyrekPeriyotKarariVarMi($firma)
+            ? "{$ay} ayda bir (Kurul kararlı)"
+            : "{$ay} ayda bir (Kurul kararı yoksa ayda bir — m.9/1-a)";
     }
 
     /**

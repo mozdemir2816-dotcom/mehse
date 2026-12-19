@@ -265,12 +265,16 @@ trait YillikPlanEylemleri
                     };
 
                     $satirlar = (array) ($plan->{$alan} ?? []);
+                    $kilitAy = method_exists($this, 'planKilitAyIndeksi') ? $this->planKilitAyIndeksi() : null;
                     $guncellenen = 0;
                     foreach ($satirlar as $idx => $s) {
                         $aylar = array_pad((array) ($s['aylar'] ?? []), 12, 'bos');
                         if (! collect($aylar)->contains(fn ($d) => $d !== 'bos')) {
                             $baslangic = $idx % max(1, $adim);
                             for ($ay = $baslangic; $ay < 12; $ay += max(3, $adim * 2)) {
+                                if ($kilitAy !== null && $ay < $kilitAy) {
+                                    continue;
+                                }
                                 $aylar[$ay] = 'planlandi';
                             }
                             $satirlar[$idx]['aylar'] = $aylar;

@@ -46,8 +46,34 @@ class AcilDurumPlaniUretici
         });
 
         $ad = 'acil-durum-plani-'.Str::slug($plan->firma?->unvan ?? 'firma').'.pdf';
+        $icerik = $pdf->output();
 
-        return response()->streamDownload(fn () => print ($pdf->output()), $ad);
+        // ADHY m.14: ADEP geçmiş revizyon arşivi (kalıcı PDF snapshot — Denetim Klasörü ZIP'ine de girer)
+        if ($plan->firma_id && \Illuminate\Support\Facades\Schema::hasTable('arsiv_dosyalari')) {
+            try {
+                $tarih = ($plan->rapor_tarihi ?? now())->format('Y-m-d');
+                $belgeNo = Str::slug((string) ($plan->dokuman_no ?: 'adep-'.$plan->id));
+                $yol = 'arsiv/adep-revizyon/'.$plan->firma_id.'/'.$belgeNo.'-'.$tarih.'.pdf';
+                \Illuminate\Support\Facades\Storage::disk('public')->put($yol, $icerik);
+                \App\Models\ArsivDosya::updateOrCreate(
+                    ['firma_id' => $plan->firma_id, 'kategori' => 'adep_revizyon', 'dosya_yolu' => $yol],
+                    [
+                        'baslik' => 'Acil Durum Planı (ADEP) — '.($plan->dokuman_no ?: 'ADEP').' ('.($plan->rapor_tarihi ?? now())->format('d.m.Y').')',
+                        'dosya_adi' => basename($yol),
+                        'boyut' => strlen($icerik),
+                        'baslangic_tarihi' => $plan->rapor_tarihi ?? now()->toDateString(),
+                        'gecerlilik_sonu' => $plan->gecerlilik_tarihi,
+                        'aktif' => true,
+                        'asama' => \App\Models\ArsivDosya::DOSYADA,
+                        'yil' => (int) ($plan->rapor_tarihi ?? now())->year,
+                    ],
+                );
+            } catch (\Throwable) {
+                // Arşivleme PDF indirmeyi engellemez
+            }
+        }
+
+        return response()->streamDownload(fn () => print ($icerik), $ad);
     }
 
     public static function afis(Firma $firma, string $tip, string $ebat = 'a4'): StreamedResponse

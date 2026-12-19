@@ -156,6 +156,8 @@ Route::get('/bildir/{token}', [\App\Http\Controllers\PublicRamakKalaBildirimCont
     ->where('token', '[A-Za-z0-9]{12,40}')->middleware('throttle:60,1')->name('qr.bildir.goster');
 Route::post('/bildir/{token}', [\App\Http\Controllers\PublicRamakKalaBildirimController::class, 'kaydet'])
     ->where('token', '[A-Za-z0-9]{12,40}')->middleware('throttle:qr-bildirim')->name('qr.bildir.kaydet');
+Route::get('/bildir-takip/{takipNo}', [\App\Http\Controllers\PublicRamakKalaBildirimController::class, 'takip'])
+    ->where('takipNo', '[A-Za-z0-9\-]{6,40}')->middleware('throttle:30,1')->name('qr.bildir.takip');
 
 // İşveren Paneli — Şifremi Unuttum ve 48 Saatlik Tek Kullanımlık Davet / Şifre Belirleme Akışı.
 Route::get('/isyeri/sifremi-unuttum', [\App\Http\Controllers\IsyeriSifreController::class, 'unuttumForm'])

@@ -97,6 +97,26 @@ class OnayliDefterNushalari extends Page
             ->groupBy(fn (OnayliDefterNushasi $n) => $n->defterTuruEtiketi());
     }
 
+    /** Ardışık nüsha numarası kopuklukları (ör. 1, 2, 4 → 3 eksik). @return array<string, array<int, int>> */
+    #[Computed]
+    public function seriKopukluklari(): array
+    {
+        $eksikler = [];
+        foreach ($this->nushalar as $turEtiketi => $liste) {
+            $numaralar = $liste->pluck('nusha_no')->map(fn ($v) => (int) $v)->filter(fn ($v) => $v > 0)->unique()->sort()->values()->all();
+            if ($numaralar === []) {
+                continue;
+            }
+            $enBuyuk = max($numaralar);
+            $bosluk = array_values(array_diff(range(1, $enBuyuk), $numaralar));
+            if ($bosluk !== []) {
+                $eksikler[$turEtiketi] = $bosluk;
+            }
+        }
+
+        return $eksikler;
+    }
+
     #[Computed]
     public function sonrakiNo(): int
     {

@@ -76,6 +76,8 @@ class ZiyaretciYonetimi extends Page
 
     public ?string $verilenKkd = null;
 
+    public ?string $kimlikPlaka = null;
+
     public ?string $notlar = null;
 
     public function mount(): void
@@ -238,7 +240,7 @@ class ZiyaretciYonetimi extends Page
             'brifing_video_url' => trim((string) $this->brifingVideoUrl) ?: null,
             'egitim_tamamlandi_at' => $this->isgBilgilendirme ? now() : null,
             'verilen_kkd' => $this->verilenKkd,
-            'notlar' => $this->notlar,
+            'notlar' => self::maskeliKimlikEkle($this->notlar, $this->kimlikPlaka),
         ]);
 
         $this->formuSifirla();
@@ -283,12 +285,34 @@ class ZiyaretciYonetimi extends Page
         $this->yenile();
     }
 
-    public function cikis(int $id): void
+    /** KVKK: 11 haneli TC girilirse maskelenerek (123*****456) kaydedilir; araç plakası açıkça eklenir. */
+    public static function maskeliKimlikEkle(?string $notlar, ?string $kimlikPlaka): ?string
+    {
+        $girdi = trim((string) $kimlikPlaka);
+        if ($girdi === '') {
+            return $notlar;
+        }
+        $maskeli = preg_replace_callback('/\b(\d{3})\d{5}(\d{3})\b/', fn ($m) => $m[1].'*****'.$m[2], $girdi) ?? $girdi;
+        $etiket = '[Kimlik/Plaka: '.$maskeli.']';
+        $mevcut = trim((string) $notlar);
+
+        return $mevcut !== '' ? $etiket."\n".$mevcut : $etiket;
+    }
+
+    public function cikis(int $id, bool $kkdKartIade = true): void
     {
         $z = $this->ziyaretci($id);
 
         if ($z->giris_zamani && ! $z->cikis_zamani) {
-            $z->update(['cikis_zamani' => now()]);
+            $simdi = now();
+            $iadeNotu = $kkdKartIade
+                ? '[Çıkış KKD/Kart İadesi: Alındı — '.$simdi->format('d.m.Y H:i').']'
+                : '[Çıkış KKD/Kart İadesi: EKSİK / İade Edilmedi — '.$simdi->format('d.m.Y H:i').']';
+            $not = trim((string) ($z->notlar ?? ''));
+            $z->update([
+                'cikis_zamani' => $simdi,
+                'notlar' => $not !== '' ? $not."\n".$iadeNotu : $iadeNotu,
+            ]);
         }
 
         $this->yenile();

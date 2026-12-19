@@ -130,8 +130,7 @@ class OlayKomuta360 extends Page
     #[Computed]
     public function firmalar(): array
     {
-        return Firma::query()
-            ->where('user_id', Filament::auth()->id())
+        return Firma::calismaPortfoyu()
             ->orderBy('unvan')
             ->secenekler()
             ->all();
@@ -139,11 +138,11 @@ class OlayKomuta360 extends Page
 
     /**
      * Kullanıcının firmalarındaki tüm olaylar (zaman/bölüm filtresi öncesi):
-     * [UX5] Olay Kayıtları ile birlikte İş Kazası Raporları da tek yönetici panosunda birleştirilir.
+     * [UX5] Olay Kayıtları ile birlikte İş Kazası Raporları ve QR Ramak Kala Bildirimleri tek yönetici panosunda birleştirilir.
      */
     private function tumOlaylar(): Collection
     {
-        $firmaSorgu = Firma::query()->where('user_id', Filament::auth()->id())->select('id');
+        $firmaSorgu = Firma::calismaPortfoyu()->select('id');
 
         $olaylar = OlayKaydi::query()
             ->whereIn('firma_id', $firmaSorgu)
@@ -202,7 +201,36 @@ class OlayKomuta360 extends Page
                 return $dto;
             });
 
-        return $olaylar->concat($kazalar)
+        $qrRamak = \Illuminate\Support\Facades\Schema::hasTable('ramak_kala_bildirimleri')
+            ? \App\Models\RamakKalaBildirimi::query()
+                ->whereIn('company_id', Firma::calismaPortfoyu()->select('id'))
+                ->when($this->firmaId, fn ($q) => $q->where('company_id', $this->firmaId))
+                ->with('firma')
+                ->latest('created_at')
+                ->get()
+                ->map(function (\App\Models\RamakKalaBildirimi $rk): OlayKaydi {
+                    $dto = new OlayKaydi;
+                    $dto->forceFill([
+                        'id' => -100000 - (int) $rk->id,
+                        'firma_id' => $rk->company_id,
+                        'belge_no' => $rk->takip_no,
+                        'olay_tipi' => 'ramak_kala',
+                        'olay_tarihi' => $rk->created_at?->copy()->startOfDay(),
+                        'bolum' => $rk->bolum,
+                        'olay_yeri' => $rk->konum ?: $rk->bolum,
+                        'olay_ozeti' => '[QR] '.$rk->aciklama,
+                        'etkilenen_ad_soyad' => $rk->anonim ? 'Anonim (QR)' : ($rk->bildiren_ad ?: 'QR Çalışan'),
+                        'sonuc_turu' => 'yaralanmasiz',
+                        'kayip_gun_sayisi' => 0,
+                        'durum' => in_array($rk->status, ['CLOSED', 'CONVERTED_TO_DOF'], true) ? 'kapandi' : 'acik',
+                    ]);
+                    $dto->setRelation('firma', $rk->firma);
+
+                    return $dto;
+                })
+            : collect();
+
+        return $olaylar->concat($kazalar)->concat($qrRamak)
             ->sortByDesc(fn (OlayKaydi $o) => $o->olay_tarihi?->timestamp ?? 0)
             ->values();
     }

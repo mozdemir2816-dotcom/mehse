@@ -748,6 +748,61 @@ class IsKazasiRaporu extends Page
                         return $kayit ? IsKazasiRaporuUretici::sgkBildirimYazisiWord($kayit) : null;
                     }),
 
+                Action::make('sgkAlindiYukle')
+                    ->label('📎 e-SGK Protokol No & Alındı PDF')
+                    ->icon('heroicon-o-document-check')
+                    ->color('success')
+                    ->visible(fn () => $this->firma !== null)
+                    ->modalHeading('e-SGK İş Kazası Bildirimi Protokol No & Alındı PDF')
+                    ->modalDescription('e-SGK sisteminden alınan bildirim protokol numarasını kaydedin ve alındı belgesi PDF\'ini firma arşivine ekleyin.')
+                    ->schema([
+                        \Filament\Forms\Components\TextInput::make('protokol_no')
+                            ->label('e-SGK Bildirim Protokol / Referans No')
+                            ->placeholder('Örn. 2026-SGK-12345678')
+                            ->required()
+                            ->maxLength(80),
+                        \Filament\Forms\Components\DatePicker::make('bildirim_tarihi')
+                            ->label('e-SGK Bildirim Tarihi')
+                            ->default(now()->toDateString())
+                            ->required(),
+                        \Filament\Forms\Components\FileUpload::make('alindi_pdf')
+                            ->label('e-SGK Alındı Belgesi (PDF/Görsel — Arşivlenir)')
+                            ->disk('public')
+                            ->directory(fn () => 'arsiv/sgk-bildirim/'.($this->firma?->id ?? 0))
+                            ->storeFileNamesIn('alindi_adi')
+                            ->acceptedFileTypes(['application/pdf', 'image/jpeg', 'image/png'])
+                            ->maxSize(10240),
+                    ])
+                    ->action(function (array $data): void {
+                        $this->sgkBildirimiYapildi = true;
+                        $this->sgkBildirimTarihi = (string) ($data['bildirim_tarihi'] ?? now()->toDateString());
+                        $protokol = trim((string) ($data['protokol_no'] ?? ''));
+                        $etiket = "[e-SGK Protokol No: {$protokol} | Tarih: ".\Illuminate\Support\Carbon::parse($this->sgkBildirimTarihi)->format('d.m.Y').']';
+                        $mevcutNot = trim((string) ($this->kritikNotlar ?? ''));
+                        if ($protokol !== '' && ! str_contains($mevcutNot, $protokol)) {
+                            $this->kritikNotlar = $mevcutNot !== '' ? $etiket."\n".$mevcutNot : $etiket;
+                        }
+                        $kayit = $this->kaydet('taslak');
+
+                        $yol = is_string($data['alindi_pdf'] ?? null) ? trim($data['alindi_pdf']) : '';
+                        if ($kayit && $yol !== '' && \Illuminate\Support\Facades\Schema::hasTable('arsiv_dosyalari') && \Illuminate\Support\Facades\Storage::disk('public')->exists($yol)) {
+                            \App\Models\ArsivDosya::create([
+                                'firma_id' => $this->firma->id,
+                                'kategori' => 'sgk_bildirim',
+                                'baslik' => 'e-SGK İş Kazası Bildirim Alındısı — '.($kayit->belge_no ?: 'Kaza').' ('.$protokol.')',
+                                'dosya_adi' => $data['alindi_adi'] ?: basename($yol),
+                                'dosya_yolu' => $yol,
+                                'boyut' => \Illuminate\Support\Facades\Storage::disk('public')->size($yol),
+                                'baslangic_tarihi' => $this->sgkBildirimTarihi,
+                                'aktif' => true,
+                                'asama' => \App\Models\ArsivDosya::DOSYADA,
+                                'yil' => (int) \Illuminate\Support\Carbon::parse($this->sgkBildirimTarihi)->year,
+                            ]);
+                        }
+
+                        Notification::make()->title('e-SGK bildirim kaydı işlendi')->body("Protokol No: {$protokol}")->success()->send();
+                    }),
+
                 Action::make('donusEgitimiPdf')
                     ->label('🎓 İşe Dönüş Eğitimi (PDF)')
                     ->icon('heroicon-o-academic-cap')
@@ -766,8 +821,31 @@ class IsKazasiRaporu extends Page
                     ])
                     ->action(function (array $data) {
                         $kayit = $this->kaydet('taslak');
+                        if (! $kayit) {
+                            return null;
+                        }
 
-                        return $kayit ? IsKazasiRaporuUretici::donusEgitimiPdf($kayit, $data) : null;
+                        // İSG Eğitim Yön. m.6/4: İşe dönüş eğitimi üretilince eğitim katılım kaydı da oluşur → EgitimTakibi uyarısı kapanır
+                        try {
+                            $egTarih = ! empty($data['egitim_tarihi']) ? \Illuminate\Support\Carbon::parse($data['egitim_tarihi']) : now();
+                            \App\Models\EgitimKatilim::create([
+                                'firma_id' => $kayit->firma_id,
+                                'baslik_anahtari' => 'genel',
+                                'egitim_sekli' => 'yuz_yuze',
+                                'belge_tarihi' => $egTarih->toDateString(),
+                                'gun_tarihleri' => [$egTarih->toDateString()],
+                                'katilimcilar' => [[
+                                    'ad_soyad' => (string) $kayit->kazazede_ad_soyad,
+                                    'tc' => $kayit->kazazede_tc,
+                                    'gorev' => $kayit->kazazede_gorev,
+                                    'katildi' => true,
+                                ]],
+                            ]);
+                        } catch (\Throwable) {
+                            // Eğitim kaydı hatası PDF indirmeyi engellemez
+                        }
+
+                        return IsKazasiRaporuUretici::donusEgitimiPdf($kayit, $data);
                     }),
 
                 Action::make('raporWord')

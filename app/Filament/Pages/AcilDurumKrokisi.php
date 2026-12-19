@@ -332,6 +332,48 @@ class AcilDurumKrokisi extends Page
                 ])
                 ->action(fn (array $data) => AcilDurumKrokisiUretici::svg($this->kroki(), (string) ($data['boyut'] ?? 'A3'))),
 
+            Action::make('ekKatKrokisi')
+                ->label('Ek Kat / Bina Krokisi')
+                ->icon('heroicon-o-building-office-2')
+                ->color('gray')
+                ->visible(fn () => $this->firma !== null)
+                ->modalHeading('Çok Katlı / Çok Binalı Tahliye Krokisi Ekle (ADHY m.12/3)')
+                ->modalDescription('Her kat veya ayrı bina için hazırlanan ek tahliye krokilerini (PDF / PNG / JPG) yükleyin; tüm krokiler Denetim Klasörü arşivine otomatik eklenir.')
+                ->schema([
+                    \Filament\Forms\Components\TextInput::make('kat_bina')
+                        ->label('Kat / Bina / Bölüm Adı')
+                        ->placeholder('Örn. 2. Kat İdari Bina / B Blok Üretim')
+                        ->required()
+                        ->maxLength(120),
+                    FileUpload::make('dosya')
+                        ->label('Tahliye Krokisi Dosyası (PDF / Görsel)')
+                        ->disk('public')
+                        ->directory(fn () => 'arsiv/tahliye-krokisi/'.($this->firma?->id ?? 0))
+                        ->storeFileNamesIn('dosya_adi')
+                        ->acceptedFileTypes(['application/pdf', 'image/jpeg', 'image/png', 'image/webp'])
+                        ->maxSize(10240)
+                        ->required(),
+                ])
+                ->action(function (array $data): void {
+                    if (! $this->firma || ! \Illuminate\Support\Facades\Schema::hasTable('arsiv_dosyalari')) {
+                        return;
+                    }
+                    $yol = (string) ($data['dosya'] ?? '');
+                    \App\Models\ArsivDosya::create([
+                        'firma_id' => $this->firma->id,
+                        'kategori' => 'tahliye_krokisi',
+                        'baslik' => 'Tahliye Krokisi — '.trim((string) $data['kat_bina']),
+                        'dosya_adi' => $data['dosya_adi'] ?: basename($yol),
+                        'dosya_yolu' => $yol,
+                        'boyut' => Storage::disk('public')->exists($yol) ? Storage::disk('public')->size($yol) : 0,
+                        'baslangic_tarihi' => now()->toDateString(),
+                        'aktif' => true,
+                        'asama' => \App\Models\ArsivDosya::DOSYADA,
+                        'yil' => (int) now()->year,
+                    ]);
+                    Notification::make()->title('Ek kat/bina krokisi arşivlendi')->body((string) $data['kat_bina'])->success()->send();
+                }),
+
             Action::make('pdf')
                 ->label('Kroki PDF')
                 ->icon('heroicon-o-document-arrow-down')

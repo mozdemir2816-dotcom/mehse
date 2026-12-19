@@ -148,7 +148,54 @@ class PublicRamakKalaBildirimController extends Controller
         return redirect()
             ->route('qr.bildir.goster', ['token' => $nokta->token])
             ->with('basarili', 'Bildiriminiz işveren ve İSG uzmanına anında iletildi. Takip No: '.$takipNo)
-            ->with('takip_no', $takipNo);
+            ->with('takip_no', $takipNo)
+            ->with('takip_url', route('qr.bildir.takip', ['takipNo' => $takipNo]));
+    }
+
+    /** Çalışan için giriş gerektirmeyen salt okunur bildirim durum takip ekranı (kimlik/IP gizli). */
+    public function takip(string $takipNo): View
+    {
+        $kod = strtoupper(trim($takipNo));
+        $rk = Schema::hasTable('ramak_kala_bildirimleri')
+            ? RamakKalaBildirimi::query()->with(['firma', 'dof'])->where('takip_no', $kod)->first()
+            : null;
+
+        if ($rk) {
+            $dof = $rk->dof;
+            $dofDurum = $dof ? match ($dof->durum) {
+                'kapandi' => 'Kapatıldı',
+                'onay_bekliyor' => 'Uzman Onayı Bekliyor',
+                'reddedildi' => 'Tekrar Düzeltme İstendi',
+                default => 'Açık / İşlemde',
+            } : null;
+
+            return view('public.ramak-kala-takip', [
+                'takipNo' => $rk->takip_no,
+                'firmaUnvan' => $rk->firma?->unvan ?: 'İşyeri',
+                'bolum' => $rk->bolum ?: 'Genel',
+                'turEtiketi' => $rk->bildirim_turu === 'ramak_kala' || $rk->bildirim_turu === 'RAMAK_KALA' ? 'Ramak Kala' : 'Tehlikeli Durum',
+                'tarih' => $rk->created_at?->timezone('Europe/Istanbul')->format('d.m.Y H:i') ?: '—',
+                'durumKodu' => (string) $rk->status,
+                'durumEtiketi' => RamakKalaBildirimi::DURUMLAR[$rk->status] ?? 'İnceleniyor',
+                'dofNo' => $dof?->bulgu_no,
+                'dofDurum' => $dofDurum,
+            ]);
+        }
+
+        $bulgu = SahaBulgusu::query()->with('firma')->where('bulgu_no', $kod)->where('kaynak', 'qr')->first();
+        abort_if(! $bulgu, 404);
+
+        return view('public.ramak-kala-takip', [
+            'takipNo' => $bulgu->bulgu_no,
+            'firmaUnvan' => $bulgu->firma?->unvan ?: 'İşyeri',
+            'bolum' => $bulgu->bolum ?: 'Genel',
+            'turEtiketi' => $bulgu->kategori ?: 'QR Bildirimi',
+            'tarih' => $bulgu->created_at?->timezone('Europe/Istanbul')->format('d.m.Y H:i') ?: '—',
+            'durumKodu' => $bulgu->durum === 'kapandi' ? 'CLOSED' : 'IN_REVIEW',
+            'durumEtiketi' => $bulgu->durum === 'kapandi' ? 'Kapatıldı' : 'İSG İncelemesinde',
+            'dofNo' => $bulgu->bulgu_no,
+            'dofDurum' => $bulgu->durum === 'kapandi' ? 'Kapatıldı' : 'Açık',
+        ]);
     }
 
     /**

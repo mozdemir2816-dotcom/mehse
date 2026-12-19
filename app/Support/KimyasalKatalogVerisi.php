@@ -463,13 +463,58 @@ class KimyasalKatalogVerisi
         if ($asitler && $bazlar) {
             $cakismalar[] = [
                 'baslik' => 'DEPOLAMA AYRIMI GEREKLİ: Kuvvetli Asit + Kuvvetli Baz',
-                'aciklama' => 'Asitler ve bazlar temas hâlinde şiddetli ekzotermik tepkime ve sıçrama oluşturur; ayrı raflarda ve bağımsız sızdırmazlık tavalarında saklanmalıdır.',
+                'aciklama' => 'Asitler ve bazlar temas hâlinde şiddetli ekzotermik tepkime ve sıçrama oluşturur; ayrı raflarda ve bağımsız %110 kapasiteli sızdırmazlık/taşma havuzlarında saklanmalı, yakınında acil göz duşu bulunmalıdır.',
                 'maddeler' => array_values(array_unique(array_merge($asitler, $bazlar))),
                 'seviye' => 'warning',
             ];
         }
 
+        // Aynı depo / dolap adını paylaşan uyumsuz maddeleri önceliklendirerek not düş
+        $depoHarita = [];
+        foreach ($urunler as $u) {
+            $depo = trim((string) ($u->depolama ?? ''));
+            if ($depo !== '') {
+                $depoHarita[$u->urun_adi] = mb_strtolower($depo, 'UTF-8');
+            }
+        }
+        foreach ($cakismalar as &$c) {
+            $depolar = collect($c['maddeler'] ?? [])->map(fn ($ad) => $depoHarita[$ad] ?? null)->filter()->countBy();
+            $ayniDepo = $depolar->filter(fn ($adet) => $adet >= 2)->keys()->all();
+            if ($ayniDepo !== []) {
+                $c['ayni_depo'] = true;
+                $c['baslik'] = '[AYNI DEPO] '.$c['baslik'];
+            }
+        }
+        unset($c);
+
         return $cakismalar;
+    }
+
+    /**
+     * KKDİK Yönetmeliği Ek-2 uyarınca 16 bölümlük GBF tamlık ve KDU (Kimyasal Değerlendirme Uzmanı) doğrulaması.
+     *
+     * @return array{mevcut_bolum: int, toplam_bolum: int, eksik_bolumler: array<int, int>, kdu_var_mi: bool, tam_mi: bool}
+     */
+    public static function kkdikEk2Kontrol(?string $gbfMetin): array
+    {
+        $metin = mb_strtolower((string) $gbfMetin, 'UTF-8');
+        $eksik = [];
+        for ($i = 1; $i <= 16; $i++) {
+            $bulundu = preg_match('/(?:bölüm|bolum|section|kısım|kisim)\s*'.$i.'\b/u', $metin) === 1
+                || preg_match('/(^|\n)\s*'.$i.'\.\s+[a-zçğıöşü]/u', $metin) === 1;
+            if (! $bulundu) {
+                $eksik[] = $i;
+            }
+        }
+        $kdu = preg_match('/kdu|kimyasal değerlendirme uzmanı|gbf sertifika|sertifika no/u', $metin) === 1;
+
+        return [
+            'mevcut_bolum' => 16 - count($eksik),
+            'toplam_bolum' => 16,
+            'eksik_bolumler' => $eksik,
+            'kdu_var_mi' => $kdu,
+            'tam_mi' => $eksik === [] && $kdu,
+        ];
     }
 
     /**
