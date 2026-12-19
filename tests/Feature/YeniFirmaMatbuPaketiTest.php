@@ -1,0 +1,125 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Filament\Pages\MatbuEvrakPaketi;
+use App\Models\Firma;
+use App\Models\User;
+use App\Support\YeniFirmaMatbuPaketi;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
+use setasign\Fpdi\Fpdi;
+use setasign\Fpdi\PdfParser\StreamReader;
+use Tests\TestCase;
+use ZipArchive;
+
+class YeniFirmaMatbuPaketiTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $uzman;
+
+    private Firma $firma;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->uzman = User::factory()->create();
+        $this->actingAs($this->uzman);
+        $this->firma = Firma::factory()->for($this->uzman)->create([
+            'unvan' => 'Yeni Başlayan İmalat Sanayi A.Ş.',
+            'tehlike_sinifi' => 'cok_tehlikeli',
+            'calisan_sayisi' => 35,
+            'nace_kodu' => '25.11.01',
+        ]);
+    }
+
+    public function test_sifir_kayitli_yeni_firmada_tum_matbu_gruplar_ve_noktali_tarih_uretilir(): void
+    {
+        // Hiç çalışan, plan, ekipman, kimyasal olmadan dahi tüm matbu başlangıç evrakları üretilir
+        $belgeler = YeniFirmaMatbuPaketi::belgeler($this->firma, [], false, true, true);
+        $yollar = array_column($belgeler, 'yol');
+
+        $this->assertNotEmpty($belgeler);
+        $this->assertContains('01-Planlar-ve-Matris/01-kkd-secim-matrisi.pdf', $yollar);
+        $this->assertContains('01-Planlar-ve-Matris/02-yillik-calisma-plani-'.now()->year.'.pdf', $yollar);
+        $this->assertContains('01-Planlar-ve-Matris/03-yillik-egitim-plani-'.now()->year.'.pdf', $yollar);
+        $this->assertContains('03-Egitim-ve-KKD-Zimmet/04-kkd-zimmet-ve-teslim-tutanagi.pdf', $yollar);
+        $this->assertContains('04-Talimat-Makine-Kimyasal/talimat-01-genel-isg-calisma-talimati.pdf', $yollar);
+        $this->assertContains('04-Talimat-Makine-Kimyasal/kimyasal-madde-envanteri-ve-msds-takip-formu.pdf', $yollar);
+        $this->assertContains('05-Is-Kazasi-ve-Defter/01-is-kazasi-olay-tutanagi.pdf', $yollar);
+        $this->assertContains('05-Is-Kazasi-ve-Defter/02-is-kazasi-arastirma-ve-kok-neden-formu.pdf', $yollar);
+        $this->assertContains('05-Is-Kazasi-ve-Defter/03-tespit-ve-oneri-defteri-ilk-yazi.pdf', $yollar);
+
+        foreach ($belgeler as $b) {
+            $this->assertStringStartsWith('%PDF', $b['pdf']);
+            $this->assertGreaterThanOrEqual(1, $b['sayfa']);
+        }
+
+        // Noktalı tarih şablonlarda basılır
+        $zimmetHtml = view('pdf.matbu.kkd-zimmet-tutanagi', [
+            'firma' => $this->firma,
+            'matbuTarih' => YeniFirmaMatbuPaketi::MATBU_TARIH,
+            'kaseBas' => false,
+            'iguKase' => null,
+        ])->render();
+        $this->assertStringContainsString('.... / .... / 20....', $zimmetHtml);
+        $this->assertStringContainsString('Yeni Başlayan İmalat Sanayi A.Ş.', $zimmetHtml);
+    }
+
+    public function test_klasorlu_zip_ve_tek_birlesik_pdf_kapakla_birlikte_uretilir(): void
+    {
+        $kalemler = ['kkd_matrisi', 'kkd_zimmet', 'is_kazasi_formlari', 'tespit_oneri_defteri'];
+
+        // 1) Klasörlü ZIP doğrulaması
+        $zipResp = YeniFirmaMatbuPaketi::zip($this->firma, $kalemler, false, true, true);
+        ob_start();
+        $zipResp->sendContent();
+        $zipIcerik = (string) ob_get_clean();
+
+        $tmp = tempnam(sys_get_temp_dir(), 'mehse-test-zip');
+        file_put_contents($tmp, $zipIcerik);
+        $zip = new ZipArchive;
+        $this->assertTrue($zip->open($tmp) === true);
+
+        $isimler = [];
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $isimler[] = $zip->getNameIndex($i);
+        }
+        $zip->close();
+        @unlink($tmp);
+
+        $this->assertContains('00-KAPAK-VE-TESLIM-TUTANAGI.pdf', $isimler);
+        $this->assertContains('01-Planlar-ve-Matris/01-kkd-secim-matrisi.pdf', $isimler);
+        $this->assertContains('03-Egitim-ve-KKD-Zimmet/04-kkd-zimmet-ve-teslim-tutanagi.pdf', $isimler);
+        $this->assertContains('05-Is-Kazasi-ve-Defter/01-is-kazasi-olay-tutanagi.pdf', $isimler);
+        $this->assertContains('05-Is-Kazasi-ve-Defter/02-is-kazasi-arastirma-ve-kok-neden-formu.pdf', $isimler);
+        $this->assertContains('05-Is-Kazasi-ve-Defter/03-tespit-ve-oneri-defteri-ilk-yazi.pdf', $isimler);
+
+        // 2) Tek Birleşik PDF doğrulaması (Kapak + 5 evrak >= 6 sayfa)
+        $pdfResp = YeniFirmaMatbuPaketi::birlesikPdf($this->firma, $kalemler, false, true, true);
+        ob_start();
+        $pdfIcerik = (string) tap($pdfResp->sendContent(), fn () => null);
+        $pdfIcerik = (string) ob_get_clean();
+
+        $this->assertStringStartsWith('%PDF', $pdfIcerik);
+        $sayfaSayisi = (new Fpdi)->setSourceFile(StreamReader::createByString($pdfIcerik));
+        $this->assertGreaterThanOrEqual(6, $sayfaSayisi);
+    }
+
+    public function test_matbu_evrak_paketi_sayfasi_preset_zip_ve_birlesik_pdf_indirir(): void
+    {
+        Livewire::test(MatbuEvrakPaketi::class)
+            ->set('firmaId', $this->firma->id)
+            ->assertSet('tarihlerBos', true)
+            ->assertSet('kaseBas', false)
+            ->assertCount('matbuKalemler', 12)
+            ->call('presetUygula', 'saha_ekipman')
+            ->assertCount('matbuKalemler', 5)
+            ->set('matbuKalemler', ['kkd_zimmet', 'tespit_oneri_defteri'])
+            ->call('baslangicZipIndir')
+            ->assertFileDownloaded()
+            ->call('baslangicBirlesikPdfIndir')
+            ->assertFileDownloaded();
+    }
+}

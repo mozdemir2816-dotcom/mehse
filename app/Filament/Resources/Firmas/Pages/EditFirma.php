@@ -91,6 +91,12 @@ class EditFirma extends EditRecord
                         return $yanit;
                     }),
 
+                Action::make('matbuBaslangicPaketi')
+                    ->label('Matbu Başlangıç Paketi (ZIP / PDF)')
+                    ->icon('heroicon-o-printer')
+                    ->color('success')
+                    ->url(fn () => \App\Filament\Pages\MatbuEvrakPaketi::getUrl(['firma' => $this->record->id])),
+
                 EvrakPaketiAksiyonu::make('tumEvrakIndir')->label('Tüm Evrakları İndir (ZIP)'),
 
                 Action::make('dosyaFihristi')

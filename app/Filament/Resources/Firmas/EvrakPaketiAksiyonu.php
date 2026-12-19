@@ -27,7 +27,14 @@ class EvrakPaketiAksiyonu
             ->color('gray')
             ->visible(fn (Firma $record) => ! $record->trashed())
             ->modalHeading(fn (Firma $record) => 'Evrak Paketi — '.$record->unvan)
-            ->modalDescription('İndirmek istediklerinizi işaretleyin. Boş formlarda firma adı basılır; ad soyad, T.C., imza ve katılımcı yerleri firmada kalemle doldurulur.')
+            ->modalDescription('İndirmek istediklerinizi işaretleyin. Boş formlarda firma adı basılır; tarih, ad soyad, T.C. ve imza yerleri firmada kalemle doldurulur. Tüm başlangıç seti (KKD Matrisi, YÇP/YEP, Kaza, Defter, Talimat + Tek PDF/ZIP) için "Matbu Başlangıç Paketi" ekranını kullanabilirsiniz.')
+            ->extraModalFooterActions([
+                Action::make('matbuPaketeGit')
+                    ->label('Yeni Firma Matbu Paketi (ZIP / Tek PDF)')
+                    ->icon('heroicon-o-printer')
+                    ->color('success')
+                    ->url(fn (Firma $record) => \App\Filament\Pages\MatbuEvrakPaketi::getUrl(['firma' => $record->id])),
+            ])
             ->modalSubmitActionLabel('ZIP Olarak İndir')
             ->stickyModalHeader()
             ->stickyModalFooter()

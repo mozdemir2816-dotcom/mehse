@@ -265,7 +265,7 @@ class EgitimSinavKagidiUretici
             'sorular' => static::soruSec($firma, $tarih, $sinavTuru, 10),
         ])->setPaper('a4');
 
-        $ad = 'isg-egitim-sinav-kagidi-'.Str::slug($firma?->kisaEtiket() ?: 'bos').'.pdf';
+        $ad = 'isg-egitim-sinav-kagidi-'.Str::slug($firma ? ($firma->kisa_ad ?: $firma->unvan) : 'bos').'.pdf';
 
         return response()->streamDownload(fn () => print ($pdf->output()), $ad);
     }

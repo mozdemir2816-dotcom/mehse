@@ -122,7 +122,7 @@
                 @endif
                 <td class="ust-meta">
                     <strong>Belge No:</strong> {{ $belgeNo }} &nbsp;·&nbsp; <strong>Sayfa:</strong> {{ $sayfaNo }} / {{ $sayfaAdet }}<br>
-                    <strong>Hazırlanma:</strong> {{ $hazirlanma->format('d.m.Y') }} &nbsp;·&nbsp; <strong>Geçerlilik:</strong> 31.12.{{ $plan->yil }}<br>
+                    <strong>Hazırlanma:</strong> {{ $matbuTarih ?? $hazirlanma->format('d.m.Y') }} &nbsp;·&nbsp; <strong>Geçerlilik:</strong> 31.12.{{ $plan->yil }}<br>
                     <strong>Durum:</strong> {{ $imzali ? 'Kaşeli / İmzalı Nüsha' : 'Islak İmza Nüshası' }}
                 </td>
             </tr>

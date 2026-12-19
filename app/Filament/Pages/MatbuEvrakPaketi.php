@@ -7,6 +7,7 @@ use App\Models\Firma;
 use App\Models\KimyasalUrun;
 use App\Support\KimyasalOzetleri;
 use App\Support\MatbuEvrakPaketi as Paket;
+use App\Support\YeniFirmaMatbuPaketi;
 use BackedEnum;
 use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
@@ -51,16 +52,25 @@ class MatbuEvrakPaketi extends Page
 
     public string $cevap = '';
 
+    /** @var array<int, string> Yeni Firma Matbu Başlangıç Paketi seçili kalemleri */
+    public array $matbuKalemler = [];
+
+    public bool $tarihlerBos = true;
+
+    public bool $kaseBas = false;
+
+    public bool $kayitliVarsaKullan = true;
+
     #[Computed]
     public function firmalar(): array
     {
-        return Firma::query()->where('user_id', Filament::auth()->id())->orderBy('unvan')->secenekler()->all();
+        return Firma::calismaPortfoyu()->orderBy('unvan')->secenekler()->all();
     }
 
     #[Computed]
     public function firma(): ?Firma
     {
-        return $this->firmaId ? Firma::where('user_id', Filament::auth()->id())->find($this->firmaId) : null;
+        return $this->firmaId ? Firma::calismaPortfoyu()->find($this->firmaId) : null;
     }
 
     /** @return array<int, array<string, mixed>> */
@@ -106,6 +116,60 @@ class MatbuEvrakPaketi extends Page
         if (! $this->firmaId && ($firmaId = \App\Support\KomutaFirma::baslangic($this->firmalar))) {
             $this->firmaId = $firmaId;
         }
+        if ($this->matbuKalemler === []) {
+            $this->matbuKalemler = YeniFirmaMatbuPaketi::PRESETLER['yeni_firma_tam']['kalemler'];
+        }
+    }
+
+    public function presetUygula(string $preset): void
+    {
+        if (isset(YeniFirmaMatbuPaketi::PRESETLER[$preset])) {
+            $this->matbuKalemler = YeniFirmaMatbuPaketi::PRESETLER[$preset]['kalemler'];
+        }
+    }
+
+    public function baslangicZipIndir()
+    {
+        if (! $this->firma) {
+            Notification::make()->title('Önce firma seçin')->warning()->send();
+
+            return null;
+        }
+        if ($this->matbuKalemler === []) {
+            Notification::make()->title('En az bir evrak grubu seçin')->warning()->send();
+
+            return null;
+        }
+
+        return YeniFirmaMatbuPaketi::zip(
+            $this->firma,
+            $this->matbuKalemler,
+            $this->kaseBas,
+            $this->tarihlerBos,
+            $this->kayitliVarsaKullan,
+        );
+    }
+
+    public function baslangicBirlesikPdfIndir()
+    {
+        if (! $this->firma) {
+            Notification::make()->title('Önce firma seçin')->warning()->send();
+
+            return null;
+        }
+        if ($this->matbuKalemler === []) {
+            Notification::make()->title('En az bir evrak grubu seçin')->warning()->send();
+
+            return null;
+        }
+
+        return YeniFirmaMatbuPaketi::birlesikPdf(
+            $this->firma,
+            $this->matbuKalemler,
+            $this->kaseBas,
+            $this->tarihlerBos,
+            $this->kayitliVarsaKullan,
+        );
     }
 
     public function updatedFirmaId(): void

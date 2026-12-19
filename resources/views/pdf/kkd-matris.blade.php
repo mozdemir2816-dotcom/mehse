@@ -34,7 +34,7 @@
     <tr>
         <td class="e">İşyeri</td><td>{{ $firma?->unvan ?: '—' }}</td>
         <td class="e">SGK Sicil No</td><td>{{ $firma?->sgk_sicil_no ?: '—' }}</td>
-        <td class="e">Tarih</td><td>{{ now()->format('d.m.Y') }}</td>
+        <td class="e">Tarih</td><td>{{ $matbuTarih ?? now()->format('d.m.Y') }}</td>
     </tr>
     @if ($matris->genel_not)
         <tr><td class="e">Not</td><td colspan="5">{{ $matris->genel_not }}</td></tr>

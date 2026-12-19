@@ -44,6 +44,61 @@
     </x-filament::section>
 
     @if ($firma)
+        <x-filament::section icon="heroicon-o-folder-arrow-down" icon-color="primary">
+            <x-slot name="heading">Yeni Firma Matbu Başlangıç &amp; Tam Teslim Paketi</x-slot>
+            <x-slot name="description">
+                Yeni gelen işyeri için henüz çalışan veya plan kaydı açmadan dahi; KKD matrisi, YÇP, YEP, boş KKD zimmet, çalışan temsilcisi, görevlendirme, eğitim katılım, talimatlar, makine/kimyasal, iş kazası tutanağı/araştırması ve ilk defter yazısını tek tıkla klasörlü ZIP veya kapaklı tek PDF olarak indirin.
+            </x-slot>
+
+            <div class="mep-adim" style="gap:.85rem">
+                <div class="mep-satir">
+                    @foreach (\App\Support\YeniFirmaMatbuPaketi::PRESETLER as $pAnahtar => $p)
+                        <x-filament::button size="xs" color="gray" wire:click="presetUygula('{{ $pAnahtar }}')">
+                            {{ $p['etiket'] }}
+                        </x-filament::button>
+                    @endforeach
+                </div>
+
+                <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(265px,1fr));gap:.5rem">
+                    @foreach (\App\Support\YeniFirmaMatbuPaketi::KALEMLER as $anahtar => $k)
+                        <label wire:key="mk-{{ $anahtar }}" style="display:flex;align-items:flex-start;gap:.5rem;padding:.5rem .65rem;border:1px solid rgb(128 128 140 / .24);border-radius:.5rem;cursor:pointer">
+                            <input type="checkbox" value="{{ $anahtar }}" wire:model.live="matbuKalemler" style="margin-top:.18rem;width:1rem;height:1rem;flex-shrink:0">
+                            <span style="min-width:0">
+                                <span style="display:block;font-size:.82rem;font-weight:600">{{ $k['ad'] }}</span>
+                                <span class="mep-soluk" style="display:block;font-size:.73rem;line-height:1.3">{{ $k['aciklama'] }}</span>
+                            </span>
+                        </label>
+                    @endforeach
+                </div>
+
+                <div class="mep-satir" style="gap:.85rem 1.4rem;padding:.6rem .75rem;border-radius:.5rem;background:rgb(128 128 140 / .07)">
+                    <label style="display:inline-flex;align-items:center;gap:.4rem;font-size:.83rem;font-weight:600;cursor:pointer">
+                        <input type="checkbox" wire:model.live="tarihlerBos" style="width:1rem;height:1rem">
+                        <span>Tarihler elle doldurulacak (<code>.... / .... / 20....</code>)</span>
+                    </label>
+                    <label style="display:inline-flex;align-items:center;gap:.4rem;font-size:.83rem;font-weight:600;cursor:pointer">
+                        <input type="checkbox" wire:model.live="kaseBas" style="width:1rem;height:1rem">
+                        <span>İGU / İşyeri Hekimi kaşesi basılsın (işaretsiz = tamamen imzasız)</span>
+                    </label>
+                    <label style="display:inline-flex;align-items:center;gap:.4rem;font-size:.83rem;cursor:pointer">
+                        <input type="checkbox" wire:model.live="kayitliVarsaKullan" style="width:1rem;height:1rem">
+                        <span>Firmada kayıtlı plan/talimat/matris varsa onu kullan, eksikleri matbu tamamla</span>
+                    </label>
+                </div>
+
+                <div class="mep-satir">
+                    <x-filament::button icon="heroicon-o-archive-box-arrow-down" color="primary" wire:click="baslangicZipIndir" wire:loading.attr="disabled" wire:target="baslangicZipIndir">
+                        <span wire:loading.remove wire:target="baslangicZipIndir">Klasörlü ZIP Paketi İndir ({{ count($this->matbuKalemler) }} grup)</span>
+                        <span wire:loading wire:target="baslangicZipIndir">ZIP paketi hazırlanıyor…</span>
+                    </x-filament::button>
+                    <x-filament::button icon="heroicon-o-printer" color="success" wire:click="baslangicBirlesikPdfIndir" wire:loading.attr="disabled" wire:target="baslangicBirlesikPdfIndir">
+                        <span wire:loading.remove wire:target="baslangicBirlesikPdfIndir">Tek Birleşik Yazdırılabilir PDF İndir (Kapaklı)</span>
+                        <span wire:loading wire:target="baslangicBirlesikPdfIndir">Birleşik PDF hazırlanıyor…</span>
+                    </x-filament::button>
+                </div>
+            </div>
+        </x-filament::section>
+
         <x-filament::section>
             <div class="mep-ozet">
                 <div class="mep-sayi" role="status" aria-atomic="true">
