@@ -381,6 +381,7 @@ class IsbasiEgitim extends Page
                     FileUpload::make('dosya')->label('Sunum Dosyası (PowerPoint/PDF)')
                         ->disk('public')
                         ->directory(fn () => 'egitim-sunumlari/'.Filament::auth()->id())
+                        ->storeFileNamesIn('dosya_adi')
                         ->acceptedFileTypes([
                             'application/pdf',
                             'application/vnd.ms-powerpoint',
@@ -394,7 +395,7 @@ class IsbasiEgitim extends Page
                         'user_id' => Filament::auth()->id(),
                         'gorev' => $data['gorev'],
                         'baslik' => $data['baslik'],
-                        'dosya_adi' => basename($data['dosya']),
+                        'dosya_adi' => $data['dosya_adi'] ?: basename($data['dosya']),
                         'dosya_yolu' => $data['dosya'],
                         'boyut' => Storage::disk('public')->exists($data['dosya']) ? Storage::disk('public')->size($data['dosya']) : 0,
                     ]);
