@@ -285,7 +285,8 @@
     /* Mobil off-canvas taşma koruması, kapatma butonu ve 390px topbar hizalaması */
     .mehse-mobil-menu-ust { display: none; }
     @media (max-width: 1023px) {
-        .fi-sidebar { max-width: min(86vw, 280px) !important; overflow-x: hidden !important; }
+        .fi-sidebar { max-width: min(86vw, 280px) !important; overflow-x: hidden !important; z-index: 50 !important; }
+        .fi-sidebar-close-overlay { z-index: 40 !important; }
         .fi-sidebar-nav { overflow-x: hidden !important; }
         .mehse-mobil-menu-ust {
             display: flex; align-items: center; justify-content: space-between;
@@ -300,7 +301,10 @@
         }
     }
     @media (max-width: 639px) {
-        .fi-topbar { padding-inline: .6rem !important; max-width: 100vw !important; overflow-x: clip !important; }
+        .fi-topbar { padding-inline: .4rem !important; column-gap: .25rem !important; max-width: 100vw !important; overflow-x: clip !important; }
+        .fi-topbar nav, .fi-topbar-start, .fi-topbar-end { gap: .22rem !important; min-width: 0 !important; }
+        .fi-topbar .fi-global-search-ctn, .fi-topbar .fi-global-search-field { width: 2.25rem !important; max-width: 2.25rem !important; min-width: 0 !important; }
+        .fi-topbar .fi-icon-btn { width: 1.95rem !important; height: 1.95rem !important; }
         .fi-topbar nav { gap: .35rem !important; min-width: 0 !important; }
         .fi-user-avatar { width: 1.9rem !important; height: 1.9rem !important; flex-shrink: 0 !important; }
     }
