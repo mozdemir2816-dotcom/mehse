@@ -22,6 +22,7 @@ class TebligLogu extends Model
         'EMAIL_DELIVERED' => 'E-posta Bildirimi İletildi',
         'EMAIL_FAILED' => 'E-posta Bildirimi İletilemedi (Hata)',
         'SMS_SENT' => 'SMS Bildirimi Gönderildi',
+        'WHATSAPP_SENT' => 'WhatsApp Bildirimi Gönderildi',
         'VIEWED' => 'İşveren Tarafından Görüntülendi',
         'OTP_SENT' => 'Tek Kullanımlık Doğrulama Kodu (OTP) Gönderildi',
         'ACKNOWLEDGED' => 'Tebellüğ Edildi / Onaylandı',

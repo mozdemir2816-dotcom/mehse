@@ -294,6 +294,22 @@ class RiskDegerlendirmesi extends Model
         $ramak = $firma->olayKayitlari()->where('olay_tipi', 'ramak_kala')->whereDate('olay_tarihi', '>', $tarih)->count();
         $mh = $firma->meslekHastaligiBildirimleri()->whereDate(\Illuminate\Support\Facades\DB::raw('COALESCE(tani_tarihi, ogrenme_tarihi, created_at)'), '>', $tarih)->count();
         $ekipman = $firma->isEkipmanlari()->where('aktif', true)->whereDate('created_at', '>', $tarih)->count();
+        $qrRamak = \Illuminate\Support\Facades\Schema::hasTable('ramak_kala_bildirimleri')
+            ? RamakKalaBildirimi::query()->where('company_id', $firma->id)->whereDate('created_at', '>', $tarih)->count()
+            : 0;
+        $ramak += $qrRamak;
+        $kimyasal = \Illuminate\Support\Facades\Schema::hasTable('kimyasal_urunler')
+            ? KimyasalUrun::query()->where('firma_id', $firma->id)->where('aktif', true)->whereDate('created_at', '>', $tarih)->count()
+            : 0;
+        $olcumAsim = \Illuminate\Support\Facades\Schema::hasTable('ortam_olcumleri')
+            ? OrtamOlcumu::query()->where('firma_id', $firma->id)->get()->sum(function (OrtamOlcumu $o) use ($tarih): int {
+                return collect($o->olcumler ?? [])->filter(function ($m) use ($tarih): bool {
+                    return ($m['sonuc'] ?? null) === 'asim'
+                        && filled($m['olcum_tarihi'] ?? null)
+                        && \Illuminate\Support\Carbon::parse($m['olcum_tarihi'])->gt($tarih);
+                })->count();
+            })
+            : 0;
 
         if ($kaza) {
             $gerekce[] = $kaza.' iş kazası';
@@ -306,6 +322,12 @@ class RiskDegerlendirmesi extends Model
         }
         if ($ekipman) {
             $gerekce[] = $ekipman.' yeni iş ekipmanı';
+        }
+        if ($kimyasal) {
+            $gerekce[] = $kimyasal.' yeni tehlikeli kimyasal';
+        }
+        if ($olcumAsim) {
+            $gerekce[] = $olcumAsim.' ortam ölçümü sınır değer aşımı';
         }
 
         return $gerekce;

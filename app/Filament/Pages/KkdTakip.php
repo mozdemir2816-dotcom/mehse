@@ -730,11 +730,67 @@ class KkdTakip extends Page
         if (! $this->firma || ! in_array($durum, ['onaylandi', 'teslim_edildi', 'reddedildi'], true)) {
             return;
         }
-        $t = \App\Models\KkdTalebi::where('firma_id', $this->firma->id)->find($id);
+        $t = \App\Models\KkdTalebi::where('firma_id', $this->firma->id)->with('calisan')->find($id);
         if (! $t) {
             return;
         }
+        $oncekiDurum = $t->durum;
         $t->update(['durum' => $durum]);
+
+        // Talep "Teslim Edildi" olunca otomatik KKD zimmet kaydı aç + eşleşen stoktan düş
+        if ($durum === 'teslim_edildi' && $oncekiDurum !== 'teslim_edildi') {
+            $kart = $this->firma->kkdStokKartlari()
+                ->get()
+                ->first(function (KkdStokKarti $k) use ($t): bool {
+                    $vade = $k->vade();
+                    $sktGecmis = $vade !== null && $vade->isPast() && ! $vade->isToday();
+
+                    return ! $sktGecmis
+                        && (int) $k->mevcut >= 1
+                        && mb_strtolower(trim((string) $k->tur), 'UTF-8') === mb_strtolower(trim((string) $t->kkd_turu), 'UTF-8');
+                });
+
+            $z = $this->firma->kkdZimmetleri()->create([
+                'calisan_id' => $t->calisan_id,
+                'kkd_stok_karti_id' => $kart?->id,
+                'personel_ad_soyad' => $t->calisan_ad_soyad ?: ($t->calisan?->ad_soyad ?? 'Personel'),
+                'bolum' => $t->calisan?->gorev ?: $t->calisan?->departman,
+                'kategori' => $kart?->kategori,
+                'tur' => $t->kkd_turu,
+                'marka' => $kart?->marka,
+                'model' => $kart?->model,
+                'beden' => $t->beden ?: $kart?->beden,
+                'adet' => 1,
+                'teslim_tarihi' => now()->toDateString(),
+                'son_kullanma' => $kart?->son_kullanma,
+                'yenileme_tarihi' => $kart?->yenileme_tarihi,
+                'durum' => 'teslim_edildi',
+                'teslim_eden' => Filament::auth()->user()?->name,
+                'aciklama' => 'Çalışan KKD talebinden (#'.$t->id.') otomatik zimmetlendi.',
+            ]);
+
+            if ($kart) {
+                KkdStok::zimmetCikisi($z->load('stokKarti'));
+                $guncelKart = $kart->fresh();
+                if ($guncelKart && (int) $guncelKart->asgari > 0 && (int) $guncelKart->mevcut <= (int) $guncelKart->asgari) {
+                    Notification::make()
+                        ->warning()
+                        ->title('Asgari KKD Stok Uyarısı')
+                        ->body("{$guncelKart->etiket()} stoğu {$guncelKart->mevcut} adede düştü (asgari: {$guncelKart->asgari}).")
+                        ->send();
+                }
+            }
+
+            $this->yenile();
+            Notification::make()
+                ->title('KKD teslim edildi ve otomatik zimmetlendi')
+                ->body($z->zimmet_no.' — '.$z->personel_ad_soyad.($kart ? ' (stoktan 1 adet düşüldü)' : ''))
+                ->success()
+                ->send();
+
+            return;
+        }
+
         unset($this->kkdTalepleri);
         Notification::make()->title('KKD talebi güncellendi: '.\App\Models\KkdTalebi::DURUMLAR[$durum])->success()->send();
     }

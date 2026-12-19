@@ -57,7 +57,8 @@ class TebligPolicy
 
     public function dispute(User|IsyeriHesabi $aktor, Teblig $teblig): bool
     {
-        return $this->acknowledge($aktor, $teblig);
+        return $this->acknowledge($aktor, $teblig)
+            && $teblig->status !== 'ACKNOWLEDGED';
     }
 
     public function downloadPdf(User|IsyeriHesabi $aktor, Teblig $teblig): bool

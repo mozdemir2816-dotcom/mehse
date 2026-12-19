@@ -302,7 +302,19 @@ class ZiyaretciYonetimi extends Page
 
     public function sil(int $id): void
     {
-        $this->ziyaretci($id)->delete();
+        $z = $this->ziyaretci($id);
+
+        if ($z->giris_zamani !== null) {
+            Notification::make()
+                ->danger()
+                ->title('Geçmiş ziyaretçi kaydı silinemez')
+                ->body('Giriş/çıkış kaydı oluşmuş ziyaretçiler 6331 denetim izi gereği arşivde saklanır; yalnızca henüz giriş yapmamış planlı kayıtlar silinebilir.')
+                ->send();
+
+            return;
+        }
+
+        $z->delete();
         $this->yenile();
     }
 

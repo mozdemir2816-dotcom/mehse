@@ -1018,13 +1018,14 @@ return [
                 ['ad' => 'İyonlaştırıcı Radyasyon', 'periyot_ay' => 12, 'birim' => 'mSv', 'sinir_deger' => '20'],
             ],
             'Toz Maruziyeti' => [
-                ['ad' => 'Toplam Toz', 'periyot_ay' => 24, 'birim' => 'mg/m³', 'sinir_deger' => '—'],
-                ['ad' => 'Solunabilir Toz', 'periyot_ay' => 24, 'birim' => 'mg/m³', 'sinir_deger' => '—'],
+                ['ad' => 'Toplam Toz (İnert — Tozla Mücadele Yön. EK-1)', 'periyot_ay' => 24, 'birim' => 'mg/m³', 'sinir_deger' => '15'],
+                ['ad' => 'Solunabilir Toz (İnert — Tozla Mücadele Yön. EK-1)', 'periyot_ay' => 24, 'birim' => 'mg/m³', 'sinir_deger' => '5'],
                 // PM sınırları (HKDY: PM10 günlük 50 / yıllık 40 µg/m³) dış ortam hava kalitesi içindir; işyeri iç ortamı için
                 // yasal sınır olmadığından boş bırakıldı.
                 ['ad' => 'Partikül Madde PM10', 'periyot_ay' => 24, 'birim' => 'µg/m³', 'sinir_deger' => '—'],
                 ['ad' => 'Partikül Madde PM2.5', 'periyot_ay' => 24, 'birim' => 'µg/m³', 'sinir_deger' => '—'],
                 ['ad' => 'Kristal Yapıda Silika (Kuvars)', 'periyot_ay' => 12, 'birim' => 'mg/m³', 'sinir_deger' => '0.1'],
+                ['ad' => 'Asbest Lifleri (Asbestle Çalışmalarda İSG Yön. m.11)', 'periyot_ay' => 12, 'birim' => 'lif/cm³', 'sinir_deger' => '0.1'],
                 ['ad' => 'Ahşap Tozu', 'periyot_ay' => 24, 'birim' => 'mg/m³', 'sinir_deger' => '5'],
                 ['ad' => 'Un / Tahıl Tozu', 'periyot_ay' => 24, 'birim' => 'mg/m³', 'sinir_deger' => '—'],
             ],

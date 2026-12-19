@@ -59,11 +59,35 @@ class FirmaForm
                         ->placeholder('Standart (sistem çıktısı)')
                         ->helperText('Hastane formu seçilirse bu firmanın Fine-Kinney risk değerlendirmeleri Excel/PDF çıktısında hastanenin kendi formatında üretilir.'),
                     TextInput::make('sgk_sicil_no')->label('SGK sicil no')->maxLength(50)
+                        ->placeholder('26 haneli SGK işyeri sicil no')
                         ->live(onBlur: true)
                         ->afterStateUpdated(fn (?string $state, Get $get, Set $set, ?Model $record) => static::katiptenDoldur($state, $get, $set, $record))
-                        ->helperText(fn () => KatipSozlesmeIceAktarici::liste((int) Filament::auth()->id())
-                            ? 'SGK veya İSG-KATİP no yazın: yüklü KATİP listesinde varsa diğer bilgiler otomatik dolar.'
-                            : null),
+                        ->rule(fn (?Model $record) => function (string $attribute, $value, \Closure $fail) use ($record): void {
+                            $deger = trim((string) $value);
+                            if ($deger === '') {
+                                return;
+                            }
+                            if ($record && trim((string) $record->sgk_sicil_no) === $deger) {
+                                return;
+                            }
+                            $cozum = SgkSicilCozumleyici::cozumle($deger);
+                            if (! $cozum['gecerli']) {
+                                $fail($cozum['hata'] ?? 'SGK işyeri sicil numarası 26 rakamdan oluşmalıdır.');
+                            }
+                        })
+                        ->helperText(function (Get $get): ?string {
+                            $mevcut = trim((string) ($get('sgk_sicil_no') ?? ''));
+                            if ($mevcut !== '') {
+                                $cozum = SgkSicilCozumleyici::cozumle($mevcut);
+                                if (! $cozum['gecerli']) {
+                                    return '⚠ '.$cozum['hata'];
+                                }
+                            }
+
+                            return KatipSozlesmeIceAktarici::liste((int) Filament::auth()->id())
+                                ? 'SGK veya İSG-KATİP no yazın: yüklü KATİP listesinde varsa diğer bilgiler otomatik dolar.'
+                                : '26 haneli SGK işyeri sicil numarası (boşluklu veya bitişik girilebilir).';
+                        }),
                     TextInput::make('vergi_no')->label('Vergi no')->maxLength(20),
                     TextInput::make('katip_no')->label('İSG-KATİP işyeri no')->maxLength(50)
                         ->live(onBlur: true)

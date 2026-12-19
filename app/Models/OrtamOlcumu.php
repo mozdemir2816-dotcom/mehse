@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * İş Hijyeni / Ortam Ölçümleri Takibi — firma başına bir kayıt. Her ölçüm satırı
@@ -61,7 +62,41 @@ class OrtamOlcumu extends Model
 
                 return $m;
             })->values()->all();
+
+            // Kaldırılan satır veya geçmiş kayıtlarındaki yetim laboratuvar PDF'lerini temizle
+            $eskiDosyalar = static::dosyaYollariniTopla($eskiListe);
+            $yeniDosyalar = static::dosyaYollariniTopla($o->olcumler ?? []);
+            foreach (array_diff($eskiDosyalar, $yeniDosyalar) as $yetim) {
+                Storage::disk('local')->delete($yetim);
+            }
         });
+
+        static::deleting(function (OrtamOlcumu $o): void {
+            foreach (static::dosyaYollariniTopla($o->olcumler ?? []) as $dosya) {
+                Storage::disk('local')->delete($dosya);
+            }
+        });
+    }
+
+    /** @return array<int, string> */
+    private static function dosyaYollariniTopla(array $olcumler): array
+    {
+        $yollar = [];
+        foreach ($olcumler as $satir) {
+            if (! is_array($satir)) {
+                continue;
+            }
+            if (filled($satir['rapor_dosyasi'] ?? null)) {
+                $yollar[] = (string) $satir['rapor_dosyasi'];
+            }
+            foreach ((array) ($satir['gecmis'] ?? []) as $g) {
+                if (is_array($g) && filled($g['rapor_dosyasi'] ?? null)) {
+                    $yollar[] = (string) $g['rapor_dosyasi'];
+                }
+            }
+        }
+
+        return array_values(array_unique($yollar));
     }
 
     /**

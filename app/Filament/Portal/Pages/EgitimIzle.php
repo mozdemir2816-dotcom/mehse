@@ -74,6 +74,12 @@ class EgitimIzle extends Page
 
         $dersler = $a->paket->dersler;
         $this->aktifDersId = $dersler->firstWhere('id', $this->ders)?->id ?? $dersler->first()?->id;
+        if ($this->aktifDersId) {
+            $acilisAnahtari = $this->oturumAnahtari('ders-acilis-'.$this->aktifDersId);
+            if (! session()->has($acilisAnahtari)) {
+                session()->put($acilisAnahtari, now()->getTimestamp());
+            }
+        }
 
         if ($a->basariliMi()) {
             $this->mod = 'sonuc';
@@ -169,7 +175,29 @@ class EgitimIzle extends Page
             return;
         }
 
+        // RG 02.04.2026 Md.12/5: YouTube dışı videolarda 0. saniyede atlama engeli
+        $acilisAnahtari = $this->oturumAnahtari('ders-acilis-'.$dersId);
+        $acilis = (int) session()->get($acilisAnahtari, 0);
+        if ($acilis === 0) {
+            $acilis = now()->getTimestamp();
+            session()->put($acilisAnahtari, $acilis);
+        }
+        $hedefSure = (int) ($ders->sure_sn ?: 60);
+        $asgariSn = max(30, min(180, (int) floor($hedefSure * 0.5)));
+        $gecen = max(0, now()->getTimestamp() - $acilis);
+        if ($gecen < $asgariSn) {
+            $kalan = $asgariSn - $gecen;
+            Notification::make()
+                ->warning()
+                ->title('Ders süresi henüz dolmadı')
+                ->body("Bu dersi tamamlayabilmek için en az {$kalan} saniye daha izlemeniz gerekiyor (RG 02.04.2026 Md.12/5).")
+                ->send();
+
+            return;
+        }
+
         $ilerleme = EgitimDersIlerlemesi::firstOrNew(['egitim_atamasi_id' => $a->id, 'egitim_dersi_id' => $dersId]);
+        $ilerleme->izlenen_sn = max((int) $ilerleme->izlenen_sn, $gecen);
         $ilerleme->izleme_yuzdesi = 100;
         $this->isaretle($ilerleme, $a);
         $this->oturum()?->nabiz();

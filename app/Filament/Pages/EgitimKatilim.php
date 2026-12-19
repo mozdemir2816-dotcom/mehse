@@ -1504,8 +1504,8 @@ Formda yazdığınız gibi görünür; Çalışanlar sayfasından düzeltebilirs
                 ->icon('heroicon-o-video-camera')
                 ->color('primary')
                 ->visible(fn () => $this->firma !== null)
-                ->modalHeading('Canlı Eğitim / Özel Eğitim Oturumu (≥70 Puan QR Sertifika)')
-                ->modalDescription('Temel İSG, Yüksekte Çalışma (8 sa), İşyeri Hijyeni (4 sa) veya Gıda/Su Hijyeni (4 sa) oturumu açın. Katılımcılar sınav linkini tamamlayıp ≥70 puan aldığında QR doğrulamalı sertifikasını anında indirir.')
+                ->modalHeading('Canlı Eğitim / Özel Eğitim Oturumu (≥'.config('isg.egitim.gecme_puani', 60).' Puan QR Sertifika)')
+                ->modalDescription('Temel İSG, Yüksekte Çalışma (8 sa), İşyeri Hijyeni (4 sa) veya Gıda/Su Hijyeni (4 sa) oturumu açın. Katılımcılar sınav linkini tamamlayıp ≥'.config('isg.egitim.gecme_puani', 60).' puan aldığında QR doğrulamalı sertifikasını anında indirir.')
                 ->modalSubmitActionLabel('Canlı Eğitim & Sınav Linki Oluştur')
                 ->schema([
                     \Filament\Forms\Components\Select::make('kategori')

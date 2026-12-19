@@ -354,6 +354,10 @@ class TebligServisi
             throw new LogicException('Taslak tebliğe itiraz edilemez.');
         }
 
+        if ($teblig->status === 'ACKNOWLEDGED') {
+            throw new LogicException('Tebellüğ edilmiş (onaylanmış) bir tebliğe sonradan itiraz edilemez.');
+        }
+
         $metin = trim($gerekce);
         if (mb_strlen($metin) < 10) {
             throw new LogicException('İtiraz / şerh gerekçesi en az 10 karakter olmalıdır.');
@@ -369,6 +373,37 @@ class TebligServisi
             'actor_name' => trim($onaylayanAd),
             'dispute_reason' => $metin,
         ], $request);
+
+        // Gönderen İSG Uzmanı / İşyeri Hekimine itiraz bildirimi (DB + e-posta)
+        $gonderen = $teblig->gonderen;
+        if ($gonderen instanceof User) {
+            $firmaAd = $teblig->firma?->unvan ?: 'İşyeri';
+            try {
+                \Filament\Notifications\Notification::make()
+                    ->warning()
+                    ->title("Tebliğe İtiraz / Şerh Girildi ({$teblig->teblig_no})")
+                    ->body("{$firmaAd} — {$teblig->title} · Gerekçe: ".Str::limit($metin, 160))
+                    ->sendToDatabase($gonderen);
+            } catch (Throwable) {
+                // Sessiz devam
+            }
+
+            if (filled($gonderen->email)) {
+                try {
+                    Mail::raw(
+                        "MEHSE İSG — İşveren Tebliğ İtiraz / Şerh Bildirimi\n\n"
+                        ."Tebliğ No: {$teblig->teblig_no}\n"
+                        ."Firma: {$firmaAd}\n"
+                        ."Başlık: {$teblig->title}\n"
+                        .'İtiraz Eden: '.(trim($onaylayanAd) ?: 'İşveren')."\n"
+                        ."Gerekçe: {$metin}\n",
+                        fn ($m) => $m->to($gonderen->email)->subject("Tebliğ İtiraz Bildirimi ({$teblig->teblig_no}) — {$firmaAd}"),
+                    );
+                } catch (Throwable) {
+                    // Mail hatası itiraz kaydını geri almaz
+                }
+            }
+        }
 
         return $teblig->fresh(['ekler', 'loglar']);
     }
@@ -554,6 +589,45 @@ class TebligServisi
             }
         }
 
+        $aktifHesaplar = $teblig->firma?->isyeriHesaplari()->where('aktif', true)->get() ?? collect();
+        $bildirim = new \App\Notifications\YeniIsgTebligiBildirimi($teblig);
+
+        // 1) Sistem içi (database) bildirim — aktif işveren hesaplarına
+        foreach ($aktifHesaplar as $hesap) {
+            try {
+                $hesap->notifications()->create([
+                    'id' => Str::uuid()->toString(),
+                    'type' => \App\Notifications\YeniIsgTebligiBildirimi::class,
+                    'data' => $bildirim->toDatabase($hesap),
+                ]);
+            } catch (Throwable) {
+                // DB bildirim hatası gönderimi kesmez
+            }
+        }
+
+        // 2) WhatsApp Cloud API bildirimi (yapılandırılmış ve telefon varsa)
+        $waTelefon = $teblig->receiver_phone ?: ($aktifHesaplar->first()?->telefon ?: $teblig->firma?->telefon);
+        if (filled($waTelefon) && class_exists(WhatsAppCloudServisi::class)) {
+            try {
+                $waVeri = $bildirim->toWhatsApp($aktifHesaplar->first() ?? new \Illuminate\Notifications\AnonymousNotifiable);
+                $waSonuc = WhatsAppCloudServisi::gonder(
+                    (string) $waTelefon,
+                    (string) ($waVeri['message'] ?? ''),
+                    (array) ($waVeri['template_params'] ?? []),
+                    array_key_exists('template_name', $waVeri) ? (string) $waVeri['template_name'] : null,
+                );
+                if ($waSonuc['ok'] ?? false) {
+                    self::logla($teblig, 'WHATSAPP_SENT', null, [
+                        'to' => $waTelefon,
+                        'message_id' => $waSonuc['message_id'] ?? null,
+                    ], $request);
+                }
+            } catch (Throwable) {
+                // WhatsApp yapılandırılmamışsa veya erişilemezse sessiz geç
+            }
+        }
+
+        // 3) SMS bildirimi (varsa)
         if (filled($teblig->receiver_phone) && class_exists(SmsGonderici::class) && method_exists(SmsGonderici::class, 'gonder')) {
             try {
                 $smsSonuc = SmsGonderici::gonder(

@@ -282,6 +282,28 @@ class IsbasiEgitim extends Page
         ]);
         $t->save();
 
+        // 6331 m.17/1: İşbaşı eğitimi işe giriş tarihinden sonra yapıldıysa uzman uyarılır (kayıt yine de alınır).
+        if (filled($this->egitimTarihi)) {
+            $calisan = \App\Models\Calisan::query()
+                ->where('firma_id', $this->firma->id)
+                ->where(function ($q): void {
+                    if (filled($this->calisanTc)) {
+                        $q->where('tc', trim((string) $this->calisanTc));
+                    } else {
+                        $q->where('ad_soyad', trim((string) $this->calisanAdSoyad));
+                    }
+                })
+                ->first();
+
+            if ($calisan?->ise_giris && \Illuminate\Support\Carbon::parse($this->egitimTarihi)->gt($calisan->ise_giris)) {
+                Notification::make()
+                    ->warning()
+                    ->title('Gecikmeli İşbaşı Eğitimi Uyarısı (6331 m.17/1)')
+                    ->body("Eğitim tarihi (".\Illuminate\Support\Carbon::parse($this->egitimTarihi)->format('d.m.Y')."), çalışanın işe giriş tarihinden ({$calisan->ise_giris->format('d.m.Y')}) sonradır. Mevzuata göre işbaşı eğitimi fiilen işe başlamadan önce verilmelidir.")
+                    ->send();
+            }
+        }
+
         unset($this->gecmisTutanaklar);
 
         return $t;
