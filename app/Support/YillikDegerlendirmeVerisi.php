@@ -499,11 +499,11 @@ class YillikDegerlendirmeVerisi
                 }
 
                 $toplamKaza = $o->count() + $raporlar->count();
-                $yaralanan = $o->pluck('etkilenen_ad_soyad')->filter()->count() + $raporlar->pluck('calisan_ad_soyad')->filter()->count();
+                $yaralanan = $o->pluck('etkilenen_ad_soyad')->filter()->count() + $raporlar->pluck('kazazede_ad_soyad')->filter()->count();
                 $kayipGun = (int) $o->sum('kayip_gun_sayisi') + (int) $raporlar->sum('kayip_gun_sayisi');
                 $sgkBildirilen = $o->where('sgk_bildirimi_yapildi', true)->count() + $raporlar->where('sgk_bildirimi_yapildi', true)->count();
                 $kokNeden = $o->filter(fn ($x) => filled($x->kok_neden))->count()
-                    + $raporlar->filter(fn ($x) => filled($x->kok_neden_ozeti ?? null) || ! empty($x->bes_neden))->count();
+                    + $raporlar->filter(fn ($x) => filled($x->kaza_nedeni ?? null) || ! empty($x->bes_neden))->count();
                 $tarihler = $o->pluck('olay_tarihi')->merge($raporlar->pluck('kaza_tarihi'));
 
                 return [
@@ -664,7 +664,7 @@ class YillikDegerlendirmeVerisi
 
         $kaza = OlayKaydi::query()->where('firma_id', $f->id)->where('olay_tipi', 'is_kazasi')->whereBetween('olay_tarihi', [$bas, $son])->get(['kayip_gun_sayisi', 'kok_neden']);
         $kazaRapor = Schema::hasTable('is_kazasi_raporlari')
-            ? IsKazasiRaporu::query()->where('firma_id', $f->id)->whereBetween('kaza_tarihi', [$bas, $son])->get(['kayip_gun_sayisi', 'kok_neden_ozeti'])
+            ? IsKazasiRaporu::query()->where('firma_id', $f->id)->whereBetween('kaza_tarihi', [$bas, $son])->get(['kayip_gun_sayisi', 'kaza_nedeni'])
             : collect();
         $ramak = OlayKaydi::query()->where('firma_id', $f->id)->where('olay_tipi', 'ramak_kala')->whereBetween('olay_tarihi', [$bas, $son])->count()
             + (Schema::hasTable('ramak_kala_bildirimleri')
@@ -672,7 +672,7 @@ class YillikDegerlendirmeVerisi
                 : 0);
         $toplamKaza = $kaza->count() + $kazaRapor->count();
         $toplamKayipGun = (int) $kaza->sum('kayip_gun_sayisi') + (int) $kazaRapor->sum('kayip_gun_sayisi');
-        $kokNedenler = $kaza->pluck('kok_neden')->merge($kazaRapor->pluck('kok_neden_ozeti'))->filter()->take(3)->implode('; ');
+        $kokNedenler = $kaza->pluck('kok_neden')->merge($kazaRapor->pluck('kaza_nedeni'))->filter()->take(3)->implode('; ');
         $sonuc['genel_2'] = ['sonuc' => 'İş kazası: '.$toplamKaza.'; ramak kala: '.$ramak.'; kayıp iş günü: '.$toplamKayipGun.'. Öne çıkan kök nedenler: '
             .($kokNedenler ?: '…').'. Tekrarını önlemek için kararlar: … .'];
 

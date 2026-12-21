@@ -268,10 +268,10 @@ class Faz1KritikGuclendirmeTest extends TestCase
         IsKazasiRaporu::create([
             'firma_id' => $this->firma->id,
             'kaza_tarihi' => '2026-05-10',
-            'calisan_ad_soyad' => 'Hasan Demir',
+            'kazazede_ad_soyad' => 'Hasan Demir',
             'kayip_gun_sayisi' => 6,
             'sgk_bildirimi_yapildi' => true,
-            'kok_neden_ozeti' => 'Koruyucu kapak iptal edilmiş',
+            'kaza_nedeni' => 'Koruyucu kapak iptal edilmiş',
         ]);
 
         RamakKalaBildirimi::create([
