@@ -258,7 +258,7 @@ class HapOyeTebligServisi
                 'senaryo_gorevleri' => [
                     'deprem' => [
                         'Hızlı hasar tespit raporu (Form-05) gelmeden hasarlı bloklara hasta alınmasını yasakla; gerekirse Alternatif OYM\'yi aktive et.',
-                        'Hastane Afet Triyaj Alanının açılması ve UMKE personelinin (EK 4-N) devreye alınması talimatını ver.',
+                        'Hastane Afet Triyaj Alanının açılması ve 6 hastane afet timinin (UMKE timleri, EK 4-N; Yönetmelik Md. 19) devreye alınması talimatını ver.',
                         'Yatak kapasitesini %5 (+72 afet yatağı) artır ve erken taburcu / elektif vaka iptali kararını duyur.',
                     ],
                     'yangin' => [
@@ -460,7 +460,7 @@ class HapOyeTebligServisi
                 ],
                 'temel_formlar' => self::isatFormlari([2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 15, 16, 17, 18, 20, 21, 22, 23, 28, 29, 35]),
                 'senaryo_gorevleri' => [
-                    'deprem' => ['Afet Triyaj Alanını aç, UMKE personelini (EK 4-N) konuşlandır, travma ameliyathanelerini önceliklendir.'],
+                    'deprem' => ['Afet Triyaj Alanını aç, 6 hastane afet timini (UMKE timleri, EK 4-N) konuşlandır, travma ameliyathanelerini önceliklendir.'],
                     'yangin' => ['Kırmızı Kod söndürme/kurtarma müdahalesini, duman kapılarının kapatılmasını ve yatay/dikey tahliyeyi saha düzeyinde yönet.'],
                     'sel' => ['Yaralanmalara ve hastaneye gelebilecek hastalara karşı hazırlıklı ol; İlk Yardım ekibinin yaralılara müdahalesini ve acil servise yönlendirmeyi sağla (HAP Plan 7.4, 7.6.2).', 'Güvenlik Sorumlusu ile çevre güvenliğini, birim sorumluları ile riskli birimlerdeki hastaların gerekirse üst katlara tahliyesini koordine et.'],
                     'kbrn' => ['KBRN Sorumlusu ile dekontaminasyon ünitesini ve Güvenlik Sorumlusu ile hastane giriş izolasyonunu anında devreye al.'],
