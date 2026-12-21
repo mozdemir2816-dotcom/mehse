@@ -193,6 +193,8 @@
         @include('filament.pages.partials.hap-sekme-ofis')
     @elseif ($aktifSekme === 'word')
         @include('filament.pages.partials.hap-sekme-word')
+    @elseif ($aktifSekme === 'sihirbaz')
+        @include('filament.pages.partials.hap-sekme-sihirbaz')
 
     @elseif ($aktifSekme === 'ayarlar')
         <x-filament::section icon="heroicon-o-calendar-days" icon-color="primary">

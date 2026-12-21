@@ -13,6 +13,7 @@ use App\Support\HapOfisGorevleriServisi;
 use App\Support\HapOyeTebligServisi;
 use App\Support\HapRehberVeArsivServisi;
 use App\Support\HapWordTabloServisi;
+use App\Support\HapYeniYilSihirbaziServisi;
 use App\Support\HapYonetimServisi;
 use App\Support\HapYoraVeBakimServisi;
 use BackedEnum;
@@ -81,6 +82,7 @@ class HapYonetimi extends Page
         'eksikler' => '13. Eksikler & Teyit',
         'cikti' => '14. Devir, Excel & Word',
         'word' => '15. Word Tablo Takibi',
+        'sihirbaz' => '16. Yeni Yıl Sihirbazı',
     ];
 
     #[Url(as: 'sekme', history: true, except: 'ofis')]
@@ -624,6 +626,126 @@ class HapYonetimi extends Page
         $takip['metin_degisiklikleri'] = array_values($takip['metin_degisiklikleri']);
         HapWordTabloServisi::takipKaydet($takip);
         $this->wordTazele();
+    }
+
+    // ───────────────────────── Yeni Yıl Sihirbazı ─────────────────────────
+
+    /** Adım notları (adım kodu => not) */
+    public array $sihirbazNotlar = [];
+
+    /** İstatistik paragrafı yeni metinleri (md5(eski) => yeni metin) */
+    public array $sihirbazIstatistik = [];
+
+    public bool $sihirbazOnizlemeAcik = false;
+
+    /** Tam plan şablonunun düz metni (gösterge/istatistik/önizleme sayımı için). */
+    private function sihirbazSablonMetni(): string
+    {
+        $adlar = array_column($this->sablonlar, 'ad');
+        if ($adlar === []) {
+            return '';
+        }
+        $ad = collect($adlar)->first(fn ($a) => str_contains((string) $a, 'Tam_Plan')) ?? $adlar[0];
+        try {
+            return HapWordTabloServisi::sablonMetni(HapYonetimServisi::sablonKlasoru().DIRECTORY_SEPARATOR.basename((string) $ad));
+        } catch (Throwable) {
+            return '';
+        }
+    }
+
+    /** @return array<string, mixed> */
+    #[Computed]
+    public function sihirbaz(): array
+    {
+        $metin = $this->sihirbazSablonMetni();
+        $py = HapYeniYilSihirbaziServisi::planYili($this->veri);
+        $kayitli = HapYeniYilSihirbaziServisi::istatistikMetinleri();
+        $istatistik = [];
+        foreach (HapYeniYilSihirbaziServisi::istatistikParagraflari($metin, $py) as $p) {
+            $anahtar = md5($p['metin']);
+            $istatistik[] = $p + ['anahtar' => $anahtar, 'yeni' => $kayitli[$p['metin']] ?? ''];
+        }
+
+        return [
+            'plan_yili' => $py,
+            'sablon_var' => $metin !== '',
+            'durum' => HapYeniYilSihirbaziServisi::durum($this->veri),
+            'eksik' => HapYeniYilSihirbaziServisi::eksikAdimlar($this->veri),
+            'gostergeler' => HapYeniYilSihirbaziServisi::gostergeListesi($this->veri, $metin),
+            'istatistik' => $istatistik,
+            'onizleme' => $this->sihirbazOnizlemeAcik ? HapYeniYilSihirbaziServisi::onizleme($this->veri, $metin) : [],
+        ];
+    }
+
+    public function sihirbazIsaretle(string $adim, string $durum): void
+    {
+        if (! isset(HapYeniYilSihirbaziServisi::ADIMLAR[$adim])) {
+            return;
+        }
+        $this->veri = HapYeniYilSihirbaziServisi::adimIsaretle($this->veri, $adim, $durum, $this->isleyenAdi(), (string) ($this->sihirbazNotlar[$adim] ?? ''));
+        $ad = HapYeniYilSihirbaziServisi::ADIMLAR[$adim]['ad'];
+        $etiket = ['guncellendi' => 'güncellendi', 'degismedi' => 'değişmedi', '' => 'işareti kaldırıldı'][$durum] ?? $durum;
+        $this->veri = HapYonetimServisi::veriKaydet($this->veri, 'Yeni Yıl Sihirbazı', "{$ad}: {$etiket}");
+        unset($this->sihirbaz);
+        Notification::make()->title("{$ad}: {$etiket}")
+            ->body($durum === 'guncellendi' ? 'Tablo 2 (Değişiklik ve Güncelleme Kayıt Çizelgesi) satırı eklendi; Word çıktısına yazılır.' : null)
+            ->success()->send();
+    }
+
+    public function sihirbazGostergeKaydet(): void
+    {
+        $degisen = [];
+        foreach (HapYeniYilSihirbaziServisi::GOSTERGELER as $kod => $g) {
+            $v = data_get($this->veri, $g['yol']);
+            if ($v === null || $v === '') {
+                continue;
+            }
+            if (! is_numeric($v) || (int) $v <= 0) {
+                Notification::make()->title($g['ad'].': geçerli bir sayı girin')->warning()->send();
+
+                return;
+            }
+            data_set($this->veri, $g['yol'], (int) $v);
+            if ((int) $v !== (int) $g['baz']) {
+                $degisen[] = $g['ad'].' '.$g['baz'].' → '.(int) $v;
+            }
+        }
+        $this->veri = HapYonetimServisi::veriKaydet($this->veri, 'Yıllık Göstergeler Kaydedildi', $degisen !== [] ? implode('; ', $degisen) : 'Tüm göstergeler planla aynı.');
+        unset($this->sihirbaz);
+        Notification::make()->title('Göstergeler kaydedildi')
+            ->body($degisen !== [] ? count($degisen).' gösterge planda geçtiği her yerde Word çıktısına yazılacak.' : 'Hiçbir gösterge değişmedi; Word metni olduğu gibi kalır.')
+            ->success()->send();
+    }
+
+    public function sihirbazIstatistikKaydet(string $anahtar): void
+    {
+        $metin = $this->sihirbazSablonMetni();
+        $hedef = null;
+        foreach (HapYeniYilSihirbaziServisi::istatistikParagraflari($metin, HapYeniYilSihirbaziServisi::planYili($this->veri)) as $p) {
+            if (md5($p['metin']) === $anahtar) {
+                $hedef = $p['metin'];
+                break;
+            }
+        }
+        if ($hedef === null) {
+            return;
+        }
+        $sonuc = HapYeniYilSihirbaziServisi::istatistikKaydet($hedef, (string) ($this->sihirbazIstatistik[$anahtar] ?? ''), $this->isleyenAdi(), $metin);
+        unset($this->sihirbaz);
+        $mesaj = [
+            'eklendi' => 'Yeni metin kaydedildi; Word indirirken bu paragrafın yerine yazılır.',
+            'guncellendi' => 'Yeni metin güncellendi.',
+            'silindi' => 'Paragraf şablondaki hâline döndü.',
+            'bulunamadi' => 'Paragraf şablonda bulunamadı.',
+            'yok' => 'Değişiklik yok.',
+        ][$sonuc['durum']] ?? '';
+        Notification::make()->title('İstatistik paragrafı')->body($mesaj)->{$sonuc['durum'] === 'bulunamadi' ? 'warning' : 'success'}()->send();
+    }
+
+    public function sihirbazOnizlemeDegistir(): void
+    {
+        $this->sihirbazOnizlemeAcik = ! $this->sihirbazOnizlemeAcik;
+        unset($this->sihirbaz);
     }
 
     public function sekmeSec(string $sekme): void
@@ -2268,6 +2390,19 @@ class HapYonetimi extends Page
         }
     }
 
+    /** Yeni Yıl Sihirbazı adımları bitmeden Word üretilirse hatırlatır (üretimi engellemez). */
+    private function sihirbazEksikUyar(): void
+    {
+        $eksik = HapYeniYilSihirbaziServisi::eksikAdimlar($this->veri);
+        if ($eksik === []) {
+            return;
+        }
+        Notification::make()
+            ->title('Yeni Yıl Sihirbazı: '.count($eksik).' adım işaretlenmedi')
+            ->body('Kontrol edilmemiş: '.implode(', ', $eksik).'. Word yine de üretildi; “16. Yeni Yıl Sihirbazı” sekmesinden tamamlayın.')
+            ->warning()->send();
+    }
+
     public function anaCiktiIndir(bool $kvkk = false): ?StreamedResponse
     {
         $sablonlar = $this->sablonlar;
@@ -2289,6 +2424,7 @@ class HapYonetimi extends Page
                 'tablo_rapor' => $sonuc['tablo_rapor'],
             ]];
             $this->tabloRaporuBildir($sonuc['tablo_rapor']);
+            $this->sihirbazEksikUyar();
 
             $tip = $kvkk ? 'KVKK Maskeli Word Üretildi' : 'İç Nüsha Word Üretildi';
             $this->veri = HapYonetimServisi::veriKaydet(
@@ -2327,6 +2463,7 @@ class HapYonetimi extends Page
             foreach ($sonuc['ozet'] as $o) {
                 $this->tabloRaporuBildir((array) ($o['tablo_rapor'] ?? []));
             }
+            $this->sihirbazEksikUyar();
 
             $toplamDuzeltme = array_sum(array_column($sonuc['ozet'], 'duzeltme'));
             $toplamMaske = array_sum(array_column($sonuc['ozet'], 'kvkk_maske'));

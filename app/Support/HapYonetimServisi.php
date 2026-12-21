@@ -25,6 +25,91 @@ class HapYonetimServisi
         'MÜDAHELE' => 'MÜDAHALE',
         'Dış Kuramlarla' => 'Dış Kurumlarla',
         'Bursa Şehir Hastanesiacil' => 'Bursa Şehir Hastanesi Acil',
+        // 21.12.2026 Word uzman incelemesi — yazım düzeltme paketi (şablon değişmez, yalnız çıktı)
+        'HAP Uygulama Yönetmeliği’nin 14’üncü maddesinde' => 'HAP Uygulama Yönetmeliği’nin 15’inci maddesinde',
+        'Acil Durum Sonlandırma Formu (Form 33)' => 'Acil Durum Sonlandırma Formu (Form 32)',
+        'Salgın Hastalık İnfluenza Ulusal Hazırlık Planı' => 'Pandemik İnfluenza Ulusal Hazırlık Planı',
+        'Salgın Hastalıkye' => 'Salgın Hastalığa',
+        'Saldırılafı Konusunda Güvenlikle İlgili Alınane Tedbirler' => 'Saldırıları Konusunda Güvenlikle İlgili Alınan Tedbirler',
+        'Standart Operasyon Prosedürü Standart Operasyon Prosedürü' => 'Standart Operasyon Prosedürü',
+        '(Bomba Tehdidi))' => '(Bomba Tehdidi)',
+        'tarafından tarafından' => 'tarafından',
+        'bitmesine kadar kadar' => 'bitmesine kadar',
+        'servisi için için' => 'servisi için',
+        'TAKİP FORMU FORMU' => 'TAKİP FORMU',
+        'HASTALIKLARI UZMANI UZMANI' => 'HASTALIKLARI UZMANI',
+        'kullanılan kullanılan' => 'kullanılan',
+        'Yoğun Yoğun Bakım' => 'Yoğun Bakım',
+        'Genel Genel Cerrahi' => 'Genel Cerrahi',
+        'Toplam Toplam' => 'Toplam',
+        'kan  kan ürün' => 'kan ürün',
+        'hasta  hasta yakın' => 'hasta ve hasta yakın',
+        'Birim Birim liderlerinden' => 'Birim liderlerinden',
+        'p Birim ersonel' => 'personel',
+        'Olay Yonetim' => 'Olay Yönetim',
+        'Proseduru' => 'Prosedürü',
+        'Prossedürü' => 'Prosedürü',
+        'Presedürü' => 'Prosedürü',
+        'Dökümantasyon' => 'Dokümantasyon',
+        'Dökümantsyon' => 'Dokümantasyon',
+        'müdahele' => 'müdahale',
+        'Müdühale' => 'Müdahale',
+        'Müdhale' => 'Müdahale',
+        'hiç bir ' => 'hiçbir ',
+        'gercekliştirilir' => 'gerçekleştirilir',
+        'yönetmenlik' => 'yönetmelik',
+        'laboratuar,' => 'laboratuvar,',
+        'SUPERVİZOR' => 'SÜPERVİZÖR',
+        'Cocuk Acil' => 'Çocuk Acil',
+        'Coçuk' => 'Çocuk',
+        'çocok' => 'çocuk',
+        'Kadin Doğum' => 'Kadın Doğum',
+        'DOĞUN ACİL' => 'DOĞUM ACİL',
+        ' yada ' => ' ya da ',
+        ' yâda ' => ' ya da ',
+        'ihtiyac ' => 'ihtiyaç ',
+        'ihtiyaclar' => 'ihtiyaçlar',
+        'Uzmani' => 'Uzmanı',
+        'duzeyini' => 'düzeyini',
+        'Hastananin' => 'Hastanenin',
+        'Yardınmcısı' => 'Yardımcısı',
+        'Taliamtı' => 'Talimatı',
+        'Taliamatları' => 'Talimatları',
+        'Elektirik' => 'Elektrik',
+        'enfeksyon' => 'enfeksiyon',
+        'Opreasyon' => 'Operasyon',
+        'Depatman' => 'Departman',
+        'tarfından' => 'tarafından',
+        'Raporlma' => 'Raporlama',
+        'Merlezi' => 'Merkezi',
+        'İletşim' => 'İletişim',
+        'göden geçir' => 'gözden geçir',
+        'Ttakip' => 'Takip',
+        'Ceerahisi' => 'Cerrahisi',
+        'Çerrahi' => 'Cerrahi',
+        'Cenel Cer' => 'Genel Cer',
+        'Hastalıları' => 'Hastalıkları',
+        'Hastalikları' => 'Hastalıkları',
+        'hastalrın' => 'hastaların',
+        'hastalarıa' => 'hastalara',
+        'Tedsvi Odsı' => 'Tedavi Odası',
+        'Ğögüs' => 'Göğüs',
+        'Gögüs' => 'Göğüs',
+        'Hizmetlei' => 'Hizmetleri',
+        'Persone Mesai' => 'Personel Mesai',
+        'Sormlusu' => 'Sorumlusu',
+        'Sorunlusu' => 'Sorumlusu',
+        'Basanak' => 'Basamak',
+        'Kalite ve estek' => 'Kalite ve Destek',
+        'TRIYAJ' => 'TRİYAJ',
+        'TAHLIYE' => 'TAHLİYE',
+        'Tiyaj' => 'Triyaj',
+        'organıze' => 'organize',
+        'hakında' => 'hakkında',
+        'Tasıma' => 'Taşıma',
+        'Yuksek' => 'Yüksek',
+        'yonelik' => 'yönelik',
+        'duzenli' => 'düzenli',
     ];
 
     public static function anaKlasor(): string
@@ -1156,6 +1241,16 @@ class HapYonetimServisi
      * @param  array<string, mixed>  $veri
      * @return array<int, array{0: string, 1: string}>
      */
+    /**
+     * Word üretiminde uygulanacak bul-değiştir listesi (Yeni Yıl Sihirbazı önizlemesi için).
+     *
+     * @return list<array{0: string, 1: string}>
+     */
+    public static function degistirmeListesiOku(array $veri): array
+    {
+        return self::degistirmeListesi($veri);
+    }
+
     private static function degistirmeListesi(array $veri): array
     {
         $ay = (array) ($veri['yillik_ayarlar'] ?? []);
@@ -1214,40 +1309,9 @@ class HapYonetimServisi
             }
         }
 
-        // Fiziki & Envanter sayısal değişiklikleri
-        $sayiEslesmeleri = [
-            [$yf['tescilli_toplam_yatak'] ?? 1435, 1435, ['1435', '1.435']],
-            [$yf['klinik_yatak'] ?? 1190, 1190, ['1190', '1.190']],
-            [$yf['yogun_bakim_yatak'] ?? 245, 245, ['245 yatak', '245 yoğun bakım']],
-            [$yf['cerrahi_servis_yatak'] ?? 500, 500, ['500 cerrahi']],
-            [$yf['dahili_servis_yatak'] ?? 690, 690, ['690 dahili']],
-            [$yf['izolasyon_odasi'] ?? 53, 53, ['53 izolasyon', '53 adet izolasyon']],
-            [$yf['poliklinik_oda_sayisi'] ?? 307, 307, ['307 poliklinik']],
-            [$yf['ameliyathane_salon_sayisi'] ?? 49, 49, ['49 ameliyathane']],
-            [$yf['su_deposu_m3'] ?? 5000, 5000, ['5000 m3', '5000 m³', '5.000 m³']],
-            [$yf['yangin_tupu_adet'] ?? 760, 760, ['760 adet yangın']],
-            [$pe['personel_genel_toplam'] ?? 7272, 7272, ['7272', '7.272']],
-            [$pe['kamu_personeli_toplam'] ?? 4911, 4911, ['4911', '4.911']],
-            [$pe['iss_firma_personeli'] ?? 2361, 2361, ['2361', '2.361']],
-            [$pe['hekim_toplam'] ?? 1357, 1357, ['1357', '1.357']],
-            [$pe['hekim_disi_saglik_toplam'] ?? 2847, 2847, ['2847', '2.847']],
-            [$pe['ventilator_toplam_adet'] ?? 205, 205, ['205 adet ventilatör', '205 ventilatör']],
-            [$pe['ilac_stok_gun'] ?? 130, 130, ['130 günlük ilaç']],
-            [$pe['tibbi_sarf_stok_gun'] ?? 93, 93, ['93 günlük tıbbi sarf']],
-        ];
-
-        foreach ($sayiEslesmeleri as [$yeniVal, $bazVal, $kalipListesi]) {
-            if ((int) $yeniVal === $bazVal) {
-                continue;
-            }
-            $yeniStr = (string) (int) $yeniVal;
-            $yeniNoktali = number_format((int) $yeniVal, 0, ',', '.');
-            foreach ($kalipListesi as $kalip) {
-                $hedef = str_contains($kalip, '.')
-                    ? str_replace(number_format($bazVal, 0, ',', '.'), $yeniNoktali, $kalip)
-                    : str_replace((string) $bazVal, $yeniStr, $kalip);
-                $reps[] = [$kalip, $hedef];
-            }
+        // Sayısal göstergeler (Yeni Yıl Sihirbazı gösterge kartı; fiziki/envanter alanları dahil)
+        foreach (HapYeniYilSihirbaziServisi::gostergeDegisiklikleri($veri) as $rep) {
+            $reps[] = $rep;
         }
 
         // Şablonda geçen yıldan kalmış yıl ifadeleri (21.12.2026 Word denetimi K5, O1)
