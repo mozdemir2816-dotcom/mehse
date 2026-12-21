@@ -533,4 +533,18 @@ class HapWordTabloTest extends TestCase
         $this->assertSame(['Sadık V.' => 'Teknik Hizmetler Müdürü'], $sonuc[1]['word_gorevler']);
         $this->assertSame('İdari ve Mali İşler Müdürü', HapKolaylikServisi::ek3bSatirlari($sonuc)[0]['gorev']);
     }
+
+    public function test_ek3_onay_sayfasi_sayfa_ve_ek_sayisini_ve_turkce_buyuk_harfi_kullanir(): void
+    {
+        $html = view('pdf.hap-ek3-onay', ['tarih' => '21.12.2026', 'veri' => [
+            'hastane_adi' => 'T.C. Sağlık Bakanlığı Bursa Şehir Hastanesi',
+            'yillik_ayarlar' => ['plan_yili' => '2027', 'sayfa_sayisi' => '1500', 'ek_sayisi' => '31'],
+            'hap_komisyonu' => [['zorunlu_gorev' => 'Başhekim (HAP Başkanı)', 'ad_soyad' => 'Doç. Dr. Ali VELİ']],
+        ]])->render();
+
+        $this->assertStringContainsString('(1500 Sayfa ve 31 adet Eklerden', $html);
+        $this->assertStringContainsString('2027 YILI BURSA ŞEHİR HASTANESİ', $html);
+        $this->assertStringContainsString('Doç. Dr. Ali VELİ<br>Hastane Başhekimi', $html);
+        $this->assertSame(20, substr_count($html, '<td class="no">'), 'Kılavuz: en az 20 satır');
+    }
 }

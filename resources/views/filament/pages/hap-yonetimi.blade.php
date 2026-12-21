@@ -231,6 +231,13 @@
                     </div>
                 </div>
                 <div>
+                    <label style="{{ $lb }}">Plan Sayfa Sayısı / Ek Sayısı (EK 3-A Onay)</label>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:.45rem">
+                        <input type="text" inputmode="numeric" wire:model="veri.yillik_ayarlar.sayfa_sayisi" style="{{ $alan }}" placeholder="1443" aria-label="Plan sayfa sayısı">
+                        <input type="text" inputmode="numeric" wire:model="veri.yillik_ayarlar.ek_sayisi" style="{{ $alan }}" placeholder="29" aria-label="Ek sayısı">
+                    </div>
+                </div>
+                <div>
                     <label style="{{ $lb }}">İl Sağlık Müdürlüğü Teslim Tarihi</label>
                     <input type="text" wire:model="veri.yillik_ayarlar.teslim_tarihi" style="{{ $alan }}" placeholder="15 Ocak 2027">
                 </div>

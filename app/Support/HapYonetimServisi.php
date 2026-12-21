@@ -1290,6 +1290,7 @@ class HapYonetimServisi
                 'ana_plan_revizyon_no' => '06',
                 'ana_plan_revizyon_tarihi' => '08.09.2026',
                 'sayfa_sayisi' => '1443',
+                'ek_sayisi' => '29',
                 'plan_yili' => '2027',
                 'teslim_tarihi' => '15 Ocak 2027',
                 'istatistik_baz_yili' => '2026',
