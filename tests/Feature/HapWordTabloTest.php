@@ -356,4 +356,23 @@ class HapWordTabloTest extends TestCase
         $this->assertStringContainsString('Uzm. Dr. Doğru KİŞİ', $metin);
         $this->assertStringNotContainsString('Uzm. Dr. Uzm. Dr.', $metin);
     }
+
+    public function test_plan_ekleri_capa_paragrafin_arkasina_bicimiyle_eklenir_tekrar_eklenmez(): void
+    {
+        $xml = '<?xml version="1.0"?><w:document><w:body>'
+            .'<w:p w14:paraId="1"><w:pPr><w:jc w:val="both"/><w:numPr><w:ilvl w:val="0"/></w:numPr></w:pPr><w:r><w:rPr><w:sz w:val="22"/></w:rPr><w:t>HAP Hazırlama </w:t></w:r><w:r><w:t>Komisyonu onaylar.</w:t></w:r></w:p>'
+            .'<w:p><w:r><w:t>Sonraki</w:t></w:r></w:p>'
+            .'</w:body></w:document>';
+        $ekler = ['x' => ['sonrasina' => 'HAP Hazırlama Komisyonu onaylar', 'kontrol' => 'Ocak & Temmuz', 'metin' => 'Yeni cümle: Ocak & Temmuz.']];
+
+        $s = HapWordTabloServisi::planEkleriniYaz($xml, $ekler);
+
+        $this->assertSame(1, $s['eklenen']);
+        $this->assertStringContainsString('Komisyonu onaylar.</w:t></w:r></w:p><w:p><w:pPr><w:jc w:val="both"/></w:pPr><w:r><w:rPr><w:sz w:val="22"/></w:rPr><w:t xml:space="preserve">Yeni cümle: Ocak &amp; Temmuz.</w:t></w:r></w:p><w:p><w:r><w:t>Sonraki', $s['xml']);
+        $this->assertSame(0, HapWordTabloServisi::planEkleriniYaz($s['xml'], $ekler)['eklenen'], 'İkinci kez eklenmez');
+
+        $yok = HapWordTabloServisi::planEkleriniYaz($xml, ['y' => ['sonrasina' => 'Olmayan paragraf', 'kontrol' => 'zz', 'metin' => 'zz']]);
+        $this->assertSame($xml, $yok['xml']);
+        $this->assertCount(1, $yok['uyarilar']);
+    }
 }

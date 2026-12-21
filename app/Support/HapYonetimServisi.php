@@ -538,7 +538,7 @@ class HapYonetimServisi
 
         $toplamDuzeltme = 0;
         $toplamMaske = 0;
-        $tabloRapor = ['tablo' => 0, 'hucre' => 0, 'satir_eklenen' => 0, 'satir_silinen' => 0, 'uyarilar' => [], 'cizelge_kayit' => 0, 'tatbikat_hucre' => 0, 'bilgiler' => []];
+        $tabloRapor = ['tablo' => 0, 'hucre' => 0, 'satir_eklenen' => 0, 'satir_silinen' => 0, 'uyarilar' => [], 'cizelge_kayit' => 0, 'tatbikat_hucre' => 0, 'plan_eki' => 0, 'bilgiler' => []];
         $takipTablolari = array_values(array_filter(
             HapWordTabloServisi::takipOku()['tablolar'],
             fn (array $t) => ($t['sablon'] ?? '') === $guvenliAd
@@ -571,19 +571,26 @@ class HapYonetimServisi
                     $xml = $tu['xml'];
                     unset($tu);
                 }
+                // Otomatik bölümler yalnız tam planda aranır/uyarılır (ileride eklenecek modül şablonlarında yersiz uyarı olmasın)
+                $tamPlan = str_contains($dosyaAdi, 'Tam_Plan');
                 // Kılavuz Tablo 2: mehse değişiklik kayıtları (Yönetmelik Md. 15)
                 $cz = HapWordTabloServisi::degisiklikCizelgesiYaz($xml, (array) ($veri['degisiklik_kayitlari'] ?? []));
                 $xml = $cz['xml'];
                 $tabloRapor['cizelge_kayit'] = $cz['kayit'];
-                $tabloRapor['uyarilar'] = array_merge($tabloRapor['uyarilar'], $cz['uyarilar']);
+                $tabloRapor['uyarilar'] = array_merge($tabloRapor['uyarilar'], $tamPlan ? $cz['uyarilar'] : []);
                 // Ek 1-C Form-44: masa başı / saha tatbikatı tarihleri (Yönetmelik Md. 16)
                 $ay = (array) ($veri['yillik_ayarlar'] ?? []);
                 $tt = HapWordTabloServisi::tatbikatTarihleriYaz($xml, (string) ($ay['tatbikat_masabasi_tarih'] ?? ''), (string) ($ay['tatbikat_saha_tarih'] ?? ''));
                 $xml = $tt['xml'];
                 $tabloRapor['tatbikat_hucre'] = $tt['hucre'];
-                $tabloRapor['bilgiler'] = $tt['uyarilar'];
+                $tabloRapor['bilgiler'] = $tamPlan ? $tt['uyarilar'] : [];
+                // Plan metnine onaylı ekler (Yönetmelik Md. 15 güncelleme yöntemi, Md. 16 tatbikat usulü)
+                $pe = HapWordTabloServisi::planEkleriniYaz($xml);
+                $xml = $pe['xml'];
+                $tabloRapor['plan_eki'] = $pe['eklenen'];
+                $tabloRapor['uyarilar'] = array_merge($tabloRapor['uyarilar'], $tamPlan ? $pe['uyarilar'] : []);
                 $tabloDegisti = $xml !== $onceki;
-                unset($onceki, $cz, $tt);
+                unset($onceki, $cz, $tt, $pe);
             }
 
             if ($reps === [] && ! ($kvkk && $isDoc) && ! $kapakYilDegis) {

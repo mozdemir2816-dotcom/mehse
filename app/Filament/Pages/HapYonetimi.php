@@ -2168,9 +2168,9 @@ class HapYonetimi extends Page
                 ->body("{$rapor['hucre']} hücre, {$rapor['satir_eklenen']} yeni satır, {$rapor['satir_silinen']} silinen satır yerine yazıldı.")
                 ->success()->send();
         }
-        if (($rapor['cizelge_kayit'] ?? 0) > 0 || ($rapor['tatbikat_hucre'] ?? 0) > 0) {
+        if (($rapor['cizelge_kayit'] ?? 0) > 0 || ($rapor['tatbikat_hucre'] ?? 0) > 0 || ($rapor['plan_eki'] ?? 0) > 0) {
             Notification::make()->title('mehse verisi Word’e işlendi')
-                ->body('Tablo 2’ye '.($rapor['cizelge_kayit'] ?? 0).' değişiklik kaydı, Form-44’e '.($rapor['tatbikat_hucre'] ?? 0).' tatbikat tarihi yazıldı. İçindekiler Word açılırken güncellenir (Word sorarsa “Evet” deyin).')
+                ->body('Tablo 2’ye '.($rapor['cizelge_kayit'] ?? 0).' değişiklik kaydı, Form-44’e '.($rapor['tatbikat_hucre'] ?? 0).' tatbikat tarihi yazıldı; plana '.($rapor['plan_eki'] ?? 0).' mevzuat paragrafı eklendi. İçindekiler Word açılırken güncellenir (Word sorarsa “Evet” deyin).')
                 ->success()->send();
         }
         if (! empty($rapor['bilgiler'])) {

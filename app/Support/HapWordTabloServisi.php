@@ -586,6 +586,102 @@ class HapWordTabloServisi
         return ['xml' => substr($xml, 0, $bas).$yeniTablo.substr($xml, $son), 'kayit' => count($kayitlar), 'uyarilar' => []];
     }
 
+    /**
+     * Şablona dokunmadan plan metnine eklenen paragraflar (21.12.2026 Word denetimi O2, O3;
+     * metinler kullanıcı onayıyla eklendi). Her biri, metni şununla başlayan paragrafın ARKASINA
+     * aynı paragraf biçimiyle konur. Belgede "kontrol" ifadesi zaten varsa tekrar eklenmez.
+     */
+    public const PLAN_EKLERI = [
+        'guncelleme_yontemi' => [
+            'sonrasina' => 'HAP Hazırlama Komisyonu tarafından hazırlanan planlar HAP Başkanı tarafından onaylanarak',
+            'kontrol' => 'Ocak ve Temmuz aylarında toplu olarak işlenir',
+            'metin' => 'Personel birimi, HAP’ta görevi bulunan personelin ayrılma, görev yeri veya unvan değişikliğini HAP Ofisine yazılı olarak bildirir. İdari görevlerdeki değişiklikler plana derhal, ekip içi değişiklikler ise Ocak ve Temmuz aylarında toplu olarak işlenir. Her değişiklik “Değişiklik ve Güncelleme Kayıt Çizelgesi”ne (Tablo 2) kaydedilir. Plan her yıl 15 Ocak’a kadar güncellenerek inceleme makamına gönderilir; yıl içinde bir afet veya acil durum yaşanması hâlinde bu tarih beklenmeden güncellenir. (Yönetmelik Md. 15)',
+        ],
+        'tatbikat_usulu' => [
+            'sonrasina' => 'Hastanemiz tarafından hazırlanan HAP Planı içinde yapılacak tatbikatlar öncesi',
+            'kontrol' => 'Her yıl farklı bir senaryo uygulanır',
+            'metin' => 'Masa başı ve saha tatbikatlarının tarihleri her yılın Ocak ayının ilk haftasında İl Sağlık Müdürlüğü Afetlerde Sağlık Hizmetleri Birimi ile birlikte belirlenir ve bildirilir. Her yıl farklı bir senaryo uygulanır. Tatbikatlarda Birim ve inceleme makamı yetkilileri hazır bulunur; tatbikat standart değerlendirme formuyla değerlendirilir ve tatbikat raporu Birime gönderilir. (Yönetmelik Md. 16)',
+        ],
+    ];
+
+    /**
+     * PLAN_EKLERI paragraflarını belgeye ekler.
+     *
+     * @param  array<string, array{sonrasina: string, kontrol: string, metin: string}>|null  $ekler
+     * @return array{xml: string, eklenen: int, uyarilar: list<string>}
+     */
+    public static function planEkleriniYaz(string $xml, ?array $ekler = null): array
+    {
+        $eklenen = 0;
+        $uyarilar = [];
+        foreach ($ekler ?? self::PLAN_EKLERI as $ek) {
+            if (str_contains($xml, self::xmlKacis($ek['kontrol']))) {
+                continue;
+            }
+            $yer = self::paragrafBul($xml, $ek['sonrasina']);
+            if ($yer === null) {
+                $uyarilar[] = 'Plan eki yerleştirilemedi (“'.mb_substr($ek['sonrasina'], 0, 50, 'UTF-8').'…” paragrafı bulunamadı).';
+
+                continue;
+            }
+            [, $son, $paragraf] = $yer;
+            $pPr = preg_match('/<w:pPr>.*?<\/w:pPr>/s', $paragraf, $m) ? $m[0] : '';
+            $pPr = (string) preg_replace(['/<w:sectPr\b.*?<\/w:sectPr>/s', '/<w:numPr>.*?<\/w:numPr>/s'], '', $pPr);
+            $rPr = preg_match('/<w:r(?:\s[^>]*)?>\s*(<w:rPr>.*?<\/w:rPr>)/s', $paragraf, $m) ? $m[1] : '';
+            $yeni = '<w:p>'.$pPr.'<w:r>'.$rPr.'<w:t xml:space="preserve">'.self::xmlKacis($ek['metin']).'</w:t></w:r></w:p>';
+            $xml = substr($xml, 0, $son).$yeni.substr($xml, $son);
+            $eklenen++;
+        }
+
+        return ['xml' => $xml, 'eklenen' => $eklenen, 'uyarilar' => $uyarilar];
+    }
+
+    /**
+     * Metni verilen ifadeyle başlayan ilk düz paragrafı bulur (metin kutusu/iç içe paragraf hariç).
+     *
+     * @return array{0: int, 1: int, 2: string}|null [başlangıç, bitiş (</w:p> sonrası), paragraf XML]
+     */
+    private static function paragrafBul(string $xml, string $baslangic): ?array
+    {
+        $hedef = self::tekSatir($baslangic);
+        $bosluk = mb_strpos($hedef, ' ', 0, 'UTF-8');
+        $ilkKelime = self::xmlKacis($bosluk === false ? $hedef : mb_substr($hedef, 0, $bosluk, 'UTF-8'));
+        $uzunluk = strlen($xml);
+        $ara = 0;
+        while (($p = strpos($xml, $ilkKelime, $ara)) !== false) {
+            $ara = $p + 1;
+            $geri = $p - $uzunluk; // negatif ofset: kopyalamadan geriye ara
+            $a1 = strrpos($xml, '<w:p>', $geri);
+            $a2 = strrpos($xml, '<w:p ', $geri);
+            $bas = max($a1 === false ? -1 : $a1, $a2 === false ? -1 : $a2);
+            $sonEtiket = strpos($xml, '</w:p>', $p);
+            if ($bas < 0 || $sonEtiket === false) {
+                continue;
+            }
+            $son = $sonEtiket + 6;
+            if ($son - $bas > 500000) {
+                continue;
+            }
+            $paragraf = substr($xml, $bas, $son - $bas);
+            if (str_contains($paragraf, '<w:txbxContent') || preg_match('/<w:p[ >]/', substr($paragraf, 4))) {
+                continue;
+            }
+            preg_match_all('/<w:t(?:\s[^>]*)?>(.*?)<\/w:t>/s', $paragraf, $m);
+            $metin = self::tekSatir(html_entity_decode(implode('', $m[1]), ENT_QUOTES | ENT_XML1, 'UTF-8'));
+            if (str_starts_with($metin, $hedef)) {
+                return [$bas, $son, $paragraf];
+            }
+            $ara = $son;
+        }
+
+        return null;
+    }
+
+    private static function xmlKacis(string $s): string
+    {
+        return htmlspecialchars($s, ENT_XML1 | ENT_QUOTES, 'UTF-8');
+    }
+
     /** İmza sütunundaki mevcut içerik (taranmış imza vb.) korunur. */
     private static function imzaKoru(array $yeni, array $eski): array
     {
