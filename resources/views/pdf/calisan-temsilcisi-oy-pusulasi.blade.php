@@ -23,7 +23,7 @@
 @php
     $bosMi = $bos ?? false;
     $adaylar = $secim->adaylarListesi();
-    $pusulaSayisi = 16;
+    $pusulaSayisi = 12;
     $bosAdaySayisi = 6;
     $mehseSembol = \App\Support\MarkaLogosu::sembolDataUri();
 @endphp

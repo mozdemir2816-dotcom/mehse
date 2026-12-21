@@ -384,7 +384,7 @@ class TalimatOlusturTest extends TestCase
         $html = view('pdf.talimat', $veri + ['tebellugSatiri' => 5])->render();
         $this->assertStringContainsString('TALİMAT TEBELLÜĞ İMZA LİSTESİ', $html);
         $this->assertStringContainsString('Torna Tezgâhı Kullanma Talimatı', $html);
-        $this->assertSame(5, substr_count($html, 'height:24px'));
+        $this->assertSame(5, substr_count($html, 'height:30px'));
 
         $this->assertStringNotContainsString('TEBELLÜĞ İMZA LİSTESİ', view('pdf.talimat', $veri + ['tebellugSatiri' => 0])->render());
     }

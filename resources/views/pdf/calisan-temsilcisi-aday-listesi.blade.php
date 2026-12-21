@@ -3,9 +3,12 @@
 <head>
 <meta charset="utf-8">
 <style>
+    @page { margin: 28px 36px; }
     * { font-family: DejaVu Sans, sans-serif; }
     body { margin: 0; color: #111; font-size: 11px; }
-    .sayfa { padding: 30px 36px; }
+    .sayfa.tek-sayfa { position: relative; height: 1048px; }
+    .sayfa.tek-sayfa .alt-blok { position: absolute; left: 0; right: 0; bottom: 0; }
+    .alt-blok { page-break-inside: avoid; }
     .ust { display: table; width: 100%; border-bottom: 2px solid #111; padding-bottom: 10px; margin-bottom: 16px; }
     .ust .sol { display: table-cell; }
     .ust .sag { display: table-cell; text-align: right; font-size: 9px; color: #555; vertical-align: top; }
@@ -15,18 +18,21 @@
     .govde { font-size: 11px; line-height: 1.6; text-align: justify; margin-bottom: 14px; }
     .liste { width: 100%; border-collapse: collapse; font-size: 10.5px; margin-bottom: 16px; }
     .liste th { background: #1e3a8a; color: #fff; padding: 8px; text-align: left; }
-    .liste td { border: 1px solid #ccc; padding: 8px; }
+    .liste td { border: 1px solid #ccc; padding: 9.5px 8px; }
     .liste .tercih { text-align: center; width: 60px; }
     .daire { display: inline-block; width: 14px; height: 14px; border: 1.5px solid #1e3a8a; border-radius: 50%; }
-    .imza { margin-top: 40px; width: 100%; }
-    .imza td { width: 50%; text-align: center; padding-top: 40px; border-top: 1px solid #111; font-size: 10px; }
-    .yasal { margin-top: 14px; font-size: 8.5px; color: #666; }
+    .imza { margin-top: 22px; width: 100%; page-break-inside: avoid; }
+    .imza td { width: 50%; text-align: center; padding-top: 42px; border-top: 1px solid #111; font-size: 10px; }
+    .yasal { margin-top: 12px; margin-bottom: 0; font-size: 8.5px; color: #666; }
     .cizgi { display: inline-block; border-bottom: 1px solid #111; }
 </style>
 </head>
 <body>
-@php $bosMi = $bos ?? false; @endphp
-<div class="sayfa">
+@php
+    $bosMi = $bos ?? false;
+    $tekSayfaMi = $bosMi || count($secim->adaylarListesi()) <= 12;
+@endphp
+<div class="sayfa {{ $tekSayfaMi ? 'tek-sayfa' : '' }}">
 
     @include('pdf.partials.mehse-antet-serit')
 <div class="ust">
@@ -77,18 +83,20 @@
         gizli oy esasına göre gerçekleştirilecektir.
     </div>
 
-    <table class="imza">
-        <tr>
-            <td>DÜZENLEYEN<br>İşveren / İşveren Vekili</td>
-            <td>İLAN TARİHİ<br>{{ $secim->ilan_tarihi?->format('d.m.Y') }}</td>
-        </tr>
-    </table>
+    <div class="alt-blok">
+        <table class="imza">
+            <tr>
+                <td>DÜZENLEYEN<br>İşveren / İşveren Vekili</td>
+                <td>İLAN TARİHİ<br>{{ $secim->ilan_tarihi?->format('d.m.Y') ?: '.... / .... / 20....' }}</td>
+            </tr>
+        </table>
 
-    <p class="yasal">Dayanak: 6331 sayılı Kanun md.20 ve Çalışan Temsilcisinin Nitelikleri ve Seçilme Usul ve Esaslarına İlişkin Tebliğ.</p>
-    @php $mehseSembol = \App\Support\MarkaLogosu::sembolDataUri(); @endphp
-    <div style="margin-top:4px;text-align:right;font-size:7.2px;color:#64748b;font-family:DejaVu Sans Mono, monospace">
-        @if ($mehseSembol)<img src="{{ $mehseSembol }}" alt="MEHSE" style="height:10px;vertical-align:middle;margin-right:3px">@endif
-        {{ $secim->dokuman_no ?: 'ÇT' }} · SHA-256: {{ strtoupper($secim->belgeHash()) }}
+        <p class="yasal">Dayanak: 6331 sayılı Kanun md.20 ve Çalışan Temsilcisinin Nitelikleri ve Seçilme Usul ve Esaslarına İlişkin Tebliğ.</p>
+        @php $mehseSembol = \App\Support\MarkaLogosu::sembolDataUri(); @endphp
+        <div style="margin-top:4px;text-align:right;font-size:7.2px;color:#64748b;font-family:DejaVu Sans Mono, monospace">
+            @if ($mehseSembol)<img src="{{ $mehseSembol }}" alt="MEHSE" style="height:10px;vertical-align:middle;margin-right:3px">@endif
+            {{ $secim->dokuman_no ?: 'ÇT' }} · SHA-256: {{ strtoupper($secim->belgeHash()) }}
+        </div>
     </div>
 
 </div>

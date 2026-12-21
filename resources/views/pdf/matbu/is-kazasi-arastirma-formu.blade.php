@@ -5,22 +5,25 @@
 <style>
     @page { margin: 20px 24px; }
     * { font-family: "DejaVu Sans", sans-serif; }
-    body { margin: 0; color: #0f172a; font-size: 8.4px; line-height: 1.38; }
-    .baslik { text-align: center; border-bottom: 2.5px solid #1e3a8a; padding-bottom: 5px; margin-bottom: 8px; }
+    body { margin: 0; color: #0f172a; font-size: 8.5px; line-height: 1.4; }
+    .sayfa { position: relative; height: 1064px; }
+    .alt-imza { position: absolute; left: 0; right: 0; bottom: 0; }
+    .baslik { text-align: center; border-bottom: 2.5px solid #1e3a8a; padding-bottom: 5px; margin-bottom: 9px; }
     .baslik h1 { font-size: 13px; margin: 0 0 2px; color: #1e3a8a; }
-    table.form { width: 100%; border-collapse: collapse; margin-bottom: 8px; font-size: 8.2px; }
-    table.form th { background: #1e293b; color: #fff; padding: 4px 5px; border: 1px solid #1e293b; text-align: left; }
-    table.form td { border: 1px solid #94a3b8; padding: 4px 6px; vertical-align: top; }
+    table.form { width: 100%; border-collapse: collapse; margin-bottom: 9px; font-size: 8.3px; }
+    table.form th { background: #1e293b; color: #fff; padding: 4.5px 5px; border: 1px solid #1e293b; text-align: left; }
+    table.form td { border: 1px solid #94a3b8; padding: 4.5px 6px; vertical-align: top; }
     table.form td.e { background: #f1f5f9; font-weight: bold; width: 19%; }
-    h2 { font-size: 9px; background: #eff6ff; color: #1e3a8a; border: 1px solid #bfdbfe; padding: 3.5px 7px; margin: 7px 0 4px; }
-    table.neden td { height: 21px; }
-    table.dof td { height: 22px; }
+    h2 { font-size: 9px; background: #eff6ff; color: #1e3a8a; border: 1px solid #bfdbfe; padding: 4px 7px; margin: 8px 0 5px; }
+    table.neden td { height: 31px; vertical-align: middle; }
+    table.dof td { height: 34px; vertical-align: middle; }
     table.imza { width: 100%; border-collapse: collapse; margin-top: 8px; page-break-inside: avoid; }
-    table.imza td { width: 25%; border: 1px solid #94a3b8; padding: 5px 6px; height: 68px; vertical-align: top; text-align: center; font-size: 7.6px; }
-    .kase-img { max-height: 34px; max-width: 100px; margin-top: 3px; }
+    table.imza td { width: 25%; border: 1px solid #94a3b8; padding: 6px 6px; height: 78px; vertical-align: top; text-align: center; font-size: 7.8px; }
+    .kase-img { max-height: 36px; max-width: 100px; margin-top: 3px; }
 </style>
 </head>
 <body>
+<div class="sayfa">
 @include('pdf.partials.mehse-antet-serit')
 
 <div class="baslik">
@@ -97,38 +100,41 @@
     </tbody>
 </table>
 
-<table class="form">
-    <tr>
-        <td class="e" style="width:30%">Risk Değerlendirmesi Revizyonu (RD Yön. m.12)</td>
-        <td>☐ Gerekli (Revizyon Tarihi: {{ $matbuTarih }}) &nbsp;&nbsp; ☐ Mevcut RD yeterli</td>
-    </tr>
-    <tr>
-        <td class="e">İşe Dönüş İlave Eğitimi (Yön. m.6/4)</td>
-        <td>☐ Planlandı / Verildi (Tarih: {{ $matbuTarih }})</td>
-    </tr>
-</table>
+<div class="alt-imza">
+    <table class="form" style="margin-bottom:8px">
+        <tr>
+            <td class="e" style="width:30%">Risk Değerlendirmesi Revizyonu (RD Yön. m.12)</td>
+            <td>☐ Gerekli (Revizyon Tarihi: {{ $matbuTarih }}) &nbsp;&nbsp; ☐ Mevcut RD yeterli</td>
+        </tr>
+        <tr>
+            <td class="e">İşe Dönüş İlave Eğitimi (Yön. m.6/4)</td>
+            <td>☐ Planlandı / Verildi (Tarih: {{ $matbuTarih }})</td>
+        </tr>
+    </table>
 
-<table class="imza">
-    <tr>
-        <td><strong>İŞVEREN / VEKİLİ</strong><br><br>İmza / Kaşe</td>
-        <td>
-            <strong>İŞ GÜVENLİĞİ UZMANI</strong><br>
-            @if ($kaseBas && $iguKase)
-                <img src="{{ $iguKase }}" class="kase-img" alt="İGU Kaşe">
-            @else
-                <br>İmza / Kaşe
-            @endif
-        </td>
-        <td>
-            <strong>İŞYERİ HEKİMİ</strong><br>
-            @if ($kaseBas && $hekimKase)
-                <img src="{{ $hekimKase }}" class="kase-img" alt="Hekim Kaşe">
-            @else
-                <br>İmza / Kaşe
-            @endif
-        </td>
-        <td><strong>ÇALIŞAN TEMSİLCİSİ</strong><br><br>Ad Soyad / İmza</td>
-    </tr>
-</table>
+    <table class="imza">
+        <tr>
+            <td><strong>İŞVEREN / VEKİLİ</strong><br><br><br>İmza / Kaşe</td>
+            <td>
+                <strong>İŞ GÜVENLİĞİ UZMANI</strong><br>
+                @if ($kaseBas && $iguKase)
+                    <img src="{{ $iguKase }}" class="kase-img" alt="İGU Kaşe">
+                @else
+                    <br><br>İmza / Kaşe
+                @endif
+            </td>
+            <td>
+                <strong>İŞYERİ HEKİMİ</strong><br>
+                @if ($kaseBas && $hekimKase)
+                    <img src="{{ $hekimKase }}" class="kase-img" alt="Hekim Kaşe">
+                @else
+                    <br><br>İmza / Kaşe
+                @endif
+            </td>
+            <td><strong>ÇALIŞAN TEMSİLCİSİ</strong><br><br><br>Ad Soyad / İmza</td>
+        </tr>
+    </table>
+</div>
+</div>
 </body>
 </html>

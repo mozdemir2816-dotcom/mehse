@@ -5,22 +5,25 @@
 <style>
     @page { margin: 20px 26px; }
     * { font-family: "DejaVu Sans", sans-serif; }
-    body { margin: 0; color: #0f172a; font-size: 8.5px; line-height: 1.38; }
-    .baslik { text-align: center; border-bottom: 2.5px solid #0f172a; padding-bottom: 5px; margin-bottom: 8px; }
-    .baslik h1 { font-size: 13px; margin: 0 0 2px; }
-    table.kunye { width: 100%; border-collapse: collapse; margin-bottom: 8px; font-size: 8.3px; }
-    table.kunye td { border: 1px solid #94a3b8; padding: 4px 6px; }
-    table.kunye td.e { background: #f1f5f9; font-weight: bold; width: 17%; }
-    table.maddeler { width: 100%; border-collapse: collapse; font-size: 8px; margin-bottom: 8px; }
-    table.maddeler th { background: #1e293b; color: #fff; border: 1px solid #1e293b; padding: 4px 5px; text-align: left; }
-    table.maddeler td { border: 1px solid #94a3b8; padding: 3.5px 5px; vertical-align: top; }
-    .not { border: 1px solid #cbd5e1; background: #f8fafc; padding: 6px 8px; font-size: 7.8px; margin-bottom: 8px; }
+    body { margin: 0; color: #0f172a; font-size: 9px; line-height: 1.45; }
+    .sayfa { position: relative; height: 1064px; }
+    .alt-imza { position: absolute; left: 0; right: 0; bottom: 0; }
+    .baslik { text-align: center; border-bottom: 2.5px solid #0f172a; padding-bottom: 6px; margin-bottom: 10px; }
+    .baslik h1 { font-size: 13.5px; margin: 0 0 2px; }
+    table.kunye { width: 100%; border-collapse: collapse; margin-bottom: 12px; font-size: 8.8px; }
+    table.kunye td { border: 1px solid #94a3b8; padding: 5px 7px; }
+    table.kunye td.e { background: #f1f5f9; font-weight: bold; width: 18%; }
+    table.maddeler { width: 100%; border-collapse: collapse; font-size: 8.9px; }
+    table.maddeler th { background: #1e293b; color: #fff; border: 1px solid #1e293b; padding: 6px 6px; text-align: left; }
+    table.maddeler td { border: 1px solid #94a3b8; padding: 8px 7px; vertical-align: middle; line-height: 1.48; }
+    .not { border: 1px solid #cbd5e1; background: #f8fafc; padding: 7px 9px; font-size: 8.1px; margin-bottom: 10px; line-height: 1.45; }
     table.imza { width: 100%; border-collapse: collapse; page-break-inside: avoid; }
-    table.imza td { width: 33.3%; border: 1px solid #94a3b8; padding: 6px 8px; height: 74px; vertical-align: top; text-align: center; font-size: 8px; }
-    .kase-img { max-height: 36px; max-width: 110px; margin-top: 3px; }
+    table.imza td { width: 33.3%; border: 1px solid #94a3b8; padding: 7px 8px; height: 84px; vertical-align: top; text-align: center; font-size: 8.3px; }
+    .kase-img { max-height: 40px; max-width: 115px; margin-top: 3px; }
 </style>
 </head>
 <body>
+<div class="sayfa">
 @include('pdf.partials.mehse-antet-serit')
 
 <div class="baslik">
@@ -61,37 +64,40 @@
     </tbody>
 </table>
 
-<div class="not">
-    <strong>YASAL BİLDİRİM (İSG Hizmetleri Yön. m.7/4):</strong> Onaylı deftere yazılan tespit ve öneriler işverene tebliğ edilmiş sayılır.
-    Defter 3 suret olarak düzenlenir: <strong>1. Asıl Suret: İşveren</strong> · <strong>2. Suret: İş Güvenliği Uzmanı</strong> · <strong>3. Suret: İşyeri Hekimi</strong>.
-    İşyeri denetimlerinde ibraz edilmek üzere işyerinde muhafaza edilir.
-</div>
+<div class="alt-imza">
+    <div class="not">
+        <strong>YASAL BİLDİRİM (İSG Hizmetleri Yön. m.7/4):</strong> Onaylı deftere yazılan tespit ve öneriler işverene tebliğ edilmiş sayılır.
+        Defter 3 suret olarak düzenlenir: <strong>1. Asıl Suret: İşveren</strong> · <strong>2. Suret: İş Güvenliği Uzmanı</strong> · <strong>3. Suret: İşyeri Hekimi</strong>.
+        İşyeri denetimlerinde ibraz edilmek üzere işyerinde muhafaza edilir.
+    </div>
 
-<table class="imza">
-    <tr>
-        <td>
-            <strong>İŞ GÜVENLİĞİ UZMANI</strong><br>
-            @if ($kaseBas && $iguKase)
-                <img src="{{ $iguKase }}" class="kase-img" alt="İGU Kaşe">
-            @else
-                <br>Tarih: {{ $matbuTarih }}<br><span style="color:#64748b">İmza / Kaşe</span>
-            @endif
-        </td>
-        <td>
-            <strong>İŞYERİ HEKİMİ</strong><br>
-            @if ($kaseBas && $hekimKase)
-                <img src="{{ $hekimKase }}" class="kase-img" alt="Hekim Kaşe">
-            @else
-                <br>Tarih: {{ $matbuTarih }}<br><span style="color:#64748b">İmza / Kaşe</span>
-            @endif
-        </td>
-        <td>
-            <strong>TEBELLÜĞ EDEN (İŞVEREN / VEKİLİ)</strong><br>
-            Ad Soyad: ................................<br>
-            Tarih: {{ $matbuTarih }}<br>
-            <span style="color:#64748b">İmza / Kaşe</span>
-        </td>
-    </tr>
-</table>
+    <table class="imza">
+        <tr>
+            <td>
+                <strong>İŞ GÜVENLİĞİ UZMANI</strong><br>
+                @if ($kaseBas && $iguKase)
+                    <img src="{{ $iguKase }}" class="kase-img" alt="İGU Kaşe">
+                @else
+                    <br>Tarih: {{ $matbuTarih }}<br><span style="color:#64748b">İmza / Kaşe</span>
+                @endif
+            </td>
+            <td>
+                <strong>İŞYERİ HEKİMİ</strong><br>
+                @if ($kaseBas && $hekimKase)
+                    <img src="{{ $hekimKase }}" class="kase-img" alt="Hekim Kaşe">
+                @else
+                    <br>Tarih: {{ $matbuTarih }}<br><span style="color:#64748b">İmza / Kaşe</span>
+                @endif
+            </td>
+            <td>
+                <strong>TEBELLÜĞ EDEN (İŞVEREN / VEKİLİ)</strong><br>
+                Ad Soyad: ................................<br>
+                Tarih: {{ $matbuTarih }}<br>
+                <span style="color:#64748b">İmza / Kaşe</span>
+            </td>
+        </tr>
+    </table>
+</div>
+</div>
 </body>
 </html>

@@ -24,6 +24,8 @@
     h1 { font-size: 12px; text-align: center; margin: 4px 0 10px; }
     h2 { font-size: 11px; margin: 9px 0 4px; page-break-after: avoid; }
     .kapanis { page-break-inside: avoid; }
+    .talimat-tek-sayfa { position: relative; height: 912px; }
+    .talimat-tek-sayfa .kapanis { position: absolute; left: 0; right: 0; bottom: 0; }
     p { margin: 0 0 6px; text-align: justify; }
     ul { margin: 0 0 4px; padding-left: 34px; }
     ul li { margin-bottom: 3px; }
@@ -84,6 +86,8 @@
         @endforeach
     </div>
 @else
+    @php $kisaTekSayfaMi = count($talimat->maddeler ?? []) <= 12; @endphp
+    @if ($kisaTekSayfaMi)<div class="talimat-tek-sayfa">@endif
     @if ($talimat->kkdler)
         <p class="kkd"><strong>Kullanılacak kişisel koruyucu donanımlar:</strong> {{ implode(', ', $talimat->kkdler) }}</p>
     @endif
@@ -142,6 +146,7 @@
     </tr>
 </table>
     </div>{{-- .kapanis: taahhüt + imza aynı sayfada --}}
+@if (! $talimat->bolumluMu() && ($kisaTekSayfaMi ?? false))</div>@endif
 
 @if ($tebellugSatiri ?? 0)
     {{-- Çok kişilik tebellüğ: firmada kalemle doldurulur (kullanıcı 15.10.2026) --}}
@@ -162,7 +167,7 @@
             <tbody>
             @for ($i = 1; $i <= $tebellugSatiri; $i++)
                 <tr style="page-break-inside:avoid">
-                    <td style="border:1px solid #555;height:24px;text-align:center">{{ $i }}</td>
+                    <td style="border:1px solid #555;height:30px;text-align:center">{{ $i }}</td>
                     <td style="border:1px solid #555"></td><td style="border:1px solid #555"></td>
                     <td style="border:1px solid #555"></td><td style="border:1px solid #555"></td>
                     <td style="border:1px solid #555"></td>

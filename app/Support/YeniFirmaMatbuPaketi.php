@@ -242,8 +242,15 @@ class YeniFirmaMatbuPaketi
 
         // 02. Çalışan Temsilcisi Seçim Seti (5 boş belge)
         if (in_array('calisan_temsilcisi', $kalemler, true)) {
+            $temsilciBaslik = [
+                'secim-duyuru-ilani-bos.pdf' => 'Seçim Duyuru İlanı (Boş)',
+                'aday-basvuru-dilekcesi-bos.pdf' => 'Aday Başvuru Dilekçesi (Boş)',
+                'kesin-aday-listesi-bos.pdf' => 'Kesin Aday Listesi (Boş)',
+                'oy-pusulasi-bos.pdf' => 'Oy Pusulası (Boş)',
+                'atama-tutanagi-bos.pdf' => 'Seçim Sonuç ve Atama Tutanağı (Boş)',
+            ];
             foreach (CalisanTemsilcisiSecimiUretici::bosBelgeler($firma) as $dosya => $icerik) {
-                $etiket = Str::headline(pathinfo($dosya, PATHINFO_FILENAME));
+                $etiket = $temsilciBaslik[$dosya] ?? Str::headline(pathinfo($dosya, PATHINFO_FILENAME));
                 $ekle('02-Gorevlendirme-ve-Temsilci/temsilci-'.$dosya, '02. Görevlendirme & Temsilci', 'Çalışan Temsilcisi — '.$etiket, 'Matbu', $icerik);
             }
         }
@@ -281,6 +288,8 @@ class YeniFirmaMatbuPaketi
                 $firma->tehlike_sinifi ?: 'az_tehlikeli',
                 'ilk',
                 $firma,
+                null,
+                $kaseBas,
             ));
             $ekle('03-Egitim-ve-KKD-Zimmet/01-temel-isg-egitim-katilim-formu.pdf', '03. Eğitim & Zimmet', 'Temel İSG Eğitim Katılım Formu (Boş)', 'Matbu', $temelPdf);
 
@@ -325,7 +334,7 @@ class YeniFirmaMatbuPaketi
                 }
             } else {
                 $genelTalimat = self::varsayilanGenelTalimat($firma, $tarihlerBos);
-                $pdf = self::streamIcerik(TalimatUretici::pdf($genelTalimat, $kaseBas, 12));
+                $pdf = self::streamIcerik(TalimatUretici::pdf($genelTalimat, $kaseBas, 22));
                 $ekle('04-Talimat-Makine-Kimyasal/talimat-01-genel-isg-calisma-talimati.pdf', '04. Talimat, Makine & Kimyasal', 'Genel İş Sağlığı ve Güvenliği Çalışma Talimatı', 'Matbu', $pdf);
             }
         }

@@ -8,6 +8,9 @@
     * { font-family: "DejaVu Sans", sans-serif; }
     @page { margin: 20px 22px; }
     body { margin: 0; color: #111; font-size: 7.5px; line-height: 1.3; }
+    .sayfa.tek-sayfa { position: relative; height: 738px; }
+    .sayfa.tek-sayfa .alt-blok { position: absolute; left: 0; right: 0; bottom: 0; }
+    .alt-blok { page-break-inside: avoid; }
     h1 { font-size: 13px; text-align: center; margin: 0 0 3px; }
     .alt { text-align: center; color: #555; font-size: 8px; margin-bottom: 8px; }
     .kunye { width: 100%; border-collapse: collapse; margin-bottom: 8px; font-size: 8px; }
@@ -19,12 +22,14 @@
     table.m td.is { text-align: left; font-weight: bold; width: 130px; }
     table.m td { text-align: center; }
     .grp { background: #f4f4f4; font-weight: bold; text-align: left; font-size: 8px; }
-    .yasal { margin-top: 8px; font-size: 7px; color: #555; }
-    .imza { margin-top: 22px; width: 100%; border-collapse: collapse; font-size: 8px; page-break-inside: avoid; }
-    .imza td { border-top: 1px solid #111; padding-top: 4px; text-align: center; width: 33%; }
+    .yasal { margin: 0 0 12px; font-size: 7px; color: #555; }
+    .imza { width: 100%; border-collapse: collapse; font-size: 8px; page-break-inside: avoid; }
+    .imza td { border-top: 1px solid #111; padding-top: 5px; padding-bottom: 18px; text-align: center; width: 33%; }
 </style>
 </head>
 <body>
+@php $tekSayfaMi = count($matris->satirlar ?? []) <= 12; @endphp
+<div class="sayfa {{ $tekSayfaMi ? 'tek-sayfa' : '' }}">
 
 @include('pdf.partials.mehse-antet-serit')
 <h1>KİŞİSEL KORUYUCU DONANIM (KKD) SEÇİM MATRİSİ</h1>
@@ -101,21 +106,24 @@
     </tbody>
 </table>
 
-<p class="yasal">
-    @foreach ($durumlar as $meta)
-        "{{ $meta['sembol'] }}" = {{ $meta['etiket'] }};
-    @endforeach
-    KKD'ler ilgili uyumlaştırılmış standarda (EN) uygun, CE işaretli olmalı; çalışanlara zimmetle
-    teslim edilmeli ve kullanımı denetlenmelidir. Bu matris risk değerlendirmesinin ekidir.
-</p>
+<div class="alt-blok">
+    <p class="yasal">
+        @foreach ($durumlar as $meta)
+            "{{ $meta['sembol'] }}" = {{ $meta['etiket'] }};
+        @endforeach
+        KKD'ler ilgili uyumlaştırılmış standarda (EN) uygun, CE işaretli olmalı; çalışanlara zimmetle
+        teslim edilmeli ve kullanımı denetlenmelidir. Bu matris risk değerlendirmesinin ekidir.
+    </p>
 
-<table class="imza">
-    <tr>
-        <td>Hazırlayan (İş Güvenliği Uzmanı)<br>{{ $firma?->igu?->ad_soyad ?: '' }}<br>İmza / Tarih</td>
-        <td>İşyeri Hekimi<br>{{ $firma?->isyeriHekimi?->ad_soyad ?: '' }}<br>İmza / Tarih</td>
-        <td>İşveren / İşveren Vekili<br>{{ $firma?->isveren_vekili ?: ($firma?->isveren_ad ?: '') }}<br>Kaşe / İmza / Tarih</td>
-    </tr>
-</table>
+    <table class="imza">
+        <tr>
+            <td>Hazırlayan (İş Güvenliği Uzmanı)<br>{{ $firma?->igu?->ad_soyad ?: '' }}<br>İmza / Tarih</td>
+            <td>İşyeri Hekimi<br>{{ $firma?->isyeriHekimi?->ad_soyad ?: '' }}<br>İmza / Tarih</td>
+            <td>İşveren / İşveren Vekili<br>{{ $firma?->isveren_vekili ?: ($firma?->isveren_ad ?: '') }}<br>Kaşe / İmza / Tarih</td>
+        </tr>
+    </table>
+</div>
 
+</div>
 </body>
 </html>

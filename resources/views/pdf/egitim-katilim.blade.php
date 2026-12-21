@@ -8,10 +8,10 @@
     body { margin: 0; color: #111; font-size: 8px; }
     /* alt-şerit position:fixed olduğundan her sayfada tekrarlar; içerik onun
        üstünde kalsın diye alta boşluk bırakılır (kaşe/imza büyüyünce bu da büyütüldü). */
-    .sayfa { padding: 14px 20px 110px; }
+    .sayfa { padding: 12px 20px 102px; }
 
-    .baslik { text-align: center; border-bottom: 2px double #111; padding-bottom: 4px; margin-bottom: 6px; }
-    .baslik img { max-height: 34px; float: left; }
+    .baslik { text-align: center; border-bottom: 2px double #111; padding-bottom: 3px; margin-bottom: 5px; }
+    .baslik img { max-height: 32px; float: left; }
     .baslik h1 { font-size: 13px; margin: 0; }
     .baslik div { font-size: 8px; }
 
@@ -19,36 +19,36 @@
     .kunye td { border: 1px solid #999; padding: 2px 5px; }
     .kunye td.e { background: #f0f0f0; font-weight: bold; width: 12%; }
 
-    table.secim { width: 100%; border-collapse: collapse; font-size: 7.5px; margin-bottom: 6px; }
-    table.secim td { border: 1px solid #999; padding: 3px 5px; }
+    table.secim { width: 100%; border-collapse: collapse; font-size: 7.5px; margin-bottom: 5px; }
+    table.secim td { border: 1px solid #999; padding: 2.5px 5px; }
     table.secim td.e { background: #f0f0f0; font-weight: bold; width: 12%; }
     .kutu { display: inline-block; width: 8px; height: 8px; border: 1px solid #333; text-align: center; line-height: 7px; font-size: 8px; margin: 0 2px 0 6px; }
     .kutu:first-child, td .kutu:first-of-type { margin-left: 0; }
 
-    table.grid { width: 100%; border-collapse: collapse; margin-bottom: 5px; }
+    table.grid { width: 100%; border-collapse: collapse; margin-bottom: 4px; }
     table.grid > tr > td { width: 50%; vertical-align: top; padding: 0; }
-    .blok { border: 1px solid #999; margin-bottom: 4px; page-break-inside: avoid; }
+    .blok { border: 1px solid #999; margin-bottom: 3px; page-break-inside: avoid; }
     .blok.l { margin-right: 3px; }
     .blok.r { margin-left: 3px; }
-    .blok h3 { background: #ecf0f1; margin: 0; padding: 2px 5px; font-size: 7.5px; border-bottom: 1px solid #999; }
-    .blok ol { margin: 2px 6px 3px; padding-left: 12px; font-size: 6.8px; line-height: 1.28; }
+    .blok h3 { background: #ecf0f1; margin: 0; padding: 2px 5px; font-size: 7.3px; border-bottom: 1px solid #999; }
+    .blok ol { margin: 2px 6px 2px; padding-left: 12px; font-size: 6.7px; line-height: 1.22; }
     .blok ol li { margin: 0; }
     .blok.ozel ol { font-size: 8px; margin: 5px 12px; line-height: 1.4; }
     .dk { color: #666; font-weight: normal; }
 
-    .lt { font-weight: bold; font-size: 8px; margin: 6px 0 2px; }
-    table.katilim { width: 100%; border-collapse: collapse; font-size: 8px; }
-    table.katilim th, table.katilim td { border: 1px solid #999; padding: 2px 5px; text-align: left; }
-    table.katilim th { background: #f0f0f0; font-size: 7.5px; }
-    table.katilim td { height: 16px; }
+    .lt { font-weight: bold; font-size: 8px; margin: 4px 0 2px; }
+    table.katilim { width: 100%; border-collapse: collapse; font-size: 7.8px; }
+    table.katilim th, table.katilim td { border: 1px solid #999; padding: 1.5px 5px; text-align: left; }
+    table.katilim th { background: #f0f0f0; font-size: 7.3px; }
+    table.katilim td { height: 14px; }
 
     .alt-serit { position: fixed; left: 20px; right: 20px; bottom: 8px; background: #fff; }
     table.imza { width: 100%; border-collapse: collapse; }
     table.imza td { width: 50%; vertical-align: top; border: 1px solid #999; padding: 4px 7px; font-size: 8px; text-align: center; }
     table.imza .rol { font-weight: bold; margin-bottom: 1px; }
     table.imza .ad { margin-bottom: 2px; }
-    table.imza .kase { height: 55px; }
-    table.imza .kase img { max-height: 55px; max-width: 90%; }
+    table.imza .kase { height: 50px; }
+    table.imza .kase img { max-height: 50px; max-width: 90%; }
     table.imza .imza-satir { color: #666; }
 
     .yasal { margin: 3px 0 0; font-size: 6.5px; color: #666; text-align: center; }

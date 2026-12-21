@@ -6,19 +6,22 @@
     @page { margin: 18px 22px; }
     * { font-family: "DejaVu Sans", sans-serif; }
     body { margin: 0; color: #0f172a; font-size: 8px; line-height: 1.35; }
+    .sayfa { position: relative; height: 740px; }
+    .alt-imza { position: absolute; left: 0; right: 0; bottom: 0; }
     .baslik { text-align: center; border-bottom: 2px solid #0f172a; padding-bottom: 4px; margin-bottom: 7px; }
     .baslik h1 { font-size: 13px; margin: 0 0 2px; }
     table.kunye { width: 100%; border-collapse: collapse; margin-bottom: 7px; font-size: 8px; }
-    table.kunye td { border: 1px solid #94a3b8; padding: 3.5px 6px; }
+    table.kunye td { border: 1px solid #94a3b8; padding: 4px 6px; }
     table.kunye td.e { background: #f1f5f9; font-weight: bold; width: 14%; }
-    table.tablo { width: 100%; border-collapse: collapse; font-size: 7.6px; margin-bottom: 8px; }
-    table.tablo th { background: #1e293b; color: #fff; border: 1px solid #1e293b; padding: 4px 4px; text-align: center; }
-    table.tablo td { border: 1px solid #94a3b8; padding: 3px 4px; height: 21px; }
+    table.tablo { width: 100%; border-collapse: collapse; font-size: 7.8px; }
+    table.tablo th { background: #1e293b; color: #fff; border: 1px solid #1e293b; padding: 4.5px 4px; text-align: center; }
+    table.tablo td { border: 1px solid #94a3b8; padding: 3px 4px; height: 29px; vertical-align: middle; }
     table.imza { width: 100%; border-collapse: collapse; page-break-inside: avoid; }
-    table.imza td { width: 33.3%; border: 1px solid #94a3b8; padding: 5px 8px; height: 54px; text-align: center; vertical-align: top; font-size: 7.8px; }
+    table.imza td { width: 33.3%; border: 1px solid #94a3b8; padding: 6px 8px; height: 64px; text-align: center; vertical-align: top; font-size: 8px; }
 </style>
 </head>
 <body>
+<div class="sayfa">
 @include('pdf.partials.mehse-antet-serit')
 
 <div class="baslik">
@@ -59,12 +62,15 @@
     </tbody>
 </table>
 
-<table class="imza">
-    <tr>
-        <td><strong>HAZIRLAYAN (İSG UZMANI)</strong><br><br>Tarih: {{ $matbuTarih }} · İmza / Kaşe</td>
-        <td><strong>İŞYERİ HEKİMİ</strong><br><br>Tarih: {{ $matbuTarih }} · İmza / Kaşe</td>
-        <td><strong>ONAY (İŞVEREN / VEKİLİ)</strong><br><br>Tarih: {{ $matbuTarih }} · İmza / Kaşe</td>
-    </tr>
-</table>
+<div class="alt-imza">
+    <table class="imza">
+        <tr>
+            <td><strong>HAZIRLAYAN (İSG UZMANI)</strong><br><br>Tarih: {{ $matbuTarih }} · İmza / Kaşe</td>
+            <td><strong>İŞYERİ HEKİMİ</strong><br><br>Tarih: {{ $matbuTarih }} · İmza / Kaşe</td>
+            <td><strong>ONAY (İŞVEREN / VEKİLİ)</strong><br><br>Tarih: {{ $matbuTarih }} · İmza / Kaşe</td>
+        </tr>
+    </table>
+</div>
+</div>
 </body>
 </html>

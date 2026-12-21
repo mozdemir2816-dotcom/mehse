@@ -3,26 +3,29 @@
 <head>
 <meta charset="utf-8">
 <style>
+    @page { margin: 28px 36px; }
     * { font-family: DejaVu Sans, sans-serif; }
     body { margin: 0; color: #111; font-size: 11px; }
-    .sayfa { padding: 30px 36px; }
+    .sayfa.tek-sayfa { position: relative; height: 1048px; }
+    .sayfa.tek-sayfa .alt-blok { position: absolute; left: 0; right: 0; bottom: 0; }
+    .alt-blok { page-break-inside: avoid; }
     .ust { display: table; width: 100%; border-bottom: 2px solid #111; padding-bottom: 10px; margin-bottom: 16px; }
     .ust .sol { display: table-cell; }
     .ust .sag { display: table-cell; text-align: right; font-size: 9px; color: #555; vertical-align: top; }
     .ust h1 { font-size: 14px; margin: 4px 0 0; }
     .ust .firma { font-size: 11px; font-weight: bold; }
-    .adres { margin-bottom: 12px; }
-    .govde { font-size: 11px; line-height: 1.6; text-align: justify; margin-bottom: 12px; }
-    .kunye { width: 100%; border-collapse: collapse; font-size: 10.5px; margin-bottom: 14px; }
-    .kunye td { border: 1px solid #999; padding: 6px 8px; }
+    .adres { margin-bottom: 14px; }
+    .govde { font-size: 11px; line-height: 1.65; text-align: justify; margin-bottom: 14px; }
+    .kunye { width: 100%; border-collapse: collapse; font-size: 10.5px; margin-bottom: 16px; }
+    .kunye td { border: 1px solid #999; padding: 7px 9px; }
     .kunye td:first-child { background: #f0f0f0; font-weight: bold; width: 34%; }
-    .imza { margin-top: 26px; width: 100%; border-collapse: collapse; page-break-inside: avoid; }
+    .imza { margin-top: 20px; width: 100%; border-collapse: collapse; page-break-inside: avoid; }
     .imza td { text-align: center; padding: 6px 8px; font-size: 9.5px; vertical-align: bottom; }
-    .imza .alan { height: 42px; border-bottom: 1px solid #111; margin: 0 10px 4px; }
+    .imza .alan { height: 46px; border-bottom: 1px solid #111; margin: 0 10px 4px; }
     .oylama { width: 100%; border-collapse: collapse; font-size: 9.5px; margin: 10px 0 12px; }
     .oylama th, .oylama td { border: 1px solid #999; padding: 4px 7px; text-align: left; }
     .oylama th { background: #f0f0f0; font-weight: bold; }
-    .yasal { margin-top: 14px; font-size: 8.5px; color: #666; }
+    .yasal { margin-top: 12px; margin-bottom: 0; font-size: 8.5px; color: #666; }
     .cizgi { display: inline-block; border-bottom: 1px solid #111; }
 </style>
 </head>
@@ -37,8 +40,9 @@
     $gecerlilikBitis = $gorevTarihi?->copy()->addYears(5);
     $adayListesi = collect($secim->adaylar ?? [])->filter(fn ($a) => filled($a['ad_soyad'] ?? null))->values();
     $toplamOy = $adayListesi->sum(fn ($a) => (int) ($a['oy'] ?? $a['oy_sayisi'] ?? 0));
+    $tekSayfaMi = $bosMi || $adayListesi->count() <= 6;
 @endphp
-<div class="sayfa">
+<div class="sayfa {{ $tekSayfaMi ? 'tek-sayfa' : '' }}">
 
     @include('pdf.partials.mehse-antet-serit')
 <div class="ust">
@@ -110,39 +114,41 @@
         temsil etmeye yetkilidir. Görevini yürütmesi nedeniyle hakları kısıtlanamaz; öğrendiği işyeri sırlarını ve çalışanlara ait özel bilgileri gizli tutmakla yükümlüdür.
     </div>
 
-    <table class="imza">
-        <tr>
-            @forelse ($secilenler as $s)
+    <div class="alt-blok">
+        <table class="imza">
+            <tr>
+                @forelse ($secilenler as $s)
+                    <td>
+                        <div class="alan"></div>
+                        <strong>{{ ! empty($s['bas_temsilci']) ? 'BAŞ TEMSİLCİ' : 'ÇALIŞAN TEMSİLCİSİ' }}</strong><br>
+                        {{ $s['ad_soyad'] ?? '' }}<br>İmza
+                    </td>
+                @empty
+                    <td>
+                        <div class="alan"></div>
+                        <strong>ÇALIŞAN TEMSİLCİSİ</strong><br>
+                        {{ $aday['ad_soyad'] ?? '' }}<br>İmza
+                    </td>
+                @endforelse
                 <td>
                     <div class="alan"></div>
-                    <strong>{{ ! empty($s['bas_temsilci']) ? 'BAŞ TEMSİLCİ' : 'ÇALIŞAN TEMSİLCİSİ' }}</strong><br>
-                    {{ $s['ad_soyad'] ?? '' }}<br>İmza
+                    <strong>SEÇİM KURULU / İGU</strong><br>
+                    {{ $firma?->igu?->ad_soyad ?: '' }}<br>İmza
                 </td>
-            @empty
                 <td>
                     <div class="alan"></div>
-                    <strong>ÇALIŞAN TEMSİLCİSİ</strong><br>
-                    {{ $aday['ad_soyad'] ?? '' }}<br>İmza
+                    <strong>İŞVEREN / İŞVEREN VEKİLİ</strong><br>
+                    {{ $firma?->isveren_vekili ?: ($firma?->isveren_ad ?: '') }}<br>Kaşe / İmza
                 </td>
-            @endforelse
-            <td>
-                <div class="alan"></div>
-                <strong>SEÇİM KURULU / İGU</strong><br>
-                {{ $firma?->igu?->ad_soyad ?: '' }}<br>İmza
-            </td>
-            <td>
-                <div class="alan"></div>
-                <strong>İŞVEREN / İŞVEREN VEKİLİ</strong><br>
-                {{ $firma?->isveren_vekili ?: ($firma?->isveren_ad ?: '') }}<br>Kaşe / İmza
-            </td>
-        </tr>
-    </table>
+            </tr>
+        </table>
 
-    <p class="yasal">Dayanak: 6331 sayılı Kanun m.20 ve Çalışan Temsilcisinin Nitelikleri ve Seçilme Usul ve Esaslarına İlişkin Tebliğ (m.8/5 — 5 yıl geçerlidir).</p>
-    @php $mehseSembol = \App\Support\MarkaLogosu::sembolDataUri(); @endphp
-    <div style="margin-top:4px;text-align:right;font-size:7.2px;color:#64748b;font-family:DejaVu Sans Mono, monospace">
-        @if ($mehseSembol)<img src="{{ $mehseSembol }}" alt="MEHSE" style="height:10px;vertical-align:middle;margin-right:3px">@endif
-        {{ $secim->dokuman_no ?: 'ÇT' }} · SHA-256: {{ strtoupper($secim->belgeHash()) }}
+        <p class="yasal">Dayanak: 6331 sayılı Kanun m.20 ve Çalışan Temsilcisinin Nitelikleri ve Seçilme Usul ve Esaslarına İlişkin Tebliğ (m.8/5 — 5 yıl geçerlidir).</p>
+        @php $mehseSembol = \App\Support\MarkaLogosu::sembolDataUri(); @endphp
+        <div style="margin-top:4px;text-align:right;font-size:7.2px;color:#64748b;font-family:DejaVu Sans Mono, monospace">
+            @if ($mehseSembol)<img src="{{ $mehseSembol }}" alt="MEHSE" style="height:10px;vertical-align:middle;margin-right:3px">@endif
+            {{ $secim->dokuman_no ?: 'ÇT' }} · SHA-256: {{ strtoupper($secim->belgeHash()) }}
+        </div>
     </div>
 
 </div>

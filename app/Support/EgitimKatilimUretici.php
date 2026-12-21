@@ -57,7 +57,7 @@ class EgitimKatilimUretici
 
         $canvas->page_script(function (int $pageNumber, int $pageCount) use ($canvas, $font, $belgeNo): void {
             if ($pageCount > 1) {
-                $canvas->text($canvas->get_width() - 132, 15, "{$belgeNo} · Sayfa {$pageNumber} / {$pageCount}", $font, 6.5, [0.45, 0.45, 0.45]);
+                $canvas->text($canvas->get_width() - 132, $canvas->get_height() - 11, "{$belgeNo} · Sayfa {$pageNumber} / {$pageCount}", $font, 6.5, [0.45, 0.45, 0.45]);
             }
         });
 
@@ -70,7 +70,7 @@ class EgitimKatilimUretici
      * bkz. pdf.egitim-katilim şablonundaki satır tamamlama mantığı).
      */
     /** Firma verilirse belgede firma adı basılır (firma evrak paketi); katılımcılar yine boş. */
-    public static function bosFormPdf(string $baslikAnahtari, ?string $sektorAnahtari, string $tehlikeSinifi, string $egitimTuru, ?Firma $firma = null, ?array $icerik = null): StreamedResponse
+    public static function bosFormPdf(string $baslikAnahtari, ?string $sektorAnahtari, string $tehlikeSinifi, string $egitimTuru, ?Firma $firma = null, ?array $icerik = null, bool $imzali = true): StreamedResponse
     {
         // Firma verilmişse konular firmanın GÜNCEL içeriğinden gelir (yıllık plan 4. bölümü / son form / iş kalemleri);
         // $icerik verilirse (ekrandaki form) aynen kullanılır. Firmasız çıktı sektörün genel şablonudur.
@@ -86,18 +86,18 @@ class EgitimKatilimUretici
             'egitim_sekli' => $icerik['form_modu'] ?? 'yuz_yuze',
             'sure_gun' => EgitimIcerikOlusturucu::planlananGun($icerik),
             'isg_uzmani_var' => true,
-            'isg_uzmani_adi' => $firma?->igu?->ad_soyad,
-            'isg_uzmani_kase' => $firma?->igu?->kase_gorseli,
+            'isg_uzmani_adi' => $imzali ? $firma?->igu?->ad_soyad : null,
+            'isg_uzmani_kase' => $imzali ? $firma?->igu?->kase_gorseli : null,
             'isyeri_hekimi_var' => true,
-            'isyeri_hekimi_adi' => $firma?->isyeriHekimi?->ad_soyad,
-            'isyeri_hekimi_kase' => $firma?->isyeriHekimi?->kase_gorseli,
+            'isyeri_hekimi_adi' => $imzali ? $firma?->isyeriHekimi?->ad_soyad : null,
+            'isyeri_hekimi_kase' => $imzali ? $firma?->isyeriHekimi?->kase_gorseli : null,
             'katilimcilar' => [],
         ]);
         $kayit->belge_no = 'BOŞ FORM';
 
         $ad = 'bos-egitim-katilim-'.Str::slug($kayit->basliklarEtiketi()).'.pdf';
 
-        return static::pdfCikti($kayit, $firma, $icerik, $ad);
+        return static::pdfCikti($kayit, $firma, $icerik, $ad, $imzali);
     }
 
     /** Kullanıcının kendi formu (resources/belge) — konular/başlık/logo elle düzenlenir, kod dokunmaz. */

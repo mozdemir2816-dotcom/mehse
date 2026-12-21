@@ -3,29 +3,34 @@
 <head>
 <meta charset="utf-8">
 <style>
-    @page { margin: 26px 32px; }
+    @page { margin: 16px 24px; }
     * { font-family: "DejaVu Sans", sans-serif; }
-    body { margin: 0; color: #0f172a; font-size: 9.5px; line-height: 1.45; }
-    .ust { border-bottom: 3px double #1e3a8a; padding-bottom: 10px; margin-bottom: 14px; text-align: center; }
-    .ust .ust-etiket { font-size: 8.5px; font-weight: bold; letter-spacing: .08em; color: #1d4ed8; text-transform: uppercase; }
-    .ust h1 { font-size: 16px; margin: 4px 0 3px; color: #0f172a; }
-    .ust .alt { font-size: 9.5px; color: #475569; }
-    table.kunye { width: 100%; border-collapse: collapse; margin-bottom: 12px; font-size: 9px; }
-    table.kunye td { border: 1px solid #cbd5e1; padding: 4.5px 7px; }
-    table.kunye td.e { background: #f1f5f9; font-weight: bold; width: 19%; color: #1e293b; }
-    h2 { font-size: 10.5px; color: #1e3a8a; border-bottom: 1.5px solid #cbd5e1; padding-bottom: 3px; margin: 12px 0 6px; text-transform: uppercase; }
-    table.liste { width: 100%; border-collapse: collapse; font-size: 8.5px; margin-bottom: 12px; }
-    table.liste th { background: #1e3a8a; color: #fff; padding: 4.5px 6px; text-align: left; border: 1px solid #1e3a8a; }
-    table.liste td { border: 1px solid #cbd5e1; padding: 4px 6px; vertical-align: top; }
+    body { margin: 0; color: #0f172a; font-size: 8.5px; line-height: 1.35; }
+    .kapak-tek { position: relative; height: 1074px; }
+    .kapak-tek .teslim-alt { position: absolute; left: 0; right: 0; bottom: 0; }
+    .teslim-alt { page-break-inside: avoid; }
+    .ust { border-bottom: 2.5px double #1e3a8a; padding-bottom: 6px; margin-bottom: 8px; text-align: center; }
+    .ust .ust-etiket { font-size: 7.8px; font-weight: bold; letter-spacing: .07em; color: #1d4ed8; text-transform: uppercase; }
+    .ust h1 { font-size: 14px; margin: 3px 0 2px; color: #0f172a; }
+    .ust .alt { font-size: 8.8px; color: #475569; }
+    table.kunye { width: 100%; border-collapse: collapse; margin-bottom: 8px; font-size: 8.2px; }
+    table.kunye td { border: 1px solid #cbd5e1; padding: 3px 6px; }
+    table.kunye td.e { background: #f1f5f9; font-weight: bold; width: 18%; color: #1e293b; }
+    h2 { font-size: 9.5px; color: #1e3a8a; border-bottom: 1.5px solid #cbd5e1; padding-bottom: 2px; margin: 7px 0 5px; text-transform: uppercase; }
+    table.liste { width: 100%; border-collapse: collapse; font-size: 7.8px; margin-bottom: 8px; }
+    table.liste th { background: #1e3a8a; color: #fff; padding: 3.5px 5px; text-align: left; border: 1px solid #1e3a8a; }
+    table.liste td { border: 1px solid #cbd5e1; padding: 2.6px 5px; vertical-align: middle; }
     table.liste tr.grp td { background: #eff6ff; font-weight: bold; color: #1e3a8a; }
-    .teslim-kutu { border: 1px solid #94a3b8; background: #f8fafc; border-radius: 4px; padding: 9px 11px; font-size: 8.8px; line-height: 1.5; margin-top: 10px; page-break-inside: avoid; }
-    table.imza { width: 100%; border-collapse: collapse; margin-top: 14px; page-break-inside: avoid; }
-    table.imza td { width: 50%; border: 1px solid #94a3b8; padding: 8px 10px; vertical-align: top; height: 82px; text-align: center; font-size: 8.8px; }
-    .imza-baslik { font-weight: bold; color: #1e293b; margin-bottom: 4px; }
-    .kase-img { max-height: 44px; max-width: 130px; margin-top: 4px; }
+    .teslim-kutu { border: 1px solid #94a3b8; background: #f8fafc; border-radius: 3px; padding: 7px 9px; font-size: 8.1px; line-height: 1.42; margin-top: 6px; }
+    table.imza { width: 100%; border-collapse: collapse; margin-top: 8px; }
+    table.imza td { width: 50%; border: 1px solid #94a3b8; padding: 7px 9px; vertical-align: top; height: 74px; text-align: center; font-size: 8.2px; }
+    .imza-baslik { font-weight: bold; color: #1e293b; margin-bottom: 3px; }
+    .kase-img { max-height: 40px; max-width: 125px; margin-top: 3px; }
 </style>
 </head>
 <body>
+@php $tekSayfaMi = count($icindekiler) <= 25; @endphp
+<div class="{{ $tekSayfaMi ? 'kapak-tek' : '' }}">
 @include('pdf.partials.mehse-antet-serit')
 
 <div class="ust">
@@ -79,31 +84,34 @@
     </tbody>
 </table>
 
-<div class="teslim-kutu">
-    <strong>EVRAK TESLİM VE TEBLİĞ BEYANI:</strong> Yukarıda dökümü yer alan toplam <strong>{{ count($icindekiler) }} adet</strong>
-    İSG evrakı (matbu formlar, planlar, talimatlar ve yasal kayıt şablonları) işyerinde 6331 sayılı İSG Kanunu kapsamında
-    kullanılmak, ilgili personel ve görevlilere imzalatılarak işyeri İSG dosyasında muhafaza edilmek üzere eksiksiz olarak
-    teslim edilmiştir. Tarih ve imza alanları fiili uygulama gününde kalemle doldurulacaktır.
-</div>
+<div class="teslim-alt">
+    <div class="teslim-kutu">
+        <strong>EVRAK TESLİM VE TEBLİĞ BEYANI:</strong> Yukarıda dökümü yer alan toplam <strong>{{ count($icindekiler) }} adet</strong>
+        İSG evrakı (matbu formlar, planlar, talimatlar ve yasal kayıt şablonları) işyerinde 6331 sayılı İSG Kanunu kapsamında
+        kullanılmak, ilgili personel ve görevlilere imzalatılarak işyeri İSG dosyasında muhafaza edilmek üzere eksiksiz olarak
+        teslim edilmiştir. Tarih ve imza alanları fiili uygulama gününde kalemle doldurulacaktır.
+    </div>
 
-<table class="imza">
-    <tr>
-        <td>
-            <div class="imza-baslik">TESLİM EDEN (İSG UZMANI / OSGB)</div>
-            <div>Ad Soyad: {{ $kaseBas ? ($igu?->ad_soyad ?: '........................................') : '........................................' }}</div>
-            @if ($kaseBas && $iguKase)
-                <img src="{{ $iguKase }}" class="kase-img" alt="İGU Kaşe">
-            @else
-                <div style="margin-top:26px;color:#64748b">İmza / Kaşe</div>
-            @endif
-        </td>
-        <td>
-            <div class="imza-baslik">TESLİM ALAN (İŞVEREN / İŞVEREN VEKİLİ)</div>
-            <div>Ad Soyad: ........................................</div>
-            <div style="margin-top:6px">Tarih: {{ $matbuTarih }}</div>
-            <div style="margin-top:16px;color:#64748b">İmza / Kaşe</div>
-        </td>
-    </tr>
-</table>
+    <table class="imza">
+        <tr>
+            <td>
+                <div class="imza-baslik">TESLİM EDEN (İSG UZMANI / OSGB)</div>
+                <div>Ad Soyad: {{ $kaseBas ? ($igu?->ad_soyad ?: '........................................') : '........................................' }}</div>
+                @if ($kaseBas && $iguKase)
+                    <img src="{{ $iguKase }}" class="kase-img" alt="İGU Kaşe">
+                @else
+                    <div style="margin-top:22px;color:#64748b">İmza / Kaşe</div>
+                @endif
+            </td>
+            <td>
+                <div class="imza-baslik">TESLİM ALAN (İŞVEREN / İŞVEREN VEKİLİ)</div>
+                <div>Ad Soyad: ........................................</div>
+                <div style="margin-top:4px">Tarih: {{ $matbuTarih }}</div>
+                <div style="margin-top:14px;color:#64748b">İmza / Kaşe</div>
+            </td>
+        </tr>
+    </table>
+</div>
+</div>
 </body>
 </html>
