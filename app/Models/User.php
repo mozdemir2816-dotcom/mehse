@@ -83,9 +83,42 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
         'isveren-tebligleri',
     ];
 
+    /**
+     * Sahip tarafından doğrudan yetkilendirilmiş HAP yöneticileri (e-posta).
+     * Kullanıcı Yönetimi'nden açıkça kapatılmadığı (hap_tam_yetki === false) sürece
+     * sahip ile aynı HAP tam yetkisine erişir; diğer MEHSE modüllerindeki yetkileri değişmez.
+     *
+     * @var array<int, string>
+     */
+    public const HAP_YETKILI_EPOSTALAR = [
+        'btlcpr@hotmail.com',
+    ];
+
     public function sahipMi(): bool
     {
         return $this->rol === 'sahip';
+    }
+
+    /**
+     * HAP (Hastane Afet Planı) tam erişimi: sahip hesap VEYA sahip tarafından
+     * yetkilendirilmiş (HAP_YETKILI_EPOSTALAR ya da Kullanıcı Yönetimi hap_tam_yetki) aktif kullanıcı.
+     */
+    public function hapErisimiVarMi(): bool
+    {
+        if (! $this->aktif) {
+            return false;
+        }
+
+        if ($this->sahipMi()) {
+            return true;
+        }
+
+        $ayarlar = is_array($this->ayarlar) ? $this->ayarlar : [];
+        if (array_key_exists('hap_tam_yetki', $ayarlar)) {
+            return $ayarlar['hap_tam_yetki'] === true;
+        }
+
+        return in_array(mb_strtolower(trim((string) $this->email)), self::HAP_YETKILI_EPOSTALAR, true);
     }
 
     /**

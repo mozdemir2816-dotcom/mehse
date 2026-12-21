@@ -29,6 +29,9 @@ class SayfaKatalogu
             }
         }
 
+        // Yalnız sahip hesaba özel modüller genel kullanıcı yetki listesinde gösterilmez
+        unset($liste['hap-yonetimi']);
+
         ksort($liste);
 
         return $liste;

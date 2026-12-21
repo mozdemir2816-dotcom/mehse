@@ -60,6 +60,11 @@
                     <div style="cursor:pointer;flex:1;min-width:220px" wire:click="ac({{ $kullanici->id }})">
                         <div style="display:flex;align-items:center;gap:.45rem;flex-wrap:wrap">
                             <span style="font-weight:700">{{ $kullanici->name }}</span>
+                            @if ($kullanici->hapErisimiVarMi())
+                                <span style="font-size:.7rem;font-weight:700;padding:.1rem .45rem;border-radius:9999px;background:rgb(37 99 235 / .14);color:#1d4ed8">
+                                    HAP Tam Yetkili
+                                </span>
+                            @endif
                             @if ($kKonumAktif)
                                 <span style="font-size:.7rem;font-weight:700;padding:.1rem .45rem;border-radius:9999px;background:rgb(34 197 94 / .15);color:var(--mt-basari, #15803d)">
                                     📍 Konum Açık{{ ! empty($kKonum['guncelleme']) ? ' · '.$kKonum['guncelleme'] : '' }}
@@ -143,6 +148,15 @@
                                 {{ $rolBilgi['ad'] }}
                             </x-filament::button>
                         @endforeach
+                    </div>
+
+                    {{-- Özel HAP Tam Yetki Anahtarı (Yalnız Sahip Açabilir) --}}
+                    <div style="padding:.75rem 1rem;border-top:1px solid rgb(128 116 148 / .2);background:rgb(37 99 235 / .05)">
+                        <label style="display:flex;align-items:center;gap:.55rem;font-size:.82rem;font-weight:700;cursor:pointer">
+                            <input type="checkbox" wire:model="hapTamYetki" style="width:1rem;height:1rem">
+                            <span>HAP (Hastane Afet Planı) Tam Yetki</span>
+                            <span style="font-weight:400;font-size:.76rem;color:rgb(95 87 112)">— Sahip ile aynı HAP yetkileri (tüm sekmeler, düzenleme, Excel/Word/PDF, tebliğ, yıllık devir). Rol şablonları bu izni otomatik vermez.</span>
+                        </label>
                     </div>
 
                     <div style="padding:1rem;border-top:1px solid rgb(128 116 148 / .2);display:grid;gap:1.25rem;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))">

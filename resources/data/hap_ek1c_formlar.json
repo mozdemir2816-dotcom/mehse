@@ -1,0 +1,3938 @@
+{
+  "Form-01": {
+    "kod": "Form-01",
+    "dokuman_kodu": "HAP.FR.01",
+    "baslik": "ACİL DURUM VE AFET YÖNETİMİ",
+    "tablolar": [
+      [
+        [
+          "Olay Adı:",
+          "Tarih / …/…/….",
+          "Saat / .. /..",
+          "Operasyonel Dönem-Tarih/Saat / …/…/…. ../.."
+        ],
+        [
+          "Pozisyon",
+          "Olay / Yönetim Ekibi / Ad-Soyad/Kurum",
+          "",
+          "",
+          ""
+        ],
+        [
+          "HAP Başkanı",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Halkla İlişkiler Sorumlusu",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Kurumlararası Koordinasyon Yetkilisi",
+          "",
+          "",
+          ""
+        ],
+        [
+          "İş Güvenliği Sorumlusu",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Tıbbi/Teknik Danışman / (………………….)",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Tıbbi/Teknik Danışman / (………………….)",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Tıbbi/Teknik Danışman / (………………….)",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Tıbbi/Teknik Danışman / (………………….)",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Tıbbi/Teknik Danışman / (………………….)",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Tıbbi/Teknik Danışman / (………………….)",
+          "",
+          "",
+          ""
+        ],
+        [
+          "HAP Sekreteryası",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Operasyon Bölümü"
+        ],
+        [
+          "Operasyon Şefi",
+          "",
+          "",
+          ""
+        ]
+      ]
+    ],
+    "notlar": []
+  },
+  "Form-02": {
+    "kod": "Form-02",
+    "dokuman_kodu": "HAP.FR.02",
+    "baslik": "BRİFİNG FORMU",
+    "tablolar": [
+      [
+        [
+          "Olay Adı:"
+        ],
+        [
+          "Tarih /Saat:"
+        ],
+        [
+          "Olayın Hikâyesi ve Mevcut Faaliyet Özeti"
+        ],
+        [
+          "Organizasyon"
+        ],
+        [
+          "Notlar (Aşılan sorunlar, devam eden sorunlar, uyarılar, direktifler)"
+        ],
+        [
+          "Düzenleyen (Ad-Soyad/Pozisyon)"
+        ],
+        [
+          "1 ) Operasyon aşamasında kullanılacaktır. / 2 ) HAP Başkanı tarafından doldurulur/doldurtulur. / 3 ) Tüm ilgili Birim ve kişilere gönderilir."
+        ]
+      ]
+    ],
+    "notlar": []
+  },
+  "Form-03": {
+    "kod": "Form-03",
+    "dokuman_kodu": "HAP.FR.03",
+    "baslik": "OLAY BİLDİRİM FORMU",
+    "tablolar": [
+      [
+        [
+          "İl /İlçe Adı:"
+        ],
+        [
+          "Tarih / Saat:"
+        ],
+        [
+          "Olayın Tanımı:"
+        ],
+        [
+          "Yapılan ilk müdahale bilgisi:"
+        ],
+        [
+          "Yaralı Sayısı:"
+        ],
+        [
+          "Ölü Sayısı:"
+        ],
+        [
+          "Bilgi Veren (İlgili Kişi):"
+        ],
+        [
+          "112 AÇM Müdürlüğü Tel No:112 / Sağlık Komuta Kontrol Merkezi Tel No: 0224 367 41 12 / Sağlık Komuta Kontrol Merkezi  FaxTel No:367 31 12 / İl SAKOM Telefon No: "
+        ],
+        [
+          "1 ) Operasyon aşamasında kullanılacaktır. / 2 ) Olayı haber alan kişi tarafından doldurulur. / 3 ) OYE tarafından uygun görülen Birimve kişilere gönderilir."
+        ]
+      ]
+    ],
+    "notlar": []
+  },
+  "Form-04": {
+    "kod": "Form-04",
+    "dokuman_kodu": "HAP.FR.04",
+    "baslik": "OPERASYON KAYIT FORMU",
+    "tablolar": [
+      [
+        [
+          "Olay Adı:",
+          "Tarih / …/…/….",
+          "Saat / .. /.."
+        ],
+        [
+          "Bölüm/Birim:",
+          "Pozisyon:"
+        ],
+        [
+          "Saat",
+          "Temel Sorunlar, Alınan Kararlar, Bildirimler"
+        ],
+        [
+          "1 ) Operasyon aşamasında kullanılacaktır. / 2 ) OYE ve olaya dahil olan departman/servis/Birim tarafından doldurulur. / 3 ) Anlık bildirimde ve olay sonunda rap"
+        ]
+      ]
+    ],
+    "notlar": []
+  },
+  "Form-05": {
+    "kod": "Form-05",
+    "dokuman_kodu": "HAP.FR.05",
+    "baslik": "TESİS SİSTEMLERİ DURUM FORMU",
+    "tablolar": [
+      [
+        [
+          "Tarih –Saat:",
+          "Görevli Adı-Soyadı:"
+        ],
+        [
+          "Sistem Adı",
+          "Durum",
+          "Eğer tamamen fonksiyonel değilse bu bölümde yeri, sebebi ve tamirat için gerekecek yaklaşık zamanı yazınız."
+        ],
+        [
+          "İnternet",
+          " Tamamen kullanılıyor",
+          ""
+        ],
+        [
+          "",
+          " Kısmen kullanılıyor",
+          ""
+        ],
+        [
+          "",
+          " Kullanım dışı",
+          ""
+        ],
+        [
+          "",
+          " Yok",
+          ""
+        ],
+        [
+          "Video Tele Konferans (VTC) Kablolu",
+          " Tamamen kullanılıyor",
+          ""
+        ],
+        [
+          "",
+          " Kısmen kullanılıyor",
+          ""
+        ],
+        [
+          "",
+          " Kullanım dışı",
+          ""
+        ],
+        [
+          "",
+          " Yok",
+          ""
+        ],
+        [
+          "ALT YAPI"
+        ],
+        [
+          "Tesise Ulaşım (Yollar, kaldırımlar, köprüler..)",
+          " Tamamen kullanılıyor",
+          ""
+        ],
+        [
+          "",
+          " Kısmen kullanılıyor",
+          ""
+        ],
+        [
+          "",
+          " Kullanım dışı",
+          ""
+        ],
+        [
+          "",
+          " Yok",
+          ""
+        ]
+      ]
+    ],
+    "notlar": []
+  },
+  "Form-06": {
+    "kod": "Form-06",
+    "dokuman_kodu": "HAP.FR.06",
+    "baslik": "OLAY EYLEM PLANI STANDART FORMU",
+    "tablolar": [
+      [
+        [
+          "Olay Adı:"
+        ],
+        [
+          "Tarih/saat:"
+        ],
+        [
+          "Aktivasyon Tarihi:"
+        ],
+        [
+          "Olay Eylem Planının (OEP) Geçerlilik Süresi:"
+        ],
+        [
+          "OEP Hazırlayan/Hazırlayanlar"
+        ],
+        [
+          "OEP Onaylayan: (Görevi Adı ve Tarih)"
+        ],
+        [
+          "OEP’in Adı :"
+        ],
+        [
+          "Mevcut durumun kısa özeti / (temel zorluklar, problemler, kısıtlamalar, olası gelişmeler, düzenlenecek operasyonlar vb.)",
+          ""
+        ],
+        [
+          "OEP’in hazırlanmasına dahil olan bölümler (görevleri ve isimleri)",
+          ""
+        ],
+        [
+          "Müdahale / yönetimin amacı",
+          ""
+        ],
+        [
+          "Ana hedefler (en fazla 6) önceliklerine göre numaralandırarak listeleyiniz.",
+          ""
+        ],
+        [
+          "Başlangıç acil durum yönetimine yönelik stratejiler / (Neyin ne zaman yapılması gerektiğini, kimin sorumlu olduğunu ve riskle başetme yöntemlerini belirleyin)",
+          ""
+        ],
+        [
+          "Müdahalede sürekliliğin sağlanmasına yönelik stratejiler / (Neyin ne zaman yapılması gerektiğini, kimin sorumlu olduğunu ve riskle başetme yöntemlerini belirley",
+          ""
+        ],
+        [
+          "Başlangıç acil durum yönetimine yönelik stratejiler / (Neyin ne zaman yapılması gerektiğini, kimin sorumlu olduğunu ve riskle başetme yöntemlerini belirleyin)",
+          ""
+        ],
+        [
+          "Müdahalede sürekliliğin sağlanmasına yönelik stratejiler / (Neyin ne zaman yapılması gerektiğini, kimin sorumlu olduğunu ve riskle başetme yöntemlerini belirley",
+          ""
+        ]
+      ]
+    ],
+    "notlar": []
+  },
+  "Form-07": {
+    "kod": "Form-07",
+    "dokuman_kodu": "HAP.FR.07",
+    "baslik": "OLAY EYLEM PLANI TAKİP KAYDI FORMU",
+    "tablolar": [
+      [
+        [
+          "Olay Adı:",
+          "",
+          "Başlangıç Tarihi:"
+        ],
+        [
+          "Yer:",
+          ""
+        ],
+        [
+          "Sayfa Numarası:",
+          ""
+        ],
+        [
+          "Olay Eylem Planın adı / (ad veya sayı verilebilir) ve / Olay Eylem Planına kabul ediliş tarihi",
+          "Stratejiler / (Olay Eylem Planı Standart Form’unda açıklandığı şekilde özet)",
+          "Taktik Yönler ve Faaliyetler / (ne, nerede, kim, ne zaman: kaydedilen ilerleme, başarılar, sınırlandırmalar; zayıf yönler ve boşluklar; zaman çizelgesinden bahs"
+        ],
+        [
+          "Operasyon aşamasında kullanılacaktır. Bu form, hastane tarafından yapılan tüm Olay Eylem Planlarını özetlemektedir. / Her Olay Eylem Planının kaydedilmesi gerek"
+        ]
+      ]
+    ],
+    "notlar": []
+  },
+  "Form-08": {
+    "kod": "Form-08",
+    "dokuman_kodu": "HAP.FR.08",
+    "baslik": "HASTANE GİRİŞ KAYIT FORMU",
+    "tablolar": [
+      [
+        [
+          "Olay Adı:"
+        ],
+        [
+          "Hasta Kayıt No",
+          "Tarih",
+          "Saat",
+          "Protokol No",
+          "TC Kimlik No",
+          "Adı –Soyadı/Eşgal",
+          "Cinsiyeti/Yaşı",
+          "Geliş Şekli (Ayaktan, Ambulans vb.)",
+          "Triyaj Kodu",
+          "Yapılan İlk Müdahale",
+          "Yönlendirilen Bölüm"
+        ],
+        [
+          "1 ) Operasyon aşamasında kullanılacaktır.Olay adı değiştiğinde Hastane Giriş Kayıt Formu yeniden oluşturulacaktır. / 2 ) Triyaj alanında doldurulacaktır. / 3 ) "
+        ]
+      ]
+    ],
+    "notlar": []
+  },
+  "Form-09": {
+    "kod": "Form-09",
+    "dokuman_kodu": "HAP.FR.09",
+    "baslik": "HASTA DOSYASI FORMU",
+    "tablolar": [
+      [
+        [
+          "Olay Adı:"
+        ],
+        [
+          "Tarih:",
+          "Saat:",
+          "Hasta Kayıt No:"
+        ],
+        [
+          "Triyaj Kodu:",
+          ""
+        ],
+        [
+          "Protokol No:",
+          "Tc Kimlik No:",
+          "Adı-Soyadı/Eşgali:"
+        ],
+        [
+          "Şikayeti",
+          "Vital Bulgular",
+          "Muayene Bulguları"
+        ],
+        [
+          "",
+          "Saat",
+          "Kan Basıncı",
+          "Nabız",
+          "Solunum",
+          "Saturasyon",
+          "Ateş",
+          ""
+        ],
+        [
+          "İstenenilen Tetkikler",
+          "Yönlendirildiği Yer",
+          "Sonuç"
+        ],
+        [
+          "1 ) Operasyon aşamasında kullanılacaktır.Kullanılan bir form yok ise kullanılacaktır.Hastanenin kullandığı hasta takip formunun üzerine bakıldığında ilk görülec"
+        ]
+      ]
+    ],
+    "notlar": []
+  },
+  "Form-10": {
+    "kod": "Form-10",
+    "dokuman_kodu": "HAP.FR.10",
+    "baslik": "HASTA TAKİP LİSTESİ FORMU",
+    "tablolar": [
+      [
+        [
+          "Olay Adı:",
+          "Dolduran Bölüm :"
+        ],
+        [
+          "Hasta Kayıt No",
+          "Tarih",
+          "Saat",
+          "Protokol No",
+          "Tc Kimlik No",
+          "Adı-Soyadı/Eşgal",
+          "Cinsiyeti/Yaşı",
+          "Geliş Şekli (Ayaktan, Ambulans vb.)",
+          "İstenilen Tetkikler (USG, CT, Anjio vb.)",
+          "Ameliyata Sevk Saati",
+          "Yönlendirilen Bölüm",
+          "Sonuç ve Saati (Taburcu, Yatış, Sevk, Morg)"
+        ],
+        [
+          "1 ) Operasyon aşamasında kullanılacaktır. Olay adı değiştiğinde Hasta Takip Listesi yeniden oluşturulacaktır. / 2 ) Form Acil Servis, Ayaktan Tedavi Bölümü ve M"
+        ]
+      ]
+    ],
+    "notlar": []
+  },
+  "Form-11": {
+    "kod": "Form-11",
+    "dokuman_kodu": "HAP.FR.11",
+    "baslik": "HASTANE OLAY İSTATİSTİK FORMU",
+    "tablolar": [
+      [
+        [
+          "Olay Adı:",
+          "Tarih:                           Saat:"
+        ],
+        [
+          "",
+          "***Acil Servis",
+          "***Ayaktan Tedavi",
+          "***Morg",
+          "Toplam"
+        ],
+        [
+          "",
+          "Erişkin",
+          "Pediatrik / (< 14 yaş)",
+          "Erişkin",
+          "Pediatrik / (< 14 yaş)",
+          "Erişkin",
+          "Pediatrik / (< 14 yaş)",
+          "Erişkin",
+          "Pediatrik / (< 14 yaş)"
+        ],
+        [
+          "Muayene Edilen Hasta Sayısı",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Yatışı Yapılan Hasta Sayısı",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Bekleyen Hasta Sayısı (Gözlemde olan hasta sayısı)",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Ameliyatta Olan Vaka Sayısı",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Yoğun Bakımda Yatan Hasta Sayısı",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Dahili ve Cerrahi Branşlarda Yatan Hasta Sayısı*",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Taburcu Edilen Hasta Sayısı",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Sevk Edilen Hasta Sayısı (Erişkin/Pediatrik)",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Ölü Sayısı",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Düzenleyen ( Durum Değerlendirme Sorumlusu)",
+          ""
+        ],
+        [
+          "**Özel Durum Açıklaması",
+          ""
+        ],
+        [
+          "1) Operasyon aşamasında kullanılacaktır. * Hastanın yoğun bakımda hangi klinik adına yatırıldığı değil nerde yattığına göre kayıt yapılacaktır. / ** Olayın özel"
+        ]
+      ]
+    ],
+    "notlar": []
+  },
+  "Form-12": {
+    "kod": "Form-12",
+    "dokuman_kodu": "HAP.FR.12",
+    "baslik": "HASTA SON DURUM LİSTESİ FORMU",
+    "tablolar": [
+      [
+        [
+          "Olay Adı:"
+        ],
+        [
+          "Olay Başlangıç Tarih ve Saati – Olay Bitiş Tarih ve Saati:"
+        ],
+        [
+          "Sıra No",
+          "Protokol No",
+          "Ad Soyad/Eşgal",
+          "TC Kimlik No",
+          "Cinsiyet / ( K/E)",
+          "Yaş",
+          "Triyaj Kodu",
+          "İstanilen Tetkikler / (USG, CT, Anjio vb.)",
+          "Ameliyata Sevk Saati",
+          "Sonuç ve saati / (Taburcu, Yatış, Sevk, Morg)",
+          "Açıklama"
+        ]
+      ],
+      [
+        [
+          "",
+          "DÜZENLEYEN AD SOYAD UNVAN",
+          "",
+          "",
+          "ONAYLAYAN AD SOYAD UNVAN",
+          ""
+        ],
+        [
+          "",
+          "İMZA",
+          "",
+          "",
+          "İMZA",
+          ""
+        ]
+      ],
+      [
+        [
+          "",
+          "1) Operasyon aşamasında kullanılacaktır. Bu Form farklı Birimler tarafından doldurulan Hasta Takip Listesi Formlarının birleştirilmesi ile oluşturulur. Hastane "
+        ]
+      ]
+    ],
+    "notlar": []
+  },
+  "Form-13": {
+    "kod": "Form-13",
+    "dokuman_kodu": "HAP.FR.13",
+    "baslik": "DURUM RAPOR (İdari Birimler) FORMU",
+    "tablolar": [
+      [
+        [
+          "Olay adı",
+          "",
+          "Tarih:"
+        ],
+        [
+          "Alan/Birim/Bölüm Adı",
+          "",
+          "Saat:"
+        ],
+        [
+          "Hazırlayan Adı Soyadı",
+          "",
+          "Ad-Soyad /İmza:"
+        ],
+        [
+          "İrtibat Bilgileri / (Telefon, E-posta)",
+          "",
+          ""
+        ],
+        [
+          "Mevcut Personel Durumu",
+          "",
+          "Mevcut Malzeme Durumu ve İhtiyaçlar"
+        ],
+        [
+          "Çalışan Personel Sayısı",
+          "",
+          ""
+        ],
+        [
+          "İhtiyaç Duyulan Personel Sayısı",
+          "",
+          ""
+        ],
+        [
+          "Uygun Görülen / Çalışma Süresi",
+          "",
+          ""
+        ],
+        [
+          "Bölüm Dışı Destek / Personel Sayısı",
+          "",
+          ""
+        ],
+        [
+          "Yorumlar",
+          "",
+          ""
+        ],
+        [
+          "Talepler ve Takibi",
+          "",
+          "Talep Eden Birim"
+        ],
+        [
+          "1) Operasyon aşamasında raporlama amacıyla kullanılacaktır. Aynı zaman da ihtiyaçları bildirmek amacıyla kullanılır. / 2) İdari Birimler tarafından doldurulur/d"
+        ]
+      ]
+    ],
+    "notlar": []
+  },
+  "Form-14": {
+    "kod": "Form-14",
+    "dokuman_kodu": "HAP.FR.14",
+    "baslik": "DURUM RAPOR (Yataklı Servis) FORMU",
+    "tablolar": [
+      [
+        [
+          "Olay adı",
+          "",
+          "Rapor No:"
+        ],
+        [
+          "Alan/Servis/Ünite Adı",
+          "",
+          "Tarih:"
+        ],
+        [
+          "Hazırlayan",
+          "",
+          "Saat:"
+        ],
+        [
+          "İrtibat bilgileri (Telefon, E-posta)",
+          "",
+          "İmza"
+        ],
+        [
+          "MEVCUT YATAK DURUMU"
+        ],
+        [
+          "Dolu Yatak Sayısı",
+          "",
+          ""
+        ],
+        [
+          "Boş Yatak Sayısı",
+          "",
+          ""
+        ],
+        [
+          "Sevk Edilebilecek Hasta sayısı",
+          "",
+          ""
+        ],
+        [
+          "Taburcu Edilebilecek Hasta Sayısı",
+          "",
+          ""
+        ],
+        [
+          "Boşaltılabilecek Toplam Yatak Sayısı (Muhtemelen Taburcu ve Sevk Olabilecek Hasta Sayısı)",
+          "",
+          ""
+        ],
+        [
+          "MEVCUT PERSONEL DURUMU",
+          "Mevcut Tedarik Sistemi / (Lojistik Durum):"
+        ],
+        [
+          "Hemşire Sayısı",
+          "",
+          ""
+        ],
+        [
+          "Hekim Sayısı",
+          "",
+          ""
+        ],
+        [
+          "Hizmet Personel Sayısı",
+          "",
+          ""
+        ],
+        [
+          "(Temizlik ve Diğer)",
+          "",
+          ""
+        ]
+      ]
+    ],
+    "notlar": []
+  },
+  "Form-15": {
+    "kod": "Form-15",
+    "dokuman_kodu": "HAP.FR.15",
+    "baslik": "HASTA EŞYASI TESLİM FORMU",
+    "tablolar": [
+      [
+        [
+          "Adı-Soyadı:",
+          "Telefon:"
+        ],
+        [
+          "Adres:"
+        ],
+        [
+          "Alınan Eşyanın"
+        ],
+        [
+          "Sıra",
+          "Cinsi",
+          "Renk",
+          "Miktarı",
+          "Açıklama"
+        ],
+        [
+          "1",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "2",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "3",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "4",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "5",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "6",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "7",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "8",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "9",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "10",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "11",
+          "",
+          "",
+          "",
+          ""
+        ]
+      ],
+      [
+        [
+          "Tarih : …./…./….                                                                           Saat :"
+        ],
+        [
+          "Teslim Eden",
+          "Teslim Alan"
+        ],
+        [
+          "1 ) Operasyon aşamasında kullanılacaktır. / 2 ) Hasta girişinin olduğu tüm alanlarda doldurulur. / 3 ) Tüm ilgili Birim ve kişilere gönderilir."
+        ]
+      ]
+    ],
+    "notlar": []
+  },
+  "Form-16": {
+    "kod": "Form-16",
+    "dokuman_kodu": "HAP.FR.16",
+    "baslik": "MEVCUT PERSONEL KAYIT FORMU",
+    "tablolar": [
+      [
+        [
+          "Olay Adı:",
+          "",
+          "Başlangıç Tarihi:"
+        ],
+        [
+          "Departman/Servis/Birim",
+          ""
+        ],
+        [
+          "Sayfa Numarası:",
+          ""
+        ],
+        [
+          "Tarih /Saat",
+          "Personelin Adı Soyadı",
+          "Personelin Bulunduğu Çalışma Alanı",
+          "Olay Yönetim Ekibi Tarafından Kararlaştırılması Halinde Personelin Yeni Bir Çalışma Alanına Gönderilmesine İlişkin Yorumlar"
+        ],
+        [
+          "1 ) Operasyon aşamasında kullanılacaktır. Olay anında hastanede bulunan personel listesidir. / 2 ) Departman/Servis/Birimler tarafından doldurulur. / 3 ) OYE 'y"
+        ]
+      ]
+    ],
+    "notlar": []
+  },
+  "Form-17": {
+    "kod": "Form-17",
+    "dokuman_kodu": "HAP.FR.17",
+    "baslik": "GÖREVE GELEN PERSONEL KAYIT FORMU",
+    "tablolar": [
+      [
+        [
+          "Olay Adı:",
+          "",
+          "Başlangıç Tarihi:"
+        ],
+        [
+          "Departman/Servis/Birim",
+          ""
+        ],
+        [
+          "Sayfa Numarası:",
+          ""
+        ],
+        [
+          "Tarih /Saat",
+          "Personelin Adı Soyadı",
+          "Personelin Bulunduğu Çalışma Alanı",
+          "Olay Yönetim Ekibi Tarafından Kararlaştırılması Halinde Personelin Yeni Bir Çalışma Alanına Gönderilmesine İlişkin Yorumlar"
+        ],
+        [
+          "1 ) Operasyon aşamasında kullanılacaktır. Olay anında hastaneye gelen personel listesidir. Genel olarak, geri dönen tüm personelin kaydı Afet veAcil Durum Müdah"
+        ]
+      ]
+    ],
+    "notlar": []
+  },
+  "Form-18": {
+    "kod": "Form-18",
+    "dokuman_kodu": "HAP.FR.18",
+    "baslik": "PERSONEL MESAİ TABLOSU FORMU",
+    "tablolar": [
+      [
+        [
+          "Olay Adı:"
+        ],
+        [
+          "Başlangıç Tarihi:",
+          "Bitiş Tarihi /Saat:",
+          "Servis/Birim:"
+        ],
+        [
+          "Sıra No",
+          "Ad-Soyad",
+          "Kadrolu (K) Görevlendirme (G)",
+          "Kimlik No",
+          "Görevi",
+          "Başlangıç Tarih/Saat",
+          "Bitiş Tarih/Saat",
+          "İmza",
+          "Toplam Süre",
+          "Servis Sorumlusu Adı-Soyadı/ İmzası"
+        ],
+        [
+          "Teslim Tarihi/Saati:"
+        ],
+        [
+          "Onaylayan :"
+        ],
+        [
+          "1 ) Operasyon aşamasında ve sonrasında kullanılacaktır (diğer form kategorisi). Olay sürecinde hastanede çalışan personel mesai listesidir. / 2 ) Departman/Serv"
+        ]
+      ]
+    ],
+    "notlar": []
+  },
+  "Form-19": {
+    "kod": "Form-19",
+    "dokuman_kodu": "HAP.FR.19",
+    "baslik": "OLAY EYLEM PLANI İŞ GÜVENLİĞİ — ANALİZİ FORMU",
+    "tablolar": [
+      [
+        [
+          "Olay Adı:",
+          "",
+          "Tarih:",
+          "Saat:"
+        ],
+        [
+          "Zarar Azaltma",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Var Olan / Potansiyel Tehlikeler / (Biyolojik, Yapısal, Sistem,Trafik vb.)",
+          "Bölüm/Birim ve Lokalizasyon",
+          "Alınması Gereken Tedbirler",
+          "Alınan Tedbirler (İmza)"
+        ],
+        [
+          "İş Güvenliği Yetkilisi:"
+        ],
+        [
+          "1 ) Operasyon aşamasında ve sonrasında kullanılacaktır (diğer form kategorisi). / 2 ) İş güvenliği yetkilisi tarafından doldurulur. / 3 ) OYE 'ye gönderilir ve "
+        ]
+      ]
+    ],
+    "notlar": []
+  },
+  "Form-20": {
+    "kod": "Form-20",
+    "dokuman_kodu": "HAP.FR.20",
+    "baslik": "ALANDA PERSONEL GÖREVLENDİRME TAKİP FORMU",
+    "tablolar": [
+      [
+        [
+          "Olay Adı:"
+        ],
+        [
+          "Yer:",
+          "",
+          "Başlangıç Tarihi:",
+          ""
+        ],
+        [
+          "Tarih ve saat",
+          "Adı Soyadı",
+          "Unvanı",
+          "Görev yeri",
+          "Görev Başlangıç ve Bitiş Tarihi"
+        ],
+        [
+          "1 ) Operasyon aşamasında kullanılacaktır. Kitlesel yaralanmalı olaylarda müdahale aşaması 1 ve 2 de kullanılır. / 2 ) İnsan kaynakları sorumlusu tarafından dold"
+        ]
+      ]
+    ],
+    "notlar": []
+  },
+  "Form-21": {
+    "kod": "Form-21",
+    "dokuman_kodu": "HAP.FR.21",
+    "baslik": "ALANA MALZEME (DEMİRBAŞ, İLAÇ, TIBBİ SARF V.B.) GÖNDERME TAKİP FORMU",
+    "tablolar": [
+      [
+        [
+          "Olay Adı:",
+          "Başlangıç Tarihi:"
+        ],
+        [
+          "Olay Yeri:"
+        ],
+        [
+          "Sıra / No",
+          "Tarih ve Saat",
+          "Malzemenin Adı",
+          "Türü ( İçeriği, özelliği vb. )",
+          "Miktarı",
+          "Teslim Eden",
+          "Teslim Alan",
+          "Açıklama"
+        ],
+        [
+          "1",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "2",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "3",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "4",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "5",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "6",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "7",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "8",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "9",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "10",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "11",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "12",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ]
+      ]
+    ],
+    "notlar": []
+  },
+  "Form-22": {
+    "kod": "Form-22",
+    "dokuman_kodu": "HAP.FR.22",
+    "baslik": "Birimİ — İLAÇ, TIBBİ SARF, DEMİRBAŞ V.B. TALEP FORMU",
+    "tablolar": [
+      [
+        [
+          "Sıra No",
+          "Malzemenin Adı",
+          "Türü (İçeriği, Özelliği vb.)",
+          "Miktarı",
+          "Hesap Kodu",
+          "Birim Stok Mevcudu",
+          "Açıklama"
+        ],
+        [
+          "1",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "2",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "3",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "4",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "5",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "6",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "7",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "8",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "9",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "10",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "11",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "12",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "13",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "14",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "15",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "TALEP TARİHİ",
+          "",
+          "",
+          "ONAY TARİHİ",
+          ""
+        ],
+        [
+          "TALEP SAATİ",
+          "",
+          "",
+          "ONAY SAATİ",
+          ""
+        ]
+      ]
+    ],
+    "notlar": []
+  },
+  "Form-23": {
+    "kod": "Form-23",
+    "dokuman_kodu": "HAP.FR.23",
+    "baslik": "MALZEME TAKİP FORMU FORMU",
+    "tablolar": [
+      [
+        [
+          "Olay Adı:",
+          "Birim:"
+        ],
+        [
+          "Tarih:",
+          ""
+        ],
+        [
+          "Teslim Edilen /Alınan Malzeme:"
+        ],
+        [
+          "Saat",
+          "Malzemenin Cinsi",
+          "Malzemenin Durumu",
+          "Teslim Eden",
+          "Teslim Alan",
+          "Geri Teslim Zamanı",
+          "(Tarih/Saat)",
+          "Malzemenin Durumu",
+          "İmza"
+        ],
+        [
+          "Onaylayan",
+          "Formun Teslim Tarihi/Saati"
+        ],
+        [
+          "1 ) Operasyon aşamasında ve sonrasında kullanılacaktır (diğer form kategorisi) / 2 ) Departman/Servis/Birimler tarafından doldurulur. / 3 ) OYE 'ye gönderilir v"
+        ]
+      ]
+    ],
+    "notlar": []
+  },
+  "Form-24": {
+    "kod": "Form-24",
+    "dokuman_kodu": "HAP.FR.24",
+    "baslik": "ÖZEL ALANLAR FORMU",
+    "tablolar": [
+      [
+        [
+          "Sıra No",
+          "Alan",
+          "Alan m²",
+          "Su",
+          "Elektirik",
+          "Telefon",
+          "Telsiz",
+          "Fax",
+          "İnternet",
+          "Bilgisayar",
+          "Olağan Günde Kullanım Amacı"
+        ],
+        [
+          "",
+          "",
+          "",
+          "Evet",
+          "Hayır",
+          "Evet",
+          "Hayır",
+          "GSM",
+          "Sabit",
+          "Evet",
+          "Hayır",
+          "Evet",
+          "Hayır",
+          "Evet",
+          "Hayır",
+          "Evet",
+          "Hayır",
+          ""
+        ],
+        [
+          "1",
+          "A Blok Toplanma Alanı",
+          "6975 m²",
+          "X",
+          "",
+          "X",
+          "",
+          "",
+          "X",
+          "",
+          "X",
+          "",
+          "X",
+          "",
+          "X",
+          "",
+          "Bahçe"
+        ],
+        [
+          "2",
+          "B Blok Toplanma Alanı",
+          "6975 m²",
+          "X",
+          "",
+          "X",
+          "",
+          "",
+          "X",
+          "",
+          "X",
+          "",
+          "X",
+          "",
+          "X",
+          "",
+          "Bahçe"
+        ],
+        [
+          "3",
+          "C Blok Toplanma Alanı",
+          "6975 m²",
+          "X",
+          "",
+          "X",
+          "",
+          "",
+          "X",
+          "",
+          "X",
+          "",
+          "X",
+          "",
+          "X",
+          "",
+          "Bahçe"
+        ],
+        [
+          "4",
+          "D Blok Toplanma Alanı",
+          "6975 m²",
+          "X",
+          "",
+          "X",
+          "",
+          "",
+          "X",
+          "",
+          "X",
+          "",
+          "X",
+          "",
+          "X",
+          "",
+          "Bahçe"
+        ],
+        [
+          "5",
+          "FTR Toplanma Alanı",
+          "12400 m²",
+          "X",
+          "",
+          "X",
+          "",
+          "",
+          "X",
+          "",
+          "X",
+          "",
+          "X",
+          "",
+          "X",
+          "",
+          "Bahçe"
+        ],
+        [
+          "6",
+          "TSB Toplanma Alanı",
+          "3100²",
+          "X",
+          "",
+          "X",
+          "",
+          "",
+          "X",
+          "",
+          "X",
+          "",
+          "X",
+          "",
+          "X",
+          "",
+          "Bahçe"
+        ],
+        [
+          "7",
+          "YGAP Toplanma Alanı",
+          "12400 m²",
+          "X",
+          "",
+          "X",
+          "",
+          "",
+          "X",
+          "",
+          "X",
+          "",
+          "X",
+          "",
+          "X",
+          "",
+          "Bahçe"
+        ],
+        [
+          "8",
+          "Hasta Kabul",
+          "300 m²",
+          "X",
+          "",
+          "X",
+          "",
+          "",
+          "X",
+          "",
+          "X",
+          "",
+          "X",
+          "",
+          "X",
+          "",
+          "Bahçe"
+        ],
+        [
+          "9",
+          "Triyaj Alanı",
+          "50 m²",
+          "X",
+          "",
+          "X",
+          "",
+          "",
+          "X",
+          "",
+          "X",
+          "",
+          "X",
+          "",
+          "X",
+          "",
+          "Bahçe"
+        ],
+        [
+          "10",
+          "Sarı alan",
+          "300 m²",
+          "X",
+          "",
+          "X",
+          "",
+          "",
+          "X",
+          "",
+          "X",
+          "",
+          "X",
+          "",
+          "X",
+          "",
+          "Bahçe"
+        ],
+        [
+          "11",
+          "Kırmızı Alan",
+          "300 m²",
+          "X",
+          "",
+          "X",
+          "",
+          "",
+          "X",
+          "",
+          "X",
+          "",
+          "X",
+          "",
+          "X",
+          "",
+          "Bahçe"
+        ],
+        [
+          "12",
+          "Yeşil Alan",
+          "300 m²",
+          "X",
+          "",
+          "X",
+          "",
+          "",
+          "X",
+          "",
+          "X",
+          "",
+          "X",
+          "",
+          "X",
+          "",
+          "Bahçe"
+        ],
+        [
+          "13",
+          "Tahliye Alanı",
+          "6975 m²",
+          "X",
+          "",
+          "X",
+          "",
+          "",
+          "X",
+          "",
+          "X",
+          "",
+          "X",
+          "",
+          "X",
+          "",
+          "Bahçe"
+        ]
+      ]
+    ],
+    "notlar": []
+  },
+  "Form-25": {
+    "kod": "Form-25",
+    "dokuman_kodu": "HAP.FR.25",
+    "baslik": "FİNANS YÖNETİMİ KAYIT FORMU",
+    "tablolar": [
+      [
+        [
+          "Olay Adı:",
+          "Başlangıç Tarihi:"
+        ],
+        [
+          "Yer:",
+          ""
+        ],
+        [
+          "Sayfa Numarası:",
+          ""
+        ],
+        [
+          "Tarih ve Saat",
+          "Olayın Tanımı / (Niteliği, boyutu, olası sonuçları)",
+          "Müdahaleler / ( Fon kaynağı, niteliği, erişim sağlanan yer, kim karar veriyor, kim ne yapıyor, ne zaman, nasıl, zaman çizelgeleri)",
+          "Koordinasyon Mekanizmaları ve Bilgi Paylaşımı / (Ne, nasıl, kiminle, ne zaman)",
+          "İzleme, Takip ve Durum / (Ne, nasıl, kiminle, ne zaman)"
+        ],
+        [
+          "Kayıt Sorumlusu"
+        ],
+        [
+          "1 ) Operasyon aşamasında kullanılacaktır. / 2 ) Olay Yönetim Ekibi tarafından tarafından doldurulur/doldurtulur. / 3 ) OYM 'de bulundurulur ve OYE tarafından il"
+        ]
+      ]
+    ],
+    "notlar": []
+  },
+  "Form-26": {
+    "kod": "Form-26",
+    "dokuman_kodu": "HAP.FR.26",
+    "baslik": "LOJİSTİK YÖNETİMİ KAYIT FORMU",
+    "tablolar": [
+      [
+        [
+          "Olay Adı:",
+          "Başlangıç Tarihi:"
+        ],
+        [
+          "Yer:",
+          ""
+        ],
+        [
+          "Sayfa Numarası:",
+          ""
+        ],
+        [
+          "Tarih ve Saat",
+          "Olayın Tanımı / (Niteliği, kaynaklar, nakil, yöntemler, ekipman, malzemeler, vb.)",
+          "Müdahale / (Beklenilen sonuçlar, kim ne yapıyor, ne zaman, nasıl, katkı sağlayan kişiler, tedarikçilerin irtibat bilgileri, zaman çizelgesi, vb.)",
+          "Koordinasyon Mekanizmaları ve Bilgi Paylaşımı / (Ne, nasıl, kiminle, ne zaman)",
+          "İzlem, Takip ve Durum / (Ne, nasıl, kiminle, ne zaman)"
+        ],
+        [
+          "Kayıt Sorumlusu"
+        ],
+        [
+          "1 ) Operasyon aşamasında kullanılacaktır. / 2 ) Olay Yönetim Ekibi tarafından tarafından doldurulur/doldurtulur. / 3 ) OYM 'de bulundurulur ve OYE tarafından il"
+        ]
+      ]
+    ],
+    "notlar": []
+  },
+  "Form-27": {
+    "kod": "Form-27",
+    "dokuman_kodu": "HAP.FR.27",
+    "baslik": "YÖNETİMİ KAYIT FORMU",
+    "tablolar": [
+      [
+        [
+          "Olay Adı:",
+          "Başlangıç Tarihi:"
+        ],
+        [
+          "Yer:",
+          ""
+        ],
+        [
+          "Sayfa Numarası:",
+          ""
+        ],
+        [
+          "Tarih ve Saat",
+          "Olayın Tanımı / (Niteliği, Boyutu, Olası / Sonuçları, Bilgi Kaynağı)",
+          "Müdahaleler / (Karar verenler kimler, Kim ne yapıyor, / Ne zaman, Nasıl, Zaman çizelgesi)",
+          "Koordinasyon Mekanizmaları ve / Bilgi Paylaşımı / (Ne, Nasıl, Kiminle, Ne zaman)",
+          "İzleme, Takip ve Durum / (Nasıl, Ne zaman, Kim, Ne)"
+        ],
+        [
+          "Kayıt Sorumlusu"
+        ],
+        [
+          "1 ) Operasyon aşamasında kullanılacaktır. / 2 ) Departman/Servis/Birimler, Kurumlar Arası Koordinasyon, İş Güvenliği ve Halkla İlişkiler Bölümü vb. tarafından d"
+        ]
+      ]
+    ],
+    "notlar": []
+  },
+  "Form-28": {
+    "kod": "Form-28",
+    "dokuman_kodu": "HAP.FR.28",
+    "baslik": "BİLGİ YÖNETİM GENEL TAKİP FORMU",
+    "tablolar": [
+      [
+        [
+          "Tarih ve Saat",
+          "Paylaşılan Bilgi / (Ne, nasıl ve kilit unsurlar)",
+          "Bilgi Alıcısı / (Görevi ve adı, irtibat bilgileri)",
+          "Alınan Kararlar / (Ne, neden, yeni irtibatın kurulma zamanı, nasıl)",
+          "Diğer İlgili Unsurlar ve Yorumlar"
+        ],
+        [
+          "1 ) Operasyon aşamasında kullanılacaktır. / 2 ) OYE tarafından doldurulur/doldurtulur. / 3 ) OYM 'de bulundurulur ve OYE tarafından ilgili Birim ve kişilerle pa"
+        ]
+      ]
+    ],
+    "notlar": []
+  },
+  "Form-29": {
+    "kod": "Form-29",
+    "dokuman_kodu": "HAP.FR.29",
+    "baslik": "HASTANE İÇİNDE BİLGİ PAYLAŞIMI TAKİP FORMU",
+    "tablolar": [
+      [
+        [
+          "Olay Adı:",
+          "Başlangıç Tarihi:"
+        ],
+        [
+          "Yer:",
+          ""
+        ],
+        [
+          "Sayfa Numarası:",
+          ""
+        ],
+        [
+          "Tarih ve Saat",
+          "Paylaşılan Bilgiler, Kim Tarafından / (OYE) ve Kiminle / (Departman, Servis ve Birim: Ad, görev, irtibat bilgileri)",
+          "Paylaşılan Bilgi Unsuru / (Yalnızca temel unsurlar)",
+          "Kararlaştırılan Eylemler / (Ne, nasıl, kim, ne zaman, nerede)",
+          "Faaliyetlerin Takibi ve İzlenmesi / (Nasıl, ne zaman, kim, ne)"
+        ],
+        [
+          "1 ) Operasyon aşamasında kullanılacaktır. / 2 ) OYE, Departman, Servis ve Birim tarafından doldurulur/doldurtulur. / 3 ) OYM 'de bulundurulur ve OYE tarafından "
+        ]
+      ]
+    ],
+    "notlar": []
+  },
+  "Form-30": {
+    "kod": "Form-30",
+    "dokuman_kodu": "HAP.FR.30",
+    "baslik": "SAĞLIK YETKİLİLERİYLE BİLGİ PAYLAŞIMI TAKİP FORMU",
+    "tablolar": [
+      [
+        [
+          "Olay Adı:",
+          "Başlangıç Tarihi:"
+        ],
+        [
+          "Yer:",
+          ""
+        ],
+        [
+          "Sayfa Numarası:",
+          ""
+        ],
+        [
+          "Tarih ve Saat",
+          "Paylaşılan Bilgiler, Kim Tarafından (OYE) ve Kiminle (Kurum adı, kişi ad, görev, irtibat bilgileri)",
+          "Hastane müdahale yönetimindeki Görev ve Sorumluluklar (Yalnızca temel unsurlar)",
+          "Kararlaştırılan eylemler (Ne, nasıl, kim, ne zaman, nerede)",
+          "Faaliyetlerin Takibi ve İzlenmesi / (Nasıl, ne zaman, kim, ne)"
+        ],
+        [
+          "1 ) Operasyon aşamasında kullanılacaktır. / 2 ) OYE tarafından doldurulur/doldurtulur. / 3 ) OYM 'de bulundurulur ve OYE tarafından ilgili Birim ve kişilerle pa"
+        ]
+      ]
+    ],
+    "notlar": []
+  },
+  "Form-31": {
+    "kod": "Form-31",
+    "dokuman_kodu": "HAP.FR.31",
+    "baslik": "PSİKOSOSYAL RİSK ANALİZ FORMU",
+    "tablolar": [
+      [
+        [
+          "İsim Soyisim",
+          ""
+        ],
+        [
+          "T.C. Kimlik Numarası",
+          ""
+        ],
+        [
+          "Doğum Yeri / Tarihi",
+          ""
+        ],
+        [
+          "Cinsiyeti",
+          ""
+        ],
+        [
+          "Kan Grubu",
+          "……. Rh (   )"
+        ],
+        [
+          "Medeni Durumu",
+          "󠇧 Bekar              󠇧󠇧 Dul                            󠇧󠇧 Ayrı Yaşıyor / 󠇧 Evli                 󠇧󠇧 Boşanmış                  󠇧󠇧 Birlikte Yaşıyor"
+        ],
+        [
+          "Cep Telefonu",
+          ""
+        ],
+        [
+          "Mail Adresi",
+          "@"
+        ],
+        [
+          "Kuruma Başlama Tarihi",
+          ""
+        ],
+        [
+          "Görev Yaptığınız Birim/ Bölüm /Servis Adı",
+          ""
+        ],
+        [
+          "Güncel Adresi"
+        ],
+        [
+          "Afet ve/veya Acil Durumda Ulaşabilecek Kişilerin Bilgileri"
+        ],
+        [
+          "İsim Soyisim / Telefon",
+          ""
+        ],
+        [
+          "Adresi",
+          ""
+        ],
+        [
+          "Sağlık Bilgileriniz"
+        ]
+      ]
+    ],
+    "notlar": []
+  },
+  "Form-32": {
+    "kod": "Form-32",
+    "dokuman_kodu": "HAP.FR.32",
+    "baslik": "AFET VE ACİL DURUM SONLANDIRMA FORMU",
+    "tablolar": [
+      [
+        [
+          "Olayın Adı:",
+          "Tarih ……/…../….. - ……/…../…… / Saat: ……/….. - ……../………"
+        ],
+        [
+          "Açıklama: Görevli pozisyonların aktivasyonu sona erdirildiğinde ve tüm kaynakların kullanımı sonlandığında doldurulacaktır. Görevli pozisyonların aktivasyonunun",
+          ""
+        ],
+        [
+          "HAP BAŞKANI",
+          "NOT",
+          "PARAF"
+        ],
+        [
+          " Tüm Birimler, dallar ve servisler tahliye edildi.",
+          "",
+          ""
+        ],
+        [
+          " Tüm evraklar rapor oluşturulması için toplanarak gözden geçirildi.",
+          "",
+          ""
+        ],
+        [
+          " Personele, paydaşlara ve medyaya yönelik sonuç raporu hazırlanarak dağıtımı yapıldı.",
+          "",
+          ""
+        ],
+        [
+          " Tüm klinik operasyon normale/olay öncesi rutinine geri döndü.",
+          "",
+          ""
+        ],
+        [
+          " Hastane Olay Yönetim Merkezi ve Hastane Afet ve Acil Durum Müdahale Planı / devre dışı bırakıldı.",
+          "",
+          ""
+        ],
+        [
+          "BASIN VE HALKLA İLİŞKİLER SORUMLUSU",
+          "NOT",
+          "PARAF"
+        ],
+        [
+          " Medya sonuç brifingi hazırlandı, onaylandı ve dağıtıldı.",
+          "",
+          ""
+        ],
+        [
+          " Personel ve hasta sonuç brifingleri hazırlandı onaylandı ve dağıtıldı.",
+          "",
+          ""
+        ],
+        [
+          " Sosyal medya son gelişmelere göre güncellendi.",
+          "",
+          ""
+        ],
+        [
+          "KURUMLARARASI KOORDİNASYON SORUMLUSU",
+          "NOT",
+          "PARAF"
+        ],
+        [
+          " Tüm paydaş ve harici kurumlara Hastane Olay Yönetim Merkezi ile Hastane Afet ve Acil Durum Müdahale Planının devre dışı bırakıldığı ve rutin operasyon prosedü",
+          "",
+          ""
+        ],
+        [
+          "İŞ GÜVENLİĞİ SORUMLUSU",
+          "NOT",
+          "PARAF"
+        ]
+      ],
+      [
+        [
+          "TIBBİ BAKIM SORUMLUSU",
+          "NOT",
+          "PARAF"
+        ],
+        [
+          " Tüm hasta işlemleri ve randevular tekrar takvimlendirildi.",
+          "",
+          ""
+        ],
+        [
+          " Tahliye edilen tüm hastalar ve aile üyeleri bilgilendirildi.",
+          "",
+          ""
+        ],
+        [
+          " Tüm klinik bilgilendirme/işlemler/görüşmeler elektronik sisteme kayıt edildi.",
+          "",
+          ""
+        ],
+        [
+          " Alternatif bakım üniteleri devre dışıbırakılarak müdahale öncesi işleyişe geridöndü.",
+          "",
+          ""
+        ],
+        [
+          " Müdahale sürecinde kullanılan medikal malzemeler ve ekipmanlar müdahale öncesi işleyişe geri döndü.",
+          "",
+          ""
+        ],
+        [
+          " Personel şefleri müdahale öncesi işleyişe tekrar geri döndü.",
+          "",
+          ""
+        ],
+        [
+          " Bölümlerdeki tüm Birimler bilgilendirildi ve devre dışı bırakıldı.",
+          "",
+          ""
+        ],
+        [
+          "ALTYAPI SORUMLUSU",
+          "NOT",
+          "PARAF"
+        ],
+        [
+          " Tüm hasar tespiti tamamlanarak, sonuç raporu operasyon ve planlama sorumlularına aktarıldı.",
+          "",
+          ""
+        ],
+        [
+          " Operasyon Bölüm Şefi tarafından alt yapı sistemleri ve ekipmanlar onarımdan geçirilmesi sağlandı ya da yeni bir hazırlık yapıldı.",
+          "",
+          ""
+        ],
+        [
+          " Tüm üniteler/Birimler müdahale öncesi işleyişine geri döndü.",
+          "",
+          ""
+        ],
+        [
+          " Kritik sistemler kontrol edildi.",
+          "",
+          ""
+        ],
+        [
+          " Bölümlere bağlı tüm Birimlere bilgi verilerek devre dışı bırakıldı.",
+          "",
+          ""
+        ],
+        [
+          "GÜVENLİK SORUMLUSU",
+          "NOT",
+          "PARAF"
+        ]
+      ]
+    ],
+    "notlar": []
+  },
+  "Form-33": {
+    "kod": "Form-33",
+    "dokuman_kodu": "HAP.FR.33",
+    "baslik": "HASTANE AFET VE ACİL DURUM MÜDAHALE PLANI RAPOR FORMU",
+    "tablolar": [
+      [
+        [
+          "Olay: / ( Bu bölüme bir veya iki cümle ile bilgi notunun hangi olay ve duruma istinaden hazırlandığı yazılacak.)"
+        ],
+        [
+          "Bilgiler:"
+        ],
+        [
+          "Olay;"
+        ],
+        [
+          "a) Meydana geldiği tarih ve saat"
+        ],
+        [
+          "b) Bildirilme tarih ve saati:"
+        ],
+        [
+          "c) İhbarı yapan kişi /Birim:"
+        ],
+        [
+          "d) Meydana geldiği yer /Birim:"
+        ],
+        [
+          "e)Meydana geliş şekli*:"
+        ],
+        [
+          "* (Eğer olay hastane kaynaklı ise; nerede, hangi nedene/ kime /nasıl ve neye bağlı olarak meydana geldiği ile nasıl geliştiği yazılacak.)"
+        ],
+        [
+          "Olaya Müdahale Bilgisi"
+        ],
+        [
+          "a)Aktivasyon bilgileri (Buraya, hastanenin hangi Birimlerinin sürece nasıl dahil olduğu yazılacak) :"
+        ],
+        [
+          "b)Olaya özgü ekipman ve araç kullanımı bilgileri:"
+        ],
+        [
+          "c)Olaya müdahil edilen diğer ekip ve paydaşlara ait bilgiler (Buraya, olaya müdahil olan diğer kamu kurumu ve STK bilgileri yazılmalıdır.):"
+        ],
+        [
+          "d)Olayın Sonuçları:"
+        ],
+        [
+          "I. Ölü Sayısı (kimlikli ve kimliksiz) ( Total sayılar yazılacak):"
+        ]
+      ]
+    ],
+    "notlar": []
+  },
+  "Form-34": {
+    "kod": "Form-34",
+    "dokuman_kodu": "HAP.FR.34",
+    "baslik": "DİYALİZ BİLGİSİ FORMU",
+    "tablolar": [
+      [
+        [
+          "Birim Adı",
+          "Cihaz Sayısı",
+          "Yedek Cihaz Sayısı",
+          "Sağlık Personel Sayısı",
+          "Hekim sayısı",
+          "Diyaliz Servis Konumu"
+        ],
+        [
+          "HEMODİYALİZ",
+          "30",
+          "1",
+          "18",
+          "3 Uzm. 2 Pratisyen",
+          "D Blok Alt Zemin Kat"
+        ],
+        [
+          "1 ) Planlama aşamasında kullanılacaktır. Hastane başka özellikli hizmet sunuyorsa onlar için de ayrı form oluşturmalıdır. / 2 ) HAP Hazırlama komisyonu tarafınd"
+        ]
+      ]
+    ],
+    "notlar": []
+  },
+  "Form-35": {
+    "kod": "Form-35",
+    "dokuman_kodu": "HAP.FR.35",
+    "baslik": "ODA BİLGİSİ FORMU",
+    "tablolar": [
+      [
+        [
+          "Departman/Servis Birim Adı",
+          "Yatak Sayısı",
+          "Arttırılabilir yatak Sayısı",
+          "Yer",
+          "Muayene Oda Sayısı",
+          "Ameliyathane Sayıları",
+          "Ameliyathane Oda Sayıları",
+          "Ameliyathane Masası"
+        ],
+        [
+          "Uyku Laboratuvarı",
+          "5",
+          "0",
+          "A Blok Kat.-6",
+          "",
+          "-"
+        ],
+        [
+          "Göğüs Hastalıkları",
+          "55",
+          "3",
+          "A Blok Kat.5-6",
+          "10",
+          "-"
+        ],
+        [
+          "Kardiyoloji",
+          "60",
+          "3",
+          "A Blok Kat.4",
+          "11",
+          "4",
+          "4 Anjio",
+          "4"
+        ],
+        [
+          "İyot Tedavi Birimi",
+          "8",
+          "0",
+          "A Blok Kat.4",
+          "1",
+          "-"
+        ],
+        [
+          "Tutuklu Kliniği",
+          "10",
+          "0",
+          "A Blok Alt Zemin",
+          "-"
+        ],
+        [
+          "Yanık Kliniği",
+          "12",
+          "0",
+          "B Blok 3 Kat",
+          "-",
+          "2"
+        ],
+        [
+          "Enfeksiyon",
+          "12",
+          "1",
+          "B Blok Alt Zemin",
+          "3",
+          "-"
+        ],
+        [
+          "Çocuk Hastalıkları",
+          "75",
+          "4",
+          "C Blok5 Kat 1 Kısım",
+          "34",
+          "-"
+        ],
+        [
+          "Psikiyatri/Psikoloji Yetişkin",
+          "21",
+          "1",
+          "C Blok Alt Zemin",
+          "11",
+          "-"
+        ],
+        [
+          "Nöroloji",
+          "30",
+          "2",
+          "D Blok Kat.6",
+          "12",
+          "-"
+        ],
+        [
+          "Nefroloji",
+          "20",
+          "1",
+          "D Blok Kat.5",
+          "3",
+          "-"
+        ],
+        [
+          "Radyasyon Onkolojisi",
+          "20",
+          "1",
+          "D Blok Kat.5",
+          "5",
+          "-"
+        ],
+        [
+          "Tıbbi Onkoloji/",
+          "35",
+          "2",
+          "D Blok Kat.4",
+          "5",
+          "-"
+        ],
+        [
+          "Dermatoloji,Endokronoloji,Gastro,Cildiye",
+          "13",
+          "1",
+          "D Blok Kat.3",
+          "30",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Palyatif",
+          "25",
+          "2",
+          "FTR Binası",
+          "2",
+          "-"
+        ],
+        [
+          "Suit Odalar",
+          "11",
+          "0",
+          "A B C Blok",
+          "-"
+        ],
+        [
+          "FTR",
+          "200",
+          "10",
+          "FTR",
+          "14",
+          "-"
+        ]
+      ]
+    ],
+    "notlar": []
+  },
+  "Form-36": {
+    "kod": "Form-36",
+    "dokuman_kodu": "HAP.FR.36",
+    "baslik": "ŞEHİR HASTANESİ",
+    "tablolar": [
+      [
+        [
+          "No",
+          "Adı Soyadı",
+          "Unvan",
+          "Görev Yeri",
+          "Telefon",
+          "E-Posta",
+          "Adres",
+          "Özel Durum"
+        ],
+        [
+          "1",
+          "CEYLAN DOĞAN",
+          "Memur",
+          "ADLİ RAPOR BİRİMİ",
+          "5444642317",
+          "ceylanozeren@gmail.com",
+          "GÖRÜKLE MAH. MİMOZA(490) SK.  No: 16/12  NİLÜFER/BURSA",
+          ""
+        ],
+        [
+          "2",
+          "AVNİ KALEMCİ",
+          "Sağlık Memuru",
+          "ANJİOGRAFİ BİRİMİ",
+          "5052219753",
+          "avni.kalemci@saglik.gov.tr",
+          "YÜZÜNCÜYIL MAH. 522. SK.  No: 19/15  NİLÜFER/BURSA",
+          ""
+        ],
+        [
+          "3",
+          "AYŞEGÜL BOZDOĞAN",
+          "Hemşire",
+          "ANJİOGRAFİ BİRİMİ",
+          "5330867274",
+          "aysegul01papatya@gmail.com",
+          "GÖRÜKLE MAH. GÜLVEREN CAD.  No: 11B/D/79  NİLÜFER/BURSA",
+          ""
+        ],
+        [
+          "4",
+          "BURAK ŞAHİN GÜNDOĞAN",
+          "Hemşire",
+          "ANJİOGRAFİ BİRİMİ",
+          "5423938796",
+          "burti_96@hotmail.com",
+          "GÖRÜKLE MAH. ÇAĞLAYAN(490) SK.  No: 62/20  NİLÜFER/BURSA",
+          ""
+        ],
+        [
+          "5",
+          "CAN KAMA",
+          "Hemşire",
+          "ANJİOGRAFİ BİRİMİ",
+          "5342074845",
+          "mail.cankama@gmail.com",
+          "YUNUS EMRE MAH. 1390. SK.  No: 73/10  SULTANGAZİ/İSTANBUL",
+          ""
+        ],
+        [
+          "6",
+          "DEMET TOSUN",
+          "Hemşire",
+          "ANJİOGRAFİ BİRİMİ",
+          "5385294424",
+          "sengl.demet11@gmail.com",
+          "OSMANGAZİ MAH. ORTAPAZAR CAD.  No: 16/1  OSMANGAZİ/BURSA",
+          ""
+        ],
+        [
+          "7",
+          "DENİZ DİREK",
+          "Hemşire",
+          "ANJİOGRAFİ BİRİMİ",
+          "5464461819",
+          "dnzayzmst@gmail.com",
+          "ALTINŞEHİR MAH. 303. SK.  No: 1B/15  NİLÜFER/BURSA",
+          ""
+        ],
+        [
+          "8",
+          "ELİF AYDENİZ",
+          "Hemşire",
+          "ANJİOGRAFİ BİRİMİ",
+          "5533111485",
+          "aydenizelif96@outlook.com",
+          "DUMLUPINAR MAH. KIZILIRMAK CAD.  No: 47C/8  NİLÜFER/BURSA",
+          ""
+        ],
+        [
+          "9",
+          "EMİNE ALAN",
+          "Hemşire",
+          "ANJİOGRAFİ BİRİMİ",
+          "5428910849",
+          "emine.alan4@saglik.gov.tr",
+          "DUMLUPINAR MAH. CEVİZLİK CAD.  No: 2/3  NİLÜFER/BURSA",
+          ""
+        ],
+        [
+          "10",
+          "FATİH FURKAN ESEN",
+          "Hemşire",
+          "ANJİOGRAFİ BİRİMİ",
+          "5380391333",
+          "fesenfatih@gmail.com",
+          "DUMLUPINAR MAH. KUMRU(500) SK.  No: 5/4  NİLÜFER/BURSA",
+          ""
+        ],
+        [
+          "11",
+          "FATİH ÖZTÜRK",
+          "Hemşire",
+          "ANJİOGRAFİ BİRİMİ",
+          "5356431377",
+          "fatih.ozturk16@saglik.gov.tr",
+          "GÜRIŞIK MAH. GÜRIŞIK KÜME EVLERİ  No: 64/3 YAYLADAĞI/HATAY",
+          ""
+        ],
+        [
+          "12",
+          "FATMA GÜLŞAH DELİCE",
+          "Hemşire",
+          "ANJİOGRAFİ BİRİMİ",
+          "5063375752",
+          "gulsahdelice2013@gmail.com",
+          "GÜZELYALI SİTELER MAH. ARMAĞAN SK.  No: 3D/14  MUDANYA/BURSA",
+          ""
+        ],
+        [
+          "13",
+          "FATMA NUR KAHRAMAN",
+          "Sürekli İşçi",
+          "ANJİOGRAFİ BİRİMİ",
+          "5531633251",
+          "kahramanf033@gmail.com",
+          "ODUNLUK MAH. ORAN SK.  No: 4C/5  NİLÜFER/BURSA",
+          ""
+        ],
+        [
+          "14",
+          "GARBİ YAVUZ",
+          "Hemşire",
+          "ANJİOGRAFİ BİRİMİ",
+          "5436746647",
+          "garbi.yavuz@saglik.gov.tr",
+          "GÖRÜKLE MAH. FIRAT CAD.  No: 19/13  NİLÜFER/BURSA",
+          ""
+        ],
+        [
+          "15",
+          "GÜVEN GÜLLAÇ",
+          "Hemşire",
+          "ANJİOGRAFİ BİRİMİ",
+          "5050629613",
+          "gvngllc98@gmail.com",
+          "EMEK ZEKAİ GÜMÜŞDİŞ MAH. 7.ÇAM SK.  No: 8/1  OSMANGAZİ/BURSA",
+          ""
+        ],
+        [
+          "16",
+          "HAMİT BAYRAK",
+          "Sürekli İşçi",
+          "ANJİOGRAFİ BİRİMİ",
+          "5350795761",
+          "hamitbayrak_1998@outlook.com",
+          "ÜLKÜ MAH. GÜMÜŞ CAD.  No: 22 MUDANYA/BURSA",
+          ""
+        ],
+        [
+          "17",
+          "HARUN ÇOBAN",
+          "Hemşire",
+          "ANJİOGRAFİ BİRİMİ",
+          "5421810899",
+          "ssuheyll94@gmail.com",
+          "EMEK FATİH SULTAN MEHMET MAH. MAVİ SK.  No: 54/4  OSMANGAZİ/BURSA",
+          ""
+        ]
+      ]
+    ],
+    "notlar": []
+  },
+  "Form-37": {
+    "kod": "Form-37",
+    "dokuman_kodu": "HAP.FR.37",
+    "baslik": "HEKİM UZMANLIK DALLARI BİLGİ FORMU",
+    "tablolar": [
+      [
+        [
+          "Asistan",
+          "Acil Tıp.",
+          "Anesteziloji",
+          "Beyin Cer.",
+          "Biyokimya",
+          "Çocuk Hastalıkları",
+          "Deri-Züh.",
+          "Enfeksiyon",
+          "FTR",
+          "Cenel Cer.",
+          "Göğüs Cer",
+          "Göğüs Hst.",
+          "Göz Hst.",
+          "İç.Hst",
+          "Kadın Hst.ve Doğum",
+          "Kalp Damar Cerrahisi",
+          "Kardiyoloji",
+          "KBB",
+          "Nöroloji",
+          "Onkoloji",
+          "Ortopedi  ve Travmatoloji",
+          "Radyoloji",
+          "Ruh Sağlığı ve Hastalıkları",
+          "Üroloji",
+          "DİĞER",
+          "TOPLAM"
+        ],
+        [
+          "655",
+          "21",
+          "47",
+          "7",
+          "9",
+          "31",
+          "10",
+          "11",
+          "17",
+          "14",
+          "4",
+          "17",
+          "25",
+          "23",
+          "14",
+          "17",
+          "10",
+          "9",
+          "8",
+          "13",
+          "21",
+          "19",
+          "12",
+          "326",
+          "1357"
+        ],
+        [
+          "1 ) Planlama aşamasında kullanılacaktır. / 2 ) HAP Hazırlama komisyonu tarafından doldurulur/doldurtulur. / 3 ) OYM 'de bulundurulur. İlgili Birim ve kişilerle "
+        ]
+      ]
+    ],
+    "notlar": []
+  },
+  "Form-38": {
+    "kod": "Form-38",
+    "dokuman_kodu": "HAP.FR.38",
+    "baslik": "SAĞLIK PERSONELİ UNVAN DAĞILIMI FORMU",
+    "tablolar": [
+      [
+        [
+          "Hemşire",
+          "Ebe",
+          "Röntgen Sağlık Memuru Teknikeri Teknisyeni",
+          "Fizik Tedavi Teknisyeni Teknikeri",
+          "Ortez Protez Teknikeri",
+          "Laboratuvar Teknisyeni lab teknikeri laborant",
+          "ATT",
+          "Odiyometri",
+          "Diyetisyen",
+          "Anestezi Sağlık Memuru Teknisyeni Tekniker",
+          "Fizyoterapist",
+          "Toplum Sağlığı Memuru",
+          "Çevre sağ Tek",
+          "Çocuk Gelişimcisi",
+          "Eczacı",
+          "Psikolog",
+          "Sosyal Çalışması",
+          "Tıbbi Sekreter",
+          "Perfüzyonist",
+          "Diğer",
+          "Toplam"
+        ],
+        [
+          "1522",
+          "260",
+          "33",
+          "20",
+          "5",
+          "43",
+          "0",
+          "17",
+          "25",
+          "110",
+          "57",
+          "165",
+          "2",
+          "8",
+          "33",
+          "25",
+          "12",
+          "385",
+          "8",
+          "117",
+          "2847"
+        ],
+        [
+          "1 ) Planlama aşamasında kullanılacaktır. / 2 ) HAP Hazırlama komisyonu tarafından doldurulur/doldurtulur. / 3 ) OYM ‘de bulundurulur. İlgili Birim ve kişilerle "
+        ]
+      ]
+    ],
+    "notlar": []
+  },
+  "Form-39": {
+    "kod": "Form-39",
+    "dokuman_kodu": "HAP.FR.39",
+    "baslik": "TEKNİK HİZMETLER VE İDARE UNVAN DAĞILIM  FORMU",
+    "tablolar": [
+      [
+        [
+          "Mühendis",
+          "Teknisyeni",
+          "Teknikeri",
+          "İşçi",
+          "Sıhhi Tesisat",
+          "Makine Teknikeri",
+          "Terzi",
+          "V.H.K.İ.",
+          "Hizmetli",
+          "Aşcı",
+          "Memur",
+          "Sürekli İşçi",
+          "İdari destek ve Büro Görevlisi",
+          "Şef",
+          "Şoför",
+          "Diğer",
+          "Toplam"
+        ],
+        [
+          "8",
+          "1",
+          "5",
+          "0",
+          "1",
+          "14",
+          "27",
+          "1",
+          "35",
+          "591",
+          "1",
+          "5",
+          "18",
+          "707"
+        ]
+      ]
+    ],
+    "notlar": []
+  },
+  "Form-40": {
+    "kod": "Form-40",
+    "dokuman_kodu": "HAP.FR.40",
+    "baslik": "SÖZLEŞMELİ (İSS) PERSONEL UNVAN DAĞILIMI FORMU",
+    "tablolar": [
+      [
+        [
+          "Biyomedikal",
+          "Mekanik",
+          "Elektrik",
+          "Güvenlik",
+          "Temizlik",
+          "Veri Giriş",
+          "Karşılama Yönlendirme",
+          "Klinik Destek",
+          "Taşıma",
+          "Bahçıvan",
+          "Çağrı Merlezi",
+          "Bulaşıkhane Pers",
+          "Bilgi işlem",
+          "Çamaşırhane Pers",
+          "Resepsiyonist",
+          "Depo Personeli",
+          "İnsan Kaynakları",
+          "Aşçı",
+          "Garson",
+          "Steirilzasyın Personeli",
+          "Diğer",
+          "TOPLAM"
+        ],
+        [
+          "16",
+          "7",
+          "25",
+          "287",
+          "448",
+          "127",
+          "31",
+          "0",
+          "245",
+          "14",
+          "29",
+          "39",
+          "10",
+          "35",
+          "9",
+          "11",
+          "2",
+          "52",
+          "68",
+          "41",
+          "865",
+          "2361"
+        ],
+        [
+          "",
+          "1 ) Planlama aşamasında kullanılacaktır. / 2 ) HAP Hazırlama komisyonu tarafından doldurulur/doldurtulur. / 3 ) OYM ‘de bulundurulur. İlgili Birim ve kişilerle "
+        ]
+      ]
+    ],
+    "notlar": []
+  },
+  "Form-41": {
+    "kod": "Form-41",
+    "dokuman_kodu": "HAP.FR.41",
+    "baslik": "FİRMALAR VE KRİTİK TEDARİKÇİLER BİLGİ FORMU",
+    "tablolar": [
+      [
+        [
+          "Sıra No",
+          "Firma  veya Tedarikçi İsmi",
+          "Konu",
+          "Telefon No",
+          "İrtibat Kurulacak Yetkili"
+        ],
+        [
+          "",
+          "",
+          "",
+          "",
+          "Adı Soyadı",
+          "GSM No",
+          "E-posta"
+        ],
+        [
+          "",
+          "(RNS TBO)",
+          "Teknik Birim servisi",
+          "0545 661 90 41",
+          "Galip EREN",
+          "",
+          "galip.eren@ronesans.com"
+        ],
+        [
+          "1",
+          "ISS",
+          "Bina ve Arazi Hizmetleri / Ortak Hizmetleri Yönetim Hizmeti / Mefruşat Hizmeti / Yer ve Bahçe Bakım Hizmeti / İlaç Hizmeti / Otopark Hizmeti / Temizlik Hizmeti ",
+          "0 (530) 933 37 10",
+          "MUHAMMED BURAK GÜNAY",
+          "0 (530) 933 37 10",
+          "muhammetburakgunay@tr.issworld.com mailto:oustarhan@bek.org.tr"
+        ],
+        [
+          "2",
+          "TURKCELL",
+          "HBYS Uygulama ve İşletme Hizmetleri",
+          "0 (531) 723 80 23",
+          "HAKAN KURT",
+          "0 (531) 723 80 23",
+          "hakan.kurt@ronesans.com"
+        ],
+        [
+          "3",
+          "DELTA TRADE CENTER",
+          "Diğer Tıbbi Ekipman Destek Hizmeti",
+          "0 (531) 724 34 43",
+          "GÜRCAN SERTEL",
+          "0 (531) 724 34 43",
+          "gurcan.sertel@tr.issworld.com"
+        ],
+        [
+          "4",
+          "ROCHE",
+          "Laboratuvar Hizmeti",
+          "0 (531) 724 34 43",
+          "GÜRCAN SERTEL",
+          "0 (531) 724 34 43",
+          "gurcan.sertel@tr.issworld.com"
+        ],
+        [
+          "5",
+          "BURTOM",
+          "Görüntüleme Hizmeti",
+          "0 (531) 724 34 43",
+          "GÜRCAN SERTEL",
+          "0 (531) 724 34 43",
+          "gurcan.sertel@tr.issworld.com"
+        ],
+        [
+          "6",
+          "LOTEZ",
+          "Sterilizasyon ve Dezenfeksiyon Hizmeti",
+          "0 (531) 724 34 43",
+          "GÜRCAN SERTEL",
+          "0 (531) 724 34 43",
+          "gurcan.sertel@tr.issworld.com"
+        ],
+        [
+          "1 ) Planlama aşamasında kullanılacaktır. Varsa protokollerle birlikte kullanılacaktır. / 2 ) HAP Hazırlama komisyonu tarafından doldurulur/doldurtulur. / 3 ) OY"
+        ]
+      ]
+    ],
+    "notlar": []
+  },
+  "Form-42": {
+    "kod": "Form-42",
+    "dokuman_kodu": "HAP.FR.42",
+    "baslik": "HAP GÖREVLİ YÖNETİM EKİBİ İLETİŞİM FORMU — AFET EYLEM PLANI YÖNETİM  ORGANİZASYONUNDA GÖREVLİLERİ PERSONEL LİSTESİ (ASİL)",
+    "tablolar": [
+      [
+        [
+          "S. No",
+          "Pozisyon",
+          "Adı Soyadı",
+          "Ünvanı",
+          "Görevi",
+          "Çalıştığı Birim",
+          "Dahili Telefon No",
+          "GSM No",
+          "E-Posta",
+          "Ev Adresi",
+          "İmza"
+        ],
+        [
+          "",
+          "HAP BAŞKANI",
+          "Salih METİN",
+          "Doç.Dr. Aile Hekimi",
+          "Başhekim",
+          "Başhekimlik",
+          "1025",
+          "(507) 359 3269",
+          "salih.metin@saglik.gov.tr",
+          "Üçevler Mah. Dicle Sk.No:52/7 Nilüfer /  Bursa",
+          ""
+        ],
+        [
+          "",
+          "Kurumlararası Koordinasyon Yetkilisi",
+          "Perihan BİLEN",
+          "Kardiyoloji Uzmanı",
+          "Başhekim Yardımcısı",
+          "İdari Birim Bloğu",
+          "",
+          "(507) 705 4249",
+          "drperihanbilen@hotmail.com",
+          "Ertuğrul Mah. 110.Sk. No:6B/15 Nilüfer / Bursa",
+          ""
+        ],
+        [
+          "",
+          "İş Güvenliği Sorumlusu",
+          "Seda Yasemin YAMAN",
+          "Sağlık Memuru",
+          "İş Sağlığı  Güvenliği Birim Sor.",
+          "İSG Birimi",
+          "7236",
+          "(541) 546 7332",
+          "sedayaseminyaman@gmail.com",
+          "Hamitler Mah. 3.Hançer Sk.  No: 3a/15  Osmangazi/Bursa",
+          ""
+        ],
+        [
+          "",
+          "Halkla İlişkiler Yetkilisi",
+          "Kadir ÇAKIR",
+          "Hemşire",
+          "Destek ve Kalite H Müd.",
+          "İdari Birim Bloğu",
+          "",
+          "(542) 345 1697",
+          "kadir.cakir@saglik.gov.tr",
+          "Ertuğrulgazi Mah. Kaplıkaya Cad. No :31/1 Yıldırım / Bursa",
+          ""
+        ],
+        [
+          "",
+          "HAP Sekretaryası",
+          "Sinan EMRE",
+          "Sağlık Memuru",
+          "Sivil Savunma",
+          "HAP Ofisi",
+          "7047",
+          "(0505) 7293 357",
+          "sinan.emre@saglik.gov.tr",
+          "Fethiye Mah. Dolnay Sk. Şenocak Apt. No:4 Nilüfer",
+          ""
+        ],
+        [
+          "",
+          "Tıbbi Teknik Danışma Kurulu B",
+          "Uzm.Dr.Hüseyin YENİCE",
+          "Acil Tıp Uzmanı",
+          "Acil Servis",
+          "",
+          "(505) 354 9083",
+          "huseyin.yenice@saglik.gov.tr",
+          "Kayapa Mah. Atatürk Cd. No:36J/5 Nilüfer /  Bursa",
+          ""
+        ],
+        [
+          "",
+          "Biyolojik Enfeksiyöz Olaylar",
+          "Yeliz KARAKAYA",
+          "Enfeksiyon Hast. Uzmanı",
+          "Enfeksiyon Hast.Uzm",
+          "Enfeksiyon Polkiliniği",
+          "-",
+          "(505) 525 1978",
+          "dryelodakar@gmail.com",
+          "Balat Mah. Faruk Baykal Cad.  No: 15j/6  Nilüfer/Bursa",
+          ""
+        ],
+        [
+          "",
+          "Kimyasal Olaylar",
+          "Sevda ÜNALLI ÖZMEN",
+          "Biyokimya Uzmanı",
+          "Laboratuvar",
+          "-",
+          "(506) 582 8187",
+          "sevda.unalliozmen@saglik.gov.tr",
+          "Vani Mehmet Mah. Şoförler Oda Sk. Koru Apt. No:8/5 Yıldırım/Bursa",
+          ""
+        ],
+        [
+          "",
+          "Radyolojik Nükleer Olaylar",
+          "Hilal KIR",
+          "Radyoloji Uzmanı.",
+          "Radyoloji Birimi",
+          "-",
+          "(553) 030 1981",
+          "hilal.kir1@saglik.gov.tr",
+          "Yüzüncüyıl Mah. 521. Sok.  No: 8b/10  Nilüfer/Bursa",
+          ""
+        ],
+        [
+          "",
+          "Klinik Yönetim",
+          "Selma BEYEÇ",
+          "Uzman Doktor",
+          "G. Cerrahi Uzmanı",
+          "Poliklinikler",
+          "-",
+          "(538) 303 8084",
+          "drsnox@hotmail.com",
+          "100. Yıl.Mah. 415.Sk. No:55/8 Nilüfer / Bursa",
+          ""
+        ],
+        [
+          "",
+          "Hastane Yönetimi",
+          "Sadık VAROLGÜNEŞ",
+          "Teknik Hizm.Müd",
+          "İdari Birim Bloğu",
+          "-",
+          "(553) 634 9242",
+          "sadik.varolgunes@saglik.gov.tr",
+          "Kavaklı Mah. Nurettin Paşa Sok. No: 7/1 Osmangazi/Bursa",
+          ""
+        ],
+        [
+          "",
+          "Hukuk Bürosu",
+          "Çağatay SARIDAŞ",
+          "Avukat",
+          "FTR Binası 2. Kat",
+          "-",
+          "(506) 336 2872",
+          "cagatay.saritas@saglik.gov.tr",
+          "Yunuseli Mah. 2.Karanfil Cad No: 42/13  Osmangazi/Bursa",
+          ""
+        ],
+        [
+          "",
+          "Risk Yönetimi",
+          "Nursen KILIÇ",
+          "Hemşire",
+          "İş Sağlığ ve Güv. Uzm.",
+          "İSG",
+          "",
+          "(543) 809 5553",
+          "Nursen.kilic@saglik.gov.tr",
+          "Görükle Mah. Kamelya Cad. NO:22/15 Nilüfer / Bursa",
+          ""
+        ],
+        [
+          "",
+          "Tıbbi Personel",
+          "Hasan MUTLU",
+          "KBB Uzmanı",
+          "KBB  Polikliniği",
+          "-",
+          "(536) 642 9394",
+          "hasanmutlu89@gmail.com",
+          "23 Nisan Mah. Küçük İstasyon Sk.  No: 8a/70 Nilüfer/Bursa",
+          ""
+        ]
+      ]
+    ],
+    "notlar": []
+  },
+  "Form-43": {
+    "kod": "Form-43",
+    "dokuman_kodu": "HAP.FR.43",
+    "baslik": "HAP ARAMA-ARAMA-KURTARMA-SÖNDÜRME-İLK YARDIM  EKİBİ İLETİŞİM FORMU",
+    "tablolar": [
+      [
+        [
+          "S. NO",
+          "YÜKÜMLÜNÜNADI SOYADI",
+          "UNVANI",
+          "DOĞUM TARİHİ",
+          "SERVİSTEKİGÖREVİ",
+          "ÇALIŞTIĞI BİRİM",
+          "DAHİLİ TELEFONU",
+          "GSM NO",
+          "E POSTA",
+          "İKAMET ADRESİ",
+          "EKİP GÖREVİ"
+        ],
+        [
+          "1",
+          "MUSTAFA TURAN",
+          "Uzman Tabip",
+          "05.05.1974",
+          "İLK YARDIM EKİBİ - 1. GRUP LİDERİ",
+          "Acil Tıp Dr",
+          "",
+          "5052294442",
+          "mustafa.turan10@saglik.gov.tr",
+          "YENİGÜN MAH. BAĞKUR SK.  No: 6/3  YENİŞEHİR/BURSA",
+          "İLK YARDIM EKİBİ - 1. GRUP LİDERİ"
+        ],
+        [
+          "2",
+          "ABDURRAHMAN KILIÇ",
+          "Tabip",
+          "17.01.1997",
+          "İLK YARDIM EKİBİ - 1. GRUP ÜYESİ",
+          "Acil Tıp Dr",
+          "",
+          "5300358980",
+          "abdurrahmankilic148@gmail.com",
+          "23 NİSAN MAH. 251. SK.  No: 15/50  NİLÜFER/BURSA",
+          "İLK YARDIM EKİBİ - 1. GRUP ÜYESİ"
+        ],
+        [
+          "3",
+          "ARZU SEMİZ",
+          "Uzman Tabip",
+          "13.02.1981",
+          "İLK YARDIM EKİBİ - 1. GRUP ÜYESİ",
+          "Acil Tıp Dr",
+          "",
+          "5054986070",
+          "dr.arzucbn@hotmail.com",
+          "23 NİSAN MAH. METRO CAD.  No: 1A/37  NİLÜFER/BURSA",
+          "İLK YARDIM EKİBİ - 1. GRUP ÜYESİ"
+        ],
+        [
+          "4",
+          "BURAK ÖZTURGUT",
+          "Hemşire",
+          "08.05.1999",
+          "İLK YARDIM EKİBİ - 1. GRUP ÜYESİ",
+          "Acil Servis",
+          "",
+          "5073816005",
+          "burakozturgut@gmail.com",
+          "ÜÇEVLER MAH. HARUN SK.  No: 21/2  NİLÜFER/BURSA",
+          "İLK YARDIM EKİBİ - 1. GRUP ÜYESİ"
+        ],
+        [
+          "5",
+          "DİLARA TANAY",
+          "Hemşire",
+          "01.01.1989",
+          "İLK YARDIM EKİBİ - 1. GRUP ÜYESİ",
+          "Acil Servis",
+          "",
+          "5443500883",
+          "mss.nurse80@gmail.com",
+          "23 NİSAN MAH. OZANLAR CAD.  No: 20/7  NİLÜFER/BURSA",
+          "İLK YARDIM EKİBİ - 1. GRUP ÜYESİ"
+        ],
+        [
+          "6",
+          "EMİNE KARABIYIK",
+          "Ebe",
+          "25.07.1979",
+          "İLK YARDIM EKİBİ - 1. GRUP ÜYESİ",
+          "Acil Kadın Doğum",
+          "",
+          "5055615280",
+          "emine.karabiyik@saglik.gov.tr",
+          "FİDYEKIZIK MAH. ÜMİT SK.  No: 7/2  YILDIRIM/BURSA",
+          "İLK YARDIM EKİBİ - 1. GRUP ÜYESİ"
+        ],
+        [
+          "7",
+          "EMRE KAYNAK",
+          "Hemşire",
+          "29.10.2000",
+          "İLK YARDIM EKİBİ - 1. GRUP ÜYESİ",
+          "Acil Servis",
+          "",
+          "5350893384",
+          "emrekaynak12312312@gmail.com",
+          "SEYRANTEPE MAH. ŞHT. SEDAT SAĞIR CAD.  No: 14C/16  KARAKÖPRÜ/ŞANLIURFA",
+          "İLK YARDIM EKİBİ - 1. GRUP ÜYESİ"
+        ],
+        [
+          "8",
+          "ESMA ASLAN",
+          "Hemşire",
+          "18.10.1997",
+          "İLK YARDIM EKİBİ - 1. GRUP ÜYESİ",
+          "Acil Servis",
+          "",
+          "5387780280",
+          "esma.aslan1@saglik.gov.tr",
+          "GÖRÜKLE MAH. ORKİDE(490) SK.  No: 4/19  NİLÜFER/BURSA",
+          "İLK YARDIM EKİBİ - 1. GRUP ÜYESİ"
+        ],
+        [
+          "9",
+          "EYLÜL DEMİR",
+          "Hemşire",
+          "24.04.1997",
+          "İLK YARDIM EKİBİ - 1. GRUP ÜYESİ",
+          "Acil Servis",
+          "",
+          "5342117872",
+          "eylul.demir@saglik.gov.tr",
+          "DUMLUPINAR MAH. DOLUCA SK.  No: 2B/24  NİLÜFER/BURSA",
+          "İLK YARDIM EKİBİ - 1. GRUP ÜYESİ"
+        ],
+        [
+          "10",
+          "EYYÜP BOZCAN",
+          "Hemşire",
+          "24.03.1996",
+          "İLK YARDIM EKİBİ - 1. GRUP ÜYESİ",
+          "Acil Servis",
+          "",
+          "5414882892",
+          "exbzcn44@gmail.com",
+          "KIZILCIKLI MAH. OSMANGAZİ(600) CAD.  No: 17/3  NİLÜFER/BURSA",
+          "İLK YARDIM EKİBİ - 1. GRUP ÜYESİ"
+        ],
+        [
+          "11",
+          "MERVE OLKUN KAVAK",
+          "Hemşire",
+          "31.03.1987",
+          "İLK YARDIM EKİBİ - 10. GRUP LİDERİ",
+          "Koroner Yoğun Bakım 2 (A Blok) (2.Basamak)",
+          "",
+          "5375143985",
+          "merve.olkunkavak@saglik.gov.tr",
+          "ALTINŞEHİR MAH. 312. SK.  No: 5A/18  NİLÜFER/BURSA",
+          "İLK YARDIM EKİBİ - 10. GRUP LİDERİ"
+        ],
+        [
+          "12",
+          "ECE SİNAN",
+          "Hemşire",
+          "01.10.2001",
+          "İLK YARDIM EKİBİ - 10. GRUP ÜYESİ",
+          "Koroner Yoğun Bakım 2 (A Blok) (2.Basamak)",
+          "",
+          "5444115869",
+          "ecesnn136@mail.com",
+          "MÜŞKÜLE MAH. MÜŞKÜLE/6 SK.  No: 17 İZNİK/BURSA",
+          "İLK YARDIM EKİBİ - 10. GRUP ÜYESİ"
+        ],
+        [
+          "13",
+          "ELEM TEKİNAY",
+          "Hemşire",
+          "22.08.1995",
+          "İLK YARDIM EKİBİ - 10. GRUP ÜYESİ",
+          "Kulak Burun Boğaz Kliniği (A Blok)",
+          "",
+          "5317603995",
+          "elem_mese@hotmail.com",
+          "DUMLUPINAR MAH. PORSUK SK.  No: 8/2  NİLÜFER/BURSA",
+          "İLK YARDIM EKİBİ - 10. GRUP ÜYESİ"
+        ],
+        [
+          "14",
+          "EMEL GÜRCÜOĞLU",
+          "Uzman Tabip",
+          "01.01.1974",
+          "İLK YARDIM EKİBİ - 10. GRUP ÜYESİ",
+          "Enfeksiyon Hastalıkları Kliniği Dr",
+          "",
+          "5325966317",
+          "emelshen@yahoo.com",
+          "ÜÇEVLER MAH. ATMACA(220) SK.  No: 32F/1  NİLÜFER/BURSA",
+          "İLK YARDIM EKİBİ - 10. GRUP ÜYESİ"
+        ]
+      ],
+      [
+        [
+          "1 ) Planlama aşamasında kullanılacaktır. / 2 ) HAP Hazırlama komisyonu tarafından doldurulur/doldurtulur. / 3 ) OYM 'de bulundurulur. İlgili Birim ve kişilerle "
+        ]
+      ]
+    ],
+    "notlar": []
+  },
+  "Form-44": {
+    "kod": "Form-44",
+    "dokuman_kodu": "HAP.FR.44",
+    "baslik": "HAP 2027 YILI EĞİTİM-TATBİKAT PLANI FORMU",
+    "tablolar": [
+      [
+        [
+          "Sıra No",
+          "Eğitim-Tatbikat Konusu",
+          "Yapılacağı Yer",
+          "Destek Kurumlar",
+          "Katılımcı Kişiler",
+          "Tarih",
+          "Süresi (Gün)"
+        ],
+        [
+          "1",
+          "HAP(Hastane afet eylem planı)HAP Komisyonu",
+          "Yönetim toplantı salonu",
+          "-",
+          "HAP Komisyonu görevlileri",
+          "17/11/2025 / 09/12/2025",
+          "4’er Saat"
+        ],
+        [
+          "2",
+          "Yangın Eğitimi ve Tatbikatı",
+          "Hastane Yerleşkesi",
+          "İtfaiye Dairesi Yangın Önlem Şubesi",
+          "Sivil Savunma Ekibi İtfaiye Grubu ve ilgili Birim.",
+          "10/11/2025",
+          "4 Saat"
+        ],
+        [
+          "3",
+          "Temel Afet Bilinci, Hastane Afet Planının tanıtılması, Afetler ve Tıbbi Kapasite Artırımı, Sivil Savunma, Triyaj,Tahliye,İletişim -  Haberleşme,Yangın,Kırmızı K",
+          "Toplantı Salonu",
+          "İl Sağlık Müdürlüğü (Kamu Hastaneleri Hizmetleri Başkanlığı, Afetlerde Sağlık Hizmetleri Birimi,)/AFAD",
+          "KBRN Katılacaklar Acil servis Personel Güvenlik Tüm hastane personeli diğerlerine tüm personel",
+          "02/01/2027 ilâ / 31/12/2027 arasında",
+          "Haftada 1 Saat"
+        ],
+        [
+          "4",
+          "Afet ve Acil Durumlarda Psikososyal Destek Uygulamaları”ve  “Afet ve Acil Durumlarda Sosyal Hizmet Uygulamaları”",
+          "Konferans Salonu",
+          "-",
+          "Tüm hastane personeli",
+          "02/01/2027 ilâ / 31/12/2027 arasında",
+          "Haftada 1 Saat"
+        ],
+        [
+          "5",
+          "KBRN",
+          "Konferans Salonu",
+          "İl Sağlık Müdürlüğü Acil Sağlık Hizmetleri Başkanlığı Afetlerde Sağlık Hizmetleri Birimi(UMKE)",
+          "KBRN Katılacaklar Acil servis Personel Güvenlik Tüm hastane personeli diğerlerine tüm personel",
+          "7-18 Nisan 2025",
+          "2 Saat"
+        ],
+        [
+          "6",
+          "Yangın ve Yangın Söndürücüleri ve hortumlarının Kullanımı",
+          "Hastane Geneli",
+          "Hizmet içi eğitim",
+          "Tüm hastane              personeli",
+          "02/01/2027 ilâ / 31/12/2027 arasında",
+          "Mesai Saati İçerisinde"
+        ],
+        [
+          "7",
+          "Masabaşı tatbikatı",
+          "Ana bina konferans salonu",
+          "İl Sağlık Müdürlüğü (Kamu Hastaneleri Hizmetleri Başkanlığı, Afetlerde Sağlık Hizmetleri Birimi,)",
+          "HAP görevlileri",
+          "23/09/2026 / 09:30-12:30",
+          "3 Saat"
+        ],
+        [
+          "8",
+          "Uygulama tatbikatı",
+          "Hastane Geneli",
+          "İl Sağlık Müdürlüğü (Kamu Hastaneleri Hizmetleri Başkanlığı, Afetlerde Sağlık Hizmetleri Birimi,)ve AFAD",
+          "Tüm hastane personeli",
+          "16/12/2026 / 09:30-12:30",
+          "3 Saat"
+        ],
+        [
+          "1 ) Planlama aşamasında kullanılacaktır. Yılın başında hazırlanır. / 2 ) HAP Hazırlama Komisyonu tarafından doldurulur/doldurtulur. / 3 ) OYM 'de bulundurulur. "
+        ]
+      ]
+    ],
+    "notlar": []
+  },
+  "Form-45": {
+    "kod": "Form-45",
+    "dokuman_kodu": "HAP.FR.45",
+    "baslik": "HAP 2025 YILI EĞİTİM RAPOR FORMU",
+    "tablolar": [
+      [
+        [
+          "Sıra No",
+          "Konusu",
+          "Katılan Kişi Sayısı",
+          "Eğitimi Veren Kişi /Kurum",
+          "Eğitimin Yeri"
+        ],
+        [
+          "1",
+          "o Temel afet bilinci / o Yangın söndürücüleri ve hortumlarının kullanımı (uygulamalı) / o YORA / o KBRN (Kimyasal, Biyolojik, Radyoaktif ve Nükleer Olaylar) / o",
+          "3861",
+          "Sağlık Müdürlüğü (UZES)",
+          "Konferans Salonu      Uzaktan eğitim (UZES)"
+        ],
+        [
+          "2",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "3",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "4",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "5",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "6",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "7",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "8",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "9",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "1 ) Planlama aşamasında kullanılan raporlama formudur. Yılın sonunda hazırlanır. / 2 ) HAP Hazırlama komisyonu tarafından doldurulur/doldurtulur. / 3 ) OYM 'de "
+        ]
+      ]
+    ],
+    "notlar": []
+  },
+  "Form-46": {
+    "kod": "Form-46",
+    "dokuman_kodu": "HAP.FR.46",
+    "baslik": "HAP 2025 YILI TATBİKAT RAPOR FORMU",
+    "tablolar": [
+      [
+        [
+          "Sıra No",
+          "Konusu",
+          "Tatbikatın Şekli Masabaşı/Uygulama",
+          "Katılan Kişi Sayısı",
+          "Tatbikata Katılan Paydaş Kurumlar",
+          "Tatbikatın Yeri"
+        ],
+        [
+          "1",
+          "Deprem",
+          "Masabaşı Tatbikatı",
+          "75",
+          "Kamu Hastaneleri Hizmetleri Başkanlığı / Acil Sağlık Hizmetleri Başkanlığı (UMKE)",
+          "Konferans Salonu"
+        ],
+        [
+          "2",
+          "Deprem",
+          "Uygulama icra Tatbikatı",
+          "195",
+          "Kamu Hastaneleri Hizmetleri Başkanlığı / Acil Sağlık Hizmetleri Başkanlığı (UMKE)",
+          "Hastane Geneli"
+        ],
+        [
+          "3",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "4",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "5",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "6",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "7",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "8",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "9",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "10",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "1 ) Planlama aşamasında raporlama amacıyla kullanılacaktır. Yılın sonunda hazırlanır. / 2 ) HAP Hazırlama komisyonu tarafından doldurulur/doldurtulur. / 3 ) OYM"
+        ]
+      ]
+    ],
+    "notlar": []
+  },
+  "Form-47": {
+    "kod": "Form-47",
+    "dokuman_kodu": "HAP.FR.47",
+    "baslik": "AFET VE ACİL DURUM REHBERİ FORMU",
+    "tablolar": [
+      [
+        [
+          "Sıra No",
+          "Kurum Adı",
+          "Telefon No",
+          "Faks veya Özelliği"
+        ],
+        [
+          "1",
+          "Bakanlık SAKOM",
+          "0 312 435 73 13",
+          "Faks"
+        ],
+        [
+          "",
+          "",
+          "0 312 433 09 63",
+          "Sabit Telefon"
+        ],
+        [
+          "",
+          "",
+          "0 312 585 14 34",
+          "Sabit Telefon"
+        ],
+        [
+          "",
+          "",
+          "0 312 585 14 35",
+          "Sabit Telefon"
+        ],
+        [
+          "2",
+          "Bursa 112 KKM",
+          "112 (0224 112 112 1)",
+          "Sabit Telefon"
+        ],
+        [
+          "",
+          "",
+          "0 224 400 06 00",
+          "Sabit Telefon"
+        ],
+        [
+          "",
+          "",
+          "0 224 367 31 12",
+          "Faks"
+        ],
+        [
+          "3",
+          "Bursa Sağlık Müdürlüğü",
+          "0 224 233 50 92",
+          "Faks"
+        ],
+        [
+          "",
+          "",
+          "0 224 295 60 00",
+          "Sabit Telefon"
+        ],
+        [
+          "4",
+          "Bursa Acil Sağlık Hizmetleri Başkanlığı",
+          "0 224 295 60 00",
+          "Sabit Telefon"
+        ],
+        [
+          "",
+          "",
+          "0 224 224 04 68",
+          "Sabit Telefon"
+        ],
+        [
+          "",
+          "",
+          "0 224 224 04 65",
+          "Faks"
+        ],
+        [
+          "5",
+          "Bursa Kamu Hastaneleri Hizmetleri Başkanlığı",
+          "0 224 295 60 00",
+          "Sabit Telefon"
+        ],
+        [
+          "",
+          "",
+          "0 224 233 98 91",
+          "Faks"
+        ]
+      ]
+    ],
+    "notlar": []
+  },
+  "Form-48": {
+    "kod": "Form-48",
+    "dokuman_kodu": "HAP.FR.48",
+    "baslik": "YAPISAL RİSKLERİN AZALTILMASI UYGULAMA BİLGİ FORMU",
+    "tablolar": [
+      [
+        [
+          "Bulunduğu Yerleşim Birimi",
+          "Ana Bina A B C D  Blok Klinik katları,FTR,YGAP"
+        ],
+        [
+          "İnceleme Tarihi",
+          "15-19 Aralık 2025-02.01.2026.31.12.2026"
+        ]
+      ],
+      [
+        [
+          "Sıra No",
+          "Bölüm Adı",
+          "Sorunlar (Öncelik Sırasıyla)",
+          "Önlem/Düzenleme (Uygulama Birimi, tarih)",
+          "Açıklama(Durum Bilgisi)"
+        ],
+        [
+          "1",
+          "Bursa Şehir Hastanesi",
+          "Deprem riski analiz sonucu",
+          "Sürekli",
+          "Bursa Şehir Hastanesi Yapısal dayanıklılık deprem tehlikesinin probabilistik olarak belirlenmesi için Erdik et al., (2004) ve OYO (2007) tarafından gerçekleştir"
+        ],
+        [
+          "2",
+          "A-B-C-D-E ve FTR  Bloklar Dış cephe tamamlandı",
+          "Bina dışı montalama tamiri tamamlandı",
+          "Rönesans firması  01/01 2025",
+          "Tüm binalar Tamamlandı."
+        ],
+        [
+          "1 ) Planlama aşamasında kullanılacaktır. / 2 ) HAP Hazırlama komisyonu tarafından doldurulur/doldurtulur. / 3 ) OYM 'de bulundurulur. İlgili Birim ve kişilerle "
+        ]
+      ]
+    ],
+    "notlar": []
+  },
+  "Form-49": {
+    "kod": "Form-49",
+    "dokuman_kodu": "HAP.FR.49",
+    "baslik": "YAPISAL OLMAYAN RİSKLERİN AZALTILMASI UYGULAMA FORMU",
+    "tablolar": [
+      [
+        [
+          "Bulunduğu Yerleşim Birimi",
+          "Ana Bina A B C D  Blok Klinik katları, FTR, YGAP"
+        ],
+        [
+          "İnceleme Tarihi",
+          "28.02.2024-02.03.2024"
+        ],
+        [
+          "İnceleyen",
+          "Bina turu /Mustafa LAFCI –Ferit-KUZGUNPINAR-Uygulama Halil ATEŞ-Mustafa ALTIN"
+        ],
+        [
+          "İnceleme Tarihi İtibariyle Durum Bilgisi",
+          "Malzemelerin Temini Sonra Uygulama Aşaması"
+        ],
+        [
+          "Sıra No",
+          "Bölüm Adı (sistem/eleman)",
+          "Sorunlar (Öncelik Sırasıyla)",
+          "Önlem/Düzenleme (Uygulama Birimi, tarih)",
+          "Açıklama (Değerlendirme)"
+        ],
+        [
+          "1",
+          "Yataklı Servisler (Klinikler)",
+          "Hasta odalarındaki  dolapları sabitlemesi devam etmektedir. / Hemşire desklerinde kabloların toparlanması güvenli hale getirilmesi.",
+          "Rönesans 02.01.2025-28/02/2025",
+          "Çoğunluk tamamlanmış olup eksikler giderilmeye devam etmektedir."
+        ],
+        [
+          "2",
+          "Arşiv Alanları",
+          "Büro mefruşat malzemlerinin sabitlenmesi ve idari birnlerdeki kabloların toparlanması güvenli hale getirilmesi.",
+          "Rönesans 28/02/2025-01.04.2025",
+          "Çoğunluk tamamlanmış olup eksikler giderilmeye devam etmektedir."
+        ],
+        [
+          "3",
+          "Tüm Depo ve Eczaneler",
+          "Tüm Depo ve Eczanelein Rafları Sabitlenmiştir.",
+          "Rönesans 28/02/2025-01.04.2025",
+          "Eksik kalan veya yeni gelen raflar talep doğrultusunda sabitlenecktir."
+        ],
+        [
+          "1 ) Planlama aşamasında kullanılacaktır. / 2 ) HAP Hazırlama komisyonu tarafından doldurulur/doldurtulur. / 3 ) OYM 'de bulundurulur. İlgili  Birim  ve kişilerl"
+        ]
+      ],
+      [
+        [
+          "EK 1-D",
+          ""
+        ],
+        [
+          "EK 1-D",
+          "Departman/Servis/Birim Müdahale Prosedürleri",
+          "1027-1139"
+        ],
+        [
+          "1",
+          "Acil Servis Departman/Servis/Birim Müdahale Prosedürü",
+          "1027"
+        ],
+        [
+          "2",
+          "Ayaktan Hasta  Departman/Servis/Birim Müdahale Prosedürü",
+          "1036"
+        ],
+        [
+          "3",
+          "Klinik Servis/Yataklı Servis Departman/Servis/ Birim Müdahale Prosedürü",
+          "1044"
+        ],
+        [
+          "4",
+          "Ameliyathane Departman/Servis/ Birim Müdahale Prosedürü",
+          "1052"
+        ],
+        [
+          "5",
+          "Yoğun Bakım  Departman/Servis/ Birim Müdahale Prosedürü",
+          "1060"
+        ],
+        [
+          "6",
+          "Psikiyatri  Departman/Servis/ Birim Müdahale Prosedürü",
+          "1068"
+        ],
+        [
+          "7",
+          "Pediatri  Departman/Servis/ Birim Müdahale Prosedürü",
+          "1076"
+        ],
+        [
+          "8",
+          "Laboratuvar ve Kan Bankası  Departman/Servis/ Birim Müdahale / Prosedürü",
+          "1084"
+        ],
+        [
+          "9",
+          "Acil Pandemi Departman/Servis/Birim Müdahale Prosedürü",
+          "1091"
+        ],
+        [
+          "10",
+          "Eczane  Departman/Servis/Birim Müdahale Prosedürü",
+          "1100"
+        ],
+        [
+          "11",
+          "İdare Departman/Servis/Birim Müdahale Prosedürü",
+          "1106"
+        ],
+        [
+          "12",
+          "Mahkum Departman/Servis/Birim Müdahale Prosedürü",
+          "1114"
+        ],
+        [
+          "13",
+          "İaşe Hizmetleri Departman/Servis/Birim Müdahale Prosedürü",
+          "1122"
+        ]
+      ],
+      [
+        [
+          "EK 1-D"
+        ],
+        [
+          "Prosedür - 01"
+        ],
+        [
+          "",
+          "T.C. / SAĞLIK BAKANLIĞI / BURSA ŞEHİR HASTANESİ / ACİL DURUM VE AFET YÖNETİMİ",
+          "Doküman Kodu",
+          "HAP.PR.01"
+        ],
+        [
+          "",
+          "",
+          "Yayın Tarihi",
+          "30.12.2021"
+        ],
+        [
+          "",
+          "",
+          "Revizyon No",
+          "02"
+        ],
+        [
+          "",
+          "",
+          "Revizyon Tarihi",
+          "01/09/2025"
+        ],
+        [
+          "",
+          "",
+          "Sayfa No",
+          "1/9"
+        ],
+        [
+          "Departman/Servis/Birim Müdahale Prosedürü No:1"
+        ],
+        [
+          "ACİL SERVİS DEPARTMAN/SERVİS/BİRİM MÜDAHALE PROSEDÜRÜ"
+        ],
+        [
+          "ACİL SERVİS BİRİM DEPARTMAN MÜDAHALE PROSEDÜRÜ (AS DMP) / AMAÇ: AS DMP hazırlanmasındaki amaç, hastane acil servisi’nde afet ve acil durum risklerinin önlenmesi"
+        ]
+      ]
+    ],
+    "notlar": [
+      "EK 1-D DEPARTMAN/ SERVİS/ BİRİM MÜDAHALE PROSEDÜRLERİ"
+    ]
+  }
+}

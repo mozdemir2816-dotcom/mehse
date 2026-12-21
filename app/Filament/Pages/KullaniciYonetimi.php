@@ -57,6 +57,9 @@ class KullaniciYonetimi extends Page
 
     public string $kullaniciRol = 'kullanici';
 
+    /** Sahip tarafından tek tek açılıp kapatılabilen özel HAP Tam Yetki anahtarı (varsayılan kapalı). */
+    public bool $hapTamYetki = false;
+
     public const KULLANICI_ROLLERI = [
         'kullanici' => 'İSG Uzmanı / Standart Kullanıcı',
         User::ROL_ISYERI_HEKIMI => 'İşyeri Hekimi (KVKK Tıbbi İzolasyon)',
@@ -214,6 +217,7 @@ class KullaniciYonetimi extends Page
         $this->abonelikPlani = $user->abonelik_plani;
         $this->abonelikBitis = $user->abonelik_bitis?->toDateString();
         $this->kullaniciRol = $user->hekimMi() ? User::ROL_ISYERI_HEKIMI : 'kullanici';
+        $this->hapTamYetki = $user->hapErisimiVarMi();
 
         $this->firmaSecim = [];
         $sahipOlunan = DB::table('firmalar')->where('user_id', $userId)->pluck('id');
@@ -276,10 +280,14 @@ class KullaniciYonetimi extends Page
             'abonelikBitis' => ['nullable', 'date'],
         ], attributes: ['kullaniciRol' => 'kullanıcı rolü', 'abonelikPlani' => 'abonelik planı', 'abonelikBitis' => 'bitiş tarihi']);
 
+        $ayarlar = is_array($user->ayarlar) ? $user->ayarlar : [];
+        $ayarlar['hap_tam_yetki'] = $this->hapTamYetki;
+
         $guncellenecek = [
             'rol' => $this->kullaniciRol,
             'abonelik_plani' => $this->abonelikPlani,
             'abonelik_bitis' => $this->abonelikBitis ?: null,
+            'ayarlar' => $ayarlar,
         ];
         if ($this->kullaniciRol === User::ROL_ISYERI_HEKIMI) {
             $guncellenecek['unvan'] = 'isyeri_hekimi';
