@@ -115,7 +115,7 @@ class GorevDurumu
      */
     public static function gorevler(User $kullanici): Collection
     {
-        $firmalar = Firma::query()->where('user_id', $kullanici->id)->where('aktif', true)->orderBy('unvan')->get();
+        $firmalar = Firma::query()->calismaPortfoyu($kullanici)->where('aktif', true)->orderBy('unvan')->get();
 
         if ($firmalar->isEmpty()) {
             return collect();
@@ -193,7 +193,7 @@ class GorevDurumu
      */
     public static function sureOzeti(User $kullanici): array
     {
-        $firmalar = Firma::query()->where('user_id', $kullanici->id)->where('aktif', true)->get(['id', 'unvan', 'calisan_sayisi', 'tehlike_sinifi', 'katip_aylik_dk']);
+        $firmalar = Firma::query()->calismaPortfoyu($kullanici)->where('aktif', true)->get(['id', 'unvan', 'calisan_sayisi', 'tehlike_sinifi', 'katip_aylik_dk']);
 
         $kullanilan = (int) $firmalar->sum(fn (Firma $f) => $f->iguAylikDk());
         $kapasite = (int) config('isg.ana_sayfa.aylik_kapasite_saat', 195) * 60;

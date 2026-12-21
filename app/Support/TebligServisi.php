@@ -163,7 +163,7 @@ class TebligServisi
     {
         self::yetkiDogrula($teblig, $aktor, 'view');
 
-        if ($teblig->taslakMi()) {
+        if ($teblig->taslakMi() || ! $aktor instanceof IsyeriHesabi) {
             return $teblig;
         }
 
@@ -235,14 +235,18 @@ class TebligServisi
         }
 
         if (filled($teblig->receiver_phone) && class_exists(SmsGonderici::class) && method_exists(SmsGonderici::class, 'gonder')) {
-            try {
-                SmsGonderici::gonder(
-                    $teblig->receiver_phone,
-                    "MEHSE ISG Teblig ({$teblig->teblig_no}) tek kullanimlik onay kodunuz: {$kod} (15 dk gecerli)",
-                );
-                $kanallar[] = 'sms';
-            } catch (Throwable) {
-                // Sessiz düşüş
+            $smsUser = $teblig->gonderen ?? $teblig->firma?->user;
+            if ($smsUser instanceof User) {
+                try {
+                    SmsGonderici::gonder(
+                        $smsUser,
+                        $teblig->receiver_phone,
+                        "MEHSE ISG Teblig ({$teblig->teblig_no}) tek kullanimlik onay kodunuz: {$kod} (15 dk gecerli)",
+                    );
+                    $kanallar[] = 'sms';
+                } catch (Throwable) {
+                    // Sessiz düşüş
+                }
             }
         }
 
@@ -263,7 +267,7 @@ class TebligServisi
         ?string $otpKodu = null,
         ?Request $request = null,
     ): Teblig {
-        self::yetkiDogrula($teblig, $aktor, $aktor instanceof IsyeriHesabi ? 'acknowledge' : 'view');
+        self::yetkiDogrula($teblig, $aktor, 'acknowledge');
 
         if ($teblig->taslakMi()) {
             throw new LogicException('Taslak durumundaki tebliğ onaylanamaz.');
@@ -348,7 +352,7 @@ class TebligServisi
         string $gerekce,
         ?Request $request = null,
     ): Teblig {
-        self::yetkiDogrula($teblig, $aktor, $aktor instanceof IsyeriHesabi ? 'dispute' : 'view');
+        self::yetkiDogrula($teblig, $aktor, 'dispute');
 
         if ($teblig->taslakMi()) {
             throw new LogicException('Taslak tebliğe itiraz edilemez.');
@@ -629,17 +633,21 @@ class TebligServisi
 
         // 3) SMS bildirimi (varsa)
         if (filled($teblig->receiver_phone) && class_exists(SmsGonderici::class) && method_exists(SmsGonderici::class, 'gonder')) {
-            try {
-                $smsSonuc = SmsGonderici::gonder(
-                    $teblig->receiver_phone,
-                    "MEHSE ISG Resmi Teblig ({$teblig->teblig_no}): ".mb_substr($teblig->title, 0, 70)." Onay: {$onayLink}",
-                );
-                self::logla($teblig, 'SMS_SENT', null, [
-                    'to' => $teblig->receiver_phone,
-                    'result' => is_array($smsSonuc) ? $smsSonuc : ['ok' => (bool) $smsSonuc],
-                ], $request);
-            } catch (Throwable) {
-                // SMS sağlayıcısı kapalıysa sessiz geç
+            $smsUser = $teblig->gonderen ?? $teblig->firma?->user;
+            if ($smsUser instanceof User) {
+                try {
+                    $smsSonuc = SmsGonderici::gonder(
+                        $smsUser,
+                        $teblig->receiver_phone,
+                        "MEHSE ISG Resmi Teblig ({$teblig->teblig_no}): ".mb_substr($teblig->title, 0, 70)." Onay: {$onayLink}",
+                    );
+                    self::logla($teblig, 'SMS_SENT', null, [
+                        'to' => $teblig->receiver_phone,
+                        'result' => is_array($smsSonuc) ? $smsSonuc : ['ok' => (bool) $smsSonuc],
+                    ], $request);
+                } catch (Throwable) {
+                    // SMS sağlayıcısı kapalıysa sessiz geç
+                }
             }
         }
     }

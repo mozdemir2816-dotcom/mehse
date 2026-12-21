@@ -143,7 +143,7 @@ trait RiskSihirbaziIceAktarim
             return null;
         }
 
-        $firma = Firma::where('user_id', Filament::auth()->id())->find($this->firmaId);
+        $firma = Firma::query()->calismaPortfoyu()->find($this->firmaId);
 
         if (! $firma) {
             return null;
@@ -381,7 +381,7 @@ trait RiskSihirbaziIceAktarim
             return null;
         }
 
-        $firma = Firma::where('user_id', Filament::auth()->id())->find($this->firmaId);
+        $firma = Firma::query()->calismaPortfoyu()->find($this->firmaId);
 
         if (! $firma) {
             return null;

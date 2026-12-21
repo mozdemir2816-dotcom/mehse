@@ -321,6 +321,7 @@
         @endif
 
         {{-- KVKK m.6 Gizli Tahlil / Tetkik Dosyaları (Sadece İşyeri Hekimi) --}}
+        @if (\Filament\Facades\Filament::auth()->user()?->hekimMi())
         <x-filament::section icon="heroicon-o-lock-closed" icon-color="danger">
             <x-slot name="heading">Tahlil / Tetkik Dosyaları (KVKK Gizli — Sadece İşyeri Hekimi)</x-slot>
             <x-slot name="description">Yüklenen PDF ve görseller şifreli/özel dizinde saklanır; İSG Uzmanı ve İşveren tarafından kesinlikle görüntülenemez (403).</x-slot>
@@ -371,6 +372,7 @@
                 <p style="font-size:.8rem;color:var(--mt-metin-soluk, #64748b)">Seçili çalışan/firma için yüklenmiş tahlil dosyası bulunmuyor.</p>
             @endif
         </x-filament::section>
+        @endif
     @else
         @include('filament.components.firma-sec-bos')
     @endif

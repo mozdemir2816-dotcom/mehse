@@ -20,10 +20,58 @@ class DofRaporu extends Model
         'maddeler' => 'array',
     ];
 
+    /** Kapatılmış (kalıcı arşiv / salt okunur) kabul edilen madde durumları. */
+    public const KAPALI_DURUMLAR = ['tamamlandi', 'kapandi', 'CLOSED'];
+
     protected static function booted(): void
     {
         static::saving(function (DofRaporu $d): void {
             $d->belge_no ??= \App\Support\BelgeNumarasi::sonraki(static::class, 'belge_no', 'DOF-'.now()->format('Y').'-', 3);
+        });
+
+        static::updating(function (DofRaporu $d): void {
+            $hamEski = $d->getRawOriginal('maddeler');
+            $eskiMaddeler = is_string($hamEski) ? (json_decode($hamEski, true) ?: []) : (is_array($hamEski) ? $hamEski : []);
+            $yeniMaddeler = is_array($d->maddeler) ? $d->maddeler : [];
+
+            foreach ($eskiMaddeler as $idx => $eski) {
+                if (! is_array($eski) || ! in_array((string) ($eski['durum'] ?? ''), self::KAPALI_DURUMLAR, true)) {
+                    continue;
+                }
+
+                $eskiBulguId = $eski['bulgu_id'] ?? null;
+                $yeni = null;
+                if ($eskiBulguId !== null) {
+                    foreach ($yeniMaddeler as $aday) {
+                        if (is_array($aday) && ($aday['bulgu_id'] ?? null) == $eskiBulguId) {
+                            $yeni = $aday;
+                            break;
+                        }
+                    }
+                }
+                if ($yeni === null && is_array($yeniMaddeler[$idx] ?? null)) {
+                    $yeni = $yeniMaddeler[$idx];
+                }
+
+                if (! is_array($yeni) || ! in_array((string) ($yeni['durum'] ?? ''), self::KAPALI_DURUMLAR, true)) {
+                    throw new \LogicException('Kapatılmış (CLOSED) DÖF maddesi yeniden açılamaz veya silinemez.');
+                }
+
+                foreach (['tespit', 'kapatma_foto', 'kapatma_notu', 'closed_at', 'closed_by'] as $alan) {
+                    if (($eski[$alan] ?? null) !== ($yeni[$alan] ?? null)) {
+                        throw new \LogicException('Kapatılmış (CLOSED) DÖF maddesi düzenlenemez.');
+                    }
+                }
+            }
+        });
+
+        static::deleting(function (DofRaporu $d): void {
+            $maddeler = is_array($d->maddeler) ? $d->maddeler : [];
+            foreach ($maddeler as $m) {
+                if (is_array($m) && in_array((string) ($m['durum'] ?? ''), self::KAPALI_DURUMLAR, true)) {
+                    throw new \LogicException('Kapatılmış (CLOSED) DÖF maddesi içeren rapor silinemez.');
+                }
+            }
         });
 
         // Maddeler ortak saha bulgularına bağlanır, madde durumu bulguya geçer.

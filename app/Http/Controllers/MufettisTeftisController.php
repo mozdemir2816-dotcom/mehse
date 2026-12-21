@@ -92,6 +92,31 @@ class MufettisTeftisController extends Controller
             ->values()
             ->all();
 
+        $ortamSonucEtiketleri = (array) config('isg.ortam_olcum.sonuclar', []);
+        $ortamOlcumleri = Schema::hasTable('ortam_olcumleri')
+            ? OrtamOlcumu::where('firma_id', $firma->id)
+                ->latest('updated_at')
+                ->latest('id')
+                ->get()
+                ->flatMap(fn (OrtamOlcumu $kayit) => collect((array) ($kayit->olcumler ?? []))->map(function (array $satir) use ($ortamSonucEtiketleri): array {
+                    $sonuc = (string) ($satir['sonuc'] ?? 'bekliyor');
+                    $tarihHam = $satir['olcum_tarihi'] ?? null;
+                    $tarihCarbon = filled($tarihHam) ? \Illuminate\Support\Carbon::parse($tarihHam) : null;
+
+                    return [
+                        'parametre' => (string) ($satir['parametre'] ?? 'Ortam Ölçümü'),
+                        'bolum' => (string) ($satir['bolge'] ?? ($satir['bolum'] ?? '—')),
+                        'olcum_tarihi' => $tarihCarbon?->format('d.m.Y') ?: '—',
+                        'sira_tarih' => $tarihCarbon?->timestamp ?? 0,
+                        'sonuc' => $sonuc,
+                        'sonuc_etiketi' => (string) ($ortamSonucEtiketleri[$sonuc] ?? ucfirst($sonuc)),
+                    ];
+                }))
+                ->sortByDesc('sira_tarih')
+                ->take(15)
+                ->values()
+            : collect();
+
         return response()->view('mufettis-teftis', [
             'paylasim' => $paylasim,
             'gecerli' => true,
@@ -103,10 +128,10 @@ class MufettisTeftisController extends Controller
             'kurullar' => $firma->kurulToplantilari()->latest('tarih')->latest('id')->limit(6)->get(),
             'arsivler' => $arsivler,
             'adepler' => Schema::hasTable('acil_durum_planlari') ? AcilDurumPlani::where('firma_id', $firma->id)->latest('id')->limit(3)->get() : collect(),
-            'tatbikatlar' => Schema::hasTable('tatbikat_tutanaklari') ? TatbikatTutanagi::where('firma_id', $firma->id)->latest('tarih')->latest('id')->limit(5)->get() : collect(),
+            'tatbikatlar' => Schema::hasTable('tatbikat_tutanaklari') ? TatbikatTutanagi::where('firma_id', $firma->id)->latest('tatbikat_tarihi')->latest('id')->limit(5)->get() : collect(),
             'yillikPlanlar' => Schema::hasTable('yillik_planlar') ? YillikPlan::where('firma_id', $firma->id)->latest('yil')->latest('id')->limit(6)->get() : collect(),
             'temsilciSecim' => Schema::hasTable('calisan_temsilcisi_secimleri') ? CalisanTemsilcisiSecimi::where('firma_id', $firma->id)->latest('id')->first() : null,
-            'ortamOlcumleri' => Schema::hasTable('ortam_olcumleri') ? OrtamOlcumu::where('firma_id', $firma->id)->latest('olcum_tarihi')->latest('id')->limit(15)->get() : collect(),
+            'ortamOlcumleri' => $ortamOlcumleri,
             'kkdSayisi' => Schema::hasTable('kkd_zimmetleri') ? KkdZimmet::where('firma_id', $firma->id)->where('durum', 'teslim_edildi')->count() : 0,
             'kazalar' => Schema::hasTable('is_kazasi_raporlari') ? IsKazasiRaporu::where('firma_id', $firma->id)->latest('kaza_tarihi')->latest('id')->limit(10)->get() : collect(),
             'acikDofSayisi' => Schema::hasTable('saha_bulgulari') ? SahaBulgusu::where('firma_id', $firma->id)->where('durum', '!=', 'kapandi')->count() : 0,

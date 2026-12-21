@@ -66,7 +66,7 @@ class FirmaResource extends Resource
     /** Uzman yalnızca kendi portföyündeki firmaları görür. */
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()->where('user_id', Filament::auth()->id());
+        return parent::getEloquentQuery()->calismaPortfoyu();
     }
 
     public static function getNavigationBadge(): ?string

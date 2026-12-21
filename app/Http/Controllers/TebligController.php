@@ -27,7 +27,7 @@ class TebligController extends Controller
 
     public function goruntule(Request $request, Teblig $teblig): JsonResponse
     {
-        $aktor = $this->aktifAktor();
+        $aktor = $this->aktifAktor($teblig, 'view', $request);
         abort_unless($aktor && $this->policy->view($aktor, $teblig), 403);
 
         if ($aktor instanceof IsyeriHesabi) {
@@ -109,7 +109,7 @@ class TebligController extends Controller
 
     public function pdf(Request $request, Teblig $teblig): Response
     {
-        $aktor = $this->aktifAktor();
+        $aktor = $this->aktifAktor($teblig, 'downloadPdf', $request);
         abort_unless($aktor && $this->policy->downloadPdf($aktor, $teblig), 403);
 
         return TebligBelgesiUretici::pdf($teblig, $aktor, $request);
@@ -120,7 +120,7 @@ class TebligController extends Controller
         $teblig = $ek->teblig;
         abort_unless($teblig, 404);
 
-        $aktor = $this->aktifAktor();
+        $aktor = $this->aktifAktor($teblig, 'downloadAttachment', request());
         abort_unless($aktor && $this->policy->downloadAttachment($aktor, $teblig), 403);
         abort_unless(Storage::disk('local')->exists($ek->file_path), 404);
 
@@ -131,14 +131,31 @@ class TebligController extends Controller
         );
     }
 
-    private function aktifAktor(): User|IsyeriHesabi|null
+    private function aktifAktor(?Teblig $teblig = null, string $eylem = 'view', ?Request $request = null): User|IsyeriHesabi|null
     {
         $isyeri = auth('isyeri')->user();
-        if ($isyeri instanceof IsyeriHesabi) {
+        $web = auth('web')->user();
+
+        $isyeriUygun = $isyeri instanceof IsyeriHesabi && (! $teblig || $this->policy->{$eylem}($isyeri, $teblig));
+        $webUygun = $web instanceof User && (! $teblig || $this->policy->{$eylem}($web, $teblig));
+
+        if ($isyeriUygun && $webUygun) {
+            $refererYol = (string) parse_url((string) $request?->headers->get('referer', ''), PHP_URL_PATH);
+
+            return str_starts_with($refererYol, '/isyeri') ? $isyeri : $web;
+        }
+
+        if ($webUygun) {
+            return $web;
+        }
+
+        if ($isyeriUygun) {
             return $isyeri;
         }
 
-        $web = auth('web')->user();
+        if ($isyeri instanceof IsyeriHesabi) {
+            return $isyeri;
+        }
 
         return $web instanceof User ? $web : null;
     }

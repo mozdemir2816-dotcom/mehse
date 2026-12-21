@@ -173,7 +173,7 @@ class FirmaCalisanlari extends Page
     public function firmalar(): array
     {
         return Firma::query()
-            ->where('user_id', Filament::auth()->id())
+            ->calismaPortfoyu()
             ->where('aktif', true)
             ->orderBy('unvan')
             ->secenekler()
@@ -184,7 +184,7 @@ class FirmaCalisanlari extends Page
     public function firma(): ?Firma
     {
         return $this->firmaId
-            ? Firma::where('user_id', Filament::auth()->id())->find($this->firmaId)
+            ? Firma::query()->calismaPortfoyu()->find($this->firmaId)
             : null;
     }
 
@@ -558,7 +558,13 @@ class FirmaCalisanlari extends Page
         ];
 
         if ($this->duzenlenenId && $kayit = $this->firma->calisanlar()->find($this->duzenlenenId)) {
-            $kayit->update($veri);
+            $guncelle = $veri;
+            // Düzenlemede mevcut aktif/pasif durumunu koru; ek not alanları boşsa eski notları ezme.
+            $guncelle['aktif'] = (bool) $kayit->aktif;
+            if ($notParcalari === [] && filled($kayit->notlar)) {
+                $guncelle['notlar'] = $kayit->notlar;
+            }
+            $kayit->update($guncelle);
             $mesaj = "{$adSoyad} güncellendi";
         } else {
             Calisan::create($veri);

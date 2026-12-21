@@ -5,17 +5,29 @@
     // firma oturumda tutulur; kısayollar o firmayla açılır.
     $aktifFirmaId = session('ziyaret_firma') ?: \App\Support\KomutaFirma::oturumdaki();
     $firma = $aktifFirmaId ? ['firma' => (int) $aktifFirmaId] : [];
-    $sekmeler = [
-        ['ad' => 'Bugün', 'url' => \App\Filament\Pages\ZiyaretModu::getUrl($firma), 'ikon' => 'heroicon-o-map-pin'],
-        ['ad' => 'Saha Gözlem', 'url' => \App\Filament\Pages\AiSahaAnalizi::getUrl($firma), 'ikon' => 'heroicon-o-document-magnifying-glass'],
-        ['ad' => 'Bulgu', 'url' => \App\Filament\Pages\HizliSahaBulgusu::getUrl($firma), 'ikon' => 'heroicon-o-camera', 'merkez' => true],
-        ['ad' => 'Arşiv', 'url' => \App\Filament\Pages\DokumanYonetimi::getUrl($firma), 'ikon' => 'heroicon-o-folder-open'],
-        ['ad' => 'Firmalar', 'url' => \App\Filament\Resources\Firmas\FirmaResource::getUrl('index'), 'ikon' => 'heroicon-o-building-office-2'],
+    $adaySekmeler = [
+        ['sinif' => \App\Filament\Pages\ZiyaretModu::class, 'ad' => 'Bugün', 'url' => fn () => \App\Filament\Pages\ZiyaretModu::getUrl($firma), 'ikon' => 'heroicon-o-map-pin'],
+        ['sinif' => \App\Filament\Pages\AiSahaAnalizi::class, 'ad' => 'Saha Gözlem', 'url' => fn () => \App\Filament\Pages\AiSahaAnalizi::getUrl($firma), 'ikon' => 'heroicon-o-document-magnifying-glass'],
+        ['sinif' => \App\Filament\Pages\HizliSahaBulgusu::class, 'ad' => 'Bulgu', 'url' => fn () => \App\Filament\Pages\HizliSahaBulgusu::getUrl($firma), 'ikon' => 'heroicon-o-camera', 'merkez' => true],
+        ['sinif' => \App\Filament\Pages\DokumanYonetimi::class, 'ad' => 'Arşiv', 'url' => fn () => \App\Filament\Pages\DokumanYonetimi::getUrl($firma), 'ikon' => 'heroicon-o-folder-open'],
+        ['sinif' => \App\Filament\Resources\Firmas\FirmaResource::class, 'ad' => 'Firmalar', 'url' => fn () => \App\Filament\Resources\Firmas\FirmaResource::getUrl('index'), 'ikon' => 'heroicon-o-building-office-2'],
     ];
+    $sekmeler = [];
+    foreach ($adaySekmeler as $aday) {
+        if ($aday['sinif']::canAccess()) {
+            $sekmeler[] = [
+                'ad' => $aday['ad'],
+                'url' => ($aday['url'])(),
+                'ikon' => $aday['ikon'],
+                'merkez' => $aday['merkez'] ?? false,
+            ];
+        }
+    }
 
     $simdikiYol = '/'.trim(request()->path(), '/');
 @endphp
 
+@if ($sekmeler !== [])
 <nav class="fi-mobil-alt-nav">
     @foreach ($sekmeler as $s)
         @php
@@ -31,4 +43,5 @@
         </a>
     @endforeach
 </nav>
+@endif
 @endif

@@ -58,8 +58,12 @@ class StorageErisimDenetleyici
 
         $erisimliFirmalar = self::erisimliFirmaIdleri($webUser, $isyeriHesap);
 
-        // 1. Firma ID önekli klasörler
-        if (preg_match('#^(arsiv|sds|taseron|pkd|periyodik-kontrol|teblig-ekleri)/(\d+)/#', $temizYol, $m)) {
+        // 1. Firma ID önekli klasörler (arsiv/sgk-bildirim/{firmaId}/ dahil)
+        if (preg_match('#^arsiv/sgk-bildirim/(\d+)/#', $temizYol, $m)) {
+            return $erisimliFirmalar->contains((int) $m[1]);
+        }
+
+        if (preg_match('#^(arsiv|sds|taseron|pkd|periyodik-kontrol|teblig-ekleri|onayli-defter)/(\d+)/#', $temizYol, $m)) {
             $klasor = $m[1];
             $firmaId = (int) $m[2];
 
@@ -71,7 +75,7 @@ class StorageErisimDenetleyici
                 return $erisimliFirmalar->contains($firmaId);
             }
 
-            // arsiv, taseron, pkd, periyodik-kontrol, teblig-ekleri → çalışan portalına kapalı!
+            // arsiv, taseron, pkd, periyodik-kontrol, teblig-ekleri, onayli-defter → çalışan portalına kapalı!
             return $erisimliFirmalar->contains($firmaId);
         }
 
@@ -147,8 +151,8 @@ class StorageErisimDenetleyici
             return false;
         }
 
-        // 6. DÖF, Tespit-Öneri Defteri, Ceza Tebliğ, İş Kazası, Tatbikat, Risk Ekip İmza, Canlı İmza, Taşeron Başvuru
-        if (preg_match('#^(dof-foto|onayli-defter|ceza-teblig-foto|is-kazasi-foto|risk-ekip-imza|tatbikat-foto|canli-imzalar|taseron-basvuru|saha-ziyaret-kanit)/#', $temizYol, $m)) {
+        // 6. DÖF, Tespit-Öneri Defteri, Saha Denetim/Analiz/Kontrol, İş İzni, Olay, Ceza Tebliğ, İş Kazası, Tatbikat, Risk Ekip İmza, Canlı İmza, Taşeron Başvuru
+        if (preg_match('#^(dof-foto|onayli-defter|tespit-oneri-foto|saha-denetimi-foto|kontrol-karti-foto|saha-analiz-foto|is-izin-kapanis|olay-kaydi-foto|ceza-teblig-foto|is-kazasi-foto|risk-ekip-imza|tatbikat-foto|canli-imzalar|taseron-basvuru|saha-ziyaret-kanit)/#', $temizYol, $m)) {
             if ($erisimliFirmalar->isEmpty()) {
                 return false;
             }
@@ -186,9 +190,37 @@ class StorageErisimDenetleyici
                 ->whereIn('firma_id', $firmaIdler)
                 ->where('maddeler', 'like', $like)
                 ->exists(),
-            'onayli-defter' => Schema::hasTable('tespit_oneri_defterleri') && DB::table('tespit_oneri_defterleri')
+            'onayli-defter' => (Schema::hasTable('onayli_defter_nushalari') && DB::table('onayli_defter_nushalari')
+                ->whereIn('firma_id', $firmaIdler)
+                ->where('dosya_yolu', $yol)
+                ->exists())
+                || (Schema::hasTable('tespit_oneri_defterleri') && DB::table('tespit_oneri_defterleri')
+                    ->whereIn('firma_id', $firmaIdler)
+                    ->where('maddeler', 'like', $like)
+                    ->exists()),
+            'tespit-oneri-foto' => Schema::hasTable('tespit_oneri_defterleri') && DB::table('tespit_oneri_defterleri')
                 ->whereIn('firma_id', $firmaIdler)
                 ->where('maddeler', 'like', $like)
+                ->exists(),
+            'saha-denetimi-foto' => Schema::hasTable('saha_denetimleri') && DB::table('saha_denetimleri')
+                ->whereIn('firma_id', $firmaIdler)
+                ->where('cevaplar', 'like', $like)
+                ->exists(),
+            'kontrol-karti-foto' => Schema::hasTable('kontrol_kartlari') && DB::table('kontrol_kartlari')
+                ->whereIn('firma_id', $firmaIdler)
+                ->where('foto_yolu', $yol)
+                ->exists(),
+            'saha-analiz-foto' => Schema::hasTable('saha_analizleri') && DB::table('saha_analizleri')
+                ->whereIn('firma_id', $firmaIdler)
+                ->where(fn ($q) => $q->where('bulgular', 'like', $like)->orWhere('fotograflar', 'like', $like))
+                ->exists(),
+            'is-izin-kapanis' => Schema::hasTable('is_izin_formlari') && DB::table('is_izin_formlari')
+                ->whereIn('firma_id', $firmaIdler)
+                ->where('kapanis_fotografi', $yol)
+                ->exists(),
+            'olay-kaydi-foto' => Schema::hasTable('olay_kayitlari') && DB::table('olay_kayitlari')
+                ->whereIn('firma_id', $firmaIdler)
+                ->where('fotograflar', 'like', $like)
                 ->exists(),
             'ceza-teblig-foto' => Schema::hasTable('ceza_teblig_tutanaklari') && DB::table('ceza_teblig_tutanaklari')
                 ->whereIn('firma_id', $firmaIdler)
@@ -198,13 +230,17 @@ class StorageErisimDenetleyici
                 ->whereIn('firma_id', $firmaIdler)
                 ->where('fotograflar', 'like', $like)
                 ->exists(),
-            'is-kazasi-foto' => Schema::hasTable('olay_kayitlari') && DB::table('olay_kayitlari')
+            'is-kazasi-foto' => (Schema::hasTable('is_kazasi_raporlari') && DB::table('is_kazasi_raporlari')
                 ->whereIn('firma_id', $firmaIdler)
                 ->where('fotograflar', 'like', $like)
-                ->exists(),
+                ->exists())
+                || (Schema::hasTable('olay_kayitlari') && DB::table('olay_kayitlari')
+                    ->whereIn('firma_id', $firmaIdler)
+                    ->where('fotograflar', 'like', $like)
+                    ->exists()),
             'risk-ekip-imza' => Schema::hasTable('risk_degerlendirmeleri') && DB::table('risk_degerlendirmeleri')
                 ->whereIn('firma_id', $firmaIdler)
-                ->where('ekip_uyeleri', 'like', $like)
+                ->where('ekip', 'like', $like)
                 ->exists(),
             'canli-imzalar' => Schema::hasTable('canli_imzalar') && DB::table('canli_imzalar')
                 ->whereIn('firma_id', $firmaIdler)
@@ -212,11 +248,11 @@ class StorageErisimDenetleyici
                 ->exists(),
             'taseron-basvuru' => Schema::hasTable('taseron_basvurulari') && DB::table('taseron_basvurulari')
                 ->whereIn('firma_id', $firmaIdler)
-                ->where('evraklar', 'like', $like)
+                ->where('yuklenen_belgeler', 'like', $like)
                 ->exists(),
             'saha-ziyaret-kanit' => Schema::hasTable('saha_ziyaret_kanitlari') && DB::table('saha_ziyaret_kanitlari')
                 ->whereIn('firma_id', $firmaIdler)
-                ->where('foto_yolu', $yol)
+                ->where('defter_dosyasi', $yol)
                 ->exists(),
             default => false,
         };

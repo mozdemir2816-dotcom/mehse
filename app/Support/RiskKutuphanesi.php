@@ -185,10 +185,10 @@ class RiskKutuphanesi
         return $madde;
     }
 
-    /** Boş (elle doldurulacak) madde iskeleti. */
-    public static function bosMadde(): array
+    /** Boş (elle doldurulacak) veya başlangıç alanlarıyla doldurulmuş madde iskeleti. */
+    public static function bosMadde(array $ek = []): array
     {
-        return [
+        return array_merge([
             'anahtar' => 'yeni-'.substr(md5(uniqid('', true)), 0, 8),
             'kaynak' => 'manuel',
             'tehlike_id' => null,
@@ -207,6 +207,6 @@ class RiskKutuphanesi
             'son_olasilik' => null,
             'son_frekans' => null,
             'son_siddet' => null,
-        ];
+        ], $ek);
     }
 }

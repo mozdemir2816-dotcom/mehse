@@ -57,7 +57,7 @@ class EditRiskDegerlendirmesi extends EditRecord
             ->label(fn () => 'Eksik Maddeler ('.$this->ekipmanEksikleri()['toplam'].')')
             ->icon('heroicon-o-wrench-screwdriver')
             ->color('danger')
-            ->visible(fn () => $this->ekipmanEksikleri()['toplam'] > 0)
+            ->visible(fn () => ! $this->record->kilitliMi() && $this->ekipmanEksikleri()['toplam'] > 0)
             ->modalHeading('Eksik Maddeler — Revize Et')
             ->modalDescription('Firmaya tanımlı ekipmanların ve her firmada beklenen ortak eğitim / acil durum setinin kütüphanede olup bu değerlendirmede bulunmayan maddeleri. İşaretli olanlar eklenir; işaretini kaldırdıklarınız bu değerlendirme için "gerekmiyor" sayılır ve bir daha önerilmez. Değerlendirmede zaten olan maddeler (elle yazdıklarınız dahil) listelenmez.')
             ->modalSubmitActionLabel('Seçilenleri Ekle')
@@ -72,6 +72,11 @@ class EditRiskDegerlendirmesi extends EditRecord
                     ->columns(2))
                 ->all())
             ->action(function (array $data) {
+                if ($this->record->kilitliMi()) {
+                    Notification::make()->title('Kilitli risk değerlendirmesi değiştirilemez')->danger()->send();
+
+                    return;
+                }
                 $gruplar = $this->ekipmanEksikleri()['gruplar'];
                 $listelenen = collect($gruplar)->flatten()->map(fn (Tehlike $t) => $t->id)->all();
                 $secilen = collect($data)->flatten()->map(fn ($id) => (int) $id)->intersect($listelenen)->values()->all();

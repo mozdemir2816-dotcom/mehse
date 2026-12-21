@@ -64,7 +64,7 @@
                     <tbody>
                         @foreach ($this->acilDurumPlanlari as $adep)
                             <tr style="border-bottom:1px solid #F1F5F9">
-                                <td style="padding:.55rem .5rem;font-weight:600">{{ $adep->belge_no ?: 'ADEP #'.$adep->id }}</td>
+                                <td style="padding:.55rem .5rem;font-weight:600">{{ $adep->dokuman_no ?: 'ADEP #'.$adep->id }}</td>
                                 <td style="padding:.55rem .5rem">{{ $adep->rapor_tarihi?->format('d.m.Y') ?? '—' }}</td>
                                 <td style="padding:.55rem .5rem">{{ $adep->gecerlilik_tarihi?->format('d.m.Y') ?? '—' }}</td>
                                 <td style="padding:.55rem .5rem;text-align:right">
@@ -173,8 +173,8 @@
                     <tbody>
                         @foreach ($this->tatbikatlar as $t)
                             <tr style="border-bottom:1px solid #F1F5F9">
-                                <td style="padding:.55rem .5rem;font-weight:600">{{ $t->senaryo ?: ($t->tur ?: 'Acil Durum Tatbikatı') }}</td>
-                                <td style="padding:.55rem .5rem">{{ $t->tarih?->format('d.m.Y') ?? '—' }}</td>
+                                <td style="padding:.55rem .5rem;font-weight:600">{{ $t->senaryoEtiketi() ?: 'Acil Durum Tatbikatı' }}</td>
+                                <td style="padding:.55rem .5rem">{{ $t->tatbikat_tarihi?->format('d.m.Y') ?? '—' }}</td>
                                 <td style="padding:.55rem .5rem;text-align:right">
                                     <x-filament::button size="xs" color="gray" wire:click="tatbikatPdfIndir({{ $t->id }})">PDF İndir</x-filament::button>
                                 </td>

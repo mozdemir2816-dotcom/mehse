@@ -302,11 +302,15 @@ class KullaniciYonetimi extends Page
             collect($secilenSayfalar)->map(fn (string $anahtar) => ['sayfa_anahtari' => $anahtar])->all()
         );
 
-        // Sahip olduğu (firmalar.user_id) firmalara ek paylaşım satırı açmaya gerek yok,
-        // sadece kendi SAHİBİ OLMADIĞI ama seçilen firmalar için paylaşım kaydı tutulur.
-        $kendiFirmaIdleri = DB::table('firmalar')->where('user_id', $user->id)->pluck('id')->all();
+        // Sahip olduğu (firmalar.user_id) firmalara uzman için ek paylaşım satırı açmaya gerek yok;
+        // ancak isyeri_hekimi rolü yalnız kullanici_firmalar üzerinden eriştiği için seçilen TÜM firmalar yazılır.
         $secilenFirmaIdleri = array_keys(array_filter($this->firmaSecim));
-        $paylasimIdleri = array_values(array_diff($secilenFirmaIdleri, $kendiFirmaIdleri));
+        if ($this->kullaniciRol === User::ROL_ISYERI_HEKIMI) {
+            $paylasimIdleri = array_values($secilenFirmaIdleri);
+        } else {
+            $kendiFirmaIdleri = DB::table('firmalar')->where('user_id', $user->id)->pluck('id')->all();
+            $paylasimIdleri = array_values(array_diff($secilenFirmaIdleri, $kendiFirmaIdleri));
+        }
 
         DB::table('kullanici_firmalar')->where('user_id', $user->id)->delete();
         if ($paylasimIdleri !== []) {

@@ -170,7 +170,8 @@ class MuayeneFormu extends Page
     #[Computed]
     public function tahlilDosyalari(): Collection
     {
-        if (! $this->firma || ! Schema::hasTable('saglik_tahlil_dosyalari')) {
+        $user = Filament::auth()->user();
+        if (! $user instanceof User || ! $user->hekimMi() || ! $this->firma || ! Schema::hasTable('saglik_tahlil_dosyalari')) {
             return collect();
         }
 
@@ -186,7 +187,7 @@ class MuayeneFormu extends Page
     public function tahlilDosyasiYukle(): void
     {
         $user = Filament::auth()->user();
-        abort_unless($user instanceof User && $user->saglikFormuErisimiVarMi(), 403);
+        abort_unless($user instanceof User && $user->hekimMi(), 403);
 
         if (! $this->firma) {
             Notification::make()->title('Önce firma seçin')->danger()->send();
@@ -237,7 +238,7 @@ class MuayeneFormu extends Page
     public function tahlilDosyasiSil(int $id): void
     {
         $user = Filament::auth()->user();
-        abort_unless($user instanceof User && $user->saglikFormuErisimiVarMi(), 403);
+        abort_unless($user instanceof User && $user->hekimMi(), 403);
 
         if (! $this->firma) {
             return;
@@ -288,8 +289,9 @@ class MuayeneFormu extends Page
     {
         \App\Support\KomutaFirma::sec($this->firmaId);
         $this->kayitUnut();
+        $this->calisanHizliSecId = null;
 
-        unset($this->firma, $this->calisanlar, $this->gecmisKayitlar);
+        unset($this->firma, $this->calisanlar, $this->gecmisKayitlar, $this->tahlilDosyalari);
         $this->hekimAdi = $this->firma?->isyeriHekimi?->ad_soyad;
         $this->ek2['isyeri_tel'] = $this->firma?->telefon;
         $this->ek2['isyeri_eposta'] = $this->firma?->eposta;
@@ -378,7 +380,9 @@ class MuayeneFormu extends Page
             return;
         }
 
-        $calisan = $this->calisanHizliSecId ? \App\Models\Calisan::find($this->calisanHizliSecId) : null;
+        $calisan = $this->calisanHizliSecId
+            ? \App\Models\Calisan::where('firma_id', $this->firma->id)->find($this->calisanHizliSecId)
+            : null;
         if (! $calisan && filled($this->calisanDogumTarihi)) {
             $calisan = new \App\Models\Calisan(['dogum_tarihi' => $this->calisanDogumTarihi]);
         }
@@ -407,9 +411,13 @@ class MuayeneFormu extends Page
             return null;
         }
 
+        $gecerliCalisanId = $this->calisanHizliSecId && Calisan::where('firma_id', $this->firma->id)->whereKey($this->calisanHizliSecId)->exists()
+            ? $this->calisanHizliSecId
+            : null;
+
         $m = $this->kayitIcin(MuayeneFormuModel::class, [
             'firma_id' => $this->firma->id,
-            'calisan_id' => $this->calisanHizliSecId,
+            'calisan_id' => $gecerliCalisanId,
             'calisan_ad_soyad' => $this->calisanAdSoyad,
             'calisan_tc' => $this->calisanTc,
             'calisan_dogum_tarihi' => $this->calisanDogumTarihi,

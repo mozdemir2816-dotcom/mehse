@@ -157,15 +157,24 @@ class PublicRamakKalaBildirimController extends Controller
     {
         $kod = strtoupper(trim($takipNo));
         $rk = Schema::hasTable('ramak_kala_bildirimleri')
-            ? RamakKalaBildirimi::query()->with(['firma', 'dof'])->where('takip_no', $kod)->first()
+            ? RamakKalaBildirimi::query()
+                ->with([
+                    'firma' => fn ($q) => $q->withoutGlobalScope('gorunurluk'),
+                    'dof',
+                    'sahaBulgusu',
+                ])
+                ->where('takip_no', $kod)
+                ->first()
             : null;
 
         if ($rk) {
             $dof = $rk->dof;
-            $dofDurum = $dof ? match ($dof->durum) {
-                'kapandi' => 'Kapatıldı',
-                'onay_bekliyor' => 'Uzman Onayı Bekliyor',
-                'reddedildi' => 'Tekrar Düzeltme İstendi',
+            $bulgu = $rk->sahaBulgusu;
+            $hamDurum = $bulgu?->durum;
+            $dofDurum = ($dof || $bulgu) ? match ($hamDurum) {
+                'kapandi', 'CLOSED', 'tamamlandi' => 'Kapatıldı',
+                'PENDING_APPROVAL', 'onay_bekliyor' => 'Uzman Onayı Bekliyor',
+                'REJECTED', 'reddedildi' => 'Tekrar Düzeltme İstendi',
                 default => 'Açık / İşlemde',
             } : null;
 
@@ -177,7 +186,7 @@ class PublicRamakKalaBildirimController extends Controller
                 'tarih' => $rk->created_at?->timezone('Europe/Istanbul')->format('d.m.Y H:i') ?: '—',
                 'durumKodu' => (string) $rk->status,
                 'durumEtiketi' => RamakKalaBildirimi::DURUMLAR[$rk->status] ?? 'İnceleniyor',
-                'dofNo' => $dof?->bulgu_no,
+                'dofNo' => $dof?->belge_no ?: $bulgu?->bulgu_no,
                 'dofDurum' => $dofDurum,
             ]);
         }
@@ -317,6 +326,10 @@ class PublicRamakKalaBildirimController extends Controller
     {
         $user = auth('web')->user();
         abort_unless($user instanceof User && $user->aktif, 403);
+
+        if ($user->sahipMi()) {
+            return;
+        }
 
         $yetkili = DB::table('firmalar')
             ->where('id', $nokta->firma_id)

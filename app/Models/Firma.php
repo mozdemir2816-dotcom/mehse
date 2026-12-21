@@ -153,11 +153,14 @@ class Firma extends Model
     }
 
     /** Kullanıcının kendi firmaları + OSGB içinde kendisine atanan (kullanici_firmalar) firmaları. */
-    public function scopeCalismaPortfoyu(Builder $query, ?User $user = null): Builder
+    public function scopeCalismaPortfoyu(Builder $query, User|int|null $user = null): Builder
     {
-        $aktif = $user
-            ?? (\Filament\Facades\Filament::auth()->user() instanceof User ? \Filament\Facades\Filament::auth()->user() : null)
-            ?? (auth()->user() instanceof User ? auth()->user() : null);
+        $aktif = match (true) {
+            $user instanceof User => $user,
+            is_int($user) => User::query()->find($user),
+            default => (\Filament\Facades\Filament::auth()->user() instanceof User ? \Filament\Facades\Filament::auth()->user() : null)
+                ?? (auth()->user() instanceof User ? auth()->user() : null),
+        };
 
         if (! $aktif instanceof User) {
             return $query->whereRaw('1 = 0');

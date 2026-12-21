@@ -126,7 +126,7 @@ class DokumanYonetimi extends Page
     #[Computed]
     public function firmalar(): array
     {
-        return Firma::query()->where('user_id', Filament::auth()->id())->where('aktif', true)->orderBy('unvan')->secenekler()->all();
+        return Firma::query()->calismaPortfoyu()->where('aktif', true)->orderBy('unvan')->secenekler()->all();
     }
 
     /** @return Collection<int, Firma> kapsamdaki aktif firmalar (seçiliyse yalnız o) */
@@ -134,7 +134,7 @@ class DokumanYonetimi extends Page
     public function kapsamFirmalari(): Collection
     {
         return Firma::query()
-            ->where('user_id', Filament::auth()->id())
+            ->calismaPortfoyu()
             ->when($this->firmaId, fn ($q) => $q->whereKey($this->firmaId), fn ($q) => $q->where('aktif', true))
             ->withCount(['calisanlar as aktif_calisan' => fn ($q) => $q->where('aktif', true)])
             ->orderBy('unvan')
@@ -252,7 +252,7 @@ class DokumanYonetimi extends Page
 
     private function yetkiliFirma(): ?Firma
     {
-        return $this->firmaId ? Firma::query()->where('user_id', Filament::auth()->id())->find($this->firmaId) : null;
+        return $this->firmaId ? Firma::query()->calismaPortfoyu()->find($this->firmaId) : null;
     }
 
     public function sahaRaporPdf(int $id)
@@ -367,7 +367,7 @@ class DokumanYonetimi extends Page
 
     protected function hizliArsivFirmasi(): ?Firma
     {
-        return $this->firmaId ? Firma::query()->where('user_id', Filament::auth()->id())->find($this->firmaId) : null;
+        return $this->firmaId ? Firma::query()->calismaPortfoyu()->find($this->firmaId) : null;
     }
 
     protected function hizliArsivKaydedildi(ArsivDosya $d): void
@@ -454,7 +454,7 @@ class DokumanYonetimi extends Page
                 ->required(fn (Get $get) => (bool) $alan($get, 'tarih'))
                 ->helperText(function (Get $get) {
                     $k = ArsivKurali::kategori($get('kategori'));
-                    $firma = $get('firma_id') ? Firma::query()->where('user_id', Filament::auth()->id())->find($get('firma_id')) : null;
+                    $firma = $get('firma_id') ? Firma::query()->calismaPortfoyu()->find($get('firma_id')) : null;
                     $ay = $k['kural'] === 'periyodik' ? ArsivKurali::ay($k['anahtar'], $firma) : null;
 
                     return 'Takip bu tarihe göre yapılır; genellikle belgenin hazırlandığı tarihle aynıdır.'
@@ -545,7 +545,7 @@ class DokumanYonetimi extends Page
             return $alanlar;
         }
 
-        $firma = $get('firma_id') ? Firma::query()->where('user_id', Filament::auth()->id())->find($get('firma_id')) : null;
+        $firma = $get('firma_id') ? Firma::query()->calismaPortfoyu()->find($get('firma_id')) : null;
 
         if (! $firma) {
             return [...$alanlar, TextEntry::make('firma_uyari')->hiddenLabel()->state('Şablondan üretmek için önce işyerini seçin.')];
@@ -572,7 +572,7 @@ class DokumanYonetimi extends Page
 
     public function yeniKayitKaydet(array $data): void
     {
-        $firma = Firma::query()->where('user_id', Filament::auth()->id())->find($data['firma_id'] ?? null);
+        $firma = Firma::query()->calismaPortfoyu()->find($data['firma_id'] ?? null);
 
         if (! $firma) {
             return;
@@ -822,7 +822,7 @@ class DokumanYonetimi extends Page
      */
     public function hazirIndir(string $kategori)
     {
-        $firma = $this->firmaId ? Firma::query()->where('user_id', Filament::auth()->id())->find($this->firmaId) : null;
+        $firma = $this->firmaId ? Firma::query()->calismaPortfoyu()->find($this->firmaId) : null;
 
         if (! $firma || ! ArsivUretici::varMi($kategori)) {
             Notification::make()->title('Önce firma seçin')->danger()->send();

@@ -80,13 +80,13 @@ class UzaktanEgitimAtama extends Page
     #[Computed]
     public function firmalar(): array
     {
-        return Firma::query()->where('user_id', Filament::auth()->id())->orderBy('unvan')->secenekler()->all();
+        return Firma::query()->calismaPortfoyu(Filament::auth()->user())->orderBy('unvan')->secenekler()->all();
     }
 
     #[Computed]
     public function firma(): ?Firma
     {
-        return $this->firmaId ? Firma::where('user_id', Filament::auth()->id())->find($this->firmaId) : null;
+        return $this->firmaId ? Firma::query()->calismaPortfoyu(Filament::auth()->user())->find($this->firmaId) : null;
     }
 
     #[Computed]
@@ -163,7 +163,7 @@ class UzaktanEgitimAtama extends Page
     public function tumAtamalar(): Collection
     {
         return EgitimAtamasi::query()
-            ->whereHas('calisan.firma', fn ($q) => $q->where('user_id', Filament::auth()->id()))
+            ->whereHas('calisan.firma', fn ($q) => $q->calismaPortfoyu(Filament::auth()->user()))
             ->with(['calisan.firma', 'paket.dersler', 'ilerlemeler', 'sinavSonuclari', 'girisler'])
             ->get()
             ->sortBy([fn ($a, $b) => strcmp((string) $a->calisan->firma->unvan, (string) $b->calisan->firma->unvan), fn ($a, $b) => strcmp((string) $a->calisan->ad_soyad, (string) $b->calisan->ad_soyad)])
@@ -715,7 +715,7 @@ class UzaktanEgitimAtama extends Page
     protected function kendiAtamalarim()
     {
         return EgitimAtamasi::query()
-            ->whereHas('calisan.firma', fn ($q) => $q->where('user_id', Filament::auth()->id())
+            ->whereHas('calisan.firma', fn ($q) => $q->calismaPortfoyu(Filament::auth()->user())
                 ->when($this->firma, fn ($f) => $f->whereKey($this->firma->id)));
     }
 

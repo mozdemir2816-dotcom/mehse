@@ -110,6 +110,8 @@ class AdminPanelProvider extends PanelProvider
             ->globalSearch(\App\Support\SayfaAramaSaglayicisi::class)
             ->globalSearchKeyBindings(['ctrl+k', 'command+k'])
             ->globalSearchFieldKeyBindingSuffix()
+            ->databaseNotifications()
+            ->databaseNotificationsPolling(null)
             ->login(\App\Filament\Auth\Login::class)
             // Şifremi unuttum (29.10.2026): e-posta ile sıfırlama bağlantısı. Canlıda .env'de SMTP (MAIL_*) şart.
             ->passwordReset()

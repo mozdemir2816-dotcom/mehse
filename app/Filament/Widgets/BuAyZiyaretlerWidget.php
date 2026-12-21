@@ -177,7 +177,7 @@ class BuAyZiyaretlerWidget extends Widget
             ->sortBy([['gidildi', 'asc'], ['firma', 'asc']])
             ->values();
 
-        $aktifFirmalar = Firma::query()->where('user_id', Filament::auth()->id())->where('aktif', true)->orderBy('unvan')->get(['id', 'unvan']);
+        $aktifFirmalar = Firma::query()->calismaPortfoyu()->where('aktif', true)->orderBy('unvan')->get(['id', 'unvan']);
         $aktifIdler = $aktifFirmalar->pluck('id')->all();
         $aktifPlanli = $firmalar->filter(fn (array $f) => in_array($f['firma_id'], $aktifIdler, true))->values();
 
@@ -236,7 +236,7 @@ class BuAyZiyaretlerWidget extends Widget
     public function durumDegistir(int $programId, int $ayIndex, int $satirIndex): void
     {
         ZiyaretProgrami::query()
-            ->whereHas('firma', fn ($q) => $q->where('user_id', Filament::auth()->id()))
+            ->whereHas('firma', fn ($q) => $q->calismaPortfoyu())
             ->find($programId)
             ?->durumIlerlet($ayIndex, $satirIndex);
 

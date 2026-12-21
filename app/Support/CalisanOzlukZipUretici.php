@@ -78,11 +78,23 @@ class CalisanOzlukZipUretici
         $zip->addFromString('00_Ozluk_Ozeti.txt', implode("\r\n", $satirlar));
 
         // KVKK m.12 güvenliği: yalnızca ad_soyad doluysa ve TAM eşleşen kayıtlar dahil edilir (LIKE '%...%' yasak!)
+        $tibbiYetkili = FirmaEvrakZipUretici::tibbiVeriYetkiliMi();
         $tamAd = trim((string) $calisan->ad_soyad);
         $arsivler = $tamAd !== ''
             ? ArsivDosya::query()
                 ->where('firma_id', $calisan->firma_id)
                 ->whereRaw('LOWER(TRIM(kisi_adi)) = ?', [mb_strtolower($tamAd, 'UTF-8')])
+                ->when(! $tibbiYetkili, fn ($q) => $q->where(function ($w): void {
+                    $w->whereNull('kategori')
+                        ->orWhere(function ($k): void {
+                            $k->whereRaw('LOWER(kategori) NOT LIKE ?', ['%saglik%'])
+                                ->whereRaw('LOWER(kategori) NOT LIKE ?', ['%sağlık%'])
+                                ->whereRaw('LOWER(kategori) NOT LIKE ?', ['%muayene%'])
+                                ->whereRaw('LOWER(kategori) NOT LIKE ?', ['%tahlil%'])
+                                ->whereRaw('LOWER(kategori) NOT LIKE ?', ['%ek2%'])
+                                ->whereRaw('LOWER(kategori) NOT LIKE ?', ['%ek-2%']);
+                        });
+                }))
                 ->get()
             : collect();
 

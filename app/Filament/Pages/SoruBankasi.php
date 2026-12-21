@@ -423,9 +423,12 @@ class SoruBankasi extends Page
     {
         $s->update(['durum' => 'onaylandi', 'onaylayan' => Filament::auth()->user()?->name, 'onay_tarihi' => now()]);
 
-        // Yeni sürüm yayımlanınca önceki sürüm kullanımdan kalkar
+        // Yeni sürüm yayımlanınca yalnızca kullanıcının kendi sahip olduğu önceki sürüm arşivlenir (sistem geneli sorular korunur)
         if ($s->onceki_surum_id) {
-            SoruBankasiSorusu::query()->whereKey($s->onceki_surum_id)->where('durum', 'onaylandi')->update(['durum' => 'arsiv']);
+            $onceki = SoruBankasiSorusu::query()->find($s->onceki_surum_id);
+            if ($onceki && $onceki->durum === 'onaylandi' && $this->sahipMi($onceki)) {
+                $onceki->update(['durum' => 'arsiv']);
+            }
         }
     }
 

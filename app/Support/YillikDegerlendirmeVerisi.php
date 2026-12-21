@@ -523,7 +523,8 @@ class YillikDegerlendirmeVerisi
                 }
 
                 $toplam = $o->count() + $qr->count();
-                $ramakAdet = $o->where('olay_tipi', 'ramak_kala')->count() + $qr->where('tur', 'ramak_kala')->count();
+                $ramakAdet = $o->where('olay_tipi', 'ramak_kala')->count()
+                    + $qr->filter(fn ($k) => in_array(mb_strtolower((string) $k->bildirim_turu, 'UTF-8'), ['ramak_kala'], true))->count();
                 $kapali = $o->where('durum', 'kapali')->count()
                     + $qr->whereIn('status', [RamakKalaBildirimi::STATUS_CLOSED, RamakKalaBildirimi::STATUS_CONVERTED_TO_DOF])->count();
                 $tarihler = $o->pluck('olay_tarihi')->merge($qr->pluck('created_at'));

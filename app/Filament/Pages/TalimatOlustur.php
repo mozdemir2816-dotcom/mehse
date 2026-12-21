@@ -629,6 +629,7 @@ class TalimatOlustur extends Page
                         FileUpload::make('dosya')->label('Dosya (Word/PDF)')
                             ->disk('public')
                             ->directory(fn () => 'talimatlar/'.$this->firmaId)
+                            ->storeFileNamesIn('dosya_orijinal_ad')
                             ->acceptedFileTypes([
                                 'application/pdf',
                                 'application/msword',
@@ -642,7 +643,7 @@ class TalimatOlustur extends Page
                             'firma_id' => $this->firma->id,
                             'baslik' => $data['baslik'],
                             'kategori' => $data['kategori'] ?? null,
-                            'dosya_adi' => basename($data['dosya']),
+                            'dosya_adi' => $data['dosya_orijinal_ad'] ?? basename($data['dosya']),
                             'dosya_yolu' => $data['dosya'],
                             'boyut' => Storage::disk('public')->exists($data['dosya']) ? Storage::disk('public')->size($data['dosya']) : 0,
                         ]);

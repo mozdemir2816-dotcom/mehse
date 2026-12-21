@@ -838,7 +838,7 @@ class PortfoyKarne
                 $tamam => 'tamamlandi',
                 // Olay bazlı kayıt (iş kazası vb.) yoksa eksik değil, yalnız takip.
                 $k['takip'] => 'takip',
-                $vadeTarihi && $vadeTarihi->isFuture() && $vadeTarihi->diffInDays(now()) <= KullaniciAyarlari::esik('kontrol_vade') => 'yakin',
+                $vadeTarihi && $vadeTarihi->isFuture() && now()->startOfDay()->diffInDays($vadeTarihi->copy()->startOfDay(), false) <= KullaniciAyarlari::esik('kontrol_vade') => 'yakin',
                 default => 'eksik',
             };
 
@@ -872,7 +872,7 @@ class PortfoyKarne
         $oran = ['cok_tehlikeli' => 10, 'tehlikeli' => 15, 'az_tehlikeli' => 20];
 
         return Firma::query()
-            ->where('user_id', $userId)
+            ->calismaPortfoyu($userId)
             ->where('aktif', true)
             ->get()
             ->sum(fn (Firma $f) => (int) ceil(max(0, (int) $f->calisan_sayisi) / ($oran[$f->tehlike_sinifi] ?? 20)));
@@ -897,9 +897,9 @@ class PortfoyKarne
                 ->avg() ?? 0
         );
 
-        $toplamFirma = Firma::query()->where('user_id', $userId)->where('aktif', true)->count();
+        $toplamFirma = Firma::query()->calismaPortfoyu($userId)->where('aktif', true)->count();
         $calisansizFirma = Firma::query()
-            ->where('user_id', $userId)->where('aktif', true)
+            ->calismaPortfoyu($userId)->where('aktif', true)
             ->whereDoesntHave('calisanlar', fn ($q) => $q->where('aktif', true))
             ->count();
         $calisanKapsami = $toplamFirma > 0 ? (int) round((($toplamFirma - $calisansizFirma) / $toplamFirma) * 100) : 0;
@@ -930,7 +930,7 @@ class PortfoyKarne
         }
 
         $firmalar = Firma::query()
-            ->where('user_id', $userId)
+            ->calismaPortfoyu($userId)
             ->where('aktif', true)
             ->when($firmaId, fn ($q) => $q->whereKey($firmaId))
             ->orderBy('unvan')
@@ -982,7 +982,7 @@ class PortfoyKarne
     public static function calisanDagilimi(int $userId): array
     {
         return Firma::query()
-            ->where('user_id', $userId)
+            ->calismaPortfoyu($userId)
             ->where('aktif', true)
             ->withCount(['calisanlar as aktif_calisan' => fn ($q) => $q->where('aktif', true)])
             ->orderByDesc('aktif_calisan')
@@ -1017,20 +1017,20 @@ class PortfoyKarne
         };
 
         $ekle(RiskDegerlendirmesi::query()
-            ->whereHas('firma', fn ($q) => $q->where('user_id', $userId))
+            ->whereHas('firma', fn ($q) => $q->calismaPortfoyu($userId))
             ->where('created_at', '>=', $baslangic)->pluck('created_at'));
 
         $ekle(RiskMaddesi::query()
-            ->whereHas('riskDegerlendirmesi.firma', fn ($q) => $q->where('user_id', $userId))
+            ->whereHas('riskDegerlendirmesi.firma', fn ($q) => $q->calismaPortfoyu($userId))
             ->where('created_at', '>=', $baslangic)->pluck('created_at'));
 
         $ekle(RiskSablonu::query()->where('user_id', $userId)
             ->where('created_at', '>=', $baslangic)->pluck('created_at'));
 
-        $ekle(Firma::query()->where('user_id', $userId)
+        $ekle(Firma::query()->calismaPortfoyu($userId)
             ->where('created_at', '>=', $baslangic)->pluck('created_at'));
 
-        $ekle(Calisan::query()->whereHas('firma', fn ($q) => $q->where('user_id', $userId))
+        $ekle(Calisan::query()->whereHas('firma', fn ($q) => $q->calismaPortfoyu($userId))
             ->where('created_at', '>=', $baslangic)->pluck('created_at'));
 
         return $tarihler;
@@ -1039,7 +1039,7 @@ class PortfoyKarne
     /** Profilim başlık kartları + Genel Bakış (isgpratik 5.jpg). */
     public static function profilOzeti(int $userId): array
     {
-        $firmalar = Firma::query()->where('user_id', $userId)->where('aktif', true)->get();
+        $firmalar = Firma::query()->calismaPortfoyu($userId)->where('aktif', true)->get();
 
         $tehlikeDagilimi = collect(config('isg.tehlike_siniflari'))
             ->mapWithKeys(fn ($ad, $anahtar) => [$ad => $firmalar->where('tehlike_sinifi', $anahtar)->count()])
@@ -1047,12 +1047,12 @@ class PortfoyKarne
 
         $onemliEsik = (int) config('isg.onemli_risk_esigi', 140);
         $onemliRisk = RiskMaddesi::query()
-            ->whereHas('riskDegerlendirmesi.firma', fn ($q) => $q->where('user_id', $userId))
+            ->whereHas('riskDegerlendirmesi.firma', fn ($q) => $q->calismaPortfoyu($userId))
             ->where('puan', '>', $onemliEsik)
             ->count();
 
         $calisansizFirma = Firma::query()
-            ->where('user_id', $userId)
+            ->calismaPortfoyu($userId)
             ->where('aktif', true)
             ->whereDoesntHave('calisanlar', fn ($q) => $q->where('aktif', true))
             ->count();
@@ -1065,7 +1065,7 @@ class PortfoyKarne
             'calisan' => (int) $firmalar->sum('calisan_sayisi'),
             'calisan_kayitli' => $ozet['calisan'],
             'risk_degerlendirmesi' => RiskDegerlendirmesi::query()
-                ->whereHas('firma', fn ($q) => $q->where('user_id', $userId))->count(),
+                ->whereHas('firma', fn ($q) => $q->calismaPortfoyu($userId))->count(),
             'risk_eksik_firma' => max(0, $firmalar->count() - $ozet['risk_olan']),
             'risk_sablonu' => RiskSablonu::query()->where('user_id', $userId)->count(),
             'onemli_risk' => $onemliRisk,
@@ -1085,7 +1085,7 @@ class PortfoyKarne
     public static function oncelikliFirmalar(int $userId, int $limit = 5): array
     {
         $firmalar = Firma::query()
-            ->where('user_id', $userId)
+            ->calismaPortfoyu($userId)
             ->where('aktif', true)
             ->get(['id', 'unvan', 'calisan_sayisi']);
 
@@ -1197,7 +1197,7 @@ class PortfoyKarne
                 $durum = match (true) {
                     $tamam => 'tamamlandi',
                     $k['takip'] => 'takip',
-                    $vadeTarihi && $vadeTarihi->isFuture() && $vadeTarihi->diffInDays(now()) <= $esik => 'yakin',
+                    $vadeTarihi && $vadeTarihi->isFuture() && now()->startOfDay()->diffInDays($vadeTarihi->copy()->startOfDay(), false) <= $esik => 'yakin',
                     default => 'eksik',
                 };
 
@@ -1267,7 +1267,7 @@ class PortfoyKarne
         $destekOran = ['cok_tehlikeli' => 30, 'tehlikeli' => 40, 'az_tehlikeli' => 50];
 
         return Firma::query()
-            ->where('user_id', $userId)
+            ->calismaPortfoyu($userId)
             ->where('aktif', true)
             ->when($firmaId, fn ($q) => $q->whereKey($firmaId))
             ->withCount(['calisanlar as aktif_calisan' => fn ($q) => $q->where('aktif', true)])

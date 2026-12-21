@@ -77,6 +77,10 @@ class TebligPolicy
             return false;
         }
 
+        if ($uzman->sahipMi()) {
+            return true;
+        }
+
         if ($uzman->hekimMi()) {
             return $uzman->erisilebilirFirmaIdleri()->contains($firmaId);
         }

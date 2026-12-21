@@ -663,13 +663,22 @@ class PeriyodikKontrol extends Page
                 FileUpload::make('dosya')
                     ->label('Kontrol raporu (PDF / görsel)')
                     ->disk('public')
-                    ->directory(fn () => 'periyodik-kontrol/'.($this->firmaId ?: Filament::auth()->id() ?: 0).'/'.now()->format('Y'))
+                    ->directory(fn () => 'periyodik-kontrol/'.($this->firmaId ?: 'gecici').'/'.now()->format('Y'))
                     ->acceptedFileTypes(['application/pdf', 'image/jpeg', 'image/png'])
                     ->maxSize(20480),
                 Textarea::make('notu')->label('Not')->rows(2),
             ])
             ->action(function (array $data, array $arguments): void {
                 $e = $this->ekipman($arguments['id']);
+                $dosyaYolu = $data['dosya'] ?? null;
+                if (filled($dosyaYolu)) {
+                    $beklenenOnEk = 'periyodik-kontrol/'.$e->firma_id.'/';
+                    if (! str_starts_with((string) $dosyaYolu, $beklenenOnEk) && Storage::disk('public')->exists((string) $dosyaYolu)) {
+                        $hedefYol = $beklenenOnEk.now()->format('Y').'/'.basename((string) $dosyaYolu);
+                        Storage::disk('public')->move((string) $dosyaYolu, $hedefYol);
+                        $dosyaYolu = $hedefYol;
+                    }
+                }
                 $ekipnet = trim((string) ($data['ekipnet_no'] ?? ''));
                 $kontrolEden = trim((string) ($data['kontrol_eden'] ?? ''));
                 if ($ekipnet !== '' && ! str_contains($kontrolEden, $ekipnet)) {
@@ -690,7 +699,7 @@ class PeriyodikKontrol extends Page
                 $kayit = $e->kontroller()->whereDate('kontrol_tarihi', $data['kontrol_tarihi'])->first();
                 $kayit?->update([
                     'notu' => $data['notu'] ?: null,
-                    ...(filled($data['dosya'] ?? null) ? ['dosya_yolu' => $data['dosya'], 'dosya_adi' => basename($data['dosya'])] : []),
+                    ...(filled($dosyaYolu) ? ['dosya_yolu' => $dosyaYolu, 'dosya_adi' => basename((string) $dosyaYolu)] : []),
                 ]);
 
                 unset($this->tumEkipmanlar, $this->kpi, $this->kategoriSayaclari, $this->portfoyEkipmanlari);

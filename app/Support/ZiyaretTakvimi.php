@@ -23,7 +23,7 @@ class ZiyaretTakvimi
         $gruplar = [];
 
         ZiyaretProgrami::query()
-            ->whereHas('firma', fn ($q) => $q->where('user_id', $userId))
+            ->whereHas('firma', fn ($q) => $q->calismaPortfoyu($userId))
             ->with(['firma:id,unvan,igu_id', 'firma.igu:id,ad_soyad'])
             ->get()
             ->each(function (ZiyaretProgrami $program) use (&$gruplar): void {

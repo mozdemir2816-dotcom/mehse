@@ -140,7 +140,7 @@ class Faz4MobilKatipKurulVeSahaTamamlamaTest extends TestCase
             ->assertFileDownloaded();
 
         // Başka uzman 403 alır
-        $baskaUzman = User::factory()->create();
+        $baskaUzman = User::factory()->kisitli()->create();
         $this->actingAs($baskaUzman)
             ->get(route('mehse.qr-bildirim.afis', $nokta))
             ->assertForbidden();

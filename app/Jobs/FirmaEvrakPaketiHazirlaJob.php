@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Models\Bildirim;
 use App\Models\Firma;
+use App\Models\User;
 use App\Support\FirmaEvrakZipUretici;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -64,11 +65,14 @@ class FirmaEvrakPaketiHazirlaJob implements ShouldQueue
         );
         $tamYol = $dizin.DIRECTORY_SEPARATOR.$dosyaAdi;
 
+        $isteyen = User::query()->find($this->userId);
+
         $belgeSayisi = FirmaEvrakZipUretici::dosyayaYaz(
             $firma,
             $this->secilenAnahtarlar,
             $tamYol,
             $this->denetimDosyasi,
+            $isteyen,
         );
 
         $indirmeUrl = URL::temporarySignedRoute(

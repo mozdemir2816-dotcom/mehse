@@ -115,7 +115,15 @@ class PeriyodikHatirlatmaServisi
                 return;
             }
 
-            $bildirim = new PeriyodikSureHatirlatmaBildirimi(
+            $isyeriUrl = match ($grup) {
+                'risk', 'adep' => url('/isyeri/zorunlu-planlar'),
+                'ekipman', 'ortam', 'kkd', 'taseron', 'kimyasal' => url('/isyeri/teknik-takip'),
+                'egitim', 'muayene' => url('/isyeri/egitim-saglik'),
+                'kaza', 'meslek', 'olay', 'defter' => url('/isyeri/denetim-klasoru'),
+                default => url('/isyeri'),
+            };
+
+            $bildirimAdmin = new PeriyodikSureHatirlatmaBildirimi(
                 firmaId: (int) $firma->id,
                 firmaUnvan: (string) $firma->unvan,
                 modulEtiketi: $modulEtiketi,
@@ -129,11 +137,26 @@ class PeriyodikHatirlatmaServisi
                 yedekTelefon: $firma->telefon,
             );
 
+            $bildirimIsyeri = new PeriyodikSureHatirlatmaBildirimi(
+                firmaId: (int) $firma->id,
+                firmaUnvan: (string) $firma->unvan,
+                modulEtiketi: $modulEtiketi,
+                kayitBasligi: $kayitBasligi,
+                bitisTarihi: $bitis->format('d.m.Y'),
+                kalanGun: max(0, $kalanGunHam),
+                hedefUrl: $isyeriUrl,
+                remindableType: $remindableType,
+                remindableId: $remindableId,
+                yedekEposta: $firma->eposta,
+                yedekTelefon: $firma->telefon,
+            );
+
             $kanallar = [];
             $aliciSayisi = 0;
 
             foreach ($alicilar['notifiables'] as $alici) {
                 try {
+                    $bildirim = $alici instanceof IsyeriHesabi ? $bildirimIsyeri : $bildirimAdmin;
                     $via = $bildirim->via($alici);
                     if ($via === []) {
                         continue;
@@ -151,9 +174,9 @@ class PeriyodikHatirlatmaServisi
             if ($alicilar['anonim'] !== null) {
                 try {
                     $anon = $alicilar['anonim'];
-                    $via = $bildirim->via($anon);
+                    $via = $bildirimIsyeri->via($anon);
                     if ($via !== []) {
-                        $anon->notify($bildirim);
+                        $anon->notify($bildirimIsyeri);
                         $aliciSayisi++;
                         foreach ($via as $k) {
                             $kanallar[$k === WhatsAppCloudChannel::class ? 'whatsapp' : $k] = true;

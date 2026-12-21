@@ -147,21 +147,21 @@ class FirmaEvrakZipUretici
      * @param  array<int, string>  $secilenAnahtarlar
      * @return int Arşive eklenen PDF sayısı
      */
-    public static function dosyayaYaz(Firma $firma, array $secilenAnahtarlar, string $hedefYol, bool $denetimDosyasi = false): int
+    public static function dosyayaYaz(Firma $firma, array $secilenAnahtarlar, string $hedefYol, bool $denetimDosyasi = false, ?\App\Models\User $isteyen = null): int
     {
         $zip = new ZipArchive;
         $zip->open($hedefYol, ZipArchive::CREATE | ZipArchive::OVERWRITE);
 
         $anahtarlar = $secilenAnahtarlar;
         if ($denetimDosyasi || empty($anahtarlar)) {
-            $anahtarlar = static::firmaSatirlari($firma)
+            $anahtarlar = static::firmaSatirlari($firma, $isteyen)
                 ->when($denetimDosyasi, fn (Collection $c) => $c->reject(fn (array $s) => in_array(get_class($s['kayit']), self::SAGLIK_SINIFLARI, true)))
                 ->map(fn (array $s) => static::anahtar($s))
                 ->values()
                 ->all();
         }
 
-        $dosyalar = static::icerikler($firma, $anahtarlar);
+        $dosyalar = static::icerikler($firma, $anahtarlar, $isteyen);
         if ($denetimDosyasi) {
             $dosyalar = array_merge($dosyalar, static::ekDenetimBelgeleri($firma));
         }
@@ -347,9 +347,9 @@ class FirmaEvrakZipUretici
      *
      * @return array<string, string> dosya adı => PDF
      */
-    public static function icerikler(Firma $firma, array $secilenAnahtarlar): array
+    public static function icerikler(Firma $firma, array $secilenAnahtarlar, ?\App\Models\User $isteyen = null): array
     {
-        $secilenler = static::firmaSatirlari($firma)
+        $secilenler = static::firmaSatirlari($firma, $isteyen)
             ->filter(fn (array $s) => in_array(static::anahtar($s), $secilenAnahtarlar, true));
 
         $cikti = [];
@@ -387,22 +387,26 @@ class FirmaEvrakZipUretici
     }
 
     /** @return Collection<int, array> */
-    private static function firmaSatirlari(Firma $firma): Collection
+    private static function firmaSatirlari(Firma $firma, ?\App\Models\User $isteyen = null): Collection
     {
         // [H2] Doğrudan firma_id bazlı limitsiz sorgu — 100+ kayıtlı portföylerde belge kaybını önler.
         $satirlar = collect(RaporKayitlari::firmaIcin($firma));
 
         // [G2] KVKK m.6 & 6331 m.15/5 (varsayılan-reddet):
         // İşveren (IsyeriHesabi), çalışan (Calisan) ve hekim/DSP olmayan kullanıcılar tıbbi belgelere erişemez.
-        if (! self::tibbiVeriYetkiliMi()) {
+        if (! self::tibbiVeriYetkiliMi($isteyen)) {
             $satirlar = $satirlar->reject(fn (array $s) => in_array(get_class($s['kayit']), self::SAGLIK_SINIFLARI, true));
         }
 
         return $satirlar;
     }
 
-    public static function tibbiVeriYetkiliMi(): bool
+    public static function tibbiVeriYetkiliMi(?\App\Models\User $isteyen = null): bool
     {
+        if ($isteyen instanceof \App\Models\User) {
+            return $isteyen->tibbiVeriGorebilirMi();
+        }
+
         if (auth('isyeri')->check() || auth('calisan')->check()) {
             return false;
         }
@@ -412,8 +416,8 @@ class FirmaEvrakZipUretici
             return $webUser->tibbiVeriGorebilirMi();
         }
 
-        // Konsol/test bağlamında oturumsuz doğrudan çağrılar haricinde varsayılan-reddet.
-        return app()->runningInConsole() && ! auth()->check();
+        // Oturumsuz / queue worker bağlamında KVKK m.6 gereği varsayılan-reddet.
+        return false;
     }
 
     private static function anahtar(array $satir): string

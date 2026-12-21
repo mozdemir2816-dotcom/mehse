@@ -177,7 +177,7 @@ class RiskSihirbazi extends Page
     public function kayitliDegerlendirmeler(): Collection
     {
         return RiskDegerlendirmesi::query()
-            ->whereHas('firma', fn ($q) => $q->where('user_id', Filament::auth()->id()))
+            ->whereHas('firma', fn ($q) => $q->calismaPortfoyu())
             ->with('firma:id,unvan,kisa_ad')
             ->withCount('maddeler')
             ->latest('id')
@@ -194,7 +194,7 @@ class RiskSihirbazi extends Page
         }
 
         $rd = RiskDegerlendirmesi::query()
-            ->whereHas('firma', fn ($q) => $q->where('user_id', Filament::auth()->id()))
+            ->whereHas('firma', fn ($q) => $q->calismaPortfoyu())
             ->find($this->kayitliKaynakRdId);
 
         if (! $rd) {
@@ -216,7 +216,7 @@ class RiskSihirbazi extends Page
     public function kayitliMaddeEkle(int $maddeId): void
     {
         $m = RiskMaddesi::query()
-            ->whereHas('riskDegerlendirmesi.firma', fn ($q) => $q->where('user_id', Filament::auth()->id()))
+            ->whereHas('riskDegerlendirmesi.firma', fn ($q) => $q->calismaPortfoyu())
             ->find($maddeId);
 
         if (! $m) {
@@ -471,7 +471,7 @@ class RiskSihirbazi extends Page
     public function firmalar(): array
     {
         return Firma::query()
-            ->where('user_id', Filament::auth()->id())
+            ->calismaPortfoyu()
             ->where('aktif', true)
             ->orderBy('unvan')
             ->get(['id', 'unvan', 'kisa_ad', 'tehlike_sinifi'])
@@ -485,7 +485,7 @@ class RiskSihirbazi extends Page
     public function firma(): ?Firma
     {
         return $this->firmaId
-            ? Firma::where('user_id', Filament::auth()->id())->find($this->firmaId)
+            ? Firma::query()->calismaPortfoyu()->find($this->firmaId)
             : null;
     }
 
@@ -1804,7 +1804,7 @@ class RiskSihirbazi extends Page
             return null;
         }
 
-        $firma = Firma::where('user_id', Filament::auth()->id())->findOrFail($this->firmaId);
+        $firma = Firma::query()->calismaPortfoyu()->findOrFail($this->firmaId);
         $guvenliIguId = ($this->iguId && array_key_exists($this->iguId, $this->iguSecenekleri)) ? $this->iguId : null;
 
         $rd = new RiskDegerlendirmesi([

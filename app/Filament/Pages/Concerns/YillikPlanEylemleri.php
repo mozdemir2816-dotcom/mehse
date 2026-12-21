@@ -265,7 +265,7 @@ trait YillikPlanEylemleri
                     };
 
                     $satirlar = (array) ($plan->{$alan} ?? []);
-                    $kilitAy = method_exists($this, 'planKilitAyIndeksi') ? $this->planKilitAyIndeksi() : null;
+                    $kilitAy = method_exists($this, 'kilitAyIndeksi') ? $this->kilitAyIndeksi() : null;
                     $guncellenen = 0;
                     foreach ($satirlar as $idx => $s) {
                         $aylar = array_pad((array) ($s['aylar'] ?? []), 12, 'bos');

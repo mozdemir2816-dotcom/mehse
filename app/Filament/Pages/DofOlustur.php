@@ -751,6 +751,13 @@ class DofOlustur extends Page
             return;
         }
 
+        if (in_array((string) ($this->maddeler[$index]['durum'] ?? 'acik'), DofRaporu::KAPALI_DURUMLAR, true)) {
+            unset($this->maddeFotolari[$index]);
+            Notification::make()->title('Kapatılmış (CLOSED) DÖF maddesi düzenlenemez')->danger()->send();
+
+            return;
+        }
+
         $this->validate(['maddeFotolari.'.$index => 'image|max:10240']);
 
         $this->maddeler[$index]['foto_yolu'] = $dosya->store('dof-foto', 'public');
@@ -759,9 +766,17 @@ class DofOlustur extends Page
 
     public function maddeFotoKaldir(int $index): void
     {
-        if (isset($this->maddeler[$index])) {
-            $this->maddeler[$index]['foto_yolu'] = null;
+        if (! isset($this->maddeler[$index])) {
+            return;
         }
+
+        if (in_array((string) ($this->maddeler[$index]['durum'] ?? 'acik'), DofRaporu::KAPALI_DURUMLAR, true)) {
+            Notification::make()->title('Kapatılmış (CLOSED) DÖF maddesi düzenlenemez')->danger()->send();
+
+            return;
+        }
+
+        $this->maddeler[$index]['foto_yolu'] = null;
     }
 
     public function maddeSil(int $index): void
@@ -869,7 +884,13 @@ class DofOlustur extends Page
             'isveren_vekili_adi' => $this->isverenVekiliAdi,
             'maddeler' => $this->maddeler,
         ]);
-        $d->save();
+        try {
+            $d->save();
+        } catch (\LogicException $e) {
+            Notification::make()->title('Kilitli kayıt değiştirilemez')->body($e->getMessage())->danger()->send();
+
+            return null;
+        }
 
         // Kayıt maddeleri ortak bulgulara bağladı (bulgu_id); sayfa da bunu taşısın,
         // tekrar kaydedilirse aynı bulgular kullanılsın.

@@ -112,7 +112,7 @@
                 </div>
                 <div class="ozet-kutu">
                     <div class="et">Acil Durum Tatbikatı</div>
-                    <div class="dg">{{ $tatbikatlar->count() }} kayıt @if ($tatbikatlar->first()?->tarih) ({{ $tatbikatlar->first()->tarih->format('d.m.Y') }}) @endif</div>
+                    <div class="dg">{{ $tatbikatlar->count() }} kayıt @if ($tatbikatlar->first()?->tatbikat_tarihi) ({{ $tatbikatlar->first()->tatbikat_tarihi->format('d.m.Y') }}) @endif</div>
                 </div>
                 <div class="ozet-kutu">
                     <div class="et">Çalışan Temsilcisi Seçimi</div>
@@ -149,10 +149,10 @@
                     <tbody>
                         @foreach ($ortamOlcumleri as $o)
                             <tr>
-                                <td><strong>{{ $o->turEtiketi() }}</strong></td>
-                                <td>{{ $o->bolum ?: '—' }}</td>
-                                <td>{{ $o->olcum_tarihi?->format('d.m.Y') ?: '—' }}</td>
-                                <td><span class="rozet {{ $o->sonuc === 'asim' ? 'eksik' : ($o->sonuc === 'sinirda' ? 'uyari' : 'ok') }}">{{ $o->sonucEtiketi() }}</span></td>
+                                <td><strong>{{ $o['parametre'] ?? 'Ortam Ölçümü' }}</strong></td>
+                                <td>{{ $o['bolum'] ?: '—' }}</td>
+                                <td>{{ $o['olcum_tarihi'] ?: '—' }}</td>
+                                <td><span class="rozet {{ ($o['sonuc'] ?? '') === 'uygun_degil' || ($o['sonuc'] ?? '') === 'asim' ? 'eksik' : (($o['sonuc'] ?? '') === 'sinirda' ? 'uyari' : 'ok') }}">{{ $o['sonuc_etiketi'] ?? '—' }}</span></td>
                             </tr>
                         @endforeach
                     </tbody>

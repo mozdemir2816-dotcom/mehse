@@ -136,7 +136,7 @@ class KontrolMerkezi extends Page
     public function firmalar(): array
     {
         return Firma::query()
-            ->where('user_id', Filament::auth()->id())
+            ->calismaPortfoyu()
             ->where('aktif', true)
             ->orderBy('unvan')
             ->secenekler()
@@ -154,7 +154,7 @@ class KontrolMerkezi extends Page
     public function calisanEksikleri(): array
     {
         $firmalar = Firma::query()
-            ->where('user_id', Filament::auth()->id())
+            ->calismaPortfoyu()
             ->where('aktif', true)
             ->when($this->firmaId, fn ($q) => $q->whereKey($this->firmaId))
             ->orderBy('unvan')
@@ -188,7 +188,7 @@ class KontrolMerkezi extends Page
     public function secilenFirma(): ?Firma
     {
         return $this->firmaId
-            ? Firma::where('user_id', Filament::auth()->id())->find($this->firmaId)
+            ? Firma::query()->calismaPortfoyu()->find($this->firmaId)
             : null;
     }
 
@@ -269,7 +269,7 @@ class KontrolMerkezi extends Page
                                 ->hiddenLabel()
                                 ->options(function (Get $get): array {
                                     $fId = (int) ($get('firma_id') ?: $this->firmaId);
-                                    $f = $fId ? Firma::where('user_id', Filament::auth()->id())->find($fId) : null;
+                                    $f = $fId ? Firma::query()->calismaPortfoyu()->find($fId) : null;
 
                                     return $f ? FirmaEvrakZipUretici::secenekler($f) : [];
                                 })
@@ -287,7 +287,7 @@ class KontrolMerkezi extends Page
                         ]))->values()->all(),
                 ])
                 ->action(function (array $data) {
-                    $firma = Firma::where('user_id', Filament::auth()->id())->findOrFail($data['firma_id']);
+                    $firma = Firma::query()->calismaPortfoyu()->findOrFail($data['firma_id']);
                     unset($data['firma_id']);
 
                     if (! collect($data)->flatten()->filter()->count()) {
@@ -302,13 +302,13 @@ class KontrolMerkezi extends Page
                 }),
 
             \App\Filament\Support\SanalMufettisAksiyonu::make(
-                fn () => $this->firmaId ? Firma::where('user_id', Filament::auth()->id())->find($this->firmaId) : null
+                fn () => $this->firmaId ? Firma::query()->calismaPortfoyu()->find($this->firmaId) : null
             ),
 
             // [B2] Tek satır başlık: Müfettiş Yetkilendirme ve İşveren Uyum Karnesi düzenli aksiyon grubunda.
             \Filament\Actions\ActionGroup::make([
                 \App\Filament\Support\MufettisYetkilendirAksiyonu::make(
-                    fn () => $this->firmaId ? Firma::where('user_id', Filament::auth()->id())->find($this->firmaId) : null
+                    fn () => $this->firmaId ? Firma::query()->calismaPortfoyu()->find($this->firmaId) : null
                 ),
                 Action::make('isverenUyumKarnesi')
                     ->label('İşveren Uyum Karnesi (PDF)')
@@ -326,7 +326,7 @@ class KontrolMerkezi extends Page
                             ->required(),
                     ])
                     ->action(function (array $data) {
-                        $firma = Firma::where('user_id', Filament::auth()->id())->findOrFail($data['firma_id']);
+                        $firma = Firma::query()->calismaPortfoyu()->findOrFail($data['firma_id']);
 
                         return IsverenFirmaKarnesiUretici::pdf($firma);
                     }),

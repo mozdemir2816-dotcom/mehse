@@ -344,6 +344,7 @@ trait YillikCalismaPlaniIslemleri
         $p->update(['faaliyetler' => $faaliyetler]);
 
         $this->reset('yeniFaaliyet', 'yeniSorumlu', 'yeniAciklama', 'yeniAnaKonu', 'yeniPeriyot');
+        unset($this->plan, $this->calismaAnalizi);
     }
 
     public function faaliyetSil(int $index): void
@@ -357,5 +358,6 @@ trait YillikCalismaPlaniIslemleri
 
         unset($faaliyetler[$index]);
         $p->update(['faaliyetler' => array_values($faaliyetler)]);
+        unset($this->plan, $this->calismaAnalizi);
     }
 }

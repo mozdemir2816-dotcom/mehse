@@ -45,10 +45,10 @@ final class MevzuatYukumlulukMotoru
         $sinif = $firma->tehlike_sinifi ?: 'az_tehlikeli';
         $sinifEtiket = $firma->tehlikeSinifiEtiketi();
 
-        $nace = (string) ($firma->nace_kodu ?? '');
-        $faaliyet = mb_strtolower((string) ($firma->faaliyet_alani ?? ''), 'UTF-8');
-        $madenMi = preg_match('/^(05|06|07|08|09)\./', $nace) === 1 || str_contains($faaliyet, 'maden') || str_contains($faaliyet, 'ocak');
-        $insaatMi = preg_match('/^(41|42|43)\./', $nace) === 1 || str_contains($faaliyet, 'inşaat') || str_contains($faaliyet, 'yapı') || str_contains($faaliyet, 'şantiye');
+        $nace = preg_replace('/\D/', '', (string) ($firma->nace_kodu ?? '')) ?? '';
+        $faaliyet = mb_strtolower((string) ($firma->nace_aciklama ?? ''), 'UTF-8');
+        $madenMi = preg_match('/^(05|06|07|08|09)/', $nace) === 1 || str_contains($faaliyet, 'maden') || str_contains($faaliyet, 'ocak');
+        $insaatMi = preg_match('/^(41|42|43)/', $nace) === 1 || str_contains($faaliyet, 'inşaat') || str_contains($faaliyet, 'yapı') || str_contains($faaliyet, 'şantiye');
 
         // 1) İGU / Hekim / DSP yasal süreleri
         $iguOran = match ($sinif) {

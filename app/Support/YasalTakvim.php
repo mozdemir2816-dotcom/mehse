@@ -41,7 +41,7 @@ class YasalTakvim
         $kalemler = collect();
 
         $firmalar = Firma::query()
-            ->where('user_id', $userId)
+            ->calismaPortfoyu($userId)
             ->where('aktif', true)
             ->with(['acilDurumPlani', 'saglikGozetimi', 'ortamOlcumu'])
             ->orderBy('unvan')

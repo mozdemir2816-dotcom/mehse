@@ -1,5 +1,5 @@
 {{-- Sağ altta sabit yüzen İSG Mevzuat Asistanı — formdan çıkmadan anında 6331/yönetmelik danışma --}}
-@auth
+@if (auth()->check() && ! auth()->user()?->hekimMi())
 <div
     x-data="{
         acik: false,
@@ -118,4 +118,4 @@
         </button>
     </div>
 </div>
-@endauth
+@endif

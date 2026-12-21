@@ -58,7 +58,7 @@ class RiskDegerlendirmesiResource extends Resource
     public static function getEloquentQuery(): Builder
     {
         return parent::getEloquentQuery()
-            ->whereHas('firma', fn (Builder $q) => $q->where('user_id', Filament::auth()->id()));
+            ->whereHas('firma', fn (Builder $q) => $q->calismaPortfoyu());
     }
 
     public static function getRelations(): array

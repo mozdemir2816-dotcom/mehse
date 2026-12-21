@@ -88,7 +88,7 @@ class FirmaAnasayfasi extends Page
     public function firmalar(): array
     {
         return Firma::query()
-            ->where('user_id', Filament::auth()->id())
+            ->calismaPortfoyu()
             ->where('aktif', true)
             ->orderBy('unvan')
             ->secenekler()
@@ -99,7 +99,7 @@ class FirmaAnasayfasi extends Page
     public function firma(): ?Firma
     {
         return $this->firmaId
-            ? Firma::where('user_id', Filament::auth()->id())->with(['igu', 'isyeriHekimi', 'dsp'])->find($this->firmaId)
+            ? Firma::query()->calismaPortfoyu()->with(['igu', 'isyeriHekimi', 'dsp'])->find($this->firmaId)
             : null;
     }
 

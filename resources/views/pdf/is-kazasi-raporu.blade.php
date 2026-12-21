@@ -204,7 +204,7 @@
                         @if ($imzali ?? true)<img src="{{ storage_path('app/public/'.$rapor->isyeri_hekimi_kase) }}">@endif
                     @endif
                 </div>
-                <div style="font-size:8px;margin-top:2px">{{ $rapor->isyeri_hekimi ?: ($firma?->isyeriHekimi?->ad_soyad ?: '') }}</div>
+                <div style="font-size:8px;margin-top:2px">{{ $rapor->isyeri_hekimi_dahil ? ($rapor->isyeri_hekimi_adi ?: ($firma?->isyeriHekimi?->ad_soyad ?: '')) : '' }}</div>
             </td>
             <td>
                 <div class="rol">İŞVEREN / VEKİLİ</div><div class="unvan">&nbsp;</div>

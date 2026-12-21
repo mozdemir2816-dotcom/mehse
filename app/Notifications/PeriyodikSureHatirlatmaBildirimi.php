@@ -138,9 +138,12 @@ class PeriyodikSureHatirlatmaBildirimi extends Notification implements ShouldQue
             ? $notifiable->routeNotificationFor('mail', $this)
             : ($notifiable->email ?? null);
 
-        return is_string($eposta) && trim($eposta) !== ''
-            ? trim($eposta)
-            : $this->yedekEposta;
+        if (is_string($eposta) && trim($eposta) !== '') {
+            return trim($eposta);
+        }
+
+        // Firma iletişim yedeği yalnızca kayıtlı hesabı olmayan anonim işveren yönlendirmesinde kullanılır.
+        return $notifiable instanceof AnonymousNotifiable ? $this->yedekEposta : null;
     }
 
     private function hedefTelefon(object $notifiable): ?string
@@ -149,8 +152,11 @@ class PeriyodikSureHatirlatmaBildirimi extends Notification implements ShouldQue
             ? $notifiable->routeNotificationFor('whatsApp', $this)
             : null;
 
-        return is_string($telefon) && trim($telefon) !== ''
-            ? trim($telefon)
-            : $this->yedekTelefon;
+        if (is_string($telefon) && trim($telefon) !== '') {
+            return trim($telefon);
+        }
+
+        // Telefonu boş uzman/hekim için işverenin telefonuna mükerrer WhatsApp atılmasını önle.
+        return $notifiable instanceof AnonymousNotifiable ? $this->yedekTelefon : null;
     }
 }

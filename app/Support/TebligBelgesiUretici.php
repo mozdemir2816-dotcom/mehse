@@ -123,7 +123,7 @@ class TebligBelgesiUretici
         $prof = $hekimMi ? $firma?->isyeriHekimi : $firma?->igu;
         $bildirenAd = $prof?->ad_soyad ?: ($aktor?->name ?: ($teblig->gonderen?->name ?: 'İSG Profesyoneli'));
         $bildirenUnvan = $prof?->unvan ?: ($hekimMi ? 'İşyeri Hekimi' : 'İş Güvenliği Uzmanı');
-        $bildirenBelgeNo = $prof?->sertifika_no ?: ($aktor?->belge_no ?? null);
+        $bildirenBelgeNo = $prof?->sertifika_no ?: ($aktor?->sertifika_no ?? null);
 
         $html = view('pdf.teblig-csgb-dilekcesi', [
             'teblig' => $teblig,

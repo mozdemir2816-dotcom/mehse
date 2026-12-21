@@ -19,7 +19,7 @@ Artisan::command('inspire', function () {
 // süre uyarıları) ve evrak paketi işleri jobs tablosunda bekler. Paylaşımlı sunucuda sürekli çalışan
 // worker olmadığından her dakika en fazla 45 sn kuyruğu boşaltır; boşsa hemen çıkar. İLK sırada durur
 // ki uzun süren Gemini görevleri bildirimleri geciktirmesin.
-Schedule::call(fn () => Artisan::call('queue:work', ['--stop-when-empty' => true, '--max-time' => 45, '--tries' => 3, '--timeout' => 40]))
+Schedule::call(fn () => Artisan::call('queue:work', ['--stop-when-empty' => true, '--max-time' => 50, '--tries' => 3, '--timeout' => 180]))
     ->name('queue:work')->everyMinute()->withoutOverlapping(5);
 
 // Firmalar Çöp Kutusu: süresi (Firma::COP_SURESI_AY) dolanları kalıcı sil.
@@ -74,3 +74,22 @@ Schedule::call(fn () => Artisan::call('egitim:isveren-hatirlat'))
     ->dailyAt('10:00')
     ->timezone('Europe/Istanbul')
     ->withoutOverlapping(30);
+
+// Paylaşımlı sunucuda cron.log'un sınırsız büyümesini önle: > 2 MB olunca son 200 KB'yi koruyup kırp.
+Schedule::call(function (): void {
+    $yol = storage_path('logs/cron.log');
+    if (! is_file($yol)) {
+        return;
+    }
+    $boyut = @filesize($yol);
+    if ($boyut !== false && $boyut > 2 * 1024 * 1024) {
+        $tut = 200 * 1024;
+        $fh = @fopen($yol, 'rb');
+        if ($fh) {
+            fseek($fh, max(0, $boyut - $tut));
+            $kuyruk = (string) stream_get_contents($fh);
+            fclose($fh);
+            @file_put_contents($yol, "[cron.log otomatik kırpıldı: ".now('Europe/Istanbul')->format('d.m.Y H:i')."]\n".$kuyruk, LOCK_EX);
+        }
+    }
+})->name('mehse:cron-log-temizle')->dailyAt('04:00')->timezone('Europe/Istanbul')->withoutOverlapping(15);

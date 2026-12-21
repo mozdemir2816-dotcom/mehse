@@ -15,12 +15,14 @@
         $sonHarf = count($parcalar) > 1 ? mb_substr((string) end($parcalar), 0, 1) : '';
         $basHarfler = \App\Support\TurkceMetin::buyuk($ilkHarf.$sonHarf);
 
+        $ayarlarErisim = \App\Filament\Pages\Ayarlar::canAccess();
         $ayarlarAktif = request()->routeIs(\App\Filament\Pages\Ayarlar::getRouteName());
         $profilimErisim = \App\Filament\Pages\Profilim::canAccess();
         $profilUrl = $profilimErisim
             ? \App\Filament\Pages\Profilim::getUrl()
-            : (filament()->getProfileUrl() ?: \App\Filament\Pages\Ayarlar::getUrl());
+            : (filament()->getProfileUrl() ?: ($ayarlarErisim ? \App\Filament\Pages\Ayarlar::getUrl() : filament()->getHomeUrl()));
         $sahaEkraniErisim = \App\Filament\Pages\SahaEkrani::canAccess();
+        $konumErisim = ! $kullanici->hekimMi();
 
         // Firma modelinin global 'gorunurluk' kapsamı sahip ve paylaşılan firmaları otomatik çözer.
         $aktifFirmaId = \App\Support\KomutaFirma::oturumdaki();
@@ -223,20 +225,22 @@
                     }
                 }
             }"
-            style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.3rem;margin-bottom:.4rem;width:100%;box-sizing:border-box"
+            style="display:grid;grid-template-columns:{{ $konumErisim ? 'minmax(0,1fr) minmax(0,1fr)' : 'minmax(0,1fr)' }};gap:.3rem;margin-bottom:.4rem;width:100%;box-sizing:border-box"
         >
             <button type="button" x-on:click="sesliAc()" title="Mikrofonla sayfa aç (örn. Risk, Bulgu, Ziyaret, Profil)"
                 class="mehse-sesli-btn"
                 style="width:100%;min-width:0;padding:.28rem .35rem;border-radius:8px;border:1px solid rgb(148 163 184/.35);background:rgb(148 163 184/.1);color:inherit;font-size:.68rem;font-weight:700;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center">
                 <span x-text="dinliyor ? 'Durdur' : 'Sesli Aç'"></span>
             </button>
-            <button type="button" x-on:click="konumDegistir()" :disabled="konumYukleniyor"
-                title="{{ $canliKonumAktif && $canliKonumZaman ? 'Son paylaşım: '.$canliKonumZaman : 'OSGB yöneticisiyle canlı saha konumunu paylaş (isteğe bağlı)' }}"
-                class="mehse-konum-btn"
-                :class="{ 'is-aktif': konumAktif }"
-                style="width:100%;min-width:0;padding:.28rem .35rem;border-radius:8px;border:1px solid rgb(148 163 184/.35);background:rgb(148 163 184/.1);color:inherit;font-size:.68rem;font-weight:700;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center">
-                <span x-text="konumYukleniyor ? 'Konum…' : (konumAktif ? '● Konum' : '○ Konum')"></span>
-            </button>
+            @if ($konumErisim)
+                <button type="button" x-on:click="konumDegistir()" :disabled="konumYukleniyor"
+                    title="{{ $canliKonumAktif && $canliKonumZaman ? 'Son paylaşım: '.$canliKonumZaman : 'OSGB yöneticisiyle canlı saha konumunu paylaş (isteğe bağlı)' }}"
+                    class="mehse-konum-btn"
+                    :class="{ 'is-aktif': konumAktif }"
+                    style="width:100%;min-width:0;padding:.28rem .35rem;border-radius:8px;border:1px solid rgb(148 163 184/.35);background:rgb(148 163 184/.1);color:inherit;font-size:.68rem;font-weight:700;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center">
+                    <span x-text="konumYukleniyor ? 'Konum…' : (konumAktif ? '● Konum' : '○ Konum')"></span>
+                </button>
+            @endif
             <div x-show="durumMetni" x-text="durumMetni" :style="durumHata ? 'color:var(--mt-tehlike-kenar, #fca5a5)' : 'opacity:.85'" style="grid-column:1/-1;font-size:.66rem;line-height:1.25"></div>
         </div>
 
@@ -262,14 +266,16 @@
                     <x-filament::icon icon="heroicon-o-device-phone-mobile" class="mehse-sidebar-alt-ayar-ikon" />
                 </a>
             @endif
-            <a
-                href="{{ \App\Filament\Pages\Ayarlar::getUrl() }}"
-                class="mehse-sidebar-alt-ayar mehse-sidebar-alt-disli @if ($ayarlarAktif) fi-active @endif"
-                title="Ayarlar"
-                aria-label="Ayarlar"
-            >
-                <x-filament::icon icon="heroicon-o-cog-6-tooth" class="mehse-sidebar-alt-ayar-ikon" />
-            </a>
+            @if ($ayarlarErisim)
+                <a
+                    href="{{ \App\Filament\Pages\Ayarlar::getUrl() }}"
+                    class="mehse-sidebar-alt-ayar mehse-sidebar-alt-disli @if ($ayarlarAktif) fi-active @endif"
+                    title="Ayarlar"
+                    aria-label="Ayarlar"
+                >
+                    <x-filament::icon icon="heroicon-o-cog-6-tooth" class="mehse-sidebar-alt-ayar-ikon" />
+                </a>
+            @endif
             <form method="POST" action="{{ filament()->getLogoutUrl() }}" style="margin:0;display:inline-flex">
                 @csrf
                 <button

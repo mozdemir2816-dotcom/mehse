@@ -41,6 +41,8 @@ class IsyeriPanelProvider extends PanelProvider
             ->id('isyeri')
             ->path('isyeri')
             ->authGuard('isyeri')
+            ->databaseNotifications()
+            ->databaseNotificationsPolling(null)
             ->login(IsyeriLogin::class)
             ->userMenuItems([
                 'sifre' => MenuItem::make()

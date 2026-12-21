@@ -121,7 +121,12 @@
                                     · <strong>Kapatan:</strong> {{ $m['closed_by_name'] }}
                                 @endif
                                 @if ($m['kapatma_foto'] ?? null)
-                                    · <a href="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($m['kapatma_foto']) }}" target="_blank" style="color:var(--mt-vurgu, #1D4ED8);font-weight:600;text-decoration:underline">📷 Kapanış Fotoğrafı</a>
+                                    @php
+                                        $kapatmaFotoUrl = str_starts_with((string) $m['kapatma_foto'], 'dof-kanit-ozel/') && ! empty($m['bulgu_id'])
+                                            ? route('mehse.dof-kanit.goster', ['bulgu' => $m['bulgu_id']])
+                                            : \Illuminate\Support\Facades\Storage::disk('public')->url($m['kapatma_foto']);
+                                    @endphp
+                                    · <a href="{{ $kapatmaFotoUrl }}" target="_blank" style="color:var(--mt-vurgu, #1D4ED8);font-weight:600;text-decoration:underline">📷 Kapanış Fotoğrafı</a>
                                 @endif
                                 @if ($m['kapatma_notu'] ?? null)
                                     <div>{{ $m['kapatma_notu'] }}</div>

@@ -289,7 +289,7 @@ class IsverenTebligHukukiIspatTest extends TestCase
         $this->get(route('mehse.teblig-ek', $ek))->assertOk();
 
         // Başka bir kiracı (uzman) bu eki indiremez (403)
-        $baskaUzman = User::factory()->create();
+        $baskaUzman = User::factory()->kisitli()->create();
         $this->actingAs($baskaUzman);
         $this->get(route('mehse.teblig-ek', $ek))->assertForbidden();
 

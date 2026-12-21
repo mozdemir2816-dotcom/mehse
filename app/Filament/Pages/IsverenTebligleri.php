@@ -373,11 +373,22 @@ class IsverenTebligleri extends Page
             return;
         }
 
+        if (! $teblig->taslakMi()) {
+            Notification::make()
+                ->title('Silme yasağı')
+                ->body('Gönderilmiş veya tebellüğ edilmiş resmi tebliğler silinemez.')
+                ->danger()
+                ->send();
+
+            return;
+        }
+
         try {
-            foreach ($teblig->ekler as $ek) {
-                Storage::disk('local')->delete($ek->file_path);
-            }
+            $ekYollari = $teblig->ekler->pluck('file_path')->filter()->all();
             $teblig->delete();
+            foreach ($ekYollari as $yol) {
+                Storage::disk('local')->delete($yol);
+            }
             if ($this->seciliTebligId === $id) {
                 $this->seciliTebligId = null;
             }
@@ -474,9 +485,17 @@ class IsverenTebligleri extends Page
             return null;
         }
 
-        return Teblig::query()
+        $user = Filament::auth()->user();
+        $teblig = Teblig::query()
             ->where('company_id', $this->firma->id)
+            ->when($user instanceof User && $user->hekimMi(), fn ($q) => $q->whereIn('category', self::HEKIM_KATEGORILERI))
             ->with('ekler')
             ->find($id);
+
+        if ($teblig && $user instanceof User && ! app(\App\Policies\TebligPolicy::class)->view($user, $teblig)) {
+            return null;
+        }
+
+        return $teblig;
     }
 }

@@ -187,6 +187,19 @@ class KurulToplantisiTest extends TestCase
             'kararlar' => [['gundem_maddesi' => 'Gündem X', 'karar_metni' => 'Metin', 'sorumlu' => null, 'termin' => null, 'durum' => 'beklemede']],
         ]);
 
+        // Tamamlanmış (kilitli) tutanakta karar doğrudan değiştirilemez.
+        Livewire::test(KurulSayfasi::class)
+            ->set('firmaId', $firma->id)
+            ->call('toplantiSec', $toplanti->id)
+            ->call('kararDuzenle', 0)
+            ->set('yeniKararGundem', 'Gündem Y')
+            ->call('kararGuncelle');
+
+        $this->assertSame('Gündem X', $toplanti->refresh()->kararlar[0]['gundem_maddesi']);
+
+        // Planlandı (revizyon/açık) durumunda gündem değiştirilebilir.
+        $toplanti->update(['durum' => 'planlandi']);
+
         Livewire::test(KurulSayfasi::class)
             ->set('firmaId', $firma->id)
             ->call('toplantiSec', $toplanti->id)

@@ -659,7 +659,7 @@ trait YillikPlanDegerlendirmeVeAi
                     if (! array_key_exists($cacheAnahtar, $grupOnbellek)) {
                         $sektorAd = $etkinGrup
                             ? ($sektorler[$etkinGrup] ?? $etkinGrup)
-                            : ($firma->faaliyet_alani ?: 'Genel İşyeri (NACE '.($firma->nace_kodu ?: '—').')');
+                            : ($firma->nace_aciklama ?: 'Genel İşyeri (NACE '.($firma->nace_kodu ?: '—').')');
                         $nace = $etkinGrup
                             ? GeminiIseOzguEgitimUretici::sektorNaceOnekleri($etkinGrup, $firma->nace_kodu)
                             : $firma->nace_kodu;

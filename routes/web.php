@@ -225,12 +225,12 @@ Route::post('/mehse/konum-bildir', function (Request $request) {
     ]);
 })->middleware(['auth:web,isyeri', 'role:admin,uzman', 'throttle:30,1'])->name('mehse.konum.bildir');
 
-// Sol bar "Aktif İşyeri Bağlamı" temizleme — tüm portföy görünümüne döner.
+// Sol bar "Aktif İşyeri Bağlamı" temizleme — tüm portföy görünümüne döner (Uzman, Admin ve İşyeri Hekimi).
 Route::post('/mehse/aktif-firma/temizle', function () {
     \App\Support\KomutaFirma::sec(null);
 
     return response()->json(['ok' => true]);
-})->middleware(['auth:web,isyeri', 'role:admin,uzman', 'throttle:60,1'])->name('mehse.aktif-firma.temizle');
+})->middleware(['auth:web,isyeri', 'role:admin,uzman,isyeri_hekimi', 'throttle:60,1'])->name('mehse.aktif-firma.temizle');
 
 // Kök adres = herkese açık tanıtım sayfası (29.10.2026); üye olmayanlar teklif isteyebilir,
 // panel /admin'de. Teklif formu kayıt açar (TeklifTalebi), sahip hesap panelde görür.
@@ -294,6 +294,22 @@ Route::middleware(['auth:web,isyeri', 'role:admin,uzman'])->group(function () {
     Route::get('/admin/saha-hizli-islem', fn (Request $request) => redirect('/admin/ziyaret'.($request->integer('firma') ? '?firma='.$request->integer('firma') : '')));
 });
 
+// Tema seçici — /admin panelindeki tüm roller (Admin, Uzman, İşyeri Hekimi) kullanabilir.
+Route::post('/mehse/ayar/tema', function (Request $request) {
+    $veri = $request->validate([
+        'tema' => ['required', Rule::in(array_keys(KullaniciAyarlari::TEMALAR))],
+    ], [
+        'tema.required' => 'Tema seçimi zorunludur.',
+        'tema.in' => 'Geçersiz tema seçimi.',
+    ]);
+
+    /** @var User $user */
+    $user = $request->user();
+    KullaniciAyarlari::kaydet($user, ['tema' => $veri['tema']]);
+
+    return response()->noContent();
+})->middleware(['auth:web', 'role:admin,uzman,isyeri_hekimi'])->name('mehse.ayar.tema');
+
 // Profilim: uzmanın kaşe / imza görseli (yalnızca Uzman/Admin).
 Route::middleware(['auth:web,isyeri', 'role:admin,uzman'])->group(function () {
     Route::get('/mehse/ayar/uzman-gorsel/{tur}', function (Request $request, string $tur) {
@@ -305,21 +321,6 @@ Route::middleware(['auth:web,isyeri', 'role:admin,uzman'])->group(function () {
 
         return response()->file($disk->path($yol), ['Cache-Control' => 'private, max-age=300']);
     })->where('tur', 'kase|imza')->name('mehse.uzman-gorsel');
-
-    Route::post('/mehse/ayar/tema', function (Request $request) {
-        $veri = $request->validate([
-            'tema' => ['required', Rule::in(array_keys(KullaniciAyarlari::TEMALAR))],
-        ], [
-            'tema.required' => 'Tema seçimi zorunludur.',
-            'tema.in' => 'Geçersiz tema seçimi.',
-        ]);
-
-        /** @var User $user */
-        $user = $request->user();
-        KullaniciAyarlari::kaydet($user, ['tema' => $veri['tema']]);
-
-        return response()->noContent();
-    })->name('mehse.ayar.tema');
 
     Route::get('/mehse/saha-gozlem/{rapor}/pdf', function (int $rapor, Request $request) {
         $s = SahaAnalizi::query()
@@ -337,7 +338,7 @@ Route::middleware(['auth:web,isyeri', 'role:admin,uzman'])->group(function () {
 
             return response()->json([
                 'notlar' => \App\Support\UzmanNotlari::liste($user),
-                'firmalar' => \App\Models\Firma::where('user_id', $user->id)->where('aktif', true)->orderBy('unvan')->get(['id', 'unvan']),
+                'firmalar' => \App\Models\Firma::query()->calismaPortfoyu($user)->where('aktif', true)->orderBy('unvan')->get(['id', 'unvan']),
             ]);
         })->name('mehse.notlar.liste');
 

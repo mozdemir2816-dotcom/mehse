@@ -192,7 +192,7 @@ class KurulToplantisi extends Page
     public function firmalar(): array
     {
         return Firma::query()
-            ->where('user_id', Filament::auth()->id())
+            ->calismaPortfoyu()
             ->orderBy('unvan')
             ->secenekler()
             ->all();
@@ -202,7 +202,7 @@ class KurulToplantisi extends Page
     public function firma(): ?Firma
     {
         return $this->firmaId
-            ? Firma::where('user_id', Filament::auth()->id())->find($this->firmaId)
+            ? Firma::query()->calismaPortfoyu()->find($this->firmaId)
             : null;
     }
 
@@ -834,7 +834,7 @@ class KurulToplantisi extends Page
                     return;
                 }
                 $kaynak = KurulToplantisiModel::query()
-                    ->whereIn('firma_id', Firma::query()->where('user_id', Filament::auth()->id())->pluck('id'))
+                    ->whereIn('firma_id', Firma::query()->calismaPortfoyu()->pluck('id'))
                     ->find($data['kaynak'] ?? null);
 
                 if (! $t || ! $kaynak) {
@@ -1066,6 +1066,7 @@ class KurulToplantisi extends Page
         $gundem = $t->gundem ?? [];
         unset($gundem[$index]);
         $t->update(['gundem' => array_values($gundem)]);
+        unset($this->toplanti, $this->toplantilar, $this->filtrelenmisToplantilar);
     }
 
     /*
@@ -1112,7 +1113,8 @@ class KurulToplantisi extends Page
         $t = $this->toplanti();
         $kararlar = $t?->kararlar ?? [];
 
-        if (! $t || $this->duzenlenenKararIndex === null
+        if (! $t || $this->kilitEngeli($t)
+            || $this->duzenlenenKararIndex === null
             || ! isset($kararlar[$this->duzenlenenKararIndex])
             || blank($this->yeniKararMetni)) {
             return;
@@ -1130,6 +1132,7 @@ class KurulToplantisi extends Page
         $t->update(['kararlar' => $kararlar]);
 
         $this->kararDuzenlemeIptal();
+        unset($this->toplanti, $this->toplantilar, $this->filtrelenmisToplantilar);
         Notification::make()->title('Karar güncellendi')->success()->send();
     }
 
@@ -1315,7 +1318,11 @@ class KurulToplantisi extends Page
             'baskan' => $baskan,
             'sonraki_toplanti' => KurulUyeleri::sonrakiToplanti($this->firma, $hedefTarih),
             'katilimcilar' => KurulUyeleri::katilimciSnapshot($this->firma),
-            'gundem' => array_slice(config('isg.kurul_toplantisi.hazir_gundemler', []), 0, 4),
+            'gundem' => array_slice(
+                collect((array) config('isg.kurul_toplantisi.hazir_gundem_maddeleri', []))->flatten()->values()->all(),
+                0,
+                4,
+            ),
         ]);
 
         $this->onbellekTemizle();
@@ -1568,7 +1575,7 @@ class KurulToplantisi extends Page
 
                 if (! empty($data['onceki_katilanlar']) && filled($data['katilim_kaynak'] ?? null)) {
                     $kaynak = KurulToplantisiModel::query()
-                        ->whereIn('firma_id', Firma::query()->where('user_id', Filament::auth()->id())->pluck('id'))
+                        ->whereIn('firma_id', Firma::query()->calismaPortfoyu()->pluck('id'))
                         ->find($data['katilim_kaynak']);
                     $katilanlar = $kaynak ? KurulKatilimciAktarici::katilanlar($kaynak) : [];
 

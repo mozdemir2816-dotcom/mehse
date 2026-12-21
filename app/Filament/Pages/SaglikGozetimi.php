@@ -401,6 +401,7 @@ class SaglikGozetimi extends Page
 
     public function eczaEkle(): void
     {
+        abort_unless($this->tibbiVeriGorebilirMi, 403);
         if (! $this->firma || trim($this->eczaAd) === '') {
             Notification::make()->title('Malzeme / ilaç adı zorunludur')->warning()->send();
 
@@ -426,6 +427,7 @@ class SaglikGozetimi extends Page
 
     public function eczaMiktarDegistir(int $id, int $fark): void
     {
+        abort_unless($this->tibbiVeriGorebilirMi, 403);
         if (! $this->firma) {
             return;
         }
@@ -438,6 +440,7 @@ class SaglikGozetimi extends Page
 
     public function eczaSil(int $id): void
     {
+        abort_unless($this->tibbiVeriGorebilirMi, 403);
         if (! $this->firma) {
             return;
         }
@@ -448,7 +451,7 @@ class SaglikGozetimi extends Page
     #[Computed]
     public function asiKayitlari()
     {
-        if (! $this->firma || ! \Illuminate\Support\Facades\Schema::hasTable('asi_kayitlari')) {
+        if (! $this->tibbiVeriGorebilirMi || ! $this->firma || ! \Illuminate\Support\Facades\Schema::hasTable('asi_kayitlari')) {
             return collect();
         }
 

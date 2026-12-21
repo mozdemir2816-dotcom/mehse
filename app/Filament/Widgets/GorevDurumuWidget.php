@@ -83,7 +83,7 @@ class GorevDurumuWidget extends Widget
             default => 'tamam',
         });
 
-        return \App\Models\Firma::query()->where('user_id', $this->kullanici()->id)->where('aktif', true)
+        return \App\Models\Firma::query()->calismaPortfoyu($this->kullanici())->where('aktif', true)
             ->orderBy('unvan')->get(['id', 'unvan', 'kisa_ad'])
             ->map(fn (\App\Models\Firma $f) => [
                 'id' => $f->id,

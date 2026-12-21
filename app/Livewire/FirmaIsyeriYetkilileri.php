@@ -12,6 +12,7 @@ use Filament\Notifications\Notification;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Computed;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 /**
@@ -23,6 +24,7 @@ use Livewire\Component;
  */
 class FirmaIsyeriYetkilileri extends Component
 {
+    #[Locked]
     public int $firmaId;
 
     // Yeni yetkili ekleme formu
@@ -88,6 +90,8 @@ class FirmaIsyeriYetkilileri extends Component
     #[Computed]
     public function hesaplar(): Collection
     {
+        $this->yetkiDogrula();
+
         return IsyeriHesabi::query()
             ->where('firma_id', $this->firmaId)
             ->orderByDesc('ana_hesap')
@@ -332,6 +336,8 @@ class FirmaIsyeriYetkilileri extends Component
 
     public function render()
     {
+        $this->yetkiDogrula();
+
         return view('livewire.firma-isyeri-yetkilileri');
     }
 }

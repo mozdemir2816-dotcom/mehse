@@ -219,13 +219,17 @@ class Denetim10AralikDuzeltmeleriTest extends TestCase
 
     public function test_o3_risk_bildir_formunda_bot_tuzagi_kayit_acmaz(): void
     {
-        $imza = FirmaRiskBildirimQrUretici::imzaKodu($this->firma);
+        $nokta = \App\Models\QrBildirimNoktasi::create([
+            'firma_id' => $this->firma->id,
+            'bolum' => 'Depo',
+            'token' => 'TestBotTuzakToken2026',
+            'aktif' => true,
+        ]);
         auth()->logout();
 
-        $this->post(route('risk.bildir.kaydet', ['firma' => $this->firma->id, 'imza' => $imza]), [
-            'tur' => 'tehlike',
-            'bolum' => 'Depo',
-            'uygunsuzluk' => 'Bot tarafından doldurulmuş sahte bildirim',
+        $this->post(route('qr.bildir.kaydet', ['token' => $nokta->token]), [
+            'bildirim_turu' => 'tehlikeli_durum',
+            'aciklama' => 'Bot tarafından doldurulmuş sahte bildirim',
             'aciliyet' => 'orta',
             'website_url' => 'http://spam.example',
         ])->assertRedirect();

@@ -50,7 +50,7 @@ class BildirimTarayici
     public static function tara(User $kullanici, ?int $firmaId = null): array
     {
         $firmalar = Firma::query()
-            ->where('user_id', $kullanici->id)
+            ->calismaPortfoyu($kullanici)
             ->where('aktif', true)
             ->when($firmaId, fn ($q) => $q->whereKey($firmaId))
             ->get();
@@ -76,6 +76,7 @@ class BildirimTarayici
             ->where('user_id', $kullanici->id)
             ->acik()
             ->when($firmaId, fn ($q) => $q->where('firma_id', $firmaId))
+            ->where('anahtar', 'not like', 'paket_hazir:%')
             ->whereNotIn('anahtar', $bulunan->keys())
             ->update(['cozuldu_at' => now()]);
 

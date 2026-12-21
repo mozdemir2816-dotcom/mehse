@@ -41,6 +41,10 @@ class RamakKalaDofDonusturucu
             return false;
         }
 
+        if ($uzman->sahipMi()) {
+            return true;
+        }
+
         return DB::table('firmalar')
             ->where('id', $companyId)
             ->where('user_id', $uzman->id)

@@ -19,7 +19,6 @@ class FirmaTemizleyici
         'isyeri_hesaplari',
         'kullanici_firmalar',
         'saha_bulgulari',
-        'taseron_evraklari',
         'taseron_basvurulari',
         'taseronlar',
         'ziyaretciler',
@@ -84,10 +83,14 @@ class FirmaTemizleyici
             }
         }
 
-        if (Schema::hasTable('taseronlar') && Schema::hasTable('taseron_evraklari') && ! Schema::hasColumn('taseron_evraklari', 'firma_id')) {
+        if (Schema::hasTable('taseronlar')) {
             $taseronIdleri = DB::table('taseronlar')->where('firma_id', $firmaId)->pluck('id');
-            if ($taseronIdleri->isNotEmpty() && Schema::hasColumn('taseron_evraklari', 'taseron_id')) {
-                DB::table('taseron_evraklari')->whereIn('taseron_id', $taseronIdleri)->delete();
+            if ($taseronIdleri->isNotEmpty()) {
+                foreach (['taseron_belgeleri', 'taseron_calisanlari', 'taseron_is_izinleri'] as $taseronAlt) {
+                    if (Schema::hasTable($taseronAlt) && Schema::hasColumn($taseronAlt, 'taseron_id')) {
+                        DB::table($taseronAlt)->whereIn('taseron_id', $taseronIdleri)->delete();
+                    }
+                }
             }
         }
 

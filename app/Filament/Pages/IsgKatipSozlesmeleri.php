@@ -79,18 +79,29 @@ class IsgKatipSozlesmeleri extends Page
     /** İGU/İH/DSP aylık yasal kapasite üst sınırı: 180 saat = 10.800 dakika. */
     public const AZAMI_AYLIK_DK = 10800;
 
-    /** "2400 dk", "40 saat", "180 sa" gibi metinleri dakikaya çevirir. */
+    /** "2400 dk", "1.200 dk", "40 saat", "Tam Süreli" gibi metinleri dakikaya çevirir. */
     public static function dakikaCoz(?string $metin): int
     {
         $s = mb_strtolower(trim((string) $metin), 'UTF-8');
         if ($s === '') {
             return 0;
         }
+        if (str_contains($s, 'tam süreli') || str_contains($s, 'tam sureli')) {
+            return self::AZAMI_AYLIK_DK;
+        }
+        $sayiCoz = static function (string $ham): float {
+            // Türkçe binlik nokta (1.200 veya 1.200,5) -> 1200 / 1200.5
+            if (preg_match('/^\d{1,3}(\.\d{3})+(,\d+)?$/', $ham)) {
+                $ham = str_replace('.', '', $ham);
+            }
+
+            return (float) str_replace(',', '.', $ham);
+        };
         if (preg_match('/([\d.,]+)\s*(saat|sa)\b/u', $s, $m)) {
-            return (int) round(((float) str_replace(',', '.', $m[1])) * 60);
+            return (int) round($sayiCoz($m[1]) * 60);
         }
         if (preg_match('/([\d.,]+)\s*(dk|dakika)?/u', $s, $m)) {
-            return (int) round((float) str_replace(',', '.', $m[1]));
+            return (int) round($sayiCoz($m[1]));
         }
 
         return 0;
@@ -226,7 +237,7 @@ class IsgKatipSozlesmeleri extends Page
                 ->schema([
                     Select::make('firma_id')
                         ->label('Kayıtlı Firma (opsiyonel)')
-                        ->options(fn () => Firma::query()->orderBy('unvan')->pluck('unvan', 'id')->all())
+                        ->options(fn () => Firma::query()->calismaPortfoyu(Filament::auth()->user())->where('aktif', true)->orderBy('unvan')->pluck('unvan', 'id')->all())
                         ->searchable()
                         ->native(false),
                     TextInput::make('hizmet_alan_unvan')
@@ -277,7 +288,9 @@ class IsgKatipSozlesmeleri extends Page
                         ->native(false),
                 ])
                 ->action(function (array $data): void {
-                    $firma = filled($data['firma_id'] ?? null) ? Firma::query()->find((int) $data['firma_id']) : null;
+                    $firma = filled($data['firma_id'] ?? null)
+                        ? Firma::query()->calismaPortfoyu(Filament::auth()->user())->where('aktif', true)->find((int) $data['firma_id'])
+                        : null;
                     $unvan = trim((string) ($data['hizmet_alan_unvan'] ?? '')) ?: ($firma?->unvan ?: 'Belirtilmedi');
                     $tehlike = filled($data['hizmet_alan_tehlike_sinifi'] ?? null)
                         ? (string) $data['hizmet_alan_tehlike_sinifi']

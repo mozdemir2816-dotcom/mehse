@@ -260,6 +260,7 @@ class MaddelerRelationManager extends RelationManager
                     ->stickyModalHeader()->stickyModalFooter(),
                 Action::make('kutuphanedenAktar')
                     ->label('Kütüphaneden Toplu Ekle')->icon('heroicon-o-book-open')->color('gray')
+                    ->visible(fn () => ! $this->getOwnerRecord()->kilitliMi())
                     ->modalDescription('Birden fazla tehlike seçip tek seferde ekleyebilirsiniz (ör. yeni makine/ekipman geldiğinde ilgili tüm maddeler). Puan/önlem AI önerisi burada çalışmaz — eklendikten sonra "Eksik Puan/Önlemleri AI ile Tamamla" ile toplu tamamlayabilirsiniz.')
                     ->schema([
                         // 01.11.2026: ekipman/klasör seçince tüm maddeleri gelir (yeni makine geldiğinde tek tek seçmeye gerek yok).
@@ -283,6 +284,11 @@ class MaddelerRelationManager extends RelationManager
                             ->requiredWithout('kategori_idler'),
                     ])
                     ->action(function (array $data): void {
+                        if ($this->getOwnerRecord()->kilitliMi()) {
+                            Notification::make()->title('Kilitli risk değerlendirmesine madde eklenemez')->danger()->send();
+
+                            return;
+                        }
                         $idler = collect($data['tehlike_idler'] ?? [])
                             ->merge(Tehlike::whereIn('tehlike_kategorisi_id', $data['kategori_idler'] ?? [])->orderBy('tehlike_kategorisi_id')->orderBy('kod')->pluck('id'))
                             ->map(fn ($id) => (int) $id)->unique()
@@ -332,6 +338,7 @@ class MaddelerRelationManager extends RelationManager
                 // Eski değerlendirmeyi koruyup yeni ekipman/madde geldiğinde Excel'den üstüne ekler.
                 Action::make('excelleEkle')
                     ->label("Excel'den Toplu Ekle")->icon('heroicon-o-arrow-up-tray')->color('gray')
+                    ->visible(fn () => ! $this->getOwnerRecord()->kilitliMi())
                     ->url(fn () => ExcelYukle::getUrl(['degerlendirme' => $this->getOwnerRecord()->id])),
                 Action::make('yukseklerdenDofAc')
                     ->label('Yüksek Risklerden DÖF Aç')
@@ -374,7 +381,7 @@ class MaddelerRelationManager extends RelationManager
                     // Arka planda çalıştığı için kalan sayı rozetle izlenir (tablo da kendiliğinden yenilenir).
                     ->badge(fn () => $this->bosOneriSayisi() ?: null)
                     ->tooltip(fn () => $this->bosOneriSayisi() ? $this->bosOneriSayisi().' maddenin önerisi hâlâ boş' : 'Tüm önerileri dolu')
-                    ->visible(fn () => GeminiRiskPuanTamamlayici::aktifMi())
+                    ->visible(fn () => ! $this->getOwnerRecord()->kilitliMi() && GeminiRiskPuanTamamlayici::aktifMi())
                     ->requiresConfirmation()
                     ->modalDescription(fn () => 'Bu rapordaki önerisi (düzeltici/önleyici faaliyet) boş '.RiskOneriTamamla::bosOneriSorgusu()->where('risk_degerlendirmesi_id', $this->getOwnerRecord()->id)->count().' madde sıraya alınır; arka planda dakikada 25 madde yapay zekâ ile doldurulur. Dolu önerilere dokunulmaz. Sayfayı birkaç dakika sonra yenileyin.')
                     ->action(function (): void {
@@ -398,7 +405,7 @@ class MaddelerRelationManager extends RelationManager
                     ->icon('heroicon-o-sparkles')
                     ->color('gray')
                     ->badge(fn () => $this->eksikPuanSayisi() ?: null)
-                    ->visible(fn () => GeminiRiskPuanTamamlayici::aktifMi() && in_array($this->getOwnerRecord()->yontem, ['fine_kinney', 'matris_5x5'], true))
+                    ->visible(fn () => ! $this->getOwnerRecord()->kilitliMi() && GeminiRiskPuanTamamlayici::aktifMi() && in_array($this->getOwnerRecord()->yontem, ['fine_kinney', 'matris_5x5'], true))
                     ->requiresConfirmation()
                     ->modalDescription(fn () => 'Eksik alanı olan '.$this->eksikPuanSayisi().' madde yapay zekâ ile tamamlanır: risk tanımı, mevcut önlem, öneri (düzeltici/önleyici faaliyet), mevzuat dayanağı, rol bazlı sorumlu, Olasılık / '.($this->ucEksenli() ? 'Frekans / ' : '').'Şiddet ve önlem sonrası puanlar. Termin risk düzeyine göre (Derhal / 1 Ay / 3 Ay / Sürekli-Rutin) atanır. Yalnız BOŞ alanlar dolar, yazdıklarınıza dokunulmaz. Dolan alanlar Risk Kütüphanesindeki karşılığına da kaydedilir — bir sonraki analizde dolu gelir. İlk '.RiskPuanTamamla::PARTI.' madde hemen, kalanı arka planda dakikada '.RiskPuanTamamla::PARTI.' madde işlenir.')
                     ->action(function (): void {

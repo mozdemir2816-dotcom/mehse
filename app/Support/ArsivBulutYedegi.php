@@ -20,7 +20,7 @@ class ArsivBulutYedegi
     public static function indir(User $user, ?int $firmaId = null): ?BinaryFileResponse
     {
         $firmalar = Firma::query()
-            ->where('user_id', $user->id)
+            ->calismaPortfoyu($user)
             ->where('aktif', true)
             ->when($firmaId, fn ($q) => $q->whereKey($firmaId))
             ->get()

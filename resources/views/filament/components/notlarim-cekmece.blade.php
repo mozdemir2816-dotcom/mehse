@@ -1,4 +1,5 @@
 {{-- Üst bar hızlı uzman notları çekmecesi — sayfa yükünde sorgu yapmaz, açılınca /mehse/notlar'dan yükler --}}
+@if (filament()->auth()->check() && ! filament()->auth()->user()?->hekimMi())
 <div
     x-data="{
         acik: false,
@@ -154,3 +155,4 @@
         </div>
     </template>
 </div>
+@endif

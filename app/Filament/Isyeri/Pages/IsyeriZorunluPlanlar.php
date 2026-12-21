@@ -19,6 +19,8 @@ use App\Support\CalisanTemsilcisiSecimiUretici;
 use App\Support\FirmaEvrakZipUretici;
 use App\Support\KurulToplantisiUretici;
 use App\Support\TatbikatTutanagiUretici;
+use App\Support\YillikCalismaBelgeUretici;
+use App\Support\YillikEgitimBelgeUretici;
 use App\Support\YillikPlanUretici;
 use BackedEnum;
 use Filament\Facades\Filament;
@@ -147,7 +149,7 @@ class IsyeriZorunluPlanlar extends Page
             return collect();
         }
 
-        return TatbikatTutanagi::where('firma_id', $this->firma->id)->latest('tarih')->latest('id')->limit(6)->get();
+        return TatbikatTutanagi::where('firma_id', $this->firma->id)->latest('tatbikat_tarihi')->latest('id')->limit(6)->get();
     }
 
     #[Computed]
@@ -191,9 +193,9 @@ class IsyeriZorunluPlanlar extends Page
         }
 
         return match ($sekme) {
-            'calisma' => YillikPlanUretici::calismaPdf($plan),
-            'egitim' => YillikPlanUretici::egitimPdf($plan),
-            default => YillikPlanUretici::degerlendirmePdf($plan),
+            'calisma' => YillikCalismaBelgeUretici::pdf($plan),
+            'egitim' => YillikEgitimBelgeUretici::pdf($plan),
+            default => YillikPlanUretici::pdf($plan),
         };
     }
 

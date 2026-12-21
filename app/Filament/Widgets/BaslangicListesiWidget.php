@@ -86,7 +86,7 @@ class BaslangicListesiWidget extends Widget
             return static::$istekOnbellek[$kullanici->id];
         }
 
-        $firmalar = Firma::query()->where('user_id', $kullanici->id)->where('aktif', true);
+        $firmalar = Firma::query()->calismaPortfoyu($kullanici)->where('aktif', true);
         $firmaIdleri = (clone $firmalar)->pluck('id')->all();
         $firmaVar = $firmaIdleri !== [];
 
