@@ -2168,6 +2168,16 @@ class HapYonetimi extends Page
                 ->body("{$rapor['hucre']} hücre, {$rapor['satir_eklenen']} yeni satır, {$rapor['satir_silinen']} silinen satır yerine yazıldı.")
                 ->success()->send();
         }
+        if (($rapor['cizelge_kayit'] ?? 0) > 0 || ($rapor['tatbikat_hucre'] ?? 0) > 0) {
+            Notification::make()->title('mehse verisi Word’e işlendi')
+                ->body('Tablo 2’ye '.($rapor['cizelge_kayit'] ?? 0).' değişiklik kaydı, Form-44’e '.($rapor['tatbikat_hucre'] ?? 0).' tatbikat tarihi yazıldı. İçindekiler Word açılırken güncellenir (Word sorarsa “Evet” deyin).')
+                ->success()->send();
+        }
+        if (! empty($rapor['bilgiler'])) {
+            Notification::make()->title('Word’de güncellenmeyen alan var')
+                ->body(implode(' ', (array) $rapor['bilgiler']))
+                ->warning()->persistent()->send();
+        }
         if (! empty($rapor['uyarilar'])) {
             Notification::make()->title('Bazı takip tabloları Word’e yazılamadı')
                 ->body(implode(' ', (array) $rapor['uyarilar']))

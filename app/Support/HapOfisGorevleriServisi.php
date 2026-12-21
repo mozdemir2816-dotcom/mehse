@@ -51,6 +51,12 @@ class HapOfisGorevleriServisi
                 'madde' => 'Kılavuz 7.1', 'son' => '01-15', 'takvim' => null,
                 'eylemler' => [$sekme('Eğitim kayıtları', 'ekipler')],
             ],
+            'word_yillik_formlar' => [
+                'baslik' => 'Word’deki yıllık formların tarihlerini güncelle (Form 44, 45, 46, 48)',
+                'aciklama' => 'Tablo 2 ve Form 44 tatbikat tarihleri mehse’den otomatik yazılır. Diğer tarihleri (KBRN eğitimi, geçen yılın eğitim/tatbikat raporu, Form 48 inceleme tarihi) Word Tablo Takibi’nde ilgili tabloyu takibe alıp güncelleyin.',
+                'madde' => 'Yönetmelik Md. 16, Kılavuz 7.1', 'son' => '01-15', 'takvim' => null,
+                'eylemler' => [$sekme('Word tablo takibi', 'word'), $sekme('Tatbikat tarihleri', 'ayarlar')],
+            ],
             'inceleme_takip' => [
                 'baslik' => 'İnceleme makamının planı il sağlığa onaya göndermesini takip et',
                 'aciklama' => 'İncelenen HAP en geç 15 Şubat’ta Acil Sağlık Hizmetleri Başkanlığına gönderilir; Birim standart denetleme formuyla kontrol eder.',

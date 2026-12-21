@@ -20,7 +20,7 @@ class HapWordTabloServisi
 {
     private const KILIT_ISARETLERI = ['<w:drawing', '<w:pict', '<w:object', '<w:fldSimple', '<w:instrText', '<w:sdt', '<w:txbxContent'];
 
-    public const ONERI_KELIMELERI = ['72 saat', 'ekipman', 'jeneratör', 'malzeme', 'cihaz', 'telsiz', 'stok', 'yelek', 'biyomedikal', 'araç', 'oksijen', 'yakıt'];
+    public const ONERI_KELIMELERI = ['tatbikat', 'inceleme tarihi', '72 saat', 'ekipman', 'jeneratör', 'malzeme', 'cihaz', 'telsiz', 'stok', 'yelek', 'biyomedikal', 'araç', 'oksijen', 'yakıt'];
 
     // ───────────────────────── Takip verisi (ayrı dosya) ─────────────────────────
 
@@ -511,6 +511,214 @@ class HapWordTabloServisi
         }
 
         return $tcAc.$tcPr.$pAc.$pPr.$run.'</w:p></w:tc>';
+    }
+
+    // ───────────────────────── Otomatik bölümler (mehse verisinden) ─────────────────────────
+
+    /**
+     * Kılavuz Tablo 2 "Değişiklik ve Güncelleme Kayıt Çizelgesi"ni mehse kayıtlarıyla doldurur.
+     * Numaralı veri satırlarına sırayla yazar; kayıt fazlaysa son satırın biçimiyle satır ekler.
+     * Kayıt yoksa belgeye dokunmaz. İmza sütunu boş bırakılır (elle imzalanır).
+     *
+     * @param  list<array<string, mixed>>  $kayitlar
+     * @return array{xml: string, kayit: int, uyarilar: list<string>}
+     */
+    public static function degisiklikCizelgesiYaz(string $xml, array $kayitlar): array
+    {
+        $kayitlar = array_values(array_filter($kayitlar, fn ($k) => trim((string) ($k['konu'] ?? '')) !== ''));
+        if ($kayitlar === []) {
+            return ['xml' => $xml, 'kayit' => 0, 'uyarilar' => []];
+        }
+
+        $bulunan = self::tabloBul($xml, function (array $ilk): bool {
+            $metin = mb_strtolower(implode(' ', array_merge(...$ilk)), 'UTF-8');
+
+            return str_contains($metin, 'değişiklik ve güncelleme kayıt') || str_contains($metin, 'değişikliğin işlendiği');
+        }, 60);
+        if ($bulunan === null) {
+            return ['xml' => $xml, 'kayit' => 0, 'uyarilar' => ['Tablo 2 (Değişiklik ve Güncelleme Kayıt Çizelgesi) şablonda bulunamadı; değişiklik kayıtları Word’e yazılmadı.']];
+        }
+        [$bas, $son] = $bulunan;
+        $icerik = self::tabloIcerigi(substr($xml, $bas, $son - $bas));
+
+        $veriSatirlari = [];
+        foreach ($icerik['orijinal'] as $i => $r) {
+            if ($i >= 2 && preg_match('/^\d+$/', trim((string) ($r[0] ?? ''))) && count($r) >= 5) {
+                $veriSatirlari[] = $i;
+            }
+        }
+        if ($veriSatirlari === []) {
+            return ['xml' => $xml, 'kayit' => 0, 'uyarilar' => ['Tablo 2’de numaralı satır bulunamadı; değişiklik kayıtları Word’e yazılmadı.']];
+        }
+
+        $hucreler = function (array $k, int $sira, int $sutun): array {
+            $isleyen = trim((string) ($k['isleyen'] ?? ''));
+            $ad = $isleyen;
+            $gorev = trim((string) ($k['gorev'] ?? ''));
+            if ($gorev === '' && preg_match('/^(.*?)\s*\(([^()]*)\)\s*$/u', $isleyen, $m)) {
+                $ad = trim($m[1]);
+                $gorev = trim($m[2]);
+            }
+            $h = [(string) $sira, trim((string) $k['konu']), trim((string) ($k['tarih'] ?? '')), $gorev, $ad];
+
+            return array_slice(array_pad($h, $sutun, ''), 0, $sutun);
+        };
+
+        $satirlar = array_map(
+            fn (array $h, int $i) => ['durum' => 'orijinal', 'kaynak' => $i, 'hucreler' => $h],
+            $icerik['orijinal'],
+            array_keys($icerik['orijinal'])
+        );
+        foreach ($veriSatirlari as $n => $i) {
+            $sutun = count($icerik['orijinal'][$i]);
+            $satirlar[$i]['hucreler'] = isset($kayitlar[$n])
+                ? self::imzaKoru($hucreler($kayitlar[$n], $n + 1, $sutun), $icerik['orijinal'][$i])
+                : array_merge([(string) ($n + 1)], array_fill(0, $sutun - 1, ''));
+        }
+        $sonSutun = count($icerik['orijinal'][end($veriSatirlari)]);
+        for ($n = count($veriSatirlari); $n < count($kayitlar); $n++) {
+            $satirlar[] = ['durum' => 'yeni', 'kaynak' => null, 'hucreler' => $hucreler($kayitlar[$n], $n + 1, $sonSutun)];
+        }
+
+        $t = ['orijinal' => $icerik['orijinal'], 'kilitli' => $icerik['kilitli'], 'satirlar' => $satirlar];
+        [$yeniTablo] = self::tabloyuYenidenKur(substr($xml, $bas, $son - $bas), $t);
+
+        return ['xml' => substr($xml, 0, $bas).$yeniTablo.substr($xml, $son), 'kayit' => count($kayitlar), 'uyarilar' => []];
+    }
+
+    /** İmza sütunundaki mevcut içerik (taranmış imza vb.) korunur. */
+    private static function imzaKoru(array $yeni, array $eski): array
+    {
+        if (count($yeni) >= 6) {
+            $yeni[5] = (string) ($eski[5] ?? '');
+        }
+
+        return $yeni;
+    }
+
+    /**
+     * Ek 1-C Form-44 (Eğitim-Tatbikat Planı) masa başı ve saha tatbikatı tarih hücrelerine mehse’deki
+     * tarihleri yazar; hücredeki saat satırı korunur. Tarih girilmemişse dokunmaz, uyarı döner.
+     *
+     * @return array{xml: string, hucre: int, uyarilar: list<string>}
+     */
+    public static function tatbikatTarihleriYaz(string $xml, string $masabasi, string $saha): array
+    {
+        $uyarilar = [];
+        $hedefler = [];
+        foreach (['masabaşı' => [$masabasi, 'Masa başı'], 'uygulama tatbikat' => [$saha, 'Saha (uygulama)']] as $anahtar => [$tarihMetni, $etiket]) {
+            $tarih = self::tarihNormalize($tarihMetni);
+            if ($tarih === null) {
+                $uyarilar[] = "{$etiket} tatbikatı tarihi mehse’de girilmedi (“1. Yıllık Ayarlar”); Form-44’te eski tarih duruyor.";
+
+                continue;
+            }
+            $hedefler[$anahtar] = $tarih;
+        }
+        if ($hedefler === []) {
+            return ['xml' => $xml, 'hucre' => 0, 'uyarilar' => $uyarilar];
+        }
+
+        $bulunan = self::tabloBul($xml, function (array $ilk, string $tablo): bool {
+            return mb_stripos($tablo, 'Masabaşı tatbikatı', 0, 'UTF-8') !== false || mb_stripos($tablo, 'Uygulama tatbikatı', 0, 'UTF-8') !== false;
+        });
+        if ($bulunan === null) {
+            $uyarilar[] = 'Form-44 tatbikat satırları şablonda bulunamadı.';
+
+            return ['xml' => $xml, 'hucre' => 0, 'uyarilar' => $uyarilar];
+        }
+        [$bas, $son] = $bulunan;
+        $icerik = self::tabloIcerigi(substr($xml, $bas, $son - $bas));
+        $satirlar = array_map(
+            fn (array $h, int $i) => ['durum' => 'orijinal', 'kaynak' => $i, 'hucreler' => $h],
+            $icerik['orijinal'],
+            array_keys($icerik['orijinal'])
+        );
+        $n = 0;
+        foreach ($icerik['orijinal'] as $i => $r) {
+            $konu = mb_strtolower(implode(' ', array_slice($r, 0, 2)), 'UTF-8');
+            foreach ($hedefler as $anahtar => $tarih) {
+                if (! str_contains($konu, $anahtar)) {
+                    continue;
+                }
+                foreach ($r as $j => $h) {
+                    if (preg_match('/^\s*\d{1,2}[.\/]\d{1,2}[.\/]\d{4}/u', $h)) {
+                        $yeni = (string) preg_replace('/^\s*\d{1,2}[.\/]\d{1,2}[.\/]\d{4}/u', $tarih, $h, 1);
+                        if ($yeni !== $h) {
+                            $satirlar[$i]['hucreler'][$j] = $yeni;
+                            $n++;
+                        }
+                        break;
+                    }
+                }
+            }
+        }
+        if ($n === 0) {
+            return ['xml' => $xml, 'hucre' => 0, 'uyarilar' => $uyarilar];
+        }
+        [$yeniTablo] = self::tabloyuYenidenKur(substr($xml, $bas, $son - $bas), ['orijinal' => $icerik['orijinal'], 'kilitli' => $icerik['kilitli'], 'satirlar' => $satirlar]);
+
+        return ['xml' => substr($xml, 0, $bas).$yeniTablo.substr($xml, $son), 'hucre' => $n, 'uyarilar' => $uyarilar];
+    }
+
+    /** "12.03.2027", "12/03/2027" → "12/03/2027"; tarih değilse null. */
+    private static function tarihNormalize(string $metin): ?string
+    {
+        if (! preg_match('/(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{4})/', $metin, $m) || ! checkdate((int) $m[2], (int) $m[1], (int) $m[3])) {
+            return null;
+        }
+
+        return sprintf('%02d/%02d/%04d', (int) $m[1], (int) $m[2], (int) $m[3]);
+    }
+
+    /**
+     * word/settings.xml’e "açılışta alanları güncelle" ekler (İçindekiler sayfa numaraları yenilenir).
+     * Öğe, şemadaki sırasına (hdrShapeDefaults/footnotePr/compat… öncesi) konur; varsa eklenmez.
+     */
+    public static function alanGuncellemeEkle(string $ayarXml): string
+    {
+        if (str_contains($ayarXml, '<w:updateFields')) {
+            return $ayarXml;
+        }
+        $sonrakiler = ['<w:hdrShapeDefaults', '<w:footnotePr', '<w:endnotePr', '<w:compat', '<w:docVars', '<w:rsids', '<m:mathPr', '<w:attachedSchema', '<w:themeFontLang', '<w:clrSchemeMapping', '<w:doNotIncludeSubdocsInStats', '<w:doNotAutoCompressPictures', '<w:forceUpgrade', '<w:captions', '<w:readModeInkLockDown', '<w:smartTagType', '<sl:schemaLibrary', '<w:shapeDefaults', '<w:doNotEmbedSmartTags', '<w:decimalSymbol', '<w:listSeparator', '</w:settings>'];
+        $yer = null;
+        foreach ($sonrakiler as $etiket) {
+            $p = strpos($ayarXml, $etiket);
+            if ($p !== false && ($yer === null || $p < $yer)) {
+                $yer = $p;
+            }
+        }
+        if ($yer === null) {
+            return $ayarXml;
+        }
+
+        return substr($ayarXml, 0, $yer).'<w:updateFields w:val="true"/>'.substr($ayarXml, $yer);
+    }
+
+    /**
+     * İlk satırlarına (veya tablo XML’ine) göre koşulu sağlayan ilk üst düzey tabloyu bulur.
+     *
+     * @param  callable(list<list<string>>, string): bool  $kosul
+     * @return array{0: int, 1: int}|null
+     */
+    private static function tabloBul(string $xml, callable $kosul, ?int $enFazla = null): ?array
+    {
+        foreach (self::tabloAraliklari($xml) as $sira => [$bas, $son]) {
+            if ($enFazla !== null && $sira >= $enFazla) {
+                break;
+            }
+            $tablo = substr($xml, $bas, $son - $bas);
+            $ilk = [];
+            foreach (array_slice(self::elemanlar($tablo, 'w:tr'), 0, 3) as [$rb, $rs]) {
+                $satir = substr($tablo, $rb, $rs - $rb);
+                $ilk[] = array_map(fn (array $h) => self::tekSatir(self::hucreMetni(substr($satir, $h[0], $h[1] - $h[0]))), self::elemanlar($satir, 'w:tc'));
+            }
+            if ($ilk !== [] && $kosul($ilk, $tablo)) {
+                return [$bas, $son];
+            }
+        }
+
+        return null;
     }
 
     // ───────────────────────── XML yardımcıları ─────────────────────────

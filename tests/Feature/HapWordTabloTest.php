@@ -264,4 +264,61 @@ class HapWordTabloTest extends TestCase
         $sayfa->call('wordTabloTakiptenCikar', $id);
         $this->assertSame([], HapWordTabloServisi::takipOku()['tablolar']);
     }
+
+    private function tablo2VeForm44(): string
+    {
+        $satir = fn (array $h) => $this->satir(array_map(fn ($m) => $this->hucre($m), $h));
+        $t2 = '<w:tbl><w:tblPr/>'
+            .$satir(['DEĞİŞİKLİK VE GÜNCELLEME KAYIT ÇİZELGESİ'])
+            .$satir(['No', 'Konusu', 'Değişikliğin işlendiği Tarih', 'Değişikliği İşleyen'])
+            .$satir(['', '', '', 'Görevi/Unvanı', 'Adı Soyadı', 'İmzası'])
+            .$satir(['1', 'Olay Yönetim Ekibi', '08.09.2026', 'Sağlık Memuru', 'Sinan EMRE', ''])
+            .$satir(['2', '', '', '', '', ''])
+            .'</w:tbl>';
+        $f44 = '<w:tbl><w:tblPr/>'
+            .$satir(['Sıra', 'Konusu', 'Yeri', 'Veren', 'Katılacaklar', 'Tarih', 'Süre'])
+            .$satir(['7', 'Masabaşı tatbikatı', 'Salon', 'İl Sağlık', 'HAP görevlileri', "23/09/2026\n09:30-12:30", '3 Saat'])
+            .$satir(['8', 'Uygulama tatbikatı', 'Hastane Geneli', 'İl Sağlık', 'Tüm personel', "16/12/2026\n09:30-12:30", '3 Saat'])
+            .'</w:tbl>';
+
+        return '<?xml version="1.0"?><w:document><w:body><w:p><w:r><w:t>Giriş</w:t></w:r></w:p>'.$t2.'<w:p/>'.$f44.'</w:body></w:document>';
+    }
+
+    public function test_tablo2_mehse_kayitlariyla_doldurulur_fazlasi_icin_satir_eklenir(): void
+    {
+        $kayitlar = [
+            ['no' => 1, 'konu' => 'Olay Yönetim Ekibi', 'tarih' => '08.09.2026', 'isleyen' => 'Sinan EMRE (Sağlık Memuru)'],
+            ['no' => 2, 'konu' => 'Ekip Değişikliği: Ali VELİ', 'tarih' => '15.01.2027', 'isleyen' => 'Sinan EMRE (Sağlık Memuru)'],
+            ['no' => 3, 'konu' => 'Telsiz listesi', 'tarih' => '20.01.2027', 'isleyen' => 'Filiz ÇAĞLAR'],
+        ];
+        $s = HapWordTabloServisi::degisiklikCizelgesiYaz($this->tablo2VeForm44(), $kayitlar);
+        $t = HapWordTabloServisi::tabloOku($s['xml'], 0)['orijinal'];
+
+        $this->assertSame(['1', 'Olay Yönetim Ekibi', '08.09.2026', 'Sağlık Memuru', 'Sinan EMRE', ''], $t[3]);
+        $this->assertSame(['2', 'Ekip Değişikliği: Ali VELİ', '15.01.2027', 'Sağlık Memuru', 'Sinan EMRE', ''], $t[4]);
+        $this->assertSame(['3', 'Telsiz listesi', '20.01.2027', '', 'Filiz ÇAĞLAR', ''], $t[5]);
+        $this->assertSame(3, $s['kayit']);
+        $this->assertSame([], HapWordTabloServisi::degisiklikCizelgesiYaz($this->tablo2VeForm44(), [])['uyarilar']);
+        $this->assertSame($this->tablo2VeForm44(), HapWordTabloServisi::degisiklikCizelgesiYaz($this->tablo2VeForm44(), [])['xml'], 'Kayıt yoksa Word değişmez');
+    }
+
+    public function test_form44_tatbikat_tarihleri_yazilir_girilmemisse_uyarir(): void
+    {
+        $s = HapWordTabloServisi::tatbikatTarihleriYaz($this->tablo2VeForm44(), '12.03.2027', '2027 takvimi belirlenecek');
+        $t = HapWordTabloServisi::tabloOku($s['xml'], 1)['orijinal'];
+
+        $this->assertSame("12/03/2027\n09:30-12:30", $t[1][5], 'Tarih yazılır, saat satırı korunur');
+        $this->assertSame("16/12/2026\n09:30-12:30", $t[2][5]);
+        $this->assertSame(1, $s['hucre']);
+        $this->assertCount(1, $s['uyarilar']);
+        $this->assertStringContainsString('saha', mb_strtolower($s['uyarilar'][0]));
+    }
+
+    public function test_cikti_ayarina_alan_guncelleme_eklenir_sira_kurala_uygun(): void
+    {
+        $ayar = '<?xml version="1.0"?><w:settings xmlns:w="x"><w:zoom w:percent="100"/><w:defaultTabStop w:val="708"/><w:compat/><w:rsids/></w:settings>';
+        $yeni = HapWordTabloServisi::alanGuncellemeEkle($ayar);
+        $this->assertStringContainsString('<w:defaultTabStop w:val="708"/><w:updateFields w:val="true"/><w:compat/>', $yeni);
+        $this->assertSame($yeni, HapWordTabloServisi::alanGuncellemeEkle($yeni), 'İkinci kez eklenmez');
+    }
 }

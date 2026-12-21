@@ -529,7 +529,7 @@ class HapYonetimServisi
 
         $toplamDuzeltme = 0;
         $toplamMaske = 0;
-        $tabloRapor = ['tablo' => 0, 'hucre' => 0, 'satir_eklenen' => 0, 'satir_silinen' => 0, 'uyarilar' => []];
+        $tabloRapor = ['tablo' => 0, 'hucre' => 0, 'satir_eklenen' => 0, 'satir_silinen' => 0, 'uyarilar' => [], 'cizelge_kayit' => 0, 'tatbikat_hucre' => 0, 'bilgiler' => []];
         $takipTablolari = array_values(array_filter(
             HapWordTabloServisi::takipOku()['tablolar'],
             fn (array $t) => ($t['sablon'] ?? '') === $guvenliAd
@@ -554,12 +554,27 @@ class HapYonetimServisi
 
             // Takipteki tablolar: yalnız değişen hücreler/satırlar (bul-değiştirden önce)
             $tabloDegisti = false;
-            if ($isDoc && $takipTablolari !== []) {
-                $tu = HapWordTabloServisi::uygula($xml, $takipTablolari);
-                $tabloRapor = $tu['rapor'];
-                $tabloDegisti = $tu['xml'] !== $xml;
-                $xml = $tu['xml'];
-                unset($tu);
+            if ($isDoc) {
+                $onceki = $xml;
+                if ($takipTablolari !== []) {
+                    $tu = HapWordTabloServisi::uygula($xml, $takipTablolari);
+                    $tabloRapor = array_merge($tabloRapor, $tu['rapor']);
+                    $xml = $tu['xml'];
+                    unset($tu);
+                }
+                // Kılavuz Tablo 2: mehse değişiklik kayıtları (Yönetmelik Md. 15)
+                $cz = HapWordTabloServisi::degisiklikCizelgesiYaz($xml, (array) ($veri['degisiklik_kayitlari'] ?? []));
+                $xml = $cz['xml'];
+                $tabloRapor['cizelge_kayit'] = $cz['kayit'];
+                $tabloRapor['uyarilar'] = array_merge($tabloRapor['uyarilar'], $cz['uyarilar']);
+                // Ek 1-C Form-44: masa başı / saha tatbikatı tarihleri (Yönetmelik Md. 16)
+                $ay = (array) ($veri['yillik_ayarlar'] ?? []);
+                $tt = HapWordTabloServisi::tatbikatTarihleriYaz($xml, (string) ($ay['tatbikat_masabasi_tarih'] ?? ''), (string) ($ay['tatbikat_saha_tarih'] ?? ''));
+                $xml = $tt['xml'];
+                $tabloRapor['tatbikat_hucre'] = $tt['hucre'];
+                $tabloRapor['bilgiler'] = $tt['uyarilar'];
+                $tabloDegisti = $xml !== $onceki;
+                unset($onceki, $cz, $tt);
             }
 
             if ($reps === [] && ! ($kvkk && $isDoc) && ! $kapakYilDegis) {
@@ -584,6 +599,15 @@ class HapYonetimServisi
                 $toplamMaske += $maske;
             }
             unset($xml, $yeniXml);
+        }
+
+        // İçindekiler ve sayfa numaraları Word açılırken yenilensin (şablon dosyası değişmez, yalnız çıktı)
+        $ayarlar = $zip->getFromName('word/settings.xml');
+        if (is_string($ayarlar) && $ayarlar !== '') {
+            $yeniAyar = HapWordTabloServisi::alanGuncellemeEkle($ayarlar);
+            if ($yeniAyar !== $ayarlar) {
+                $zip->addFromString('word/settings.xml', $yeniAyar);
+            }
         }
 
         $zip->close();
@@ -1192,6 +1216,19 @@ class HapYonetimServisi
                     ? str_replace(number_format($bazVal, 0, ',', '.'), $yeniNoktali, $kalip)
                     : str_replace((string) $bazVal, $yeniStr, $kalip);
                 $reps[] = [$kalip, $hedef];
+            }
+        }
+
+        // Şablonda geçen yıldan kalmış yıl ifadeleri (21.12.2026 Word denetimi K5, O1)
+        $pyInt = (int) $py;
+        if ($pyInt >= 2021 && $pyInt <= 2100) {
+            for ($y = 2020; $y < $pyInt; $y++) {
+                $reps[] = ["güncellenmiş 15 Ocak {$y} tarihine kadar", "güncellenmiş 15 Ocak {$pyInt} tarihine kadar"];
+                if ($y !== $pyInt - 1) {
+                    $onceki = $pyInt - 1;
+                    $reps[] = ["HAP {$y} YILI EĞİTİM RAPOR FORMU", "HAP {$onceki} YILI EĞİTİM RAPOR FORMU"];
+                    $reps[] = ["HAP {$y} YILI TATBİKAT RAPOR FORMU", "HAP {$onceki} YILI TATBİKAT RAPOR FORMU"];
+                }
             }
         }
 
