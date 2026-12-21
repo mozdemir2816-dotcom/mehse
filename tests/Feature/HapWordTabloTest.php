@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Filament\Pages\HapYonetimi;
 use App\Models\User;
+use App\Support\HapKolaylikServisi;
 use App\Support\HapOfisGorevleriServisi;
 use App\Support\HapWordTabloServisi;
 use App\Support\HapYonetimServisi;
@@ -500,5 +501,36 @@ class HapWordTabloTest extends TestCase
         $this->assertStringContainsString('<w:pStyle w:val="DZEY2"/>', $p[4]);
         $this->assertStringContainsString('5.3 Hazırlıklar', $p[4]);
         $this->assertStringContainsString('<w:pStyle w:val="DZEY3"/>', $p[5]);
+    }
+
+    public function test_ek3b_satirlari_kisi_basina_ve_word_gorevi_oncelikli(): void
+    {
+        $komisyon = [
+            ['zorunlu_gorev' => 'Başhekim (HAP Başkanı)', 'ad_soyad' => 'Doç. Dr. Ali VELİ', 'word_gorevler' => ['Doç. Dr. Ali VELİ' => 'Başhekim']],
+            ['zorunlu_gorev' => 'Hasta Hizmetleri Müdürü (varsa)', 'ad_soyad' => 'Kadir ÇAKIR (Destek ve Kalite Hiz. Md.)'],
+            ['zorunlu_gorev' => 'HAP Ofisi Personeli', 'ad_soyad' => 'Filiz ÇAĞLAR / Sinan EMRE'],
+            ['zorunlu_gorev' => 'Halk Sağlığı Uzmanı', 'ad_soyad' => ''],
+            ['zorunlu_gorev' => HapWordTabloServisi::DIGER_UYE_ONEKI.'Teknik Hizmetler Müdürü', 'ad_soyad' => 'Sadık V.'],
+        ];
+
+        $this->assertSame([
+            ['ad' => 'Doç. Dr. Ali VELİ', 'gorev' => 'Başhekim'],
+            ['ad' => 'Kadir ÇAKIR', 'gorev' => 'Destek ve Kalite Hiz. Md.'],
+            ['ad' => 'Filiz ÇAĞLAR', 'gorev' => 'HAP Ofisi Personeli'],
+            ['ad' => 'Sinan EMRE', 'gorev' => 'HAP Ofisi Personeli'],
+            ['ad' => 'Sadık V.', 'gorev' => 'Teknik Hizmetler Müdürü'],
+        ], HapKolaylikServisi::ek3bSatirlari($komisyon));
+    }
+
+    public function test_komisyon_esitleme_word_gorevlerini_saklar(): void
+    {
+        $sonuc = HapWordTabloServisi::komisyonuEsitle(
+            [['no' => 1, 'zorunlu_gorev' => 'İdari ve Mali Hizmetler Müdürü', 'ad_soyad' => 'Eski KİŞİ']],
+            [['ad' => 'Serkan PEHLİVAN', 'gorev' => 'İdari ve Mali İşler Müdürü'], ['ad' => 'Sadık V.', 'gorev' => 'Teknik Hizmetler Müdürü']],
+        )['komisyon'];
+
+        $this->assertSame(['Serkan PEHLİVAN' => 'İdari ve Mali İşler Müdürü'], $sonuc[0]['word_gorevler']);
+        $this->assertSame(['Sadık V.' => 'Teknik Hizmetler Müdürü'], $sonuc[1]['word_gorevler']);
+        $this->assertSame('İdari ve Mali İşler Müdürü', HapKolaylikServisi::ek3bSatirlari($sonuc)[0]['gorev']);
     }
 }

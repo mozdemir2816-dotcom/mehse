@@ -1154,14 +1154,17 @@ class HapWordTabloServisi
                 foreach ($eslesen as $i) {
                     $kullanilan[$i] = true;
                 }
+                $bulunan = $eslesen;
             } else {
                 // Word’de bu unvan yok: mehse’deki kişi(ler) Word komisyonunda varsa korunur
                 $kalan = [];
+                $bulunan = [];
                 foreach (array_filter(array_map('trim', explode('/', $eski))) as $kisi) {
                     $i = $wordKisiler[self::kisiAnahtari($kisi)] ?? null;
                     if ($i !== null) {
                         $kalan[] = $word[$i]['ad'];
                         $kullanilan[$i] = true;
+                        $bulunan[] = $i;
                     }
                 }
                 $yeni = implode(' / ', $kalan);
@@ -1171,6 +1174,11 @@ class HapWordTabloServisi
                 $k['sertifika'] = $yeni === '' ? 'Eksik / Girilecek' : 'Teyit Edilecek';
             }
             $k['ad_soyad'] = $yeni;
+            // Kişinin Word komisyon tablosundaki görevi (EK 3-B imza listesinde kullanılır)
+            $k['word_gorevler'] = [];
+            foreach ($bulunan as $i) {
+                $k['word_gorevler'][$word[$i]['ad']] = $word[$i]['gorev'];
+            }
             $sonuc[] = $k;
         }
 
@@ -1187,6 +1195,7 @@ class HapWordTabloServisi
                 'ad_soyad' => $u['ad'],
                 'egitim_turu' => $eskiSatir['egitim_turu'] ?? 'HAP Uygulayıcı (3 Gün)',
                 'sertifika' => $eskiSatir['sertifika'] ?? 'Teyit Edilecek',
+                'word_gorevler' => [$u['ad'] => $u['gorev']],
             ];
         }
         foreach ($eskiDigerler as $anahtar => $k) {

@@ -291,7 +291,7 @@ class HapKolaylikServisi
             ],
             'umke' => [
                 'birim' => 'Acil Tıp Kliniği ve Hastane UMKE / Afet Timleri Sorumluluğu',
-                'konu' => "Yönetmelik Md. 19 — 6 Hastane Afet Timi (UMKE) Sertifika ve Kadro Tamamlama",
+                'konu' => 'Yönetmelik Md. 19 — 6 Hastane Afet Timi (UMKE) Sertifika ve Kadro Tamamlama',
                 'maddeler' => [
                     '1.000–1.999 yataklı hastanelerde Yönetmelik Md. 19 gereği en az 6 Afet Timi (her timde 1 hekim + en az 4 sertifikalı sağlık personeli = 5 sertifikalı kişi) zorunludur.',
                     'EK 4-N 1. Ekip 4. sıradaki boş satıra temel eğitimli/UMKE sertifikalı 1 sağlık personeli görevlendirilmesi (şu an 1. Ekip 4 sertifikalı ile yasal alt sınırın altında).',
@@ -383,6 +383,33 @@ class HapKolaylikServisi
             'yol' => $tmp,
             'indir_ad' => "HAP_{$py}_Birim_Veri_Talep_{$ek}.pdf",
         ];
+    }
+
+    /**
+     * EK 3-B imza listesi: her kişi ayrı satır ("A / B" bölünür), boş unvanlar atlanır.
+     * Görev sırası: Word komisyon tablosundaki görev (eşitlemede saklanır) → addaki parantez
+     * ("Ad (Destek ve Kalite Hiz. Md.)") → komisyon (Yönetmelik) görevi.
+     *
+     * @return list<array{ad: string, gorev: string}>
+     */
+    public static function ek3bSatirlari(array $komisyon): array
+    {
+        $satirlar = [];
+        foreach ($komisyon as $k) {
+            $gorev = (string) ($k['zorunlu_gorev'] ?? '');
+            $gorev = str_starts_with($gorev, HapWordTabloServisi::DIGER_UYE_ONEKI) ? substr($gorev, strlen(HapWordTabloServisi::DIGER_UYE_ONEKI)) : $gorev;
+            $gorev = trim(preg_replace('/\s*\(varsa\)/iu', '', $gorev));
+            foreach (array_filter(array_map('trim', explode('/', (string) ($k['ad_soyad'] ?? '')))) as $ad) {
+                $kisiGorev = $gorev;
+                if (preg_match('/^(.+?)\s*\(([^()]+)\)$/u', $ad, $m)) {
+                    [$ad, $kisiGorev] = [trim($m[1]), trim($m[2])];
+                }
+                $kisiGorev = (string) ($k['word_gorevler'][$ad] ?? $kisiGorev);
+                $satirlar[] = ['ad' => $ad, 'gorev' => $kisiGorev];
+            }
+        }
+
+        return $satirlar;
     }
 
     /** Kılavuz v2 sayfa 358 (EK 3-A) ve sayfa 360 (EK 3-B) birebir ıslak imzaya hazır PDF. */
