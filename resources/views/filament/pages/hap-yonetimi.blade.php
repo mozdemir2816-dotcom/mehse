@@ -762,6 +762,10 @@
             </div>
             <div style="display:flex;justify-content:flex-end;margin-top:.8rem">
                 <x-filament::button wire:click="kaydet" icon="heroicon-o-check">Komisyon Listesini Kaydet</x-filament::button>
+                <x-filament::button wire:click="komisyonuWordeEsitle" color="gray" icon="heroicon-o-arrow-path" wire:loading.attr="disabled" wire:target="komisyonuWordeEsitle">
+                    <span wire:loading.remove wire:target="komisyonuWordeEsitle">Word’deki komisyonla eşitle</span>
+                    <span wire:loading wire:target="komisyonuWordeEsitle">Word okunuyor…</span>
+                </x-filament::button>
             </div>
         </x-filament::section>
 

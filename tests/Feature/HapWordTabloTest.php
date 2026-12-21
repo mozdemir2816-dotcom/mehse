@@ -375,4 +375,91 @@ class HapWordTabloTest extends TestCase
         $this->assertSame($xml, $yok['xml']);
         $this->assertCount(1, $yok['uyarilar']);
     }
+
+    public function test_komisyon_word_tablosuna_gore_esitlenir(): void
+    {
+        $word = [
+            ['ad' => 'Doç. Dr. Salih METİN', 'gorev' => 'Başhekim'],
+            ['ad' => 'Dr. Engin ERTEK', 'gorev' => 'Başhekim Yardımcısı'],
+            ['ad' => 'Kadir ÇAKIR', 'gorev' => 'Destek ve Kalite Hizmetleri Müdürü'],
+            ['ad' => 'Prof. Dr. Hande GÜRBÜZ', 'gorev' => 'Ameliyathane Sorumlu Hekimi'],
+            ['ad' => 'Yasemin ZENGİN ŞEN', 'gorev' => 'Destek ve Kalite Hizmetleri Müdür Yard.'],
+            ['ad' => 'İsmail KORKMAZ', 'gorev' => 'İdari ve Mali İşler Müdür Yardımcısı'],
+            ['ad' => 'Filiz ÇAĞLAR', 'gorev' => 'HAP Sekretaryası'],
+            ['ad' => 'Sinan EMRE', 'gorev' => 'HAP Sekretaryası'],
+            ['ad' => 'Seda Yasemin YAMAN', 'gorev' => 'İSG Birim Sorumlusu'],
+        ];
+        $kom = [
+            ['no' => 1, 'zorunlu_gorev' => 'Başhekim (HAP Başkanı)', 'ad_soyad' => 'Doç. Dr. Salih METİN', 'sertifika' => 'Alındı'],
+            ['no' => 2, 'zorunlu_gorev' => 'Başhekim Yardımcısı', 'ad_soyad' => 'Uzm. Dr. Engin ERTEK', 'sertifika' => 'Alındı'],
+            ['no' => 3, 'zorunlu_gorev' => 'Hasta Hizmetleri ve Sağlık Otelciliği Müdürü (varsa)', 'ad_soyad' => 'Kadir ÇAKIR (Destek ve Kalite Hiz. Md.)', 'sertifika' => 'Alındı'],
+            ['no' => 4, 'zorunlu_gorev' => 'Ameliyathaneden Sorumlu Hekim', 'ad_soyad' => 'Doç. Dr. Eralp ÇEVİKKALP', 'sertifika' => 'Alındı'],
+            ['no' => 5, 'zorunlu_gorev' => 'Halk Sağlığı Uzmanı (varsa)', 'ad_soyad' => '', 'sertifika' => 'Varsa Girilecek'],
+            ['no' => 6, 'zorunlu_gorev' => 'Güvenlikten Sorumlu Müdür Yardımcısı', 'ad_soyad' => 'Fatih AKAN (Güvenlik Sor.)', 'sertifika' => 'Alındı'],
+            ['no' => 7, 'zorunlu_gorev' => 'Döner Sermayeden Sorumlu Müdür Yardımcısı', 'ad_soyad' => 'İsmail KORKMAZ', 'sertifika' => 'Alındı'],
+            ['no' => 8, 'zorunlu_gorev' => 'HAP Ofisi Personeli', 'ad_soyad' => 'Sinan EMRE / Filiz ÇAĞLAR', 'sertifika' => 'Alındı'],
+            ['no' => 9, 'zorunlu_gorev' => 'İş Sağlığı Profesyoneli (İGU / İşyeri Hekimi)', 'ad_soyad' => 'Seda Yasemin YAMAN / Nurullah ARSLAN', 'sertifika' => 'Alındı'],
+        ];
+
+        $s = HapWordTabloServisi::komisyonuEsitle($kom, $word);
+        $ad = array_column($s['komisyon'], 'ad_soyad', 'zorunlu_gorev');
+
+        $this->assertSame('Dr. Engin ERTEK', $ad['Başhekim Yardımcısı'], 'Word yazımı esas');
+        $this->assertSame('Kadir ÇAKIR', $ad['Hasta Hizmetleri ve Sağlık Otelciliği Müdürü (varsa)']);
+        $this->assertSame('Prof. Dr. Hande GÜRBÜZ', $ad['Ameliyathaneden Sorumlu Hekim']);
+        $this->assertSame('', $ad['Güvenlikten Sorumlu Müdür Yardımcısı'], 'Word komisyonunda olmayan kişi çıkarılır');
+        $this->assertSame('İsmail KORKMAZ', $ad['Döner Sermayeden Sorumlu Müdür Yardımcısı'], 'Word’de olan kişi korunur');
+        $this->assertSame('Filiz ÇAĞLAR / Sinan EMRE', $ad['HAP Ofisi Personeli']);
+        $this->assertSame('Seda Yasemin YAMAN', $ad['İş Sağlığı Profesyoneli (İGU / İşyeri Hekimi)']);
+        $this->assertSame('Yasemin ZENGİN ŞEN', $ad['Diğer üye — Destek ve Kalite Hizmetleri Müdür Yard.']);
+        $this->assertCount(10, $s['komisyon'], 'İsmail KORKMAZ ikinci kez eklenmez');
+        $this->assertSame(range(1, 10), array_column($s['komisyon'], 'no'));
+
+        $sert = array_column($s['komisyon'], 'sertifika', 'zorunlu_gorev');
+        $this->assertSame('Alındı', $sert['Başhekim Yardımcısı'], 'Aynı kişi: sertifika korunur');
+        $this->assertSame('Teyit Edilecek', $sert['Ameliyathaneden Sorumlu Hekim'], 'Kişi değişti: sertifika teyide döner');
+        $this->assertSame('Alındı', $sert['HAP Ofisi Personeli'], 'Yalnız sıra değişti: sertifika korunur');
+        $this->assertNotContains('HAP Ofisi Personeli', array_column($s['degisiklikler'], 'gorev'));
+
+        $tekrar = HapWordTabloServisi::komisyonuEsitle($s['komisyon'], $word);
+        $this->assertSame([], $tekrar['degisiklikler'], 'İkinci eşitlemede değişiklik yok');
+        $this->assertSame($s['komisyon'], $tekrar['komisyon']);
+    }
+
+    public function test_komisyon_tablosu_okunur(): void
+    {
+        $satir = fn (array $h) => $this->satir(array_map(fn ($m) => $this->hucre($m), $h));
+        $xml = '<?xml version="1.0"?><w:document><w:body><w:tbl><w:tblPr/>'
+            .$satir(['No', 'Adı Soyadı', 'Görevi', 'İmza'])
+            .$satir(['', 'Doç. Dr. Salih METİN', 'Başhekim', ''])
+            .$satir(['', '', '', ''])
+            .'</w:tbl></w:body></w:document>';
+        $this->assertSame([['ad' => 'Doç. Dr. Salih METİN', 'gorev' => 'Başhekim']], HapWordTabloServisi::komisyonTablosu($xml));
+    }
+
+    public function test_komisyon_dugmesi_formu_word_e_gore_doldurur_kaydedince_kalir(): void
+    {
+        $this->geciciSablon();
+        $satir = fn (array $h) => $this->satir(array_map(fn ($m) => $this->hucre($m), $h));
+        $yol = HapYonetimServisi::sablonKlasoru().DIRECTORY_SEPARATOR.'HAP_2027_Tam_Plan_Test.docx';
+        $zip = new ZipArchive;
+        $zip->open($yol, ZipArchive::CREATE);
+        $zip->addFromString('word/document.xml', '<?xml version="1.0"?><w:document><w:body><w:tbl><w:tblPr/>'
+            .$satir(['No', 'Adı Soyadı', 'Görevi', 'İmza'])
+            .$satir(['', 'Prof. Dr. Hande GÜRBÜZ', 'Ameliyathane Sorumlu Hekimi', ''])
+            .'</w:tbl></w:body></w:document>');
+        $zip->close();
+        $this->actingAs(User::factory()->create(['rol' => 'sahip', 'aktif' => true]));
+
+        $sayfa = Livewire::test(HapYonetimi::class)
+            ->set('veri.hap_komisyonu', [['no' => 1, 'zorunlu_gorev' => 'Ameliyathaneden Sorumlu Hekim', 'ad_soyad' => 'Eski HEKİM', 'egitim_turu' => '', 'sertifika' => 'Alındı']])
+            ->call('komisyonuWordeEsitle')
+            ->assertNotified();
+
+        $this->assertSame('Prof. Dr. Hande GÜRBÜZ', $sayfa->get('veri.hap_komisyonu.0.ad_soyad'));
+        $this->assertSame('Teyit Edilecek', $sayfa->get('veri.hap_komisyonu.0.sertifika'));
+
+        $sayfa->call('kaydet');
+        $this->assertSame('Prof. Dr. Hande GÜRBÜZ', HapYonetimServisi::veriOku()['hap_komisyonu'][0]['ad_soyad']);
+    }
 }

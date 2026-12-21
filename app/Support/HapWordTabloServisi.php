@@ -682,6 +682,186 @@ class HapWordTabloServisi
         return htmlspecialchars($s, ENT_XML1 | ENT_QUOTES, 'UTF-8');
     }
 
+    // ───────────────────────── Word → mehse eşitleme (Word gerçek kaynak, kullanıcı kararı 21.12.2026) ─────────────────────────
+
+    /**
+     * Şablondaki HAP Hazırlama Komisyonu tablosunu (No | Adı Soyadı | Görevi | İmza) okur.
+     *
+     * @return list<array{ad: string, gorev: string}>
+     */
+    public static function komisyonTablosu(string $xml): array
+    {
+        $bulunan = self::tabloBul($xml, function (array $ilk): bool {
+            $baslik = array_map(fn ($h) => self::kucukHarf($h), $ilk[0] ?? []);
+
+            return in_array('adı soyadı', $baslik, true) && in_array('görevi', $baslik, true) && in_array('imza', $baslik, true);
+        }, 80);
+        if ($bulunan === null) {
+            return [];
+        }
+        $icerik = self::tabloIcerigi(substr($xml, $bulunan[0], $bulunan[1] - $bulunan[0]));
+        $uyeler = [];
+        foreach (array_slice($icerik['orijinal'], 1) as $r) {
+            $ad = self::tekSatir((string) ($r[1] ?? ''));
+            if ($ad !== '') {
+                $uyeler[] = ['ad' => $ad, 'gorev' => self::tekSatir((string) ($r[2] ?? ''))];
+            }
+        }
+
+        return $uyeler;
+    }
+
+    /** Diğer üye satırlarının görev öneki (Word’de olup Md. 8 zorunlu unvanlarına denk gelmeyen üyeler). */
+    public const DIGER_UYE_ONEKI = 'Diğer üye — ';
+
+    /**
+     * mehse komisyon listesini Word tablosuna göre eşitler. Md. 8 unvanı Word görevine eşlenir;
+     * eşi olmayan unvanda mehse’deki kişi Word komisyonunda varsa korunur, yoksa boşaltılır.
+     * Word’de olup hiçbir unvana düşmeyen üyeler "Diğer üye" satırı olarak eklenir.
+     * Kişi değişen satırın sertifika durumu "Teyit Edilecek"e döner.
+     *
+     * @param  list<array<string, mixed>>  $komisyon
+     * @param  list<array{ad: string, gorev: string}>  $word
+     * @return array{komisyon: list<array<string, mixed>>, degisiklikler: list<array{gorev: string, eski: string, yeni: string}>}
+     */
+    public static function komisyonuEsitle(array $komisyon, array $word): array
+    {
+        $kurallar = [
+            [['başhekim yardımcı'], fn ($g) => str_contains($g, 'başhekim yardımcı')],
+            [['başhekim'], fn ($g) => str_starts_with($g, 'başhekim') && ! str_contains($g, 'yardımcı')],
+            [['idari ve mali'], fn ($g) => str_contains($g, 'idari ve mali') && ! self::yardimciMi($g)],
+            [['hasta hizmetleri'], fn ($g) => (str_contains($g, 'hasta hizmetleri') || str_contains($g, 'otelcilik') || str_contains($g, 'destek ve kalite hizmetleri müdür')) && ! self::yardimciMi($g)],
+            [['sağlık bakım'], fn ($g) => str_contains($g, 'sağlık bakım') && ! self::yardimciMi($g)],
+            [['acil', 'hekim'], fn ($g) => str_contains($g, 'acil') && str_contains($g, 'hekim')],
+            [['acil', 'hemşire'], fn ($g) => str_contains($g, 'acil') && str_contains($g, 'hemşire')],
+            [['ameliyathane', 'hekim'], fn ($g) => str_contains($g, 'ameliyathane') && str_contains($g, 'hekim')],
+            [['ameliyathane', 'hemşire'], fn ($g) => str_contains($g, 'ameliyathane') && str_contains($g, 'hemşire')],
+            [['yoğun bakım', 'hekim'], fn ($g) => str_contains($g, 'yoğun bakım') && str_contains($g, 'hekim')],
+            [['yoğun bakım', 'hemşire'], fn ($g) => str_contains($g, 'yoğun bakım') && str_contains($g, 'hemşire')],
+            [['halk sağlığı'], fn ($g) => str_contains($g, 'halk sağlığı')],
+            [['güvenlik'], fn ($g) => str_contains($g, 'güvenlik') && ! str_contains($g, 'iş güvenliği')],
+            [['döner sermaye'], fn ($g) => str_contains($g, 'döner sermaye')],
+            [['enfeksiyon'], fn ($g) => str_contains($g, 'enfeksiyon')],
+            [['hap ofis'], fn ($g) => str_contains($g, 'hap ofis') || str_contains($g, 'hap sekret')],
+            [['kalite direktör'], fn ($g) => str_contains($g, 'kalite direktör')],
+            [['sivil savunma'], fn ($g) => str_contains($g, 'sivil savunma')],
+            [['iş sağlığı'], fn ($g) => str_contains($g, 'isg') || str_contains($g, 'iş sağlığı') || str_contains($g, 'iş güvenliği') || str_contains($g, 'işyeri hekim')],
+        ];
+        $kullanilan = [];
+        $wordKisiler = [];
+        foreach ($word as $i => $u) {
+            $wordKisiler[self::kisiAnahtari($u['ad'])] = $i;
+        }
+
+        $eskiDigerler = [];
+        $sonuc = [];
+        $degisiklikler = [];
+        foreach ($komisyon as $k) {
+            $gorev = (string) ($k['zorunlu_gorev'] ?? '');
+            if (str_starts_with($gorev, self::DIGER_UYE_ONEKI)) {
+                $eskiDigerler[self::kisiAnahtari((string) ($k['ad_soyad'] ?? ''))] = $k;
+
+                continue;
+            }
+            $g = self::kucukHarf($gorev);
+            $eski = trim((string) ($k['ad_soyad'] ?? ''));
+            $kural = null;
+            foreach ($kurallar as [$anahtarlar, $kosul]) {
+                if (array_filter($anahtarlar, fn ($a) => ! str_contains($g, $a)) === []) {
+                    $kural = $kosul;
+                    break;
+                }
+            }
+            $eslesen = [];
+            if ($kural !== null) {
+                foreach ($word as $i => $u) {
+                    if (! isset($kullanilan[$i]) && $kural(self::kucukHarf($u['gorev']))) {
+                        $eslesen[] = $i;
+                    }
+                }
+            }
+            if ($eslesen !== []) {
+                $yeni = implode(' / ', array_map(fn ($i) => $word[$i]['ad'], $eslesen));
+                foreach ($eslesen as $i) {
+                    $kullanilan[$i] = true;
+                }
+            } else {
+                // Word’de bu unvan yok: mehse’deki kişi(ler) Word komisyonunda varsa korunur
+                $kalan = [];
+                foreach (array_filter(array_map('trim', explode('/', $eski))) as $kisi) {
+                    $i = $wordKisiler[self::kisiAnahtari($kisi)] ?? null;
+                    if ($i !== null) {
+                        $kalan[] = $word[$i]['ad'];
+                        $kullanilan[$i] = true;
+                    }
+                }
+                $yeni = implode(' / ', $kalan);
+            }
+            if (self::kisiKumesi($yeni) !== self::kisiKumesi($eski)) {
+                $degisiklikler[] = ['gorev' => $gorev, 'eski' => $eski, 'yeni' => $yeni];
+                $k['sertifika'] = $yeni === '' ? 'Eksik / Girilecek' : 'Teyit Edilecek';
+            }
+            $k['ad_soyad'] = $yeni;
+            $sonuc[] = $k;
+        }
+
+        foreach ($word as $i => $u) {
+            if (isset($kullanilan[$i])) {
+                continue;
+            }
+            $eskiSatir = $eskiDigerler[self::kisiAnahtari($u['ad'])] ?? null;
+            if ($eskiSatir === null) {
+                $degisiklikler[] = ['gorev' => self::DIGER_UYE_ONEKI.$u['gorev'], 'eski' => '', 'yeni' => $u['ad']];
+            }
+            $sonuc[] = [
+                'zorunlu_gorev' => self::DIGER_UYE_ONEKI.$u['gorev'],
+                'ad_soyad' => $u['ad'],
+                'egitim_turu' => $eskiSatir['egitim_turu'] ?? 'HAP Uygulayıcı (3 Gün)',
+                'sertifika' => $eskiSatir['sertifika'] ?? 'Teyit Edilecek',
+            ];
+        }
+        foreach ($eskiDigerler as $anahtar => $k) {
+            if (! isset($wordKisiler[$anahtar])) {
+                $degisiklikler[] = ['gorev' => (string) $k['zorunlu_gorev'], 'eski' => (string) ($k['ad_soyad'] ?? ''), 'yeni' => ''];
+            }
+        }
+        foreach ($sonuc as $n => &$k) {
+            $k = ['no' => $n + 1] + $k;
+        }
+        unset($k);
+
+        return ['komisyon' => $sonuc, 'degisiklikler' => $degisiklikler];
+    }
+
+    /** "A / B" ile "B / A" aynı kişi kümesidir. */
+    private static function kisiKumesi(string $adlar): string
+    {
+        $k = array_map(fn ($a) => self::kisiAnahtari($a), array_filter(array_map('trim', explode('/', $adlar))));
+        sort($k);
+
+        return implode('|', $k);
+    }
+
+    private static function yardimciMi(string $g): bool
+    {
+        return str_contains($g, 'yardımcı') || str_contains($g, 'yard.') || preg_match('/\byrd\b/u', $g) === 1;
+    }
+
+    /** Türkçe küçük harf (İ→i, I→ı). */
+    private static function kucukHarf(string $s): string
+    {
+        return mb_strtolower(str_replace(['İ', 'I'], ['i', 'ı'], self::tekSatir($s)), 'UTF-8');
+    }
+
+    /** Unvan ve parantez atılmış, büyük/küçük harf duyarsız kişi anahtarı ("Doç.Dr. Canan DEMİR" = "Canan Demir"). */
+    private static function kisiAnahtari(string $ad): string
+    {
+        $ad = (string) preg_replace('/\([^)]*\)/u', ' ', $ad);
+        $ad = (string) preg_replace('/(?<!\p{L})(Prof|Doç|Dr|Uzm|Op|Yrd|Öğr|Gör)(?!\p{L})\.?/u', ' ', $ad);
+
+        return self::kucukHarf(str_replace('.', ' ', $ad));
+    }
+
     /** İmza sütunundaki mevcut içerik (taranmış imza vb.) korunur. */
     private static function imzaKoru(array $yeni, array $eski): array
     {

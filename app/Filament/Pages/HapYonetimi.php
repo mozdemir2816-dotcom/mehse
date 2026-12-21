@@ -20,6 +20,7 @@ use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\HtmlString;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Url;
 use Livewire\WithFileUploads;
@@ -774,6 +775,43 @@ class HapYonetimi extends Page
                 ->color('gray')
                 ->action(fn () => $this->masterExcelIndir()),
         ];
+    }
+
+    /**
+     * Komisyon listesini Word planındaki HAP Hazırlama Komisyonu tablosuna göre eşitler
+     * (Word gerçek kaynak — kullanıcı kararı 21.12.2026). Yalnız forma işler; kalıcı olması için Kaydet gerekir.
+     */
+    public function komisyonuWordeEsitle(): void
+    {
+        $sablon = collect(HapYonetimServisi::sablonListesi())->pluck('ad')->first(fn ($ad) => str_contains((string) $ad, 'Tam_Plan'));
+        if ($sablon === null) {
+            Notification::make()->title('Tam plan Word şablonu bulunamadı')->danger()->send();
+
+            return;
+        }
+        try {
+            $word = HapWordTabloServisi::komisyonTablosu(HapWordTabloServisi::belgeOku(HapYonetimServisi::sablonKlasoru().DIRECTORY_SEPARATOR.$sablon));
+        } catch (Throwable $e) {
+            Notification::make()->title('Word okunamadı')->body($e->getMessage())->danger()->send();
+
+            return;
+        }
+        if ($word === []) {
+            Notification::make()->title('Word’de komisyon tablosu bulunamadı')->body('“No | Adı Soyadı | Görevi | İmza” başlıklı tablo aranır.')->warning()->send();
+
+            return;
+        }
+        $sonuc = HapWordTabloServisi::komisyonuEsitle((array) ($this->veri['hap_komisyonu'] ?? []), $word);
+        if ($sonuc['degisiklikler'] === []) {
+            Notification::make()->title('Komisyon listesi Word ile aynı')->success()->send();
+
+            return;
+        }
+        $this->veri['hap_komisyonu'] = $sonuc['komisyon'];
+        $satirlar = array_map(fn ($d) => '• '.$d['gorev'].': '.($d['eski'] !== '' ? $d['eski'] : '—').' → '.($d['yeni'] !== '' ? $d['yeni'] : '— (boş)'), $sonuc['degisiklikler']);
+        Notification::make()->title(count($sonuc['degisiklikler']).' satır Word’e göre güncellendi — kalıcı olması için “Komisyon Listesini Kaydet”e basın')
+            ->body(new HtmlString(implode('<br>', array_map('e', $satirlar))))
+            ->warning()->persistent()->send();
     }
 
     public function kaydet(): void
