@@ -18,6 +18,15 @@ use ZipArchive;
  */
 class HapYonetimServisi
 {
+    /** Word çıktısında her zaman düzeltilen, şablonda tek anlamlı olduğu doğrulanmış yazım hataları. */
+    public const YAZIM_DUZELTMELERI = [
+        '0/07/2018 tarih ve 30474' => '10/07/2018 tarih ve 30474',
+        'Uzm.Dr. Uzm. Dr.' => 'Uzm. Dr.',
+        'MÜDAHELE' => 'MÜDAHALE',
+        'Dış Kuramlarla' => 'Dış Kurumlarla',
+        'Bursa Şehir Hastanesiacil' => 'Bursa Şehir Hastanesi Acil',
+    ];
+
     public static function anaKlasor(): string
     {
         return storage_path('app/private/hap');
@@ -1242,6 +1251,12 @@ class HapYonetimServisi
 
         // Uzun ifadeler önce değiştirilsin
         usort($reps, fn (array $a, array $b) => mb_strlen($b[0], 'UTF-8') <=> mb_strlen($a[0], 'UTF-8'));
+
+        // Kesin yazım düzeltmeleri EN SONDA: isim kalıpları "Uzm.Dr. Ad" önüne ikinci unvan ekleyebiliyor
+        // (ör. "Burcu GÜNSOY" → "Uzm. Dr. Burcu GÜNSOY"); oluşan çift unvan burada temizlenir.
+        foreach (self::YAZIM_DUZELTMELERI as $eski => $yeni) {
+            $reps[] = [$eski, $yeni];
+        }
 
         return $reps;
     }

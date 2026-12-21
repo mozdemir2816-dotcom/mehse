@@ -321,4 +321,39 @@ class HapWordTabloTest extends TestCase
         $this->assertStringContainsString('<w:defaultTabStop w:val="708"/><w:updateFields w:val="true"/><w:compat/>', $yeni);
         $this->assertSame($yeni, HapWordTabloServisi::alanGuncellemeEkle($yeni), 'İkinci kez eklenmez');
     }
+
+    public function test_word_uretimi_kesin_yazim_hatalarini_duzeltir_dogru_metne_dokunmaz(): void
+    {
+        $this->geciciSablon();
+        $p = fn (string $m) => '<w:p><w:r><w:t>'.$m.'</w:t></w:r></w:p>';
+        $xml = '<?xml version="1.0"?><w:document><w:body>'
+            .$p('0/07/2018 tarih ve 30474 Sayılı Resmî Gazete')
+            .'<w:p><w:r><w:t>Uzm.Dr. </w:t></w:r><w:r><w:t>Uzm. Dr. Burcu</w:t></w:r></w:p>'
+            .$p('1 ACİL MÜDAHELE PLANI').$p('Dış Kuramlarla Paylaşım').$p('Uzm. Dr. Doğru KİŞİ')
+            .'</w:body></w:document>';
+        $yol = HapYonetimServisi::sablonKlasoru().DIRECTORY_SEPARATOR.'HAP_Test.docx';
+        $zip = new ZipArchive;
+        $zip->open($yol);
+        $zip->addFromString('word/document.xml', $xml);
+        $zip->close();
+
+        // OYE isim kalıbı unvan ekler ("Burcu" → "Uzm. Dr. Burcu"); çift unvan yine temizlenmeli
+        $veri = ['yillik_ayarlar' => ['plan_yili' => '2027'], 'oye_ekibi' => [['gorev' => 'Test', 'asil_ad' => 'Uzm. Dr. Zeynep KAYA', 'eski_degerler' => ['asil_ad' => 'Zeynep KAYA']]]];
+        $zip->open($yol);
+        $zip->addFromString('word/document.xml', str_replace('</w:body>', $p('Uzm.Dr. Zeynep KAYA').'</w:body>', $xml));
+        $zip->close();
+        $sonuc = HapYonetimServisi::wordUret('HAP_Test.docx', $veri);
+        $zip->open($sonuc['yol']);
+        $metin = HapWordTabloServisi::metinCikar((string) $zip->getFromName('word/document.xml'));
+        $zip->close();
+        @unlink($sonuc['yol']);
+
+        $this->assertStringContainsString('10/07/2018 tarih ve 30474', $metin);
+        $this->assertStringNotContainsString('110/07', $metin);
+        $this->assertStringContainsString("Uzm. Dr. Burcu\n", $metin);
+        $this->assertStringContainsString('ACİL MÜDAHALE PLANI', $metin);
+        $this->assertStringContainsString('Dış Kurumlarla', $metin);
+        $this->assertStringContainsString('Uzm. Dr. Doğru KİŞİ', $metin);
+        $this->assertStringNotContainsString('Uzm. Dr. Uzm. Dr.', $metin);
+    }
 }
