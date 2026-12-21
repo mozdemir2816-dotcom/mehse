@@ -71,6 +71,8 @@
         .dark .hap-pill-ok { color: #86efac; }
         .dark .hap-pill-warn { color: #fcd34d; }
         .dark .hap-pill-err { color: #fca5a5; }
+        .hap-pill-bilgi { background: rgb(100 116 139 / .1); color: #475569; border: 1px solid rgb(100 116 139 / .3); }
+        .dark .hap-pill-bilgi { color: #cbd5e1; }
         .hap-oye-kart {
             border: 1px solid rgb(148 163 184 / .3); border-radius: .75rem; padding: .9rem;
             margin-bottom: .75rem; background: var(--mt-yuzey, #fff);
@@ -187,7 +189,12 @@
     </div>
 
     {{-- SEKME 1: YILLIK AYARLAR --}}
-    @if ($aktifSekme === 'ayarlar')
+    @if ($aktifSekme === 'ofis')
+        @include('filament.pages.partials.hap-sekme-ofis')
+    @elseif ($aktifSekme === 'word')
+        @include('filament.pages.partials.hap-sekme-word')
+
+    @elseif ($aktifSekme === 'ayarlar')
         <x-filament::section icon="heroicon-o-calendar-days" icon-color="primary">
             <x-slot name="heading">Yıllık Plan Parametreleri, Kapak Künyesi &amp; Bölüm 5 Tarihleri</x-slot>
             <x-slot name="description">Orijinal HAP 2027 (güncel)3.docx kapağı (AD.PL.01), alt formlar, KAISER analizi ve eğitim/tatbikat rapor verileri.</x-slot>
@@ -286,6 +293,10 @@
                 <div>
                     <label style="{{ $lb }}">Standart Triyaj Kartı (Yönetmelik Md. 18)</label>
                     <input type="text" wire:model="veri.yillik_ayarlar.triyaj_karti_standardi" style="{{ $alan }}">
+                </div>
+                <div>
+                    <label style="{{ $lb }}">Triyaj Kartı Teyit Tarihi (Md. 18 — standart kartın kullanıldığı görüldü)</label>
+                    <input type="text" wire:model.live.debounce.300ms="veri.yillik_ayarlar.triyaj_karti_teyit_tarihi" style="{{ $alan }}" placeholder="Örn: 21.12.2026 — boşsa madde sarı kalır">
                 </div>
                 <div>
                     <label style="{{ $lb }}">Masa Başı Tatbikat Senaryosu (Md. 16 — Farklı Senaryo)</label>
@@ -625,16 +636,19 @@
                         $c = match ($m['durum']) {
                             'ok' => '#16a34a',
                             'warn' => '#d97706',
+                            'bilgi' => '#64748b',
                             default => '#dc2626',
                         };
                         $pill = match ($m['durum']) {
                             'ok' => 'hap-pill-ok',
                             'warn' => 'hap-pill-warn',
+                            'bilgi' => 'hap-pill-bilgi',
                             default => 'hap-pill-err',
                         };
                         $txt = match ($m['durum']) {
                             'ok' => '✓ Uyumlu',
                             'warn' => '! Tamamlanmalı',
+                            'bilgi' => 'i Bilgi · puanlanmaz',
                             default => '✕ Yasal Eksik',
                         };
                     @endphp

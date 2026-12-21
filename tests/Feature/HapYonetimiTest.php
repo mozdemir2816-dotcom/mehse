@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Filament\Pages\HapYonetimi;
+use App\Filament\Pages\KullaniciYonetimi;
 use App\Models\User;
 use App\Support\HapBolum1Servisi;
 use App\Support\HapEkipVeTatbikatServisi;
@@ -18,6 +19,7 @@ use App\Support\HapYoraVeBakimServisi;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use PhpOffice\PhpSpreadsheet\IOFactory;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use Tests\TestCase;
 use XMLReader;
@@ -74,7 +76,7 @@ class HapYonetimiTest extends TestCase
         $this->actingAs($betul);
         $this->assertTrue(HapYonetimi::canAccess());
         $this->assertTrue(HapYonetimi::shouldRegisterNavigation());
-        $this->assertFalse(\App\Filament\Pages\KullaniciYonetimi::canAccess());
+        $this->assertFalse(KullaniciYonetimi::canAccess());
         $this->get('/admin/hap-yonetimi')->assertOk();
 
         // Sahip Kullanıcı Yönetimi'nden kapatırsa (hap_tam_yetki => false) erişim kalkar
@@ -104,9 +106,11 @@ class HapYonetimiTest extends TestCase
             ->assertSee('HAP — Hastane Afet ve Acil Durum Planı')
             ->assertSee('AD.PL.01');
 
+        // Varsayılan sekme: 0. Ofis Görevlerim (HAP Ofisi personeli için)
         $bilesen = Livewire::test(HapYonetimi::class)
             ->assertOk()
-            ->assertSee('Yıllık Plan Parametreleri');
+            ->assertSee('HAP Ofisi Görevleri');
+        $bilesen->call('sekmeSec', 'ayarlar')->assertSee('Yıllık Plan Parametreleri');
 
         foreach (array_keys(HapYonetimi::SEKMELER) as $sekme) {
             $bilesen->call('sekmeSec', $sekme)->assertOk();
@@ -469,7 +473,7 @@ class HapYonetimiTest extends TestCase
         }
 
         // Bozuk GSM yakalama & KVKK maskeli Excel üretimi
-        $hamKitap = new \PhpOffice\PhpSpreadsheet\Spreadsheet;
+        $hamKitap = new Spreadsheet;
         $s = $hamKitap->getActiveSheet();
         $s->fromArray([
             ['Ad Soyad', 'GSM', 'E-posta', 'Ev Adresi'],
@@ -643,5 +647,106 @@ class HapYonetimiTest extends TestCase
         } finally {
             @unlink($zipRes['yol']);
         }
+    }
+
+    /** @param array<string, mixed> $mev */
+    private function mevzuatMaddesi(array $mev, string $madde): array
+    {
+        foreach ($mev['maddeler'] as $m) {
+            if ($m['madde'] === $madde) {
+                return $m;
+            }
+        }
+        $this->fail("Mevzuat maddesi bulunamadı: {$madde}");
+    }
+
+    /** @return array<string, mixed> 72 saat kalemlerinin tamamı yeterli veri */
+    private function yetmisIkiSaatTamVeri(): array
+    {
+        $veri = HapYonetimServisi::veriOku();
+        $veri['yatak_ve_fiziki']['jenerator_yakit_saat'] = 96;
+        $veri['yatak_ve_fiziki']['su_deposu_m3'] = 5000;
+        $veri['personel_ve_envanter']['ilac_stok_gun'] = 30;
+        $veri['personel_ve_envanter']['tibbi_sarf_stok_gun'] = 30;
+        $veri['yetmis_iki_saat']['o2_yeterlilik_saat'] = 96;
+        $veri['yetmis_iki_saat']['gida_ogun_stogu'] = 1_000_000;
+        $veri['yetmis_iki_saat']['icme_suyu_litre_stogu'] = 1_000_000;
+        $veri['yetmis_iki_saat']['kan_stok_saat'] = 96;
+        $veri['yetmis_iki_saat']['tibbi_atik_depolama_saat'] = 96;
+        $veri['yetmis_iki_saat']['frigorifik_morg_protokol'] = 'Büyükşehir ile protokol imzalı';
+        $veri['yetmis_iki_saat']['surge_erken_taburcu_yatak'] = 300;
+
+        return $veri;
+    }
+
+    public function test_md1_72_saat_maddesi_72_saat_analiziyle_ayni_sonucu_verir(): void
+    {
+        // K1: Gıda ve içme suyu 0 iken Md. 1 "uygun" görünmemeli
+        $veri = $this->yetmisIkiSaatTamVeri();
+        $veri['yetmis_iki_saat']['gida_ogun_stogu'] = 0;
+        $veri['yetmis_iki_saat']['icme_suyu_litre_stogu'] = 0;
+
+        $md1 = $this->mevzuatMaddesi(HapYonetimServisi::mevzuatOzeti($veri), 'Yönetmelik Md. 1');
+        $this->assertSame('err', $md1['durum']);
+        $this->assertStringContainsString('Gıda', $md1['detay']);
+        $this->assertStringContainsString('İçme Suyu', $md1['detay']);
+
+        // Yalnız kısmi (sarı) kalem varsa madde sarı olmalı
+        $veri = $this->yetmisIkiSaatTamVeri();
+        $veri['yetmis_iki_saat']['kan_stok_saat'] = 48;
+        $md1 = $this->mevzuatMaddesi(HapYonetimServisi::mevzuatOzeti($veri), 'Yönetmelik Md. 1');
+        $this->assertSame('warn', $md1['durum']);
+
+        // Bütün kalemler yeterliyse yeşil
+        $md1 = $this->mevzuatMaddesi(HapYonetimServisi::mevzuatOzeti($this->yetmisIkiSaatTamVeri()), 'Yönetmelik Md. 1');
+        $this->assertSame('ok', $md1['durum']);
+    }
+
+    public function test_kontrolsuz_maddeler_uyum_puanina_katilmaz_ve_triyaj_teyit_ister(): void
+    {
+        // K2: Ölçek ve KVKK bilgi amaçlı; puana girmez
+        $veri = $this->yetmisIkiSaatTamVeri();
+        $veri['yillik_ayarlar']['triyaj_karti_teyit_tarihi'] = '';
+        $mev = HapYonetimServisi::mevzuatOzeti($veri);
+
+        $this->assertSame('bilgi', $this->mevzuatMaddesi($mev, 'Yönetmelik Md. 4 & 10')['durum']);
+        $this->assertSame('bilgi', $this->mevzuatMaddesi($mev, 'Kılavuz v2 Md. 6.4 & 6.5 (KVKK)')['durum']);
+
+        // Md. 18 teyit tarihi girilmeden yeşil olamaz
+        $this->assertSame('warn', $this->mevzuatMaddesi($mev, 'Yönetmelik Md. 18 & Kılavuz 3.3.3')['durum']);
+
+        // Uyum yüzdesi yalnız puanlanan maddelerden hesaplanır
+        $puanli = array_filter($mev['maddeler'], fn (array $m) => $m['durum'] !== 'bilgi');
+        $beklenen = (int) round(array_sum(array_map(
+            fn (array $m) => match ($m['durum']) {
+                'ok' => 100, 'warn' => 50, default => 0
+            },
+            $puanli
+        )) / count($puanli));
+        $this->assertSame($beklenen, $mev['uyum_yuzde']);
+        $this->assertCount(8, $puanli);
+
+        $veri['yillik_ayarlar']['triyaj_karti_teyit_tarihi'] = '21.12.2026';
+        $mev = HapYonetimServisi::mevzuatOzeti($veri);
+        $this->assertSame('ok', $this->mevzuatMaddesi($mev, 'Yönetmelik Md. 18 & Kılavuz 3.3.3')['durum']);
+    }
+
+    public function test_bos_72_saat_alani_varsayilan_sayiyla_uygun_sayilmaz(): void
+    {
+        // K3: Alan boşsa uydurma değer (O2 72 saat, su 5000 m³ …) kullanılmamalı
+        $veri = $this->yetmisIkiSaatTamVeri();
+        unset($veri['yetmis_iki_saat']['o2_yeterlilik_saat']);
+        $veri['yatak_ve_fiziki']['su_deposu_m3'] = '';
+        unset($veri['yatak_ve_fiziki']['jenerator_yakit_saat']);
+
+        $kalemler = collect(HapKrizVeAltyapiServisi::yetmisIkiSaatAnalizi($veri)['kalemler'])->keyBy('ad');
+
+        foreach (['Medikal Oksijen (O₂) Altyapısı', 'Kullanma Suyu Deposu', 'Elektrik / Jeneratör Yakıtı'] as $ad) {
+            $this->assertNotSame('ok', $kalemler[$ad]['durum'], "{$ad} boşken uygun sayıldı");
+            $this->assertStringContainsString('Veri girilmedi', $kalemler[$ad]['deger']);
+        }
+
+        $md1 = $this->mevzuatMaddesi(HapYonetimServisi::mevzuatOzeti($veri), 'Yönetmelik Md. 1');
+        $this->assertNotSame('ok', $md1['durum']);
     }
 }

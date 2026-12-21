@@ -118,22 +118,25 @@
         <thead>
             <tr>
                 <th style="width:6%">No</th>
-                <th style="width:24%">Değişiklik Konusu</th>
-                <th style="width:16%">İşlendiği Tarih</th>
-                <th>Açıklama / Yapılan İşlem</th>
-                <th style="width:14%">İşleyen / İmza</th>
+                <th>Konusu</th>
+                <th style="width:16%">Değişikliğin İşlendiği Tarih</th>
+                <th style="width:26%">Değişikliği İşleyen (Adı Soyadı / Görevi)</th>
+                <th style="width:12%">İmzası</th>
             </tr>
         </thead>
         <tbody>
-            @foreach (array_slice((array) ($veri['revizyon_gecmisi'] ?? []), 0, 15) as $idx => $rv)
+            {{-- Kılavuz Tablo 2: gerçek plan değişiklikleri (degisiklik_kayitlari); yazılım kayıt geçmişi değil --}}
+            @forelse ((array) ($veri['degisiklik_kayitlari'] ?? []) as $idx => $dk)
                 <tr>
-                    <td>{{ $idx + 1 }}</td>
-                    <td><strong>{{ $rv['islem'] ?? '' }}</strong></td>
-                    <td>{{ $rv['tarih'] ?? '' }}</td>
-                    <td>{{ $rv['aciklama'] ?? '' }}</td>
-                    <td>HAP Ofisi</td>
+                    <td>{{ $dk['no'] ?? $idx + 1 }}</td>
+                    <td><strong>{{ $dk['konu'] ?? '' }}</strong></td>
+                    <td>{{ $dk['tarih'] ?? '' }}</td>
+                    <td>{{ $dk['isleyen'] ?? '' }}</td>
+                    <td></td>
                 </tr>
-            @endforeach
+            @empty
+                <tr><td colspan="5">Bu plan yılında işlenmiş değişiklik yok.</td></tr>
+            @endforelse
         </tbody>
     </table>
 

@@ -32,6 +32,29 @@ class HapKrizVeAltyapiServisi
         'Pembe Kod (Çocuk/Bebek Güvenliği)',
     ];
 
+    public const VERI_YOK = 'Veri girilmedi';
+
+    /** Alan yoksa veya boşsa null; aksi hâlde tam sayı (uydurma varsayılan kullanılmaz). */
+    private static function sayi(array $dizi, string $anahtar): ?int
+    {
+        $deger = $dizi[$anahtar] ?? null;
+        if ($deger === null || (is_string($deger) && trim($deger) === '')) {
+            return null;
+        }
+
+        return (int) $deger;
+    }
+
+    /** Veri yoksa sarı; eşik üstü yeşil, kısmi sarı, altı kırmızı. */
+    private static function esikDurumu(?int $deger, int $tam, int $kismi): string
+    {
+        if ($deger === null) {
+            return 'warn';
+        }
+
+        return $deger >= $tam ? 'ok' : ($deger >= $kismi ? 'warn' : 'err');
+    }
+
     /**
      * Yönetmelik Md. 1 uyarınca 72 saat dış yardım almadan kendi kendine yeterlilik
      * ve kademeli kapasite artırımı (Surge Capacity) canlı analizi.
@@ -45,18 +68,19 @@ class HapKrizVeAltyapiServisi
         $pe = (array) ($veri['personel_ve_envanter'] ?? []);
         $y72 = (array) ($veri['yetmis_iki_saat'] ?? []);
 
-        $yatak = max(1, (int) ($yf['tescilli_toplam_yatak'] ?? 1435));
-        $personel = max(1, (int) ($pe['personel_genel_toplam'] ?? 7272));
+        $yatak = max(1, (int) (self::sayi($yf, 'tescilli_toplam_yatak') ?? 1));
+        $personel = max(1, (int) (self::sayi($pe, 'personel_genel_toplam') ?? 1));
         // 72 saatlik aktif vardiya nüfusu: yatan hasta + vardiya personeli (~%35) + refakatçi (~500)
         $tahminiKisi = $yatak + (int) round($personel * 0.35) + 500;
 
-        $jenSaat = (int) ($yf['jenerator_yakit_saat'] ?? 72);
-        $suM3 = (int) ($yf['su_deposu_m3'] ?? 5000);
+        // Boş alan uydurma bir sayıyla doldurulmaz: null = "Veri girilmedi" (sarı)
+        $jenSaat = self::sayi($yf, 'jenerator_yakit_saat');
+        $suM3 = self::sayi($yf, 'su_deposu_m3');
         // Hastane su tüketimi ~0.5 m³/yatak/gün => saatlik m³
-        $suSaat = (int) round(($suM3 / max(1, $yatak * 0.5)) * 24);
+        $suSaat = $suM3 === null ? null : (int) round(($suM3 / max(1, $yatak * 0.5)) * 24);
 
-        $o2Saat = (int) ($y72['o2_yeterlilik_saat'] ?? 72);
-        $o2Ton = ((int) ($pe['o2_tank_20ton_adet'] ?? 6) * 20) + ((int) ($pe['o2_tank_10ton_adet'] ?? 1) * 10);
+        $o2Saat = self::sayi($y72, 'o2_yeterlilik_saat');
+        $o2Ton = ((int) self::sayi($pe, 'o2_tank_20ton_adet') * 20) + ((int) self::sayi($pe, 'o2_tank_10ton_adet') * 10);
 
         $hedefOgun = $tahminiKisi * 9; // 3 gün x 3 öğün
         $mevcutOgun = (int) ($y72['gida_ogun_stogu'] ?? 0);
@@ -66,43 +90,45 @@ class HapKrizVeAltyapiServisi
         $mevcutSuLitre = (int) ($y72['icme_suyu_litre_stogu'] ?? 0);
         $icmeSuyuSaat = $hedefSuLitre > 0 ? (int) round(($mevcutSuLitre / $hedefSuLitre) * 72) : 0;
 
-        $ilacGun = (int) ($pe['ilac_stok_gun'] ?? 130);
-        $sarfGun = (int) ($pe['tibbi_sarf_stok_gun'] ?? 93);
-        $kanSaat = (int) ($y72['kan_stok_saat'] ?? 48);
-        $atikSaat = (int) ($y72['tibbi_atik_depolama_saat'] ?? 72);
+        $ilacGun = self::sayi($pe, 'ilac_stok_gun');
+        $sarfGun = self::sayi($pe, 'tibbi_sarf_stok_gun');
+        $kanSaat = self::sayi($y72, 'kan_stok_saat');
+        $atikSaat = self::sayi($y72, 'tibbi_atik_depolama_saat');
 
-        $morg = (int) ($yf['morg_kapasite_adet'] ?? 32);
-        $cesetTorbasi = (int) ($pe['ceset_torbasi_yetiskin'] ?? 800) + (int) ($pe['ceset_torbasi_pediatrik'] ?? 200);
+        $morg = (int) self::sayi($yf, 'morg_kapasite_adet');
+        $cesetTorbasi = (int) self::sayi($pe, 'ceset_torbasi_yetiskin') + (int) self::sayi($pe, 'ceset_torbasi_pediatrik');
         $frigMetin = mb_strtolower(trim((string) ($y72['frigorifik_morg_protokol'] ?? '')), 'UTF-8');
         $frigHazir = $frigMetin !== '' && ! str_contains($frigMetin, 'eksik') && ! str_contains($frigMetin, 'yapılmalı');
 
         // Kademeli Surge Kapasite (%15-%20 hedefi)
-        $erkenTaburcu = (int) ($y72['surge_erken_taburcu_yatak'] ?? 140);
-        $elektifIptal = (int) ($y72['surge_elektif_iptal_yatak'] ?? 75);
-        $sahraYatak = (int) ($y72['surge_sahra_alan_yatak'] ?? 72);
+        $erkenTaburcu = (int) self::sayi($y72, 'surge_erken_taburcu_yatak');
+        $elektifIptal = (int) self::sayi($y72, 'surge_elektif_iptal_yatak');
+        $sahraYatak = (int) self::sayi($y72, 'surge_sahra_alan_yatak');
         $toplamSurge = $erkenTaburcu + $elektifIptal + $sahraYatak;
         $surgeYuzde = round(($toplamSurge / $yatak) * 100, 1);
 
         $kalemler = [
             [
                 'ad' => 'Elektrik / Jeneratör Yakıtı',
-                'deger' => "{$jenSaat} Saat",
+                'deger' => $jenSaat === null ? self::VERI_YOK : "{$jenSaat} Saat",
                 'hedef' => '≥ 72 Saat',
-                'durum' => $jenSaat >= 72 ? 'ok' : ($jenSaat >= 48 ? 'warn' : 'err'),
-                'not' => ((int) ($yf['jenerator_sabit'] ?? 13)).' sabit + '.((int) ($yf['jenerator_seyyar'] ?? 4)).' seyyar jeneratör',
+                'durum' => self::esikDurumu($jenSaat, 72, 48),
+                'not' => ((int) self::sayi($yf, 'jenerator_sabit')).' sabit + '.((int) self::sayi($yf, 'jenerator_seyyar')).' seyyar jeneratör',
             ],
             [
                 'ad' => 'Kullanma Suyu Deposu',
-                'deger' => number_format($suM3, 0, ',', '.')." m³ (~{$suSaat} saat)",
+                'deger' => $suM3 === null ? self::VERI_YOK : number_format($suM3, 0, ',', '.')." m³ (~{$suSaat} saat)",
                 'hedef' => '≥ 72 Saat',
-                'durum' => $suSaat >= 72 ? 'ok' : ($suSaat >= 48 ? 'warn' : 'err'),
+                'durum' => self::esikDurumu($suSaat, 72, 48),
                 'not' => '0,5 m³/yatak/gün hastane tüketim hesabıyla',
             ],
             [
                 'ad' => 'Medikal Oksijen (O₂) Altyapısı',
-                'deger' => "{$o2Ton} Ton + ".((int) ($pe['o2_tup_adet'] ?? 300))." tüp ({$o2Saat} saat)",
+                'deger' => $o2Saat === null
+                    ? self::VERI_YOK.' (yeterlilik saati)'
+                    : "{$o2Ton} Ton + ".((int) self::sayi($pe, 'o2_tup_adet'))." tüp ({$o2Saat} saat)",
                 'hedef' => '≥ 72 Saat',
-                'durum' => $o2Saat >= 72 ? 'ok' : ($o2Saat >= 48 ? 'warn' : 'err'),
+                'durum' => self::esikDurumu($o2Saat, 72, 48),
                 'not' => 'Plandaki 6×20t vs 7×20t tank sayısı teyit edilmeli',
             ],
             [
@@ -110,7 +136,7 @@ class HapKrizVeAltyapiServisi
                 'deger' => $mevcutOgun > 0 ? number_format($mevcutOgun, 0, ',', '.')." öğün (~{$gidaSaat} saat)" : 'Sayısal kayıt yok',
                 'hedef' => number_format($hedefOgun, 0, ',', '.').' öğün',
                 'durum' => $gidaSaat >= 72 ? 'ok' : ($gidaSaat >= 36 ? 'warn' : 'err'),
-                'not' => "~".number_format($tahminiKisi, 0, ',', '.').' kişi × 9 öğün (hasta + vardiya + refakatçi)',
+                'not' => '~'.number_format($tahminiKisi, 0, ',', '.').' kişi × 9 öğün (hasta + vardiya + refakatçi)',
             ],
             [
                 'ad' => 'Kapalı İçme Suyu Stoğu',
@@ -121,16 +147,18 @@ class HapKrizVeAltyapiServisi
             ],
             [
                 'ad' => 'İlaç & Tıbbi Sarf Stoğu',
-                'deger' => "{$ilacGun} gün ilaç · {$sarfGun} gün sarf",
+                'deger' => ($ilacGun === null || $sarfGun === null)
+                    ? self::VERI_YOK.' ('.($ilacGun ?? '—').' gün ilaç · '.($sarfGun ?? '—').' gün sarf)'
+                    : "{$ilacGun} gün ilaç · {$sarfGun} gün sarf",
                 'hedef' => '≥ 3 Gün (72 Saat)',
-                'durum' => ($ilacGun >= 3 && $sarfGun >= 3) ? 'ok' : 'err',
-                'not' => '72 saat öz-yeterlilik fazlasıyla sağlanıyor',
+                'durum' => ($ilacGun === null || $sarfGun === null) ? 'warn' : (($ilacGun >= 3 && $sarfGun >= 3) ? 'ok' : 'err'),
+                'not' => 'Kılavuz 8.1: stok kaç günlük ihtiyacı karşılıyor',
             ],
             [
                 'ad' => 'Kan & Kan Ürünleri (Kızılay)',
-                'deger' => "{$kanSaat} Saat",
+                'deger' => $kanSaat === null ? self::VERI_YOK : "{$kanSaat} Saat",
                 'hedef' => '≥ 72 Saat / Acil Protokol',
-                'durum' => $kanSaat >= 72 ? 'ok' : ($kanSaat >= 48 ? 'warn' : 'err'),
+                'durum' => self::esikDurumu($kanSaat, 72, 48),
                 'not' => 'Kızılay Güney Marmara Bölge Kan Merkezi acil ikmali',
             ],
             [
@@ -149,9 +177,9 @@ class HapKrizVeAltyapiServisi
             ],
             [
                 'ad' => 'Tıbbi Atık 72 Saat Depolama',
-                'deger' => "{$atikSaat} Saat",
+                'deger' => $atikSaat === null ? self::VERI_YOK : "{$atikSaat} Saat",
                 'hedef' => '≥ 72 Saat',
-                'durum' => $atikSaat >= 72 ? 'ok' : 'warn',
+                'durum' => ($atikSaat !== null && $atikSaat >= 72) ? 'ok' : 'warn',
                 'not' => 'SOP-16 tıbbi/tehlikeli atık geçici depolama kapasitesi',
             ],
         ];

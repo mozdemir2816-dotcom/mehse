@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\File;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Style\Border;
@@ -225,10 +226,19 @@ class HapYonetimServisi
         $komDolu = count(array_filter($komisyon, fn ($k) => trim((string) ($k['ad_soyad'] ?? '')) !== ''));
         $komSert = count(array_filter($komisyon, fn ($k) => ($k['sertifika'] ?? '') === 'Alındı'));
 
-        $jenSaat = (int) ($yf['jenerator_yakit_saat'] ?? 0);
-        $ilacGun = (int) ($pe['ilac_stok_gun'] ?? 0);
-        $sarfGun = (int) ($pe['tibbi_sarf_stok_gun'] ?? 0);
-        $yeterli72 = ($jenSaat >= 72 && $ilacGun >= 3 && $sarfGun >= 3);
+        // Md. 1 — 72 Saat sekmesindeki kalem analiziyle aynı sonuç (gıda, su, O2, kan, morg, surge dahil)
+        $analiz72 = HapKrizVeAltyapiServisi::yetmisIkiSaatAnalizi($veri);
+        $kalem72Durumlari = array_column($analiz72['kalemler'], 'durum');
+        $md1Durum = in_array('err', $kalem72Durumlari, true) ? 'err' : (in_array('warn', $kalem72Durumlari, true) ? 'warn' : 'ok');
+        $md1Eksikler = array_map(
+            fn (array $k) => "{$k['ad']}: {$k['deger']}",
+            array_filter($analiz72['kalemler'], fn (array $k) => $k['durum'] !== 'ok')
+        );
+        $md1Detay = $md1Eksikler === []
+            ? count($analiz72['kalemler']).' kalemin tamamı 72 saat hedefini karşılıyor'
+            : 'Yetersiz / teyit bekleyen: '.implode(' · ', $md1Eksikler);
+
+        $triyajTeyit = trim((string) ($ay['triyaj_karti_teyit_tarihi'] ?? ''));
 
         $altOymVar = trim((string) ($ay['oym_alternatif_konumu'] ?? '')) !== '';
         $afetTelVar = trim((string) ($ay['afete_ozel_telefon'] ?? '')) !== '';
@@ -243,13 +253,14 @@ class HapYonetimServisi
             [
                 'madde' => 'Yönetmelik Md. 1',
                 'baslik' => 'İlk 72 Saat Kendi Kendine Yeterlilik',
-                'durum' => $yeterli72 ? 'ok' : 'err',
-                'detay' => "Jeneratör yakıt: {$jenSaat} saat · İlaç stoğu: {$ilacGun} gün · Tıbbi sarf: {$sarfGun} gün",
+                'durum' => $md1Durum,
+                'detay' => $md1Detay,
             ],
             [
                 'madde' => 'Yönetmelik Md. 4 & 10',
                 'baslik' => 'Hastane Ölçeği & HAP Ofisi Yapılanması',
-                'durum' => 'ok',
+                // Bilgi amaçlı: yatak sayısından türetilir, uyum puanına katılmaz
+                'durum' => 'bilgi',
                 'detay' => "{$olcek} → {$yapi}",
             ],
             [
@@ -299,26 +310,31 @@ class HapYonetimServisi
             [
                 'madde' => 'Yönetmelik Md. 18 & Kılavuz 3.3.3',
                 'baslik' => 'Bakanlık Standart Triyaj Kartı & 5 Renk Görev Yeleği',
-                'durum' => 'ok',
-                'detay' => 'Görev yelekleri 5 renk standardı uyumlu; Triyaj kartında Bakanlık standart ifadesi teyit edilmeli',
+                'durum' => $triyajTeyit !== '' ? 'ok' : 'warn',
+                'detay' => $triyajTeyit !== ''
+                    ? "Bakanlık standart triyaj kartının kullanıldığı {$triyajTeyit} tarihinde teyit edildi · Yelekler 5 renk standardında"
+                    : 'Bakanlık standart triyaj kartının kullanıldığı teyit edilmedi (1. Yıllık Ayarlar → Triyaj Kartı Teyit Tarihi)',
             ],
             [
                 'madde' => 'Kılavuz v2 Md. 6.4 & 6.5 (KVKK)',
                 'baslik' => 'İç/Dış Paylaşım Ayrımı & Kişisel Veri Koruması',
-                'durum' => 'ok',
-                'detay' => 'MEHSE tek tıkla 15.000+ GSM, ev adresi ve şahsi e-postayı maskeleyerek Dış Paylaşım nüshası üretir',
+                // Bilgi amaçlı: yazılım özelliği, hastanenin uyum kanıtı değil — puana katılmaz
+                'durum' => 'bilgi',
+                'detay' => 'Dış paylaşım nüshasında GSM, ev adresi ve şahsi e-posta maskelenir (Word çıktısında KVKK seçeneği)',
             ],
         ];
 
+        // 'bilgi' maddeleri puanlanmaz; yüzde yalnız gerçekten denetlenen maddelerden çıkar
+        $puanli = array_filter($maddeler, fn (array $m) => $m['durum'] !== 'bilgi');
         $puan = 0;
-        foreach ($maddeler as $m) {
+        foreach ($puanli as $m) {
             $puan += match ($m['durum']) {
                 'ok' => 100,
                 'warn' => 50,
                 default => 0,
             };
         }
-        $uyumYuzde = (int) round($puan / max(1, count($maddeler)));
+        $uyumYuzde = (int) round($puan / max(1, count($puanli)));
 
         return [
             'hastane_olcegi' => $olcek,
@@ -357,7 +373,7 @@ class HapYonetimServisi
 
         $sonuc = [];
         foreach ($hedefler as $h) {
-            $hedef = \Illuminate\Support\Carbon::parse($h['tarih'], 'Europe/Istanbul')->startOfDay();
+            $hedef = Carbon::parse($h['tarih'], 'Europe/Istanbul')->startOfDay();
             $kalan = (int) $bugun->diffInDays($hedef, false);
             $durum = match (true) {
                 $kalan < 0 => 'gecmis',
@@ -423,6 +439,9 @@ class HapYonetimServisi
             $veri['oye_teblig_kayitlari'][$oyeId]['yedek_durum'] = 'Tebliğ Edilmedi';
         }
 
+        // 5) Ofis Görevlerim işaretleri yeni yıl için sıfırlanır (eski yıl arşiv JSON'unda kalır)
+        $veri = HapOfisGorevleriServisi::yeniYilaSifirla($veri);
+
         $veri = self::veriKaydet(
             $veri,
             "Yeni Plan Yılına Devredildi ({$eskiYil} → {$yeniYil})",
@@ -481,7 +500,7 @@ class HapYonetimServisi
      * leaf-<w:p> tarayıcıyla şablon/biçim/şema kutucuklarını koruyarak günceller.
      *
      * @param  array<string, mixed>  $veri
-     * @return array{yol: string, indir_ad: string, duzeltme: int, kvkk_maske: int}
+     * @return array{yol: string, indir_ad: string, duzeltme: int, kvkk_maske: int, tablo_rapor: array<string, mixed>}
      */
     public static function wordUret(string $dosyaAdi, array $veri, bool $kvkk = false): array
     {
@@ -510,6 +529,11 @@ class HapYonetimServisi
 
         $toplamDuzeltme = 0;
         $toplamMaske = 0;
+        $tabloRapor = ['tablo' => 0, 'hucre' => 0, 'satir_eklenen' => 0, 'satir_silinen' => 0, 'uyarilar' => []];
+        $takipTablolari = array_values(array_filter(
+            HapWordTabloServisi::takipOku()['tablolar'],
+            fn (array $t) => ($t['sablon'] ?? '') === $guvenliAd
+        ));
 
         for ($i = 0; $i < $zip->numFiles; $i++) {
             $name = $zip->getNameIndex($i);
@@ -528,7 +552,22 @@ class HapYonetimServisi
             $isDoc = ($name === 'word/document.xml');
             $kapakYilDegis = ($isDoc && $py !== '' && $py !== '2027');
 
+            // Takipteki tablolar: yalnız değişen hücreler/satırlar (bul-değiştirden önce)
+            $tabloDegisti = false;
+            if ($isDoc && $takipTablolari !== []) {
+                $tu = HapWordTabloServisi::uygula($xml, $takipTablolari);
+                $tabloRapor = $tu['rapor'];
+                $tabloDegisti = $tu['xml'] !== $xml;
+                $xml = $tu['xml'];
+                unset($tu);
+            }
+
             if ($reps === [] && ! ($kvkk && $isDoc) && ! $kapakYilDegis) {
+                if ($tabloDegisti) {
+                    $zip->addFromString($name, $xml);
+                }
+                unset($xml);
+
                 continue;
             }
 
@@ -539,7 +578,7 @@ class HapYonetimServisi
                 $kapakYilDegis ? $py : null
             );
 
-            if ($duz > 0 || $maske > 0) {
+            if ($duz > 0 || $maske > 0 || $tabloDegisti) {
                 $zip->addFromString($name, $yeniXml);
                 $toplamDuzeltme += $duz;
                 $toplamMaske += $maske;
@@ -559,6 +598,7 @@ class HapYonetimServisi
             'indir_ad' => $indirAd,
             'duzeltme' => $toplamDuzeltme,
             'kvkk_maske' => $toplamMaske,
+            'tablo_rapor' => $tabloRapor,
         ];
     }
 
@@ -599,6 +639,7 @@ class HapYonetimServisi
                     'dosya' => $sonuc['indir_ad'],
                     'duzeltme' => $sonuc['duzeltme'],
                     'kvkk_maske' => $sonuc['kvkk_maske'],
+                    'tablo_rapor' => $sonuc['tablo_rapor'],
                 ];
             }
             $zip->close();
@@ -1151,6 +1192,14 @@ class HapYonetimServisi
                     ? str_replace(number_format($bazVal, 0, ',', '.'), $yeniNoktali, $kalip)
                     : str_replace((string) $bazVal, $yeniStr, $kalip);
                 $reps[] = [$kalip, $hedef];
+            }
+        }
+
+        // Kullanıcının Word Tablo Takibi sekmesinde girdiği metin değişiklikleri
+        foreach (HapWordTabloServisi::takipOku()['metin_degisiklikleri'] as $md) {
+            $eski = (string) ($md['eski'] ?? '');
+            if ($eski !== '' && ! empty($md['aktif']) && $eski !== (string) ($md['yeni'] ?? '')) {
+                $reps[] = [$eski, (string) ($md['yeni'] ?? '')];
             }
         }
 

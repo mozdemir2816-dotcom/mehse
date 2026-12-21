@@ -1,0 +1,267 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Filament\Pages\HapYonetimi;
+use App\Models\User;
+use App\Support\HapOfisGorevleriServisi;
+use App\Support\HapWordTabloServisi;
+use App\Support\HapYonetimServisi;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\File;
+use Livewire\Livewire;
+use Tests\TestCase;
+use ZipArchive;
+
+class HapWordTabloTest extends TestCase
+{
+    use RefreshDatabase;
+
+    /** Geçici storage + içinde küçük bir HAP şablonu; gerçek HAP klasörüne asla yazılmaz. */
+    private function geciciSablon(): string
+    {
+        $kok = sys_get_temp_dir().DIRECTORY_SEPARATOR.'hap_word_test_'.uniqid();
+        $this->app->useStoragePath($kok);
+        File::ensureDirectoryExists(HapYonetimServisi::sablonKlasoru());
+        $this->assertStringStartsWith($kok, HapYonetimServisi::anaKlasor());
+
+        $yol = HapYonetimServisi::sablonKlasoru().DIRECTORY_SEPARATOR.'HAP_Test.docx';
+        $zip = new ZipArchive;
+        $zip->open($yol, ZipArchive::CREATE);
+        $zip->addFromString('[Content_Types].xml', '<?xml version="1.0"?><Types/>');
+        $zip->addFromString('word/document.xml', $this->belge());
+        $zip->close();
+
+        return $yol;
+    }
+
+    private function hucre(string $metin, string $ek = '', string $tcPr = ''): string
+    {
+        $run = $metin === '' ? '' : '<w:r><w:rPr><w:b/><w:sz w:val="18"/></w:rPr><w:t>'.htmlspecialchars($metin, ENT_XML1).'</w:t></w:r>';
+
+        return '<w:tc><w:tcPr><w:tcW w:w="2000" w:type="dxa"/>'.$tcPr.'</w:tcPr><w:p w14:paraId="1A2B3C4D"><w:pPr><w:jc w:val="center"/></w:pPr>'.$run.$ek.'</w:p></w:tc>';
+    }
+
+    private function satir(array $hucreler, string $attr = ' w14:paraId="00AA11BB" w14:textId="77777777"'): string
+    {
+        return '<w:tr'.$attr.'><w:trPr><w:cantSplit/></w:trPr>'.implode('', $hucreler).'</w:tr>';
+    }
+
+    private function belge(): string
+    {
+        $t1 = '<w:tbl><w:tblPr><w:tblW w:w="0" w:type="auto"/></w:tblPr><w:tblGrid><w:gridCol w:w="2000"/><w:gridCol w:w="2000"/></w:tblGrid>'
+            .$this->satir([$this->hucre('Kalem'), $this->hucre('Süre')])
+            .$this->satir([$this->hucre('Jeneratör Yakıtı'), $this->hucre('72 Saat')])
+            .$this->satir([$this->hucre('Oksijen'), $this->hucre('', '', '<w:vMerge w:val="restart"/>')])
+            .'</w:tbl>';
+
+        $ic = '<w:tbl><w:tblPr/>'.$this->satir([$this->hucre('iç tablo')]).'</w:tbl>';
+        $resim = '<w:r><w:drawing><wp:inline/></w:drawing></w:r>';
+        $t2 = '<w:tbl><w:tblPr/>'
+            .$this->satir([$this->hucre('Cihaz'), $this->hucre('Adet'), $this->hucre('Logo')])
+            .$this->satir([$this->hucre('Telsiz'), $this->hucre('18'), $this->hucre('', $resim)])
+            .$this->satir(['<w:tc><w:tcPr/>'.$ic.'<w:p/></w:tc>', $this->hucre('x'), $this->hucre('y')])
+            .'</w:tbl>';
+
+        return '<?xml version="1.0"?><w:document><w:body>'
+            .'<w:p><w:r><w:t>Giriş metni</w:t></w:r></w:p>'
+            .'<w:p><w:r><w:t>TABLO 4: 72 SAAT ÖZ YETERLİLİK</w:t></w:r></w:p>'.$t1
+            .'<w:p><w:r><w:t>EK 4-H Telsiz Listesi</w:t></w:r></w:p>'.$t2
+            .'<w:p><w:r><w:t>Son</w:t></w:r></w:p></w:body></w:document>';
+    }
+
+    public function test_tara_ust_duzey_tablolari_baslik_ve_boyutla_listeler(): void
+    {
+        $dizin = HapWordTabloServisi::tara($this->belge());
+
+        $this->assertCount(2, $dizin, 'İç içe tablo ayrı sayılmamalı');
+        $this->assertSame(0, $dizin[0]['sira']);
+        $this->assertSame('TABLO 4: 72 SAAT ÖZ YETERLİLİK', $dizin[0]['baslik']);
+        $this->assertSame('Kalem | Süre', $dizin[0]['ilk_satir']);
+        $this->assertSame(3, $dizin[0]['satir']);
+        $this->assertSame(2, $dizin[0]['sutun']);
+        $this->assertSame('EK 4-H Telsiz Listesi', $dizin[1]['baslik']);
+        $this->assertNotSame($dizin[0]['parmak_izi'], $dizin[1]['parmak_izi']);
+    }
+
+    public function test_tablo_oku_kilitli_hucreleri_isaretler(): void
+    {
+        $t = HapWordTabloServisi::tabloOku($this->belge(), 1);
+
+        $this->assertSame(['Telsiz', '18', ''], $t['orijinal'][1]);
+        $this->assertTrue($t['kilitli'][1][2], 'Resimli hücre kilitli olmalı');
+        $this->assertTrue($t['kilitli'][2][0], 'İç içe tablolu hücre kilitli olmalı');
+        $this->assertFalse($t['kilitli'][1][1]);
+    }
+
+    /** @return array<string, mixed> */
+    private function takip(int $sira, array $satirlar, ?string $parmakIzi = null): array
+    {
+        $okunan = HapWordTabloServisi::tabloOku($this->belge(), $sira);
+
+        return [
+            'id' => 'T'.$sira,
+            'ad' => 'Test',
+            'sira' => $sira,
+            'parmak_izi' => $parmakIzi ?? $okunan['parmak_izi'],
+            'orijinal' => $okunan['orijinal'],
+            'kilitli' => $okunan['kilitli'],
+            'satirlar' => $satirlar,
+        ];
+    }
+
+    private function orijinalSatirlar(int $sira): array
+    {
+        $o = HapWordTabloServisi::tabloOku($this->belge(), $sira)['orijinal'];
+
+        return array_map(fn (array $h, int $i) => ['durum' => 'orijinal', 'kaynak' => $i, 'hucreler' => $h], $o, array_keys($o));
+    }
+
+    public function test_uygula_yalniz_degisen_hucreyi_bicimiyle_yazar(): void
+    {
+        $belge = $this->belge();
+        $satirlar = $this->orijinalSatirlar(0);
+        $satirlar[1]['hucreler'][1] = '96 Saat & yedek <tank>';
+        $satirlar[2]['hucreler'][1] = "10 ton\n2 tank";
+
+        $s = HapWordTabloServisi::uygula($belge, [$this->takip(0, $satirlar)]);
+
+        $this->assertSame(1, $s['rapor']['tablo']);
+        $this->assertSame(2, $s['rapor']['hucre']);
+        $this->assertStringContainsString('<w:rPr><w:b/><w:sz w:val="18"/></w:rPr><w:t xml:space="preserve">96 Saat &amp; yedek &lt;tank&gt;</w:t>', $s['xml']);
+        $this->assertStringNotContainsString('>72 Saat<', $s['xml']);
+        // Boş hücreye yazıldı, satır sonu korunur
+        $this->assertStringContainsString('10 ton</w:t><w:br/><w:t xml:space="preserve">2 tank', $s['xml']);
+        // Diğer tablo ve tablo dışı metin bayt bayt aynı
+        $ikinciTablo = substr($belge, strpos($belge, '<w:p><w:r><w:t>EK 4-H'));
+        $this->assertStringEndsWith($ikinciTablo, $s['xml']);
+        $this->assertStringStartsWith(substr($belge, 0, strpos($belge, '<w:tbl>')), $s['xml']);
+        $this->assertNotFalse(simplexml_load_string(str_replace(['w14:', 'wp:'], ['w14_', 'wp_'], str_replace('w:', '', $s['xml']))), 'XML geçerli olmalı');
+    }
+
+    public function test_satir_silme_ve_ekleme(): void
+    {
+        $satirlar = $this->orijinalSatirlar(0);
+        $satirlar[1]['durum'] = 'silindi';
+        $satirlar[] = ['durum' => 'yeni', 'kaynak' => null, 'hucreler' => ['Su', '48 Saat']];
+
+        $s = HapWordTabloServisi::uygula($this->belge(), [$this->takip(0, $satirlar)]);
+        $t = HapWordTabloServisi::tabloOku($s['xml'], 0);
+
+        $this->assertSame([['Kalem', 'Süre'], ['Oksijen', ''], ['Su', '48 Saat']], $t['orijinal']);
+        $this->assertSame(1, $s['rapor']['satir_silinen']);
+        $this->assertSame(1, $s['rapor']['satir_eklenen']);
+        $tablo = substr($s['xml'], strpos($s['xml'], '<w:tbl>'), strpos($s['xml'], '</w:tbl>') - strpos($s['xml'], '<w:tbl>'));
+        $sonSatir = substr($tablo, strrpos($tablo, '<w:tr'));
+        $this->assertStringNotContainsString('w14:paraId', $sonSatir);
+        $this->assertStringNotContainsString('vMerge', $sonSatir);
+    }
+
+    public function test_sira_kaysa_parmak_iziyle_bulur_bulamazsa_uyarir(): void
+    {
+        $satirlar = $this->orijinalSatirlar(1);
+        $satirlar[1]['hucreler'][1] = '24';
+        $takip = $this->takip(1, $satirlar);
+        $takip['sira'] = 0; // şablon değişmiş gibi
+
+        $s = HapWordTabloServisi::uygula($this->belge(), [$takip]);
+        $this->assertSame(1, $s['rapor']['hucre']);
+        $this->assertSame(['Telsiz', '24', ''], HapWordTabloServisi::tabloOku($s['xml'], 1)['orijinal'][1]);
+
+        $takip['parmak_izi'] = 'yok';
+        $s = HapWordTabloServisi::uygula($this->belge(), [$takip]);
+        $this->assertSame(0, $s['rapor']['tablo']);
+        $this->assertCount(1, $s['rapor']['uyarilar']);
+        $this->assertSame($this->belge(), $s['xml']);
+    }
+
+    public function test_kilitli_hucre_degistirilmez_ve_metin_sayilir(): void
+    {
+        $satirlar = $this->orijinalSatirlar(1);
+        $satirlar[1]['hucreler'][2] = 'resmi sil';
+        $s = HapWordTabloServisi::uygula($this->belge(), [$this->takip(1, $satirlar)]);
+        $this->assertSame(0, $s['rapor']['hucre']);
+        $this->assertStringContainsString('<w:drawing>', $s['xml']);
+
+        $this->assertSame(2, HapWordTabloServisi::metinSay("72 Saat\nkalem 72 saat\n72 Saat", '72 Saat'));
+        $this->assertSame(0, HapWordTabloServisi::metinSay('abc', ''));
+    }
+
+    public function test_sablon_metni_paragraf_satirlari(): void
+    {
+        $metin = HapWordTabloServisi::metinCikar($this->belge());
+        $this->assertStringContainsString("Giriş metni\n", $metin);
+        $this->assertStringContainsString("Jeneratör Yakıtı\n", $metin);
+    }
+
+    public function test_word_uretimi_takipteki_tabloyu_ve_metin_degisikligini_yazar_sablon_degismez(): void
+    {
+        $sablon = $this->geciciSablon();
+        $ozet = md5_file($sablon);
+
+        $kayit = HapWordTabloServisi::takibeAl($sablon, 0, '', 3, 'Teknik Hizmetler');
+        $this->assertSame('TABLO 4: 72 SAAT ÖZ YETERLİLİK', $kayit['ad']);
+        $takip = HapWordTabloServisi::takipOku();
+        $takip['tablolar'][$kayit['id']]['satirlar'][1]['hucreler'][1] = '96 Saat';
+        $takip['metin_degisiklikleri'][] = ['eski' => 'Giriş metni', 'yeni' => 'Yeni giriş', 'aktif' => true];
+        $takip['metin_degisiklikleri'][] = ['eski' => 'Son', 'yeni' => 'KAPALI', 'aktif' => false];
+        HapWordTabloServisi::takipKaydet($takip);
+
+        $sonuc = HapYonetimServisi::wordUret('HAP_Test.docx', ['yillik_ayarlar' => ['plan_yili' => '2027']]);
+
+        $this->assertSame(1, $sonuc['tablo_rapor']['tablo']);
+        $this->assertSame(1, $sonuc['tablo_rapor']['hucre']);
+        $zip = new ZipArchive;
+        $zip->open($sonuc['yol']);
+        $xml = (string) $zip->getFromName('word/document.xml');
+        $zip->close();
+        @unlink($sonuc['yol']);
+        $this->assertStringContainsString('>96 Saat<', $xml);
+        $this->assertStringNotContainsString('>72 Saat<', $xml);
+        $this->assertStringContainsString('Yeni giriş', $xml);
+        $this->assertStringContainsString('>Son<', $xml, 'Durdurulmuş metin değişikliği uygulanmaz');
+        $this->assertSame($ozet, md5_file($sablon), 'Şablon dosyası değişmemeli');
+
+        $this->expectException(\RuntimeException::class);
+        HapWordTabloServisi::takibeAl($sablon, 0, 'tekrar', 6);
+    }
+
+    public function test_sekme_tarar_takibe_alir_duzenler_ve_ofis_gorevi_kapanir(): void
+    {
+        $this->geciciSablon();
+        $this->actingAs(User::factory()->create(['rol' => 'sahip', 'aktif' => true, 'name' => 'Sinan EMRE']));
+
+        $sayfa = Livewire::test(HapYonetimi::class)
+            ->call('sekmeSec', 'word')
+            ->assertSee('Takipteki Word Tabloları')
+            ->call('wordSablonuTara')
+            ->assertSee('TABLO 4: 72 SAAT')
+            ->call('wordTabloTakibeAl', 1);
+
+        $id = $sayfa->get('wordDuzenlenenId');
+        $this->assertNotNull($id);
+        $gorev = fn () => collect(HapOfisGorevleriServisi::liste([])['gruplar'])->flatten(1)->firstWhere('kod', 'word_tablolari');
+        $this->assertFalse($gorev()['yapildi'], 'Hiç gözden geçirilmemiş tablo görev olarak düşmeli');
+
+        $sayfa->set('wordSatirlar.1.hucreler.1', '24')
+            ->call('wordSatirSilToggle', 0)
+            ->call('wordSatirEkle')
+            ->set('wordSatirlar.3.hucreler.0', 'Uydu telefonu')
+            ->call('wordTabloKaydet', true)
+            ->assertSee('Düzenleniyor');
+
+        $t = HapWordTabloServisi::takipOku()['tablolar'][$id];
+        $this->assertSame('24', $t['satirlar'][1]['hucreler'][1]);
+        $this->assertSame(['hucre' => 1, 'silinen' => 1, 'eklenen' => 1], HapWordTabloServisi::degisiklikSayisi($t));
+        $this->assertSame(now()->timezone('Europe/Istanbul')->format('d.m.Y'), $t['son_guncelleme']);
+        $this->assertTrue($gorev()['yapildi']);
+
+        $sayfa->set('wordMetinEski', 'Bulunmayan ifade')->call('wordMetinEkle');
+        $this->assertSame([], HapWordTabloServisi::takipOku()['metin_degisiklikleri']);
+        $sayfa->set('wordMetinEski', 'Giriş metni')->set('wordMetinYeni', 'Giriş')->call('wordMetinEkle');
+        $this->assertSame(1, HapWordTabloServisi::takipOku()['metin_degisiklikleri'][0]['adet']);
+
+        $sayfa->call('wordTabloTakiptenCikar', $id);
+        $this->assertSame([], HapWordTabloServisi::takipOku()['tablolar']);
+    }
+}

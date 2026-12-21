@@ -9,8 +9,10 @@ use App\Support\HapFormIndirmeServisi;
 use App\Support\HapIkPersonelServisi;
 use App\Support\HapKolaylikServisi;
 use App\Support\HapKrizVeAltyapiServisi;
+use App\Support\HapOfisGorevleriServisi;
 use App\Support\HapOyeTebligServisi;
 use App\Support\HapRehberVeArsivServisi;
+use App\Support\HapWordTabloServisi;
 use App\Support\HapYonetimServisi;
 use App\Support\HapYoraVeBakimServisi;
 use BackedEnum;
@@ -61,6 +63,7 @@ class HapYonetimi extends Page
     protected static ?string $navigationLabel = 'HAP (Hastane Afet Planı)';
 
     public const SEKMELER = [
+        'ofis' => '0. Ofis Görevlerim',
         'ayarlar' => '1. Yıllık Ayarlar',
         'oye' => '2. OYE & Şema',
         'sorumlular' => '3. Birim Sorumluları',
@@ -75,10 +78,26 @@ class HapYonetimi extends Page
         'eylem' => '12. Eylem, KAISER & EBYS',
         'eksikler' => '13. Eksikler & Teyit',
         'cikti' => '14. Devir, Excel & Word',
+        'word' => '15. Word Tablo Takibi',
     ];
 
-    #[Url(as: 'sekme', history: true, except: 'ayarlar')]
-    public string $aktifSekme = 'ayarlar';
+    #[Url(as: 'sekme', history: true, except: 'ofis')]
+    public string $aktifSekme = 'ofis';
+
+    /** Ofis Görevlerim: görev notları (kod => not) ve personel değişikliği bildirimi */
+    public array $ofisNotlar = [];
+
+    public bool $ofisDegisimIdari = false;
+
+    public string $ofisDegisimKisi = '';
+
+    public string $ofisDegisimEski = '';
+
+    public string $ofisDegisimYeni = '';
+
+    public string $ofisDegisimNeden = '';
+
+    public string $ofisYeniDegisiklikKonu = '';
 
     /** @var array<string, mixed> */
     public array $veri = [];
@@ -171,8 +190,435 @@ class HapYonetimi extends Page
 
         $this->veri = HapYonetimServisi::veriOku();
         if (! array_key_exists($this->aktifSekme, self::SEKMELER)) {
-            $this->aktifSekme = 'ayarlar';
+            $this->aktifSekme = 'ofis';
         }
+    }
+
+    /** @return array<string, mixed> */
+    #[Computed]
+    public function ofisGorevleri(): array
+    {
+        return HapOfisGorevleriServisi::liste($this->veri);
+    }
+
+    private function isleyenAdi(): string
+    {
+        return (string) (auth()->user()?->name ?: 'HAP Ofisi');
+    }
+
+    public function ofisGorevIsaretle(string $kod): void
+    {
+        try {
+            $this->veri = HapOfisGorevleriServisi::isaretle($this->veri, $kod, (string) ($this->ofisNotlar[$kod] ?? ''), $this->isleyenAdi());
+            $yapildi = (bool) ($this->veri['ofis_gorevleri'][$kod]['yapildi'] ?? false);
+            $baslik = (string) (HapOfisGorevleriServisi::tanimlar()[$kod]['baslik'] ?? $kod);
+            $this->veri = HapYonetimServisi::veriKaydet($this->veri, 'Ofis Görevi '.($yapildi ? 'Tamamlandı' : 'Geri Alındı'), $baslik);
+            unset($this->ofisGorevleri, $this->mevzuat);
+            Notification::make()->title($yapildi ? 'Görev tamamlandı olarak işaretlendi' : 'Görev yeniden bekliyor')->body($baslik)->success()->send();
+        } catch (Throwable $e) {
+            Notification::make()->title('İşaretlenemedi')->body($e->getMessage())->danger()->send();
+        }
+    }
+
+    public function ofisEkipDegisikligiBildir(): void
+    {
+        if ($this->ofisDegisimIdari) {
+            // Md. 15/1: idari (OYE/şema) değişikliği anında işlenir — mevcut sihirbaz
+            $this->aktifSekme = 'oye';
+            Notification::make()->title('İdari görev değişikliği anında işlenir')
+                ->body('OYE sekmesindeki Yönetici Değişikliği Sihirbazı ile kaydedin; Tablo 2 ve tebliğ kendiliğinden güncellenir.')
+                ->info()->send();
+
+            return;
+        }
+
+        try {
+            $this->veri = HapOfisGorevleriServisi::ekipDegisikligiEkle($this->veri, [
+                'kisi' => $this->ofisDegisimKisi,
+                'eski_gorev' => $this->ofisDegisimEski,
+                'yeni_gorev' => $this->ofisDegisimYeni,
+                'neden' => $this->ofisDegisimNeden,
+            ]);
+            $this->veri = HapYonetimServisi::veriKaydet($this->veri, 'Ekip Değişikliği Bildirildi (Md. 15/1)', $this->ofisDegisimKisi);
+            $this->ofisDegisimKisi = $this->ofisDegisimEski = $this->ofisDegisimYeni = $this->ofisDegisimNeden = '';
+            unset($this->ofisGorevleri);
+            Notification::make()->title('Ekip değişikliği bekleyen listeye eklendi')->body('Temmuz / Ocak toplu güncellemesinde Tablo 2’ye işlenecek.')->success()->send();
+        } catch (Throwable $e) {
+            Notification::make()->title('Eklenemedi')->body($e->getMessage())->warning()->send();
+        }
+    }
+
+    public function ofisEkipDegisikligiSil(int $index): void
+    {
+        $liste = (array) ($this->veri['bekleyen_ekip_degisiklikleri'] ?? []);
+        if (! isset($liste[$index])) {
+            return;
+        }
+        $kisi = (string) ($liste[$index]['kisi'] ?? '');
+        unset($liste[$index]);
+        $this->veri['bekleyen_ekip_degisiklikleri'] = array_values($liste);
+        $this->veri = HapYonetimServisi::veriKaydet($this->veri, 'Bekleyen Ekip Değişikliği Silindi', $kisi);
+        unset($this->ofisGorevleri);
+    }
+
+    public function ofisEkipDegisiklikleriniIsle(): void
+    {
+        $sonuc = HapOfisGorevleriServisi::ekipDegisiklikleriniIsle($this->veri, $this->isleyenAdi());
+        if ($sonuc['sayi'] === 0) {
+            Notification::make()->title('Bekleyen ekip değişikliği yok')->info()->send();
+
+            return;
+        }
+        $this->veri = HapYonetimServisi::veriKaydet($sonuc['veri'], 'Ekip Değişiklikleri Tablo 2’ye İşlendi (Md. 15/1)', "{$sonuc['sayi']} değişiklik");
+        unset($this->ofisGorevleri);
+        Notification::make()->title("{$sonuc['sayi']} değişiklik Tablo 2’ye işlendi")->body('Değişiklik çizelgesini inceleme makamına bildirmeyi unutmayın.')->success()->send();
+    }
+
+    public function ofisDegisiklikEkle(): void
+    {
+        $konu = trim($this->ofisYeniDegisiklikKonu);
+        if ($konu === '') {
+            Notification::make()->title('Değişikliğin konusunu yazın')->warning()->send();
+
+            return;
+        }
+        $liste = (array) ($this->veri['degisiklik_kayitlari'] ?? []);
+        $liste[] = [
+            'no' => count($liste) + 1,
+            'konu' => $konu,
+            'tarih' => now()->timezone('Europe/Istanbul')->format('d.m.Y'),
+            'isleyen' => $this->isleyenAdi(),
+        ];
+        $this->veri['degisiklik_kayitlari'] = $liste;
+        $this->veri = HapYonetimServisi::veriKaydet($this->veri, 'Tablo 2 Değişiklik Kaydı Eklendi', $konu);
+        $this->ofisYeniDegisiklikKonu = '';
+    }
+
+    public function ofisDegisiklikSil(int $index): void
+    {
+        $liste = (array) ($this->veri['degisiklik_kayitlari'] ?? []);
+        if (! isset($liste[$index])) {
+            return;
+        }
+        $konu = (string) ($liste[$index]['konu'] ?? '');
+        unset($liste[$index]);
+        $liste = array_values($liste);
+        foreach ($liste as $i => $satir) {
+            $liste[$i]['no'] = $i + 1;
+        }
+        $this->veri['degisiklik_kayitlari'] = $liste;
+        $this->veri = HapYonetimServisi::veriKaydet($this->veri, 'Tablo 2 Değişiklik Kaydı Silindi', $konu);
+    }
+
+    // ───────────────────────── Word Tablo Takibi ─────────────────────────
+
+    public string $wordSablon = '';
+
+    public string $wordArama = '';
+
+    public bool $wordYalnizOneri = true;
+
+    public string $wordYeniAd = '';
+
+    public int $wordYeniPeriyot = 6;
+
+    public string $wordYeniSorumlu = '';
+
+    public ?string $wordDuzenlenenId = null;
+
+    /** @var array<int, array{durum: string, kaynak: ?int, hucreler: array<int, string>}> */
+    public array $wordSatirlar = [];
+
+    public string $wordMetinEski = '';
+
+    public string $wordMetinYeni = '';
+
+    public ?int $wordMetinSayisi = null;
+
+    public function wordSablonYolu(): ?string
+    {
+        $adlar = array_column($this->sablonlar, 'ad');
+        if ($adlar === []) {
+            return null;
+        }
+        if (! in_array($this->wordSablon, $adlar, true)) {
+            $this->wordSablon = (string) $adlar[0];
+        }
+
+        return HapYonetimServisi::sablonKlasoru().DIRECTORY_SEPARATOR.basename($this->wordSablon);
+    }
+
+    /** @return array{taranmis: bool, toplam: int, liste: list<array<string, mixed>>} */
+    #[Computed]
+    public function wordDizin(): array
+    {
+        $yol = $this->wordSablonYolu();
+        $dizin = $yol !== null ? HapWordTabloServisi::dizin($yol, false) : [];
+        $takipte = [];
+        foreach ($this->wordTakip['tablolar'] as $t) {
+            if (($t['sablon'] ?? '') === $this->wordSablon) {
+                $takipte[(int) $t['sira']] = true;
+            }
+        }
+
+        $ara = mb_strtolower(trim($this->wordArama), 'UTF-8');
+        $liste = [];
+        foreach ($dizin as $d) {
+            if (isset($takipte[$d['sira']])) {
+                continue;
+            }
+            $metin = mb_strtolower($d['baslik'].' '.$d['metin_ozet'], 'UTF-8');
+            if ($ara !== '') {
+                if (! str_contains($metin, $ara) && (string) $d['sira'] !== $ara) {
+                    continue;
+                }
+            } elseif ($this->wordYalnizOneri) {
+                $uygun = false;
+                foreach (HapWordTabloServisi::ONERI_KELIMELERI as $k) {
+                    if (str_contains($metin, $k)) {
+                        $uygun = true;
+                        break;
+                    }
+                }
+                if (! $uygun) {
+                    continue;
+                }
+            }
+            $liste[] = $d;
+            if (count($liste) >= 60) {
+                break;
+            }
+        }
+
+        return ['taranmis' => $dizin !== [], 'toplam' => count($dizin), 'liste' => $liste];
+    }
+
+    /** @return array{tablolar: array<string, array<string, mixed>>, metin_degisiklikleri: list<array<string, mixed>>} */
+    #[Computed]
+    public function wordTakip(): array
+    {
+        return HapWordTabloServisi::takipOku();
+    }
+
+    private function wordTazele(): void
+    {
+        unset($this->wordTakip, $this->wordDizin, $this->ofisGorevleri);
+    }
+
+    public function wordSablonuTara(): void
+    {
+        $yol = $this->wordSablonYolu();
+        if ($yol === null) {
+            Notification::make()->title('Önce “14. Devir, Excel & Word” sekmesinden HAP Word şablonu yükleyin')->warning()->send();
+
+            return;
+        }
+        try {
+            $dizin = HapWordTabloServisi::dizin($yol);
+            $this->wordTazele();
+            Notification::make()->title(count($dizin).' tablo bulundu')->body('Takip etmek istediğiniz tabloyu listeden “Takibe al” ile seçin.')->success()->send();
+        } catch (Throwable $e) {
+            Notification::make()->title('Şablon taranamadı')->body($e->getMessage())->danger()->send();
+        }
+    }
+
+    public function wordTabloTakibeAl(int $sira): void
+    {
+        $yol = $this->wordSablonYolu();
+        if ($yol === null) {
+            return;
+        }
+        try {
+            $kayit = HapWordTabloServisi::takibeAl($yol, $sira, $this->wordYeniAd, $this->wordYeniPeriyot, $this->wordYeniSorumlu);
+            $this->wordYeniAd = '';
+            $this->wordTazele();
+            $this->wordTabloDuzenle($kayit['id']);
+            Notification::make()->title('Tablo takibe alındı')->body($kayit['ad'])->success()->send();
+        } catch (Throwable $e) {
+            Notification::make()->title('Takibe alınamadı')->body($e->getMessage())->warning()->send();
+        }
+    }
+
+    public function wordTabloDuzenle(?string $id): void
+    {
+        $t = $id !== null ? ($this->wordTakip['tablolar'][$id] ?? null) : null;
+        $this->wordDuzenlenenId = $t !== null ? $id : null;
+        $this->wordSatirlar = $t !== null ? array_values((array) $t['satirlar']) : [];
+    }
+
+    /** Düzenlenen tablonun sütun sayısı (en geniş satır). */
+    public function wordSutunSayisi(): int
+    {
+        $n = 1;
+        foreach ($this->wordSatirlar as $s) {
+            $n = max($n, count((array) ($s['hucreler'] ?? [])));
+        }
+
+        return $n;
+    }
+
+    public function wordSatirEkle(): void
+    {
+        if ($this->wordDuzenlenenId === null) {
+            return;
+        }
+        $son = end($this->wordSatirlar);
+        $hucre = $son !== false ? count((array) $son['hucreler']) : $this->wordSutunSayisi();
+        $this->wordSatirlar[] = ['durum' => 'yeni', 'kaynak' => null, 'hucreler' => array_fill(0, max(1, $hucre), '')];
+    }
+
+    public function wordSatirSilToggle(int $index): void
+    {
+        if (! isset($this->wordSatirlar[$index])) {
+            return;
+        }
+        $durum = $this->wordSatirlar[$index]['durum'] ?? 'orijinal';
+        if ($durum === 'yeni') {
+            unset($this->wordSatirlar[$index]);
+            $this->wordSatirlar = array_values($this->wordSatirlar);
+        } else {
+            $this->wordSatirlar[$index]['durum'] = $durum === 'silindi' ? 'orijinal' : 'silindi';
+        }
+    }
+
+    public function wordTabloKaydet(bool $gozdenGecirildi = true): void
+    {
+        $takip = HapWordTabloServisi::takipOku();
+        $id = $this->wordDuzenlenenId;
+        if ($id === null || ! isset($takip['tablolar'][$id])) {
+            return;
+        }
+        $t = $takip['tablolar'][$id];
+        $satirlar = [];
+        foreach ($this->wordSatirlar as $s) {
+            $satirlar[] = [
+                'durum' => in_array($s['durum'] ?? '', ['orijinal', 'silindi', 'yeni'], true) ? $s['durum'] : 'orijinal',
+                'kaynak' => isset($s['kaynak']) && $s['kaynak'] !== null ? (int) $s['kaynak'] : null,
+                'hucreler' => array_map(fn ($h) => (string) $h, array_values((array) ($s['hucreler'] ?? []))),
+            ];
+        }
+        $t['satirlar'] = $satirlar;
+        if ($gozdenGecirildi) {
+            $t['son_guncelleme'] = now()->timezone('Europe/Istanbul')->format('d.m.Y');
+        }
+        $takip['tablolar'][$id] = $t;
+        HapWordTabloServisi::takipKaydet($takip);
+        $this->wordTazele();
+
+        $sayi = HapWordTabloServisi::degisiklikSayisi($t);
+        $this->veri = HapYonetimServisi::veriKaydet(
+            $this->veri,
+            'Word Tablosu Güncellendi',
+            "{$t['ad']}: {$sayi['hucre']} hücre, {$sayi['eklenen']} yeni satır, {$sayi['silinen']} silinen satır."
+        );
+        Notification::make()->title('Tablo kaydedildi')
+            ->body("{$sayi['hucre']} hücre değişikliği, {$sayi['eklenen']} yeni, {$sayi['silinen']} silinen satır. Word indirirken yerine yazılır.")
+            ->success()->send();
+    }
+
+    public function wordTabloAyarKaydet(string $id, string $ad, int $periyot, string $sorumlu): void
+    {
+        $takip = HapWordTabloServisi::takipOku();
+        if (! isset($takip['tablolar'][$id])) {
+            return;
+        }
+        $takip['tablolar'][$id]['ad'] = trim($ad) !== '' ? trim($ad) : $takip['tablolar'][$id]['ad'];
+        $takip['tablolar'][$id]['periyot_ay'] = in_array($periyot, [1, 3, 6, 12], true) ? $periyot : 6;
+        $takip['tablolar'][$id]['sorumlu'] = trim($sorumlu);
+        HapWordTabloServisi::takipKaydet($takip);
+        $this->wordTazele();
+    }
+
+    public function wordTabloOrijinaleDon(): void
+    {
+        $t = $this->wordDuzenlenenId !== null ? ($this->wordTakip['tablolar'][$this->wordDuzenlenenId] ?? null) : null;
+        if ($t === null) {
+            return;
+        }
+        $this->wordSatirlar = array_map(
+            fn (array $h, int $i) => ['durum' => 'orijinal', 'kaynak' => $i, 'hucreler' => $h],
+            (array) $t['orijinal'],
+            array_keys((array) $t['orijinal'])
+        );
+        Notification::make()->title('Şablondaki hâline döndürüldü')->body('Kalıcı olması için “Kaydet”e basın.')->info()->send();
+    }
+
+    public function wordTabloTakiptenCikar(string $id): void
+    {
+        $takip = HapWordTabloServisi::takipOku();
+        $ad = (string) ($takip['tablolar'][$id]['ad'] ?? '');
+        unset($takip['tablolar'][$id]);
+        HapWordTabloServisi::takipKaydet($takip);
+        if ($this->wordDuzenlenenId === $id) {
+            $this->wordTabloDuzenle(null);
+        }
+        $this->wordTazele();
+        Notification::make()->title('Takipten çıkarıldı')->body($ad.' — Word’de şablondaki hâli kalır.')->success()->send();
+    }
+
+    public function wordMetinSay(): void
+    {
+        $yol = $this->wordSablonYolu();
+        $eski = $this->wordMetinEski;
+        if ($yol === null || trim($eski) === '') {
+            $this->wordMetinSayisi = null;
+
+            return;
+        }
+        try {
+            $this->wordMetinSayisi = HapWordTabloServisi::metinSay(HapWordTabloServisi::sablonMetni($yol), $eski);
+        } catch (Throwable $e) {
+            $this->wordMetinSayisi = null;
+            Notification::make()->title('Şablon okunamadı')->body($e->getMessage())->danger()->send();
+        }
+    }
+
+    public function wordMetinEkle(): void
+    {
+        if (trim($this->wordMetinEski) === '') {
+            Notification::make()->title('Değişecek eski metni yazın')->warning()->send();
+
+            return;
+        }
+        $this->wordMetinSay();
+        if ($this->wordMetinSayisi === 0) {
+            Notification::make()->title('Bu metin şablonda bulunamadı')->body('Word’deki yazımı birebir (büyük/küçük harf, boşluk) kopyalayın.')->warning()->send();
+
+            return;
+        }
+        $takip = HapWordTabloServisi::takipOku();
+        $takip['metin_degisiklikleri'][] = [
+            'eski' => $this->wordMetinEski,
+            'yeni' => $this->wordMetinYeni,
+            'adet' => $this->wordMetinSayisi,
+            'aktif' => true,
+            'tarih' => now()->timezone('Europe/Istanbul')->format('d.m.Y'),
+            'isleyen' => $this->isleyenAdi(),
+        ];
+        HapWordTabloServisi::takipKaydet($takip);
+        $this->wordMetinEski = $this->wordMetinYeni = '';
+        $this->wordMetinSayisi = null;
+        $this->wordTazele();
+        Notification::make()->title('Metin değişikliği eklendi')->body('Word indirirken uygulanır.')->success()->send();
+    }
+
+    public function wordMetinAktifToggle(int $index): void
+    {
+        $takip = HapWordTabloServisi::takipOku();
+        if (isset($takip['metin_degisiklikleri'][$index])) {
+            $takip['metin_degisiklikleri'][$index]['aktif'] = empty($takip['metin_degisiklikleri'][$index]['aktif']);
+            HapWordTabloServisi::takipKaydet($takip);
+            $this->wordTazele();
+        }
+    }
+
+    public function wordMetinSil(int $index): void
+    {
+        $takip = HapWordTabloServisi::takipOku();
+        unset($takip['metin_degisiklikleri'][$index]);
+        $takip['metin_degisiklikleri'] = array_values($takip['metin_degisiklikleri']);
+        HapWordTabloServisi::takipKaydet($takip);
+        $this->wordTazele();
     }
 
     public function sekmeSec(string $sekme): void
@@ -636,11 +1082,11 @@ class HapYonetimi extends Page
                 ->success()
                 ->send();
         } catch (Throwable $e) {
-        Notification::make()
-            ->title('Arşiv yüklenemedi')
-            ->body($e->getMessage())
-            ->danger()
-            ->send();
+            Notification::make()
+                ->title('Arşiv yüklenemedi')
+                ->body($e->getMessage())
+                ->danger()
+                ->send();
         }
     }
 
@@ -1714,6 +2160,21 @@ class HapYonetimi extends Page
     }
 
     /** Tek şablon varsa doğrudan .docx, birden fazla şablon varsa toplu .zip indirir. */
+    /** Word üretiminde takipteki tabloların sonucunu bildirir; bulunamayan tablo sessizce geçilmez. */
+    private function tabloRaporuBildir(array $rapor): void
+    {
+        if (($rapor['tablo'] ?? 0) > 0) {
+            Notification::make()->title("Word tabloları güncellendi: {$rapor['tablo']} tablo")
+                ->body("{$rapor['hucre']} hücre, {$rapor['satir_eklenen']} yeni satır, {$rapor['satir_silinen']} silinen satır yerine yazıldı.")
+                ->success()->send();
+        }
+        if (! empty($rapor['uyarilar'])) {
+            Notification::make()->title('Bazı takip tabloları Word’e yazılamadı')
+                ->body(implode(' ', (array) $rapor['uyarilar']))
+                ->danger()->persistent()->send();
+        }
+    }
+
     public function anaCiktiIndir(bool $kvkk = false): ?StreamedResponse
     {
         $sablonlar = $this->sablonlar;
@@ -1732,7 +2193,9 @@ class HapYonetimi extends Page
                 'dosya' => $sonuc['indir_ad'],
                 'duzeltme' => $sonuc['duzeltme'],
                 'kvkk_maske' => $sonuc['kvkk_maske'],
+                'tablo_rapor' => $sonuc['tablo_rapor'],
             ]];
+            $this->tabloRaporuBildir($sonuc['tablo_rapor']);
 
             $tip = $kvkk ? 'KVKK Maskeli Word Üretildi' : 'İç Nüsha Word Üretildi';
             $this->veri = HapYonetimServisi::veriKaydet(
@@ -1768,6 +2231,9 @@ class HapYonetimi extends Page
         try {
             $sonuc = HapYonetimServisi::topluZipUret($this->veri, $kvkk);
             $this->sonUretimOzeti = $sonuc['ozet'];
+            foreach ($sonuc['ozet'] as $o) {
+                $this->tabloRaporuBildir((array) ($o['tablo_rapor'] ?? []));
+            }
 
             $toplamDuzeltme = array_sum(array_column($sonuc['ozet'], 'duzeltme'));
             $toplamMaske = array_sum(array_column($sonuc['ozet'], 'kvkk_maske'));

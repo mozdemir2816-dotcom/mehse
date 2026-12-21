@@ -1,0 +1,710 @@
+<?php
+
+namespace App\Support;
+
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\File;
+use RuntimeException;
+use ZipArchive;
+
+/**
+ * HAP Word şablonundaki tabloları tarar, takibe alınan tabloları okur ve Word üretiminde yalnız değişen
+ * hücreleri (ve eklenen/silinen satırları) şablon biçimini bozmadan yerine yazar.
+ *
+ * - document.xml ~139 MB: bütün belgeye regex uygulanmaz; strpos ile akış taraması yapılır.
+ * - Tablo kimliği: üst düzey tablo sırası + parmak izi (ilk iki satırın metni). Sıra tutmazsa parmak iziyle aranır.
+ * - Resim, iç içe tablo, alan kodu veya içerik denetimi olan hücre kilitlidir; asla yazılmaz.
+ * - Takip verisi ayrı dosyada (word_takip.json) tutulur; Livewire durumunu büyütmez.
+ */
+class HapWordTabloServisi
+{
+    private const KILIT_ISARETLERI = ['<w:drawing', '<w:pict', '<w:object', '<w:fldSimple', '<w:instrText', '<w:sdt', '<w:txbxContent'];
+
+    public const ONERI_KELIMELERI = ['72 saat', 'ekipman', 'jeneratör', 'malzeme', 'cihaz', 'telsiz', 'stok', 'yelek', 'biyomedikal', 'araç', 'oksijen', 'yakıt'];
+
+    // ───────────────────────── Takip verisi (ayrı dosya) ─────────────────────────
+
+    public static function takipYolu(): string
+    {
+        return HapYonetimServisi::anaKlasor().DIRECTORY_SEPARATOR.'word_takip.json';
+    }
+
+    /** @return array{tablolar: array<string, array<string, mixed>>, metin_degisiklikleri: list<array<string, mixed>>} */
+    public static function takipOku(): array
+    {
+        $yol = self::takipYolu();
+        $ham = is_file($yol) ? json_decode((string) file_get_contents($yol), true) : null;
+        $ham = is_array($ham) ? $ham : [];
+
+        return [
+            'tablolar' => is_array($ham['tablolar'] ?? null) ? $ham['tablolar'] : [],
+            'metin_degisiklikleri' => is_array($ham['metin_degisiklikleri'] ?? null) ? array_values($ham['metin_degisiklikleri']) : [],
+        ];
+    }
+
+    public static function takipKaydet(array $takip): void
+    {
+        File::ensureDirectoryExists(HapYonetimServisi::anaKlasor());
+        file_put_contents(self::takipYolu(), json_encode($takip, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+    }
+
+    /**
+     * Şablondan tabloyu okuyup takibe alır.
+     *
+     * @return array<string, mixed> takibe alınan kayıt
+     */
+    public static function takibeAl(string $sablonYolu, int $sira, string $ad, int $periyotAy, string $sorumlu = ''): array
+    {
+        $takip = self::takipOku();
+        foreach ($takip['tablolar'] as $t) {
+            if ((int) ($t['sira'] ?? -1) === $sira && ($t['sablon'] ?? '') === basename($sablonYolu)) {
+                throw new RuntimeException('Bu tablo zaten takipte: '.($t['ad'] ?? ''));
+            }
+        }
+
+        $okunan = self::tabloOku(self::belgeOku($sablonYolu), $sira);
+        $baslik = '';
+        foreach (self::dizin($sablonYolu) as $d) {
+            if ($d['sira'] === $sira) {
+                $baslik = $d['baslik'];
+            }
+        }
+
+        $id = 'WT'.substr(md5($sira.'|'.$okunan['parmak_izi'].'|'.microtime()), 0, 10);
+        $kayit = [
+            'id' => $id,
+            'ad' => trim($ad) !== '' ? trim($ad) : ($baslik !== '' ? $baslik : "Tablo {$sira}"),
+            'sira' => $sira,
+            'parmak_izi' => $okunan['parmak_izi'],
+            'baslik' => $baslik,
+            'sablon' => basename($sablonYolu),
+            'periyot_ay' => in_array($periyotAy, [1, 3, 6, 12], true) ? $periyotAy : 6,
+            'sorumlu' => trim($sorumlu),
+            'alinma_tarihi' => now()->timezone('Europe/Istanbul')->format('d.m.Y'),
+            'son_guncelleme' => '',
+            'orijinal' => $okunan['orijinal'],
+            'kilitli' => $okunan['kilitli'],
+            'satirlar' => array_map(
+                fn (array $h, int $i) => ['durum' => 'orijinal', 'kaynak' => $i, 'hucreler' => $h],
+                $okunan['orijinal'],
+                array_keys($okunan['orijinal'])
+            ),
+        ];
+
+        $takip['tablolar'][$id] = $kayit;
+        self::takipKaydet($takip);
+
+        return $kayit;
+    }
+
+    /** Değişen hücre, silinen ve eklenen satır sayısı. @return array{hucre: int, silinen: int, eklenen: int} */
+    public static function degisiklikSayisi(array $tablo): array
+    {
+        $hucre = $silinen = $eklenen = 0;
+        foreach ((array) ($tablo['satirlar'] ?? []) as $s) {
+            if (($s['durum'] ?? '') === 'yeni') {
+                $eklenen++;
+
+                continue;
+            }
+            if (($s['durum'] ?? '') === 'silindi') {
+                $silinen++;
+
+                continue;
+            }
+            $k = (int) ($s['kaynak'] ?? -1);
+            foreach ((array) ($s['hucreler'] ?? []) as $j => $metin) {
+                if (empty($tablo['kilitli'][$k][$j]) && (string) $metin !== (string) ($tablo['orijinal'][$k][$j] ?? '')) {
+                    $hucre++;
+                }
+            }
+        }
+
+        return ['hucre' => $hucre, 'silinen' => $silinen, 'eklenen' => $eklenen];
+    }
+
+    /** Periyodu dolan veya hiç güncellenmemiş takip tablosu mu? */
+    public static function suresiDoldu(array $tablo): bool
+    {
+        $son = trim((string) ($tablo['son_guncelleme'] ?? ''));
+        if ($son === '') {
+            return true;
+        }
+        try {
+            $tarih = Carbon::createFromFormat('d.m.Y', $son, 'Europe/Istanbul')->startOfDay();
+        } catch (\Throwable) {
+            return true;
+        }
+
+        return $tarih->addMonths(max(1, (int) ($tablo['periyot_ay'] ?? 6)))->isPast();
+    }
+
+    // ───────────────────────── Şablon tarama ve önbellek ─────────────────────────
+
+    public static function belgeOku(string $sablonYolu): string
+    {
+        $zip = new ZipArchive;
+        if (! is_file($sablonYolu) || $zip->open($sablonYolu) !== true) {
+            throw new RuntimeException('Word şablonu açılamadı: '.basename($sablonYolu));
+        }
+        $xml = $zip->getFromName('word/document.xml');
+        $zip->close();
+        if (! is_string($xml) || $xml === '') {
+            throw new RuntimeException('Şablonda word/document.xml bulunamadı.');
+        }
+
+        return $xml;
+    }
+
+    private static function onbellekAnahtari(string $sablonYolu): string
+    {
+        return md5(basename($sablonYolu).'|'.filesize($sablonYolu).'|'.filemtime($sablonYolu));
+    }
+
+    private static function onbellekKlasoru(): string
+    {
+        return HapYonetimServisi::anaKlasor().DIRECTORY_SEPARATOR.'onbellek';
+    }
+
+    /**
+     * Önbellekli tablo dizini (yoksa şablonu tarar, metni de çıkarır).
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function dizin(string $sablonYolu, bool $tara = true): array
+    {
+        $anahtar = self::onbellekAnahtari($sablonYolu);
+        $dizinYolu = self::onbellekKlasoru().DIRECTORY_SEPARATOR."tablo_dizini_{$anahtar}.json";
+        if (is_file($dizinYolu)) {
+            $d = json_decode((string) file_get_contents($dizinYolu), true);
+            if (is_array($d)) {
+                return $d;
+            }
+        }
+        if (! $tara) {
+            return [];
+        }
+
+        @ini_set('memory_limit', '1024M');
+        @set_time_limit(300);
+        $xml = self::belgeOku($sablonYolu);
+        $dizin = self::tara($xml);
+        File::ensureDirectoryExists(self::onbellekKlasoru());
+        file_put_contents($dizinYolu, json_encode($dizin, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+        file_put_contents(self::onbellekKlasoru().DIRECTORY_SEPARATOR."sablon_metni_{$anahtar}.txt", self::metinCikar($xml));
+
+        return $dizin;
+    }
+
+    public static function sablonMetni(string $sablonYolu): string
+    {
+        self::dizin($sablonYolu);
+        $yol = self::onbellekKlasoru().DIRECTORY_SEPARATOR.'sablon_metni_'.self::onbellekAnahtari($sablonYolu).'.txt';
+
+        return is_file($yol) ? (string) file_get_contents($yol) : '';
+    }
+
+    /** @return list<array{sira: int, parmak_izi: string, baslik: string, ilk_satir: string, satir: int, sutun: int, metin_ozet: string}> */
+    public static function tara(string $xml): array
+    {
+        $dizin = [];
+        foreach (self::tabloAraliklari($xml) as $sira => [$bas, $son]) {
+            $tablo = substr($xml, $bas, $son - $bas);
+            $satirlar = self::elemanlar($tablo, 'w:tr');
+            $metinler = [];
+            $sutun = 0;
+            foreach ($satirlar as [$rb, $rs]) {
+                $satir = substr($tablo, $rb, $rs - $rb);
+                $hucreler = array_map(
+                    fn (array $h) => self::tekSatir(self::hucreMetni(substr($satir, $h[0], $h[1] - $h[0]))),
+                    self::elemanlar($satir, 'w:tc')
+                );
+                $sutun = max($sutun, count($hucreler));
+                $metinler[] = $hucreler;
+                if (count($metinler) >= 6 && mb_strlen(implode(' ', array_merge(...$metinler)), 'UTF-8') > 600) {
+                    break;
+                }
+            }
+
+            $dizin[] = [
+                'sira' => $sira,
+                'parmak_izi' => self::parmakIziMetinden($metinler),
+                'baslik' => self::oncekiBaslik($xml, $bas),
+                'ilk_satir' => mb_substr(implode(' | ', $metinler[0] ?? []), 0, 200, 'UTF-8'),
+                'satir' => count($satirlar),
+                'sutun' => $sutun,
+                'metin_ozet' => mb_substr(implode(' ', array_map(fn ($r) => implode(' ', $r), $metinler)), 0, 600, 'UTF-8'),
+            ];
+        }
+
+        return $dizin;
+    }
+
+    /** Belgedeki tüm paragraf metinleri, her paragraf bir satır (metin sayımı için). */
+    public static function metinCikar(string $xml): string
+    {
+        $parcalar = [];
+        $pos = 0;
+        $len = strlen($xml);
+        while ($pos < $len) {
+            $son = strpos($xml, '</w:p>', $pos);
+            if ($son === false) {
+                break;
+            }
+            $parca = substr($xml, $pos, $son - $pos);
+            $pos = $son + 6;
+            $bas = strrpos($parca, '<w:p>');
+            $bas2 = strrpos($parca, '<w:p ');
+            $bas = max($bas === false ? -1 : $bas, $bas2 === false ? -1 : $bas2);
+            if ($bas < 0 || strpos($parca, '<w:t', $bas) === false) {
+                continue;
+            }
+            $metin = self::paragrafMetni(substr($parca, $bas));
+            if ($metin !== '') {
+                $parcalar[] = $metin;
+            }
+        }
+
+        return implode("\n", $parcalar)."\n";
+    }
+
+    public static function metinSay(string $metin, string $aranan): int
+    {
+        return $aranan === '' ? 0 : substr_count($metin, $aranan);
+    }
+
+    // ───────────────────────── Okuma ─────────────────────────
+
+    /** @return array{orijinal: list<list<string>>, kilitli: list<list<bool>>, parmak_izi: string} */
+    public static function tabloOku(string $xml, int $sira): array
+    {
+        $araliklar = self::tabloAraliklari($xml);
+        if (! isset($araliklar[$sira])) {
+            throw new RuntimeException("Şablonda {$sira} sıralı tablo yok.");
+        }
+        [$bas, $son] = $araliklar[$sira];
+
+        return self::tabloIcerigi(substr($xml, $bas, $son - $bas));
+    }
+
+    /** @return array{orijinal: list<list<string>>, kilitli: list<list<bool>>, parmak_izi: string} */
+    private static function tabloIcerigi(string $tablo): array
+    {
+        $orijinal = $kilitli = [];
+        foreach (self::elemanlar($tablo, 'w:tr') as [$rb, $rs]) {
+            $satir = substr($tablo, $rb, $rs - $rb);
+            $m = $k = [];
+            foreach (self::elemanlar($satir, 'w:tc') as [$hb, $hs]) {
+                $hucre = substr($satir, $hb, $hs - $hb);
+                $m[] = self::hucreMetni($hucre);
+                $k[] = self::hucreKilitliMi($hucre);
+            }
+            $orijinal[] = $m;
+            $kilitli[] = $k;
+        }
+
+        $ilkIki = array_map(fn (array $r) => array_map([self::class, 'tekSatir'], $r), array_slice($orijinal, 0, 2));
+
+        return ['orijinal' => $orijinal, 'kilitli' => $kilitli, 'parmak_izi' => self::parmakIziMetinden($ilkIki)];
+    }
+
+    // ───────────────────────── Uygulama (Word üretimi) ─────────────────────────
+
+    /**
+     * @param  array<int|string, array<string, mixed>>  $takipTablolari
+     * @return array{xml: string, rapor: array{tablo: int, hucre: int, satir_eklenen: int, satir_silinen: int, uyarilar: list<string>}}
+     */
+    public static function uygula(string $xml, array $takipTablolari): array
+    {
+        $rapor = ['tablo' => 0, 'hucre' => 0, 'satir_eklenen' => 0, 'satir_silinen' => 0, 'uyarilar' => []];
+        if ($takipTablolari === []) {
+            return ['xml' => $xml, 'rapor' => $rapor];
+        }
+
+        $araliklar = self::tabloAraliklari($xml);
+        $parmakIzleri = null;
+        $degisimler = [];
+        $kullanilan = [];
+
+        foreach ($takipTablolari as $t) {
+            $ad = (string) ($t['ad'] ?? 'Tablo');
+            $sayi = self::degisiklikSayisi($t);
+            if ($sayi['hucre'] + $sayi['silinen'] + $sayi['eklenen'] === 0) {
+                continue;
+            }
+
+            $sira = (int) ($t['sira'] ?? -1);
+            $hedef = null;
+            if (isset($araliklar[$sira]) && self::araliktanParmakIzi($xml, $araliklar[$sira]) === ($t['parmak_izi'] ?? '')) {
+                $hedef = $sira;
+            } else {
+                $parmakIzleri ??= array_map(fn (array $a) => self::araliktanParmakIzi($xml, $a), $araliklar);
+                $bulunan = array_keys($parmakIzleri, (string) ($t['parmak_izi'] ?? ''), true);
+                if (count($bulunan) === 1) {
+                    $hedef = $bulunan[0];
+                }
+            }
+
+            if ($hedef === null || isset($kullanilan[$hedef])) {
+                $rapor['uyarilar'][] = "“{$ad}” tablosu şablonda bulunamadı (sıra {$sira}); Word’e yazılmadı.";
+
+                continue;
+            }
+            $kullanilan[$hedef] = true;
+
+            [$bas, $son] = $araliklar[$hedef];
+            [$yeniTablo, $sayac] = self::tabloyuYenidenKur(substr($xml, $bas, $son - $bas), $t);
+            $degisimler[] = [$bas, $son, $yeniTablo];
+            $rapor['tablo']++;
+            $rapor['hucre'] += $sayac['hucre'];
+            $rapor['satir_eklenen'] += $sayac['eklenen'];
+            $rapor['satir_silinen'] += $sayac['silinen'];
+        }
+
+        if ($degisimler === []) {
+            return ['xml' => $xml, 'rapor' => $rapor];
+        }
+
+        usort($degisimler, fn (array $a, array $b) => $a[0] <=> $b[0]);
+        $parcalar = [];
+        $son = 0;
+        foreach ($degisimler as [$b, $s, $yeni]) {
+            $parcalar[] = substr($xml, $son, $b - $son);
+            $parcalar[] = $yeni;
+            $son = $s;
+        }
+        $parcalar[] = substr($xml, $son);
+
+        return ['xml' => implode('', $parcalar), 'rapor' => $rapor];
+    }
+
+    /** @return array{0: string, 1: array{hucre: int, eklenen: int, silinen: int}} */
+    private static function tabloyuYenidenKur(string $tablo, array $t): array
+    {
+        $satirAraliklari = self::elemanlar($tablo, 'w:tr');
+        $sayac = ['hucre' => 0, 'eklenen' => 0, 'silinen' => 0];
+        if ($satirAraliklari === []) {
+            return [$tablo, $sayac];
+        }
+
+        $kaynakDurum = [];
+        $yeniSatirlar = [];
+        foreach ((array) ($t['satirlar'] ?? []) as $s) {
+            if (($s['durum'] ?? '') === 'yeni') {
+                $yeniSatirlar[] = (array) ($s['hucreler'] ?? []);
+            } elseif (isset($s['kaynak'])) {
+                $kaynakDurum[(int) $s['kaynak']] = $s;
+            }
+        }
+
+        $parcalar = [substr($tablo, 0, $satirAraliklari[0][0])];
+        $sonSatirXml = '';
+        foreach ($satirAraliklari as $i => [$rb, $rs]) {
+            if ($i > 0) {
+                $parcalar[] = substr($tablo, $satirAraliklari[$i - 1][1], $rb - $satirAraliklari[$i - 1][1]);
+            }
+            $satir = substr($tablo, $rb, $rs - $rb);
+            $sonSatirXml = $satir;
+            $durum = $kaynakDurum[$i] ?? null;
+
+            if ($durum !== null && ($durum['durum'] ?? '') === 'silindi') {
+                $sayac['silinen']++;
+
+                continue;
+            }
+
+            if ($durum !== null) {
+                $degisen = [];
+                foreach ((array) ($durum['hucreler'] ?? []) as $j => $metin) {
+                    if (empty($t['kilitli'][$i][$j]) && (string) $metin !== (string) ($t['orijinal'][$i][$j] ?? '')) {
+                        $degisen[(int) $j] = (string) $metin;
+                    }
+                }
+                if ($degisen !== []) {
+                    [$satir, $n] = self::satirHucreleriniYaz($satir, $degisen, false);
+                    $sayac['hucre'] += $n;
+                }
+            }
+            $parcalar[] = $satir;
+        }
+
+        foreach ($yeniSatirlar as $hucreler) {
+            $kopya = preg_replace(['/\sw14:(?:paraId|textId)="[^"]*"/', '/<w:vMerge(?:\s[^>]*)?\/>/'], '', $sonSatirXml) ?? $sonSatirXml;
+            $hepsi = [];
+            $hucreSayisi = count(self::elemanlar($kopya, 'w:tc'));
+            for ($j = 0; $j < $hucreSayisi; $j++) {
+                $hepsi[$j] = (string) ($hucreler[$j] ?? '');
+            }
+            [$kopya] = self::satirHucreleriniYaz($kopya, $hepsi, true);
+            $parcalar[] = $kopya;
+            $sayac['eklenen']++;
+        }
+
+        $parcalar[] = substr($tablo, end($satirAraliklari)[1]);
+
+        return [implode('', $parcalar), $sayac];
+    }
+
+    /** @param array<int, string> $degisen @return array{0: string, 1: int} */
+    private static function satirHucreleriniYaz(string $satir, array $degisen, bool $kilitliyiDeYaz): array
+    {
+        $hucreler = self::elemanlar($satir, 'w:tc');
+        $parcalar = [];
+        $son = 0;
+        $n = 0;
+        foreach ($hucreler as $j => [$hb, $hs]) {
+            if (! array_key_exists($j, $degisen)) {
+                continue;
+            }
+            $hucre = substr($satir, $hb, $hs - $hb);
+            if (! $kilitliyiDeYaz && self::hucreKilitliMi($hucre)) {
+                continue;
+            }
+            $parcalar[] = substr($satir, $son, $hb - $son);
+            $parcalar[] = self::hucreyeYaz($hucre, $degisen[$j]);
+            $son = $hs;
+            $n++;
+        }
+        $parcalar[] = substr($satir, $son);
+
+        return [implode('', $parcalar), $n];
+    }
+
+    /** Hücrenin ilk paragraf ve ilk run biçimini koruyarak metni yazar; diğer paragraflar kaldırılır. */
+    private static function hucreyeYaz(string $hucre, string $metin): string
+    {
+        preg_match('/^<w:tc(?:\s[^>]*)?>/', $hucre, $m);
+        $tcAc = $m[0] ?? '<w:tc>';
+        $kalan = substr($hucre, strlen($tcAc));
+
+        $tcPr = '';
+        if (preg_match('/^\s*(<w:tcPr\/>|<w:tcPr(?:\s[^>]*)?>.*?<\/w:tcPr>)/s', $kalan, $m)) {
+            $tcPr = $m[1];
+        }
+
+        $pAc = '<w:p>';
+        $pPr = '';
+        $rPr = '';
+        $paragraflar = self::elemanlar($hucre, 'w:p');
+        if ($paragraflar !== []) {
+            $p = substr($hucre, $paragraflar[0][0], $paragraflar[0][1] - $paragraflar[0][0]);
+            if (preg_match('/^<w:p(?:\s[^>]*?)?\/?>/', $p, $m)) {
+                $pAc = str_ends_with($m[0], '/>') ? substr($m[0], 0, -2).'>' : $m[0];
+            }
+            if (preg_match('/^<w:p(?:\s[^>]*?)?>\s*(<w:pPr\/>|<w:pPr(?:\s[^>]*)?>.*?<\/w:pPr>)/s', $p, $m)) {
+                $pPr = $m[1];
+            }
+            if (preg_match('/<w:r(?:\s[^>]*)?>\s*(<w:rPr>.*?<\/w:rPr>)/s', $p, $m)) {
+                $rPr = $m[1];
+            } elseif ($pPr !== '' && preg_match('/<w:rPr>.*?<\/w:rPr>/s', $pPr, $m)) {
+                $rPr = $m[0];
+            }
+        }
+
+        $run = '';
+        if ($metin !== '') {
+            $satirlar = array_map(
+                fn (string $s) => '<w:t xml:space="preserve">'.htmlspecialchars($s, ENT_XML1 | ENT_QUOTES, 'UTF-8').'</w:t>',
+                explode("\n", str_replace(["\r\n", "\r"], "\n", $metin))
+            );
+            $run = '<w:r>'.$rPr.implode('<w:br/>', $satirlar).'</w:r>';
+        }
+
+        return $tcAc.$tcPr.$pAc.$pPr.$run.'</w:p></w:tc>';
+    }
+
+    // ───────────────────────── XML yardımcıları ─────────────────────────
+
+    /** Üst düzey tablo aralıkları [başlangıç, bitiş). @return list<array{0: int, 1: int}> */
+    public static function tabloAraliklari(string $xml, int $baslangic = 0): array
+    {
+        $sonuc = [];
+        $pos = $baslangic;
+        while (($bas = self::etiketBul($xml, 'w:tbl', $pos)) !== null) {
+            $derinlik = 1;
+            $p = $bas + 6;
+            while ($derinlik > 0) {
+                $ac = self::etiketBul($xml, 'w:tbl', $p);
+                $kapa = strpos($xml, '</w:tbl>', $p);
+                if ($kapa === false) {
+                    return $sonuc;
+                }
+                if ($ac !== null && $ac < $kapa) {
+                    $derinlik++;
+                    $p = $ac + 6;
+                } else {
+                    $derinlik--;
+                    $p = $kapa + 8;
+                }
+            }
+            $sonuc[] = [$bas, $p];
+            $pos = $p;
+        }
+
+        return $sonuc;
+    }
+
+    /**
+     * Verilen parça içindeki (iç içe tablolar hariç) üst düzey eleman aralıkları — doğrusal süre.
+     * Parça bir tablo/satır/hücre ise dış etiketin kendisi atlanır.
+     *
+     * @return list<array{0: int, 1: int}>
+     */
+    private static function elemanlar(string $xml, string $etiket): array
+    {
+        $pos = 0;
+        if (preg_match('/^<(w:tbl|w:tr|w:tc)(?:\s[^>]*)?>/', $xml, $m)) {
+            $pos = strlen($m[0]);
+        }
+        $icTablolar = self::tabloAraliklari($xml, $pos);
+        $icSayi = count($icTablolar);
+        $kapa = "</{$etiket}>";
+        $kapaLen = strlen($kapa);
+        $sonuc = [];
+        $i = 0;
+
+        while (($e = self::etiketBul($xml, $etiket, $pos)) !== null) {
+            while ($i < $icSayi && $icTablolar[$i][1] <= $e) {
+                $i++;
+            }
+            if ($i < $icSayi && $icTablolar[$i][0] <= $e) {
+                $pos = $icTablolar[$i][1]; // iç içe tablonun içindeki eleman: atla
+
+                continue;
+            }
+
+            $acilis = strpos($xml, '>', $e);
+            if ($acilis === false) {
+                break;
+            }
+            if ($xml[$acilis - 1] === '/') {
+                $sonuc[] = [$e, $acilis + 1]; // <w:p/>
+                $pos = $acilis + 1;
+
+                continue;
+            }
+
+            $p = $acilis + 1;
+            $j = $i;
+            while (true) {
+                $k = strpos($xml, $kapa, $p);
+                if ($k === false) {
+                    return $sonuc;
+                }
+                while ($j < $icSayi && $icTablolar[$j][1] <= $k) {
+                    $j++;
+                }
+                if ($j < $icSayi && $icTablolar[$j][0] < $k) {
+                    $p = $icTablolar[$j][1]; // kapanış iç tablonun içinde
+
+                    continue;
+                }
+                break;
+            }
+            $sonuc[] = [$e, $k + $kapaLen];
+            $pos = $k + $kapaLen;
+        }
+
+        return $sonuc;
+    }
+
+    /** "<etiket>" ya da "<etiket " / "<etiket/" (ör. <w:tr> ama <w:trPr> değil). */
+    private static function etiketBul(string $xml, string $etiket, int $pos): ?int
+    {
+        $ara = '<'.$etiket;
+        $n = strlen($ara);
+        while (($p = strpos($xml, $ara, $pos)) !== false) {
+            $c = $xml[$p + $n] ?? '';
+            if ($c === '>' || $c === ' ' || $c === '/') {
+                return $p;
+            }
+            $pos = $p + $n;
+        }
+
+        return null;
+    }
+
+    private static function hucreMetni(string $hucre): string
+    {
+        $metinler = [];
+        foreach (self::elemanlar($hucre, 'w:p') as [$b, $s]) {
+            $metinler[] = self::paragrafMetni(substr($hucre, $b, $s - $b));
+        }
+
+        return implode("\n", $metinler);
+    }
+
+    private static function paragrafMetni(string $p): string
+    {
+        if (! preg_match_all('/<w:t(?:\s[^>]*)?>(.*?)<\/w:t>|<w:tab\/>|<w:br(?:\s[^>]*)?\/>|<w:cr\/>/s', $p, $m, PREG_SET_ORDER)) {
+            return '';
+        }
+        $metin = '';
+        foreach ($m as $x) {
+            if (isset($x[1]) && str_starts_with($x[0], '<w:t')) {
+                $metin .= html_entity_decode($x[1], ENT_QUOTES | ENT_XML1, 'UTF-8');
+            } elseif (str_starts_with($x[0], '<w:tab')) {
+                $metin .= "\t";
+            } else {
+                $metin .= "\n";
+            }
+        }
+
+        return $metin;
+    }
+
+    private static function hucreKilitliMi(string $hucre): bool
+    {
+        foreach (self::KILIT_ISARETLERI as $isaret) {
+            if (str_contains($hucre, $isaret)) {
+                return true;
+            }
+        }
+
+        return self::etiketBul($hucre, 'w:tbl', 0) !== null;
+    }
+
+    private static function tekSatir(string $s): string
+    {
+        return trim((string) preg_replace('/\s+/u', ' ', $s));
+    }
+
+    /** @param list<list<string>> $satirlar */
+    private static function parmakIziMetinden(array $satirlar): string
+    {
+        $ilkIki = array_slice($satirlar, 0, 2);
+
+        return md5(implode("\n", array_map(fn (array $r) => implode(' | ', $r), $ilkIki)));
+    }
+
+    /** @param array{0: int, 1: int} $aralik */
+    private static function araliktanParmakIzi(string $xml, array $aralik): string
+    {
+        $tablo = substr($xml, $aralik[0], $aralik[1] - $aralik[0]);
+        $satirlar = [];
+        foreach (array_slice(self::elemanlar($tablo, 'w:tr'), 0, 2) as [$rb, $rs]) {
+            $satir = substr($tablo, $rb, $rs - $rb);
+            $satirlar[] = array_map(fn (array $h) => self::tekSatir(self::hucreMetni(substr($satir, $h[0], $h[1] - $h[0]))), self::elemanlar($satir, 'w:tc'));
+        }
+
+        return self::parmakIziMetinden($satirlar);
+    }
+
+    private static function oncekiBaslik(string $xml, int $tabloBasi): string
+    {
+        $pencere = substr($xml, max(0, $tabloBasi - 8000), min(8000, $tabloBasi));
+        $kes = strrpos($pencere, '</w:tbl>');
+        if ($kes !== false) {
+            $pencere = substr($pencere, $kes + 8);
+        }
+        $paragraflar = explode('</w:p>', $pencere);
+        for ($i = count($paragraflar) - 1; $i >= 0; $i--) {
+            $metin = self::tekSatir(self::paragrafMetni($paragraflar[$i]));
+            if ($metin !== '') {
+                return mb_substr($metin, 0, 160, 'UTF-8');
+            }
+        }
+
+        return '';
+    }
+}
