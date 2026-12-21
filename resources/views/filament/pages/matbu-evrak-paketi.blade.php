@@ -96,6 +96,19 @@
                         <span wire:loading wire:target="baslangicBirlesikPdfIndir">Birleşik PDF hazırlanıyor…</span>
                     </x-filament::button>
                 </div>
+
+                <div style="padding:.6rem .75rem;border-radius:.5rem;border:1px dashed rgb(13 148 136 / .45);background:rgb(13 148 136 / .05)">
+                    <div style="font-size:.79rem;font-weight:700;margin-bottom:.4rem">
+                        Şantiye İşveren Tebliğ &amp; Malzeme / Evrak Kontrol Formları (Tekil PDF İndir)
+                    </div>
+                    <div class="mep-satir" style="gap:.4rem">
+                        @foreach (\App\Support\YeniFirmaMatbuPaketi::santiyeFormlari() as $fAnahtar => $fMeta)
+                            <x-filament::button size="xs" color="gray" icon="heroicon-o-document-arrow-down" wire:click="santiyeFormuIndir('{{ $fAnahtar }}')">
+                                {{ $fMeta['kisa_ad'] }}
+                            </x-filament::button>
+                        @endforeach
+                    </div>
+                </div>
             </div>
         </x-filament::section>
 

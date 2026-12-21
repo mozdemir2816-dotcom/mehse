@@ -117,7 +117,9 @@ class MatbuEvrakPaketi extends Page
             $this->firmaId = $firmaId;
         }
         if ($this->matbuKalemler === []) {
-            $this->matbuKalemler = YeniFirmaMatbuPaketi::PRESETLER['yeni_firma_tam']['kalemler'];
+            $this->matbuKalemler = YeniFirmaMatbuPaketi::santiyeFirmasiMi($this->firma)
+                ? YeniFirmaMatbuPaketi::PRESETLER['santiye_tam']['kalemler']
+                : YeniFirmaMatbuPaketi::PRESETLER['yeni_firma_tam']['kalemler'];
         }
     }
 
@@ -126,6 +128,22 @@ class MatbuEvrakPaketi extends Page
         if (isset(YeniFirmaMatbuPaketi::PRESETLER[$preset])) {
             $this->matbuKalemler = YeniFirmaMatbuPaketi::PRESETLER[$preset]['kalemler'];
         }
+    }
+
+    public function santiyeFormuIndir(string $formAnahtari)
+    {
+        if (! $this->firma) {
+            Notification::make()->title('Önce firma seçin')->warning()->send();
+
+            return null;
+        }
+
+        return YeniFirmaMatbuPaketi::santiyeFormuPdf(
+            $this->firma,
+            $formAnahtari,
+            $this->kaseBas,
+            $this->tarihlerBos,
+        );
     }
 
     public function baslangicZipIndir()
@@ -179,6 +197,14 @@ class MatbuEvrakPaketi extends Page
         $this->seciliKimyasal = [];
         $this->cevap = '';
         $this->yenile();
+
+        if (YeniFirmaMatbuPaketi::santiyeFirmasiMi($this->firma)) {
+            if (! in_array('santiye_teblig_formlari', $this->matbuKalemler, true)) {
+                $this->matbuKalemler[] = 'santiye_teblig_formlari';
+            }
+        } else {
+            $this->matbuKalemler = array_values(array_diff($this->matbuKalemler, ['santiye_teblig_formlari']));
+        }
     }
 
     private function yenile(): void

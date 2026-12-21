@@ -104,18 +104,34 @@ class YeniFirmaMatbuPaketi
             'ad' => 'Tespit & Öneri Defteri İlk Yazısı',
             'aciklama' => 'Firmanın tehlike sınıfına göre 6331 temel yasal yükümlülükler ilk defter yazısı.',
         ],
+        'santiye_teblig_formlari' => [
+            'klasor' => '06-Santiye-Teblig-ve-Kontrol-Formlari',
+            'grup' => '06. Şantiye İSG Tebliğ & Kontrol',
+            'ad' => 'Şantiye İşveren Tebliğ & Malzeme Kontrol Formları (5 Form)',
+            'aciklama' => 'DOS-01 (İSG/Özlük/Ekipman), ALT-01 (Alt İşveren & MYK), KAZ-01 (Kazı), KAB-01 (Kaba İşler) ve CEP-01 (Cephe/Sıva/Havalandırma).',
+        ],
     ];
 
     /** @var array<string, array{etiket: string, kalemler: array<int, string>}> */
     public const PRESETLER = [
         'yeni_firma_tam' => [
-            'etiket' => 'Yeni Firma Tam Başlangıç Seti (Tümü — 12 Grup)',
+            'etiket' => 'Yeni Firma Tam Başlangıç Seti (12 Grup)',
             'kalemler' => [
                 'kkd_matrisi', 'yillik_calisma_plani', 'yillik_egitim_plani',
                 'calisan_temsilcisi', 'gorevlendirmeler',
                 'egitim_katilim', 'kkd_zimmet',
                 'calisma_talimatlari', 'makine_matbu', 'kimyasal_msds',
                 'is_kazasi_formlari', 'tespit_oneri_defteri',
+            ],
+        ],
+        'santiye_tam' => [
+            'etiket' => 'Şantiye Tam Tebliğ Paketi (Tümü + 5 Şantiye Formu)',
+            'kalemler' => [
+                'kkd_matrisi', 'yillik_calisma_plani', 'yillik_egitim_plani',
+                'calisan_temsilcisi', 'gorevlendirmeler',
+                'egitim_katilim', 'kkd_zimmet',
+                'calisma_talimatlari', 'makine_matbu', 'kimyasal_msds',
+                'is_kazasi_formlari', 'tespit_oneri_defteri', 'santiye_teblig_formlari',
             ],
         ],
         'temel_evrak' => [
@@ -135,6 +151,59 @@ class YeniFirmaMatbuPaketi
         ],
     ];
 
+    /** @return array<string, array<string, mixed>> */
+    public static function santiyeFormlari(): array
+    {
+        $yol = resource_path('data/isg/santiye_teblig_formlari.php');
+
+        return is_file($yol) ? (array) require $yol : [];
+    }
+
+    /** Firmanın şantiye / inşaat işyeri olup olmadığını NACE, iş kalemleri ve unvandan belirler. */
+    public static function santiyeFirmasiMi(?Firma $firma): bool
+    {
+        if (! $firma) {
+            return false;
+        }
+        if (NaceGrubu::bul($firma->nace_kodu) === 'insaat') {
+            return true;
+        }
+        if (! empty(array_filter((array) ($firma->is_kalemleri ?? [])))) {
+            return true;
+        }
+        $metin = mb_strtolower(($firma->unvan ?? '').' '.($firma->nace_aciklama ?? '').' '.($firma->faaliyet_alani ?? ''));
+
+        return (bool) preg_match('/inşaat|insaat|şantiye|santiye|yapı|yapi|taahhüt|taahhut|hafriyat|müteahhit|muteahhit/u', $metin);
+    }
+
+    /** Tek bir şantiye tebliğ/kontrol formunu indirilebilir PDF olarak üretir. */
+    public static function santiyeFormuPdf(
+        Firma $firma,
+        string $formAnahtari,
+        bool $kaseBas = false,
+        bool $tarihlerBos = true,
+    ): StreamedResponse {
+        $formlar = self::santiyeFormlari();
+        abort_unless(isset($formlar[$formAnahtari]), 404);
+
+        $firma->loadMissing(['igu', 'isyeriHekimi', 'user']);
+        $form = $formlar[$formAnahtari];
+        $matbuTarih = $tarihlerBos ? self::MATBU_TARIH : now()->format('d.m.Y');
+        $ekipKase = self::kaseYollari($firma, $kaseBas);
+
+        $pdf = Pdf::loadView('pdf.matbu.santiye-teblig-formu', [
+            'firma' => $firma,
+            'form' => $form,
+            'matbuTarih' => $matbuTarih,
+            'kaseBas' => $kaseBas,
+            'iguKase' => $ekipKase['igu'],
+        ])->setPaper('a4')->output();
+
+        $ad = Str::slug($form['kod'].'-'.Str::limit($firma->kisa_ad ?: $firma->unvan, 30, '')).'.pdf';
+
+        return response()->streamDownload(fn () => print ($pdf), $ad, ['Content-Type' => 'application/pdf']);
+    }
+
     /**
      * Seçilen kalemler için tüm PDF ikili içeriklerini üretir.
      *
@@ -151,9 +220,13 @@ class YeniFirmaMatbuPaketi
         @set_time_limit(app()->runningInConsole() ? 0 : 300);
 
         $firma->loadMissing(['igu', 'isyeriHekimi', 'user']);
-        $kalemler = $secilenKalemler !== []
-            ? array_values(array_intersect($secilenKalemler, array_keys(self::KALEMLER)))
-            : array_keys(self::KALEMLER);
+        if ($secilenKalemler !== []) {
+            $kalemler = array_values(array_intersect($secilenKalemler, array_keys(self::KALEMLER)));
+        } else {
+            $kalemler = self::santiyeFirmasiMi($firma)
+                ? self::PRESETLER['santiye_tam']['kalemler']
+                : self::PRESETLER['yeni_firma_tam']['kalemler'];
+        }
 
         $matbuTarih = $tarihlerBos ? self::MATBU_TARIH : now()->format('d.m.Y');
         $yil = (int) now()->year;
@@ -442,6 +515,27 @@ class YeniFirmaMatbuPaketi
                 'maddeler' => self::ilkDefterMaddeleri($firma),
             ])->setPaper('a4')->output();
             $ekle('05-Is-Kazasi-ve-Defter/03-tespit-ve-oneri-defteri-ilk-yazi.pdf', '05. İş Kazası & Defter', 'Tespit & Öneri Defteri — İlk Başlangıç Yazısı', 'Matbu (6331)', $defterPdf);
+        }
+
+        // 06. Şantiye İSG Tebliğ, Malzeme Talep & Evrak Kontrol Formları (5 Form)
+        if (in_array('santiye_teblig_formlari', $kalemler, true)) {
+            foreach (self::santiyeFormlari() as $form) {
+                $formPdf = Pdf::loadView('pdf.matbu.santiye-teblig-formu', [
+                    'firma' => $firma,
+                    'form' => $form,
+                    'matbuTarih' => $matbuTarih,
+                    'kaseBas' => $kaseBas,
+                    'iguKase' => $ekipKase['igu'],
+                ])->setPaper('a4')->output();
+
+                $ekle(
+                    '06-Santiye-Teblig-ve-Kontrol-Formlari/'.$form['dosya'],
+                    '06. Şantiye İSG Tebliğ & Kontrol',
+                    $form['kod'].' — '.$form['kisa_ad'],
+                    'Matbu (Şantiye)',
+                    $formPdf,
+                );
+            }
         }
 
         return $sonuc;

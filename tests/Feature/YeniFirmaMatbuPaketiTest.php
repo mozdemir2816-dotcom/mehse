@@ -160,4 +160,38 @@ class YeniFirmaMatbuPaketiTest extends TestCase
         $this->assertSame(1, $genelBelgeler[0]['sayfa']);
         $this->assertCount(16, $santiyeGenel->fresh()->kkdMatrisi->satirlar);
     }
+
+    public function test_santiye_firmasinda_bes_teblig_formu_otomatik_pakete_girer_ve_tekil_indirilir(): void
+    {
+        $santiye = Firma::factory()->for($this->uzman)->create([
+            'unvan' => 'Abdullatif Şener İnşaat Taahhüt Ltd. Şti.',
+            'tehlike_sinifi' => 'cok_tehlikeli',
+            'nace_kodu' => '41.20.02',
+            'calisan_sayisi' => 25,
+        ]);
+
+        $this->assertTrue(YeniFirmaMatbuPaketi::santiyeFirmasiMi($santiye));
+
+        $belgeler = YeniFirmaMatbuPaketi::belgeler($santiye, ['santiye_teblig_formlari'], false, true, true);
+        $yollar = array_column($belgeler, 'yol');
+
+        $this->assertCount(5, $belgeler);
+        $this->assertContains('06-Santiye-Teblig-ve-Kontrol-Formlari/01-isyeri-isg-ozluk-ekipman-kontrol-formu.pdf', $yollar);
+        $this->assertContains('06-Santiye-Teblig-ve-Kontrol-Formlari/02-alt-isveren-taseron-isg-evrak-ve-myk-listesi.pdf', $yollar);
+        $this->assertContains('06-Santiye-Teblig-ve-Kontrol-Formlari/03-kazi-calismalari-isg-malzeme-talep-ve-kontrol-formu.pdf', $yollar);
+        $this->assertContains('06-Santiye-Teblig-ve-Kontrol-Formlari/04-kaba-isler-kalip-demir-tugla-cati-isg-malzeme-kontrol.pdf', $yollar);
+        $this->assertContains('06-Santiye-Teblig-ve-Kontrol-Formlari/05-dis-cephe-siva-yalitim-ic-siva-havalandirma-isg-kontrol.pdf', $yollar);
+
+        foreach ($belgeler as $b) {
+            $this->assertStringStartsWith('%PDF', $b['pdf']);
+            $this->assertGreaterThanOrEqual(2, $b['sayfa']);
+        }
+
+        // Livewire sayfasında şantiye firması seçilince 5 form grubu otomatik seçili gelir ve tekil PDF indirilebilir
+        Livewire::test(MatbuEvrakPaketi::class)
+            ->set('firmaId', $santiye->id)
+            ->assertSet('matbuKalemler', YeniFirmaMatbuPaketi::PRESETLER['santiye_tam']['kalemler'])
+            ->call('santiyeFormuIndir', 'dos_01')
+            ->assertFileDownloaded();
+    }
 }
