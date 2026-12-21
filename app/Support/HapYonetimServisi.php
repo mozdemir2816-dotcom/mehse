@@ -538,7 +538,7 @@ class HapYonetimServisi
 
         $toplamDuzeltme = 0;
         $toplamMaske = 0;
-        $tabloRapor = ['tablo' => 0, 'hucre' => 0, 'satir_eklenen' => 0, 'satir_silinen' => 0, 'uyarilar' => [], 'cizelge_kayit' => 0, 'tatbikat_hucre' => 0, 'plan_eki' => 0, 'bilgiler' => []];
+        $tabloRapor = ['tablo' => 0, 'hucre' => 0, 'satir_eklenen' => 0, 'satir_silinen' => 0, 'uyarilar' => [], 'cizelge_kayit' => 0, 'tatbikat_hucre' => 0, 'plan_eki' => 0, 'baslik_duzeltme' => 0, 'bilgiler' => []];
         $takipTablolari = array_values(array_filter(
             HapWordTabloServisi::takipOku()['tablolar'],
             fn (array $t) => ($t['sablon'] ?? '') === $guvenliAd
@@ -589,6 +589,16 @@ class HapYonetimServisi
                 $xml = $pe['xml'];
                 $tabloRapor['plan_eki'] = $pe['eklenen'];
                 $tabloRapor['uyarilar'] = array_merge($tabloRapor['uyarilar'], $tamPlan ? $pe['uyarilar'] : []);
+                // Başlık numarası düzeltmeleri — yalnız tam plan şablonuna özgü (21.12.2026 denetimi)
+                if ($tamPlan) {
+                    $bd = HapWordTabloServisi::basliklariDuzelt($xml, (string) $zip->getFromName('word/numbering.xml'));
+                    $xml = $bd['xml'];
+                    $tabloRapor['baslik_duzeltme'] = $bd['duzeltilen'];
+                    if ($bd['bulunamayan'] !== []) {
+                        $tabloRapor['bilgiler'][] = count($bd['bulunamayan']).' başlık numarası düzeltmesi şablonda bulunamadı (şablon değişmiş olabilir): '.implode('; ', array_slice($bd['bulunamayan'], 0, 5)).(count($bd['bulunamayan']) > 5 ? ' …' : '');
+                    }
+                    unset($bd);
+                }
                 $tabloDegisti = $xml !== $onceki;
                 unset($onceki, $cz, $tt, $pe);
             }

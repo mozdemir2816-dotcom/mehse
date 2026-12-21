@@ -462,4 +462,43 @@ class HapWordTabloTest extends TestCase
         $sayfa->call('kaydet');
         $this->assertSame('Prof. Dr. Hande GÜRBÜZ', HapYonetimServisi::veriOku()['hap_komisyonu'][0]['ad_soyad']);
     }
+
+    public function test_baslik_numaralari_duzeltilir_otomatik_elle_numarasiz_ve_stil(): void
+    {
+        $bp = fn (string $stil, string $ic, string $num = '') => '<w:p><w:pPr><w:pStyle w:val="'.$stil.'"/>'.$num.'</w:pPr>'.$ic.'</w:p>';
+        $r = fn (string $t) => '<w:r><w:rPr><w:b/></w:rPr><w:t>'.$t.'</w:t></w:r>';
+        $numPr = '<w:numPr><w:ilvl w:val="0"/><w:numId w:val="5"/></w:numPr>';
+        $xml = '<w:document><w:body>'
+            .$bp('DZEY3', $r('Tahliye'), $numPr)                  // 0: ilk "Tahliye" (dokunulmaz, sıra dışı)
+            .$bp('DZEY2', $r('6.').$r('2 Yeni Alanlar'))           // 1: elle numara, run’lara bölünmüş
+            .$bp('DZEY3', $r('Tahliye'), $numPr)                  // 2: otomatik → 3.5.18
+            .$bp('DZEY2', $r('KBRN'))                             // 3: numarasız → 2.4
+            .$bp('DZEY3', $r('5.3 Hazırlıklar'))                   // 4: yalnız stil
+            .'<w:p><w:pPr><w:pStyle w:val="AralkYok"/></w:pPr>'.$r('7.2.2').$r('Alandaki Personel').'</w:p>' // 5: stil eksik
+            .'</w:body></w:document>';
+        $num = '<w:numbering><w:abstractNum w:abstractNumId="9"><w:lvl w:ilvl="0"><w:pPr><w:ind w:left="720" w:hanging="360"/></w:pPr></w:lvl></w:abstractNum><w:num w:numId="5"><w:abstractNumId w:val="9"/></w:num></w:numbering>';
+        $duz = [
+            ['6.2', 'Yeni Alanlar', '6.3', null, false],
+            ['', 'Tahliye', '3.5.18', null, true],
+            ['+', 'KBRN', '2.4', null, true],
+            ['5.3', 'Hazırlıklar', null, 'DZEY2', false],
+            ['', 'Olmayan Başlık', '9.9', null, true],
+        ];
+
+        $s = HapWordTabloServisi::basliklariDuzelt($xml, $num, $duz, [['7.2.2', 'Alandaki Personel', 'DZEY3']], []);
+
+        $this->assertSame(['Olmayan Başlık'], $s['bulunamayan']);
+        $this->assertSame(5, $s['duzeltilen']);
+        preg_match_all('/<w:p>.*?<\/w:p>/s', $s['xml'], $m);
+        $p = $m[0];
+        $this->assertStringContainsString('<w:numId w:val="5"/>', $p[0], 'Sıradaki ilk eşleşme “6.2”den önce: dokunulmaz');
+        $this->assertStringContainsString('<w:t xml:space="preserve">6.3</w:t>', $p[1], 'Bölünmüş numara: “6.2” → “6.3”');
+        $this->assertStringContainsString('<w:t xml:space="preserve"> Yeni Alanlar</w:t>', $p[1]);
+        $this->assertStringNotContainsString('<w:numPr>', $p[2]);
+        $this->assertStringContainsString('<w:pStyle w:val="DZEY3"/><w:ind w:left="720" w:hanging="360"/></w:pPr><w:r><w:rPr><w:b/></w:rPr><w:t xml:space="preserve">3.5.18</w:t></w:r><w:r><w:rPr><w:b/></w:rPr><w:tab/></w:r>', $p[2]);
+        $this->assertStringContainsString('<w:t xml:space="preserve">2.4</w:t></w:r><w:r><w:rPr><w:b/></w:rPr><w:tab/></w:r><w:r><w:rPr><w:b/></w:rPr><w:t>KBRN</w:t>', $p[3]);
+        $this->assertStringContainsString('<w:pStyle w:val="DZEY2"/>', $p[4]);
+        $this->assertStringContainsString('5.3 Hazırlıklar', $p[4]);
+        $this->assertStringContainsString('<w:pStyle w:val="DZEY3"/>', $p[5]);
+    }
 }

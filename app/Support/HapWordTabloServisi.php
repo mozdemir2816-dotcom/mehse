@@ -646,14 +646,10 @@ class HapWordTabloServisi
         $hedef = self::tekSatir($baslangic);
         $bosluk = mb_strpos($hedef, ' ', 0, 'UTF-8');
         $ilkKelime = self::xmlKacis($bosluk === false ? $hedef : mb_substr($hedef, 0, $bosluk, 'UTF-8'));
-        $uzunluk = strlen($xml);
         $ara = 0;
         while (($p = strpos($xml, $ilkKelime, $ara)) !== false) {
             $ara = $p + 1;
-            $geri = $p - $uzunluk; // negatif ofset: kopyalamadan geriye ara
-            $a1 = strrpos($xml, '<w:p>', $geri);
-            $a2 = strrpos($xml, '<w:p ', $geri);
-            $bas = max($a1 === false ? -1 : $a1, $a2 === false ? -1 : $a2);
+            $bas = self::paragrafBasi($xml, $p);
             $sonEtiket = strpos($xml, '</w:p>', $p);
             if ($bas < 0 || $sonEtiket === false) {
                 continue;
@@ -677,9 +673,382 @@ class HapWordTabloServisi
         return null;
     }
 
+    /** $p konumunu içeren paragrafın başı (geriye en fazla 300 KB bakılır; bulunamazsa -1). */
+    private static function paragrafBasi(string $xml, int $p): int
+    {
+        $pencere = min($p, 300000);
+        $parca = substr($xml, $p - $pencere, $pencere);
+        $a1 = strrpos($parca, '<w:p>');
+        $a2 = strrpos($parca, '<w:p ');
+        $yer = max($a1 === false ? -1 : $a1, $a2 === false ? -1 : $a2);
+
+        return $yer < 0 ? -1 : $p - $pencere + $yer;
+    }
+
     private static function xmlKacis(string $s): string
     {
         return htmlspecialchars($s, ENT_XML1 | ENT_QUOTES, 'UTF-8');
+    }
+
+    // ───────────────────────── Başlık numarası düzeltmeleri (21.12.2026, kullanıcı onayıyla) ─────────────────────────
+
+    /**
+     * Şablondaki başlık numarası hataları (bkz. masaüstü HAP_Baslik_Numaralari_Duzeltme_Listesi_21-12-2026.md).
+     * Şablon değişmez; düzeltme yalnız Word çıktısına uygulanır.
+     *
+     * Her satır: [eski numara ('' = Word otomatik numarası, '+' = numarasız başlık), başlık başı, yeni numara (null = değişmez, '' = numarayı kaldır), yeni stil (null = değişmez), tam eşleşme]
+     * Başlık satırları BELGE SIRASIYLA verilir; her biri bir öncekinden sonra aranır (aynı adlı başlıklar böyle ayrılır).
+     * Başlık stili taşımayan paragraflar STIL_EKSIK_BASLIKLAR'dadır.
+     */
+    public const BASLIK_DUZELTMELERI = [
+        // Birinci Bölüm — 8.1.4 atlanmış, "Acil Durum Aydınlatmaları" yanlış numarada
+        ['', 'Hastanenin yatak durumu', '8.1.4', null, false],
+        ['', 'Poliklinik Dağılımı', '8.1.5', null, true],
+        ['', 'Ameliyathaneler (Branşlara göre)', '8.1.6', null, false],
+        ['', 'Yoğun bakım yatak sayısı ve seviyeleri', '8.1.7', null, true],
+        ['', 'Jeneratör', '8.1.8', null, true],
+        ['', 'UPS', '8.1.9', null, true],
+        ['', 'Yangın söndürme sistemleri', '8.1.10', null, true],
+        ['', 'Heliport', '8.1.11', null, true],
+        ['', 'Toplanma Alanları', '8.1.12', null, true],
+        ['', 'Tahliye Alanları', '8.1.13', null, true],
+        ['', 'Su Deposu', '8.1.14', null, true],
+        ['', 'KBRN ÜNİTİ', '8.1.15', null, true],
+        ['', 'Triyaj Alanları', '8.1.16', null, true],
+        ['', 'Operasyon Alanları', '8.1.17', null, true],
+        ['', 'Morg', '8.1.18', null, true],
+        ['8.1.20', 'Afet Depoları', '8.1.19', null, false],
+        ['', 'Asansörler ve sedye taşınabilen asansörler', '8.1.20', null, true],
+        ['', 'Acil Durum Aydınlatmaları', '8.1.21', null, true],
+        // Aynı otomatik listede kalanlar: numaraları değişmesin diye metne çevrilir (değerler aynı)
+        ['', 'Trafo', '8.1.22', null, true],
+        ['', 'Güvenlik giriş noktaları', '8.1.23', null, true],
+        ['', 'Tıbbi, evsel nitelikli, tehlikeli, radyoaktif', '8.1.24', null, false],
+        ['', 'Hastanede hizmet veren departman', '8.1.25', null, false],
+        ['', 'Doktor dağılımı ve sayıları', '8.1.26', null, true],
+        ['', 'Mevcut Durum Analizi', '8.1.27', null, true],
+        ['', 'Personel durumu', '8.1.28', null, true],
+        // İkinci Bölüm
+        ['1', 'ACİL MÜDAHELE PLANI', '1. ', null, false],
+        ['3.2.', 'Hastane Olay Yönetimi Araçları', '3.2', null, false],
+        ['6.2', 'Yeni ve Özel Alanların Açılması', '6.3', null, false],
+        ['7.2.', 'Hastane Afet Triyaj Alanındaki Faaliyetler', '7.2', null, false],
+        ['8.', 'ACİL SERVİS VE HASTANE İÇİ HASTA TRAFİK AKIŞI', '8. ', null, false],
+        ['13.', 'ÖLÜ VE KAYIPLARLA İLGİLİ İŞLEMLER', '13. ', null, false],
+        // Olaya Özel Plan 2 — Kimyasal
+        ['+', 'KBRN', '2.4', null, true],
+        ['2.3.1', 'KBRN Genel Talimatı', '2.4.1', null, false],
+        ['', 'Giyinme Bölümünde Yapılacaklar', '2.4.2', null, false],
+        ['2.4', 'Hastanede Kimyasal Olaylara Hazırlık', '2.5', 'DZEY2', false],
+        ['2.5', 'Dekontaminasyon Alanı ve Uygulamasında', '2.6', 'DZEY2', false],
+        // Olaya Özel Plan 3 — Tahliye (otomatik liste 4…26 yerine 3.x)
+        ['', 'HASTANEDE TAHLİYE GEREKTİREN DURUMLAR', '3.', null, false],
+        ['', 'Tahliye ile ilgili Standart Operasyon Prosedürlerinin Esasları', '3.4', null, false],
+        ['', 'Bursa Şehir Hastanesiacil Durum ve Afetlerde Tesis Tahliye Planı', '3.5', null, false],
+        ['', 'Afet Koordinasyon Merkezinin Yeri', '3.5.1', null, true],
+        ['', 'Afet Koordinasyon Merkezinde Bulunacak Malzemeler', '3.5.2', null, true],
+        ['', 'Afet Koordinasyon Merkezinde Görevli Yöneticiler', '3.5.3', null, true],
+        ['', 'Tahliye Komisyonu', '3.5.4', null, true],
+        ['', 'Hastanede Afet Durumu İlan Edilecek Olaylar', '3.5.5', null, true],
+        ['', 'Acil Müdahale Seti Bulunan Yerler', '3.5.6', null, true],
+        ['', 'Hasta Transferinde Araçlar', '3.5.7', null, true],
+        ['', 'Hastaların Tahliyesi', '3.5.8', null, true],
+        ['', 'Hasta Olmayanların Tahliyesi', '3.5.9', null, true],
+        ['', 'Ekipman Ve Malzemelerin Tahliyesi', '3.5.10', null, true],
+        ['', 'Güvenlik Giriş Noktaları', '3.5.11', null, true],
+        ['', 'Tahliye Sorumluları ve Nöbetçilerin Desteklenmesi', '3.5.12', null, true],
+        ['', 'Genel Kurallar', '3.5.13', null, true],
+        ['', 'Tahliye Kararının Verilmesi', '3.5.14', null, true],
+        ['', 'Bekleme Esnasında Yapılması Gerekenler', '3.5.15', null, true],
+        ['', 'Tahliye ve Geçiş', '3.5.16', null, true],
+        ['', 'Yaralı toplama, toplama noktaları, tahliye alanları', '3.5.17', null, true],
+        ['', 'Tahliye', '3.5.18', null, true],
+        ['', 'Tahliye Yöntemleri', '3.5.18.1', null, true],
+        ['', 'Hastane Binasının Tahliyesi', '3.5.19', null, true],
+        ['', 'Ana Tahliye Planı', '3.5.19.1', null, true],
+        // Olaya Özel Plan 4 ve 5 — ana başlıklar
+        ['', 'HASTANENİN İŞ SÜREKLİLİĞİNDE KESİNTİ', '4.', null, true],
+        ['', 'HASTANE PANDEMİ MÜDAHALE YÖNETİMİ', '5.', null, true],
+        // Olaya Özel Plan 5 — Pandemi
+        ['5.3', 'Pandemi (Salgın Hastalık) Müdahale Planlaması Hazırlıkları', null, 'DZEY2', false],
+        ['1', 'Hastane Salgın Hastalık Müdahale Yönetiminin Organizasyonu', '5.5.1', null, false],
+        ['2.', 'Hastane Kapasitesinin Değerlendirilmesi ve Artırılması', '5.6', null, false],
+        ['5.6', 'Hastane Pandemi (Salgın Hastalık) Planı Uygulama Örnekleri', '5.12', 'DZEY2', false],
+        ['5.6.1', 'Pandemi (Salgın Hastalık) Müdahalesinin', '5.12.1', null, false],
+        // Olaya Özel Plan 6 ve 7 — Deprem, Sel
+        ['6.4.5', 'Deprem Anı Yönlendirmesi', '6.5', null, false],
+        ['6.4.6', 'Depremin Erken Teşhis ve Tespiti', '6.6', null, false],
+        ['7.6.4', 'Erken Teşhis Ve Tespiti', '7.7', null, false],
+        // Olaya Özel Plan 8 — Sabotaj
+        ['8.', 'Sabotaj Halinde Yapılması Gerekenler', '8.2', null, false],
+        ['', 'Sabotaj Şekilleri ve Alınması Gereken Tedbirler', '8.5.1', null, false],
+        ['', 'SABOTAJ Uygulamasında Dikkat Edilecek Hususlar', '8.6', null, false],
+        ['', 'Sabotajlara Karşı Alınacak Önlemler', '8.7', null, false],
+        ['6.', 'Koruma ve Önleme Tedbirleri', '8.8', null, false],
+        ['6.1', 'Hazırlık Bakımından', '8.8.1', null, false],
+        ['6.2', 'Teknik Bakımdan', '8.8.2', null, false],
+        ['6.3', 'Koruma Bakımından', '8.8.3', null, false],
+        ['6.4', 'Koruma Grupları ve Görevleri', '8.8.4', null, false],
+        ['6.5', 'Alınan İhbar Neticesinde', '8.8.5', null, false],
+        ['6.7', 'Bomba ve Tehditlere Karşı Alınacak Tedbirler', '8.9', null, false],
+        ['6.8', 'Tehdit haberinin alınması', '8.9.1', null, false],
+        ['6.9', 'Tahliye', '8.9.2', null, true],
+        ['6.10', 'Toplu Eylemler Karşısında Uygulanacak Hareket Tarzı', '8.10', null, false],
+        ['6.11', 'Tabii Afet Hallerinde Yardım Yükümlülüğü', '8.11', null, false],
+        ['6.12', 'İlgili Kurum, Kuruluş ve Genel Kollukla İrtibat', '8.12', null, false],
+        // Olaya Özel Plan 13 — Göç
+        ['13.1', 'Olay Yönetim Ekibi Tarafından Müdahalenin Yönetimi', '13.2', null, false],
+        ['13.2', 'Hastanede Göçmen Başvurularında', '13.3', null, false],
+    ];
+
+    /** Numarası doğru ama başlık stili verilmemiş (İçindekiler’de görünmeyen) paragraflar: [numara, başlık başı, stil]. */
+    public const STIL_EKSIK_BASLIKLAR = [
+        ['7.2.2', 'Alandaki Personel', 'DZEY3'],
+        ['7.2.4', 'Sağlık Görevlileri ve Taşıyıcı Personel', 'DZEY3'],
+        ['7.4.4', 'Acil Servis Personelinin ve Acil Dışından Destek Personelin', 'DZEY3'],
+        ['1.2', 'Hastanede Yangın Durumunda Personel Müdahale Algoritması', 'DZEY2'],
+        ['5.10', 'Hastanede Enfeksiyondan Korunma ve Kontrol Önlemleri', 'DZEY2'],
+        ['7.6.2', 'Olay Sırasında', 'DZEY3'],
+        ['8.4', 'Olay Yönetim Ekibi Tarafından Müdahalenin Yönetimi', 'DZEY2'],
+    ];
+
+    /**
+     * Başlık olmayan ama düzeltilen başlıklarla aynı otomatik listede duran paragraflar: listeden çıkarılır
+     * (yoksa liste numarası kayar). [metin başı, yeni numara ('' = numarasız)]
+     */
+    public const LISTEDEN_CIKAR = [
+        ['Tahliye Görevlileri; Hastaların güvenli yerlere transferi', ''],
+        ['Tahliye Standart Operasyon Prosedürü Ek 1-B SOP No 23', ''],
+    ];
+
+    /**
+     * Başlık numarası ve stil düzeltmelerini uygular.
+     *
+     * @return array{xml: string, duzeltilen: int, bulunamayan: list<string>}
+     */
+    public static function basliklariDuzelt(string $xml, string $numaralamaXml = '', ?array $duzeltmeler = null, ?array $stilEksik = null, ?array $listedenCikar = null): array
+    {
+        $listedenCikar ??= self::LISTEDEN_CIKAR;
+        $duzeltmeler ??= self::BASLIK_DUZELTMELERI;
+        $stilEksik ??= self::STIL_EKSIK_BASLIKLAR;
+        $basliklar = self::baslikParagraflari($xml);
+        $islemler = [];
+        $bulunamayan = [];
+        $imlec = 0;
+        foreach ($duzeltmeler as [$eski, $baslik, $yeni, $stil, $tam]) {
+            $bulundu = false;
+            for ($k = $imlec; $k < count($basliklar); $k++) {
+                $b = $basliklar[$k];
+                $otomatik = $b['numarali'];
+                if ($eski === '' ? ! $otomatik : $otomatik) {
+                    continue;
+                }
+                $hedef = self::eslesmeAnahtari(($eski === '+' ? '' : $eski).' '.$baslik);
+                if ($tam ? $b['anahtar'] !== $hedef : ! str_starts_with($b['anahtar'], $hedef)) {
+                    continue;
+                }
+                $islemler[] = [$b['bas'], $b['son'], self::paragrafiDuzelt($b['xml'], $eski, $yeni, $stil, $numaralamaXml)];
+                $imlec = $k + 1;
+                $bulundu = true;
+                break;
+            }
+            if (! $bulundu) {
+                $bulunamayan[] = trim(ltrim($eski, '+').' '.$baslik);
+            }
+        }
+        foreach ($listedenCikar as [$baslik, $yeni]) {
+            $yer = self::stilsizParagrafBul($xml, '', $baslik, true);
+            if ($yer === null) {
+                $bulunamayan[] = $baslik;
+
+                continue;
+            }
+            $islemler[] = [$yer[0], $yer[1], self::paragrafiDuzelt($yer[2], '', $yeni, null, $numaralamaXml)];
+        }
+        foreach ($stilEksik as [$no, $baslik, $stil]) {
+            $yer = self::stilsizParagrafBul($xml, $no, $baslik);
+            if ($yer === null) {
+                $bulunamayan[] = $no.' '.$baslik;
+
+                continue;
+            }
+            $islemler[] = [$yer[0], $yer[1], self::paragrafiDuzelt($yer[2], $no, null, $stil, $numaralamaXml)];
+        }
+
+        // 139 MB’lık belgeyi her düzeltmede yeniden kopyalamamak için parçaları tek seferde birleştir
+        usort($islemler, fn ($a, $b) => $a[0] <=> $b[0]);
+        $parcalar = [];
+        $imlec = 0;
+        foreach ($islemler as [$bas, $son, $yeniParagraf]) {
+            if ($bas < $imlec) {
+                continue; // aynı paragrafa ikinci düzeltme gelmez
+            }
+            $parcalar[] = substr($xml, $imlec, $bas - $imlec);
+            $parcalar[] = $yeniParagraf;
+            $imlec = $son;
+        }
+        $parcalar[] = substr($xml, $imlec);
+
+        return ['xml' => implode('', $parcalar), 'duzeltilen' => count($islemler), 'bulunamayan' => $bulunamayan];
+    }
+
+    /** @return list<array{bas: int, son: int, xml: string, anahtar: string, numarali: bool}> */
+    private static function baslikParagraflari(string $xml): array
+    {
+        $liste = [];
+        $ara = 0;
+        while (preg_match('/<w:pStyle w:val="(?:DZEY[123]|Dzey4)"\/>/', $xml, $m, PREG_OFFSET_CAPTURE, $ara)) {
+            $p = $m[0][1];
+            $ara = $p + 1;
+            $bas = self::paragrafBasi($xml, $p);
+            $sonEtiket = strpos($xml, '</w:p>', $p);
+            if ($bas < 0 || $sonEtiket === false) {
+                continue;
+            }
+            $son = $sonEtiket + 6;
+            $paragraf = substr($xml, $bas, $son - $bas);
+            if (str_contains($paragraf, '<w:txbxContent') || preg_match('/<w:p[ >]/', substr($paragraf, 4))) {
+                continue;
+            }
+            $liste[] = [
+                'bas' => $bas, 'son' => $son, 'xml' => $paragraf,
+                'anahtar' => self::eslesmeAnahtari(self::paragrafDuzMetni($paragraf)),
+                'numarali' => (bool) preg_match('/<w:numId w:val="[1-9]\d*"\/>/', $paragraf),
+            ];
+            $ara = $son;
+        }
+
+        return $liste;
+    }
+
+    /** @return array{0: int, 1: int, 2: string}|null */
+    private static function stilsizParagrafBul(string $xml, string $no, string $baslik, ?bool $numarali = null): ?array
+    {
+        // Word metni run’lara bölebilir: aramayı başlığın en uzun kelimesiyle yap
+        $kelimeler = preg_split('/[^\p{L}\p{N}]+/u', $baslik, -1, PREG_SPLIT_NO_EMPTY) ?: [$baslik];
+        usort($kelimeler, fn ($a, $b) => mb_strlen($b, 'UTF-8') <=> mb_strlen($a, 'UTF-8'));
+        $hedef = self::eslesmeAnahtari($no.' '.$baslik);
+        foreach (array_slice($kelimeler, 0, 3) as $kelime) {
+            $yer = self::stilsizParagrafAra($xml, self::xmlKacis($kelime), $hedef, $numarali);
+            if ($yer !== null) {
+                return $yer;
+            }
+        }
+
+        return null;
+    }
+
+    /** @return array{0: int, 1: int, 2: string}|null */
+    private static function stilsizParagrafAra(string $xml, string $parca, string $hedef, ?bool $numarali): ?array
+    {
+        $ara = 0;
+        while (($p = strpos($xml, $parca, $ara)) !== false) {
+            $ara = $p + 1;
+            $bas = self::paragrafBasi($xml, $p);
+            $sonEtiket = strpos($xml, '</w:p>', $p);
+            if ($bas < 0 || $sonEtiket === false || $sonEtiket + 6 - $bas > 200000) {
+                continue;
+            }
+            $paragraf = substr($xml, $bas, $sonEtiket + 6 - $bas);
+            $listede = (bool) preg_match('/<w:numId w:val="[1-9]\d*"\/>/', $paragraf);
+            if (preg_match('/<w:pStyle w:val="(?:T\d|DZEY[123]|Dzey4)"/', $paragraf) || preg_match('/<w:p[ >]/', substr($paragraf, 4)) || ($numarali !== null && $listede !== $numarali)) {
+                continue;
+            }
+            if (str_starts_with(self::eslesmeAnahtari(self::paragrafDuzMetni($paragraf)), $hedef)) {
+                return [$bas, $sonEtiket + 6, $paragraf];
+            }
+        }
+
+        return null;
+    }
+
+    /** Tek paragrafın numarasını ve/veya stilini değiştirir. */
+    private static function paragrafiDuzelt(string $p, string $eski, ?string $yeni, ?string $stil, string $numaralamaXml): string
+    {
+        if (! str_contains($p, '<w:pPr>')) {
+            $p = (string) preg_replace('/^(<w:p(?:\s[^>]*)?>)/', '$1<w:pPr></w:pPr>', $p, 1);
+        }
+        if ($stil !== null) {
+            $p = str_contains($p, '<w:pStyle ')
+                ? (string) preg_replace('/<w:pStyle w:val="[^"]*"\/>/', '<w:pStyle w:val="'.$stil.'"/>', $p, 1)
+                : str_replace('<w:pPr>', '<w:pPr><w:pStyle w:val="'.$stil.'"/>', $p);
+        }
+        if ($yeni === null) {
+            return $p;
+        }
+        if ($eski === '+') {
+            $rPr = preg_match('/<w:r(?:\s[^>]*)?>\s*(<w:rPr>.*?<\/w:rPr>)/s', $p, $m) ? $m[1] : '';
+
+            return (string) preg_replace('/<\/w:pPr>/', '</w:pPr><w:r>'.$rPr.'<w:t xml:space="preserve">'.self::xmlKacis($yeni).'</w:t></w:r><w:r>'.$rPr.'<w:tab/></w:r>', $p, 1);
+        }
+        if ($eski === '') {
+            // Otomatik numara: listeden çıkar, numarayı metin olarak yaz; liste girintisi korunur
+            $girinti = '';
+            if (preg_match('/<w:numPr>.*?<w:ilvl w:val="(\d+)"\/>.*?<w:numId w:val="(\d+)"\/>.*?<\/w:numPr>|<w:numPr>.*?<w:numId w:val="(\d+)"\/>.*?<\/w:numPr>/s', $p, $m)) {
+                $numId = $m[2] !== '' ? $m[2] : ($m[3] ?? '');
+                $ilvl = $m[1] !== '' ? $m[1] : '0';
+                $girinti = self::listeGirintisi($numaralamaXml, $numId, $ilvl);
+            }
+            $p = (string) preg_replace('/<w:numPr>.*?<\/w:numPr>/s', '', $p, 1);
+            if ($girinti !== '' && ! preg_match('/<w:pPr>.*?<w:ind\b.*?<\/w:pPr>/s', $p)) {
+                $p = (string) preg_replace('/(<w:pPr>(?:<w:pStyle [^>]*\/>)?)/', '$1'.$girinti, $p, 1);
+            }
+            if ($yeni === '') {
+                return $p;
+            }
+            $rPr = preg_match('/<w:r(?:\s[^>]*)?>\s*(<w:rPr>.*?<\/w:rPr>)/s', $p, $m) ? $m[1] : '';
+            $numara = '<w:r>'.$rPr.'<w:t xml:space="preserve">'.self::xmlKacis($yeni).'</w:t></w:r><w:r>'.$rPr.'<w:tab/></w:r>';
+
+            return (string) preg_replace('/<\/w:pPr>/', '</w:pPr>'.$numara, $p, 1);
+        }
+
+        // Elle yazılmış numara: paragrafın başındaki "eski" karakterleri (run’lara bölünmüş olabilir) "yeni" ile değiştir
+        $kalan = mb_strlen($eski, 'UTF-8');
+        $ilk = true;
+
+        return (string) preg_replace_callback('/(<w:t(?:\s[^>]*)?>)(.*?)(<\/w:t>)/s', function (array $m) use (&$kalan, &$ilk, $yeni) {
+            if ($kalan <= 0) {
+                return $m[0];
+            }
+            $metin = html_entity_decode($m[2], ENT_QUOTES | ENT_XML1, 'UTF-8');
+            $bosluk = $ilk ? (string) preg_replace('/^(\s*).*$/su', '$1', $metin) : '';
+            $govde = mb_substr($metin, mb_strlen($bosluk, 'UTF-8'), null, 'UTF-8');
+            $al = min($kalan, mb_strlen($govde, 'UTF-8'));
+            $kalan -= $al;
+            $yeniMetin = ($ilk ? $bosluk.$yeni : '').mb_substr($govde, $al, null, 'UTF-8');
+            $ilk = false;
+            $acilis = str_contains($m[1], 'xml:space') ? $m[1] : '<w:t xml:space="preserve">';
+
+            return $acilis.self::xmlKacis($yeniMetin).$m[3];
+        }, $p);
+    }
+
+    /** numbering.xml’den listenin o düzeyindeki girinti (w:ind) öğesi. */
+    private static function listeGirintisi(string $numaralamaXml, string $numId, string $ilvl): string
+    {
+        if ($numaralamaXml === '' || ! preg_match('/<w:num w:numId="'.preg_quote($numId, '/').'"[^>]*>.*?<w:abstractNumId w:val="(\d+)"\/>/s', $numaralamaXml, $m)) {
+            return '';
+        }
+        if (! preg_match('/<w:abstractNum [^>]*w:abstractNumId="'.$m[1].'"[^>]*>(.*?)<\/w:abstractNum>/s', $numaralamaXml, $a)
+            || ! preg_match('/<w:lvl [^>]*w:ilvl="'.preg_quote($ilvl, '/').'"[^>]*>(.*?)<\/w:lvl>/s', $a[1], $l)
+            || ! preg_match('/<w:ind\b[^>]*\/>/', $l[1], $ind)) {
+            return '';
+        }
+
+        return $ind[0];
+    }
+
+    private static function paragrafDuzMetni(string $p): string
+    {
+        preg_match_all('/<w:t(?:\s[^>]*)?>(.*?)<\/w:t>/s', $p, $m);
+
+        return html_entity_decode(implode('', $m[1]), ENT_QUOTES | ENT_XML1, 'UTF-8');
+    }
+
+    /** Yalnız harf ve rakamlar, Türkçe küçük harf: "6.2  Yeni…" = "62yeni…". */
+    private static function eslesmeAnahtari(string $s): string
+    {
+        return (string) preg_replace('/[^\p{L}\p{N}]+/u', '', self::kucukHarf($s));
     }
 
     // ───────────────────────── Word → mehse eşitleme (Word gerçek kaynak, kullanıcı kararı 21.12.2026) ─────────────────────────
