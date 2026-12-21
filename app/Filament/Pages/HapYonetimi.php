@@ -21,6 +21,7 @@ use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\HtmlString;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Url;
 use Livewire\WithFileUploads;
@@ -107,6 +108,9 @@ class HapYonetimi extends Page
     public string $seciliOyeId = 'OYE-01';
 
     public string $seciliSenaryo = 'tumu';
+
+    /** @var array<string, mixed> İmzalı tebliğ föyü yüklemeleri (anahtar: "OYE-01_asil") */
+    public array $imzaliFoylar = [];
 
     /** Canlı OYM Karar Günlüğü (Form-04) hızlı giriş alanları */
     public string $yeniKararPozisyon = 'HAP Başkanı';
@@ -975,6 +979,9 @@ class HapYonetimi extends Page
         $tarih = $durum === 'Tebliğ Edilmedi' ? '' : now()->timezone('Europe/Istanbul')->format('d.m.Y');
         $this->veri['oye_teblig_kayitlari'][$oyeId]["{$rol}_durum"] = $durum;
         $this->veri['oye_teblig_kayitlari'][$oyeId]["{$rol}_tarih"] = $tarih;
+        // Hangi senaryonun ve hangi içerik sürümünün tebliğ edildiği saklanır (içerik değişirse yeniden tebliğ uyarısı)
+        $this->veri['oye_teblig_kayitlari'][$oyeId]["{$rol}_senaryo"] = $durum === 'Tebliğ Edilmedi' ? '' : $this->seciliSenaryo;
+        $this->veri['oye_teblig_kayitlari'][$oyeId]["{$rol}_surum"] = $durum === 'Tebliğ Edilmedi' ? '' : HapOyeTebligServisi::icerikSurumu($oyeId);
 
         $this->veri = HapYonetimServisi::veriKaydet(
             $this->veri,
@@ -987,6 +994,44 @@ class HapYonetimi extends Page
             ->body(strtoupper($rol).": {$durum}")
             ->success()
             ->send();
+    }
+
+    /** Livewire: imzalı tebliğ föyü seçildiği anda kaydedilir (anahtar: "OYE-01_asil"). */
+    public function updatedImzaliFoylar(mixed $dosya, string $anahtar): void
+    {
+        [$oyeId, $rol] = array_pad(explode('_', $anahtar, 2), 2, '');
+        try {
+            $this->validate(
+                ["imzaliFoylar.{$anahtar}" => ['required', 'file', 'mimes:pdf,png,jpg,jpeg', 'max:20480']],
+                ["imzaliFoylar.{$anahtar}.mimes" => 'İmzalı föy PDF, PNG veya JPG olmalı.', "imzaliFoylar.{$anahtar}.max" => 'Dosya en fazla 20 MB olabilir.']
+            );
+            $this->veri = HapOyeTebligServisi::imzaliFoyKaydet(
+                $this->veri, $oyeId, $rol, $dosya->getRealPath(), (string) $dosya->getClientOriginalExtension(), $this->seciliSenaryo
+            );
+            Notification::make()->title('İmzalı tebliğ föyü kaydedildi')->body("{$oyeId} ({$rol}) — durum 'İmzalandı' yapıldı; dosya Evrak Kasası'na da eklendi.")->success()->send();
+        } catch (ValidationException $e) {
+            throw $e;
+        } catch (Throwable $e) {
+            Notification::make()->title('İmzalı föy kaydedilemedi')->body($e->getMessage())->danger()->send();
+        } finally {
+            unset($this->imzaliFoylar[$anahtar]);
+        }
+    }
+
+    public function imzaliFoyIndir(string $oyeId, string $rol): ?StreamedResponse
+    {
+        try {
+            $dosya = (string) ($this->veri['oye_teblig_kayitlari'][$oyeId]["{$rol}_dosya"] ?? '');
+            $yol = HapRehberVeArsivServisi::guvenliEvrakYolu($dosya);
+
+            return response()->streamDownload(function () use ($yol): void {
+                readfile($yol);
+            }, basename($yol));
+        } catch (Throwable $e) {
+            Notification::make()->title('İmzalı föy indirilemedi')->body($e->getMessage())->danger()->send();
+
+            return null;
+        }
     }
 
     public function tebligPdfIndir(?string $oyeId = null, ?string $senaryo = null): ?StreamedResponse

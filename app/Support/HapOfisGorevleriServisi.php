@@ -261,9 +261,10 @@ class HapOfisGorevleriServisi
         $eksik = count(array_filter((array) ($veri['eksikler_listesi'] ?? []), fn ($e) => empty($e['tamamlandi'])));
 
         $teblig = 0;
-        foreach ((array) ($veri['oye_teblig_kayitlari'] ?? []) as $k) {
-            foreach (['asil_durum', 'yedek_durum'] as $alan) {
-                if (($k[$alan] ?? '') === 'Tebliğ Edilmedi') {
+        foreach ((array) ($veri['oye_teblig_kayitlari'] ?? []) as $oyeId => $k) {
+            foreach (['asil', 'yedek'] as $rol) {
+                if (($k["{$rol}_durum"] ?? '') === 'Tebliğ Edilmedi'
+                    || HapOyeTebligServisi::yenidenTebligGerekli((array) $k, $rol, (string) $oyeId)) {
                     $teblig++;
                 }
             }
@@ -282,7 +283,7 @@ class HapOfisGorevleriServisi
         return [
             $yap('acik_eksikler', "Açık eksikleri kapat ({$eksik})", 'Denetimde tespit edilen, birim teyidi bekleyen maddeler.', 'HAP denetim listesi', $eksik,
                 [$sekme('Eksikler & teyit', 'eksikler'), $sekme('Birim talep yazısı', 'eylem')]),
-            $yap('teblig_bekleyen', "Tebliği yapılmayan OYE görevlerini tebliğ et ({$teblig})", 'Yeni atanan veya yeni yılda yenilenmesi gereken asil/yedek görev tebliğleri.', 'Yönetmelik Md. 15(1)', $teblig,
+            $yap('teblig_bekleyen', "Tebliği yapılmayan OYE görevlerini tebliğ et ({$teblig})", 'Yeni atanan, yeni yılda yenilenmesi gereken veya imzalandıktan sonra görev içeriği değiştiği için yeniden tebliğ edilmesi gereken asil/yedek tebliğler.', 'Yönetmelik Md. 15(1)', $teblig,
                 [['etiket' => 'Toplu tebliğ ZIP', 'tip' => 'metod', 'hedef' => 'topluTebligZipIndir', 'arg' => null, 'ikon' => 'heroicon-o-archive-box-arrow-down'], $sekme('Tebliğ merkezi', 'teblig')]),
             $yap('ekip_bekleyen', "Bekleyen ekip değişiklikleri ({$ekip})", 'Ekip içi (stratejik olmayan) değişiklikler Temmuz/Ocak toplu güncellemesinde plana işlenir.', 'Yönetmelik Md. 15(1)', $ekip,
                 [['etiket' => 'Bekleyenleri Tablo 2’ye işle', 'tip' => 'metod', 'hedef' => 'ofisEkipDegisiklikleriniIsle', 'arg' => null, 'ikon' => 'heroicon-o-check']]),

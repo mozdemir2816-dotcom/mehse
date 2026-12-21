@@ -315,6 +315,14 @@
         <div style="font-weight:800;color:#1d4ed8">{{ $tMatris['senaryo']['ad'] }} — {{ $tMatris['senaryo']['renk_kodu'] }}</div>
         <div style="margin-top:.2rem">{{ $tMatris['senaryo']['ozet'] }}</div>
         <div style="margin-top:.25rem;color:rgb(100 116 139)"><strong>İlgili SOP'lar:</strong> {{ implode(' · ', $tMatris['senaryo']['ozel_soplar'] ?? []) }}</div>
+        @if (! empty($tMatris['hap_notlari']))
+            <div style="margin-top:.35rem;font-weight:700">HAP planında yazanlar</div>
+            <ul style="margin:.15rem 0 0;padding-left:1rem">
+                @foreach ($tMatris['hap_notlari'] as $not)
+                    <li>{{ $not }}</li>
+                @endforeach
+            </ul>
+        @endif
     </div>
 
     @if ($this->tatbikatFormGorunum === 'kisiye')

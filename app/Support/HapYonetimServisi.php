@@ -444,8 +444,13 @@ class HapYonetimServisi
 
         // 4) Yıllık OYE tebliğ kayıtlarını yeni yıl için yenilemeye hazırla
         foreach ((array) ($veri['oye_teblig_kayitlari'] ?? []) as $oyeId => $kayit) {
-            $veri['oye_teblig_kayitlari'][$oyeId]['asil_durum'] = 'Tebliğ Edilmedi';
-            $veri['oye_teblig_kayitlari'][$oyeId]['yedek_durum'] = 'Tebliğ Edilmedi';
+            foreach (['asil', 'yedek'] as $rol) {
+                $veri['oye_teblig_kayitlari'][$oyeId]["{$rol}_durum"] = 'Tebliğ Edilmedi';
+                $veri['oye_teblig_kayitlari'][$oyeId]["{$rol}_tarih"] = '';
+                $veri['oye_teblig_kayitlari'][$oyeId]["{$rol}_senaryo"] = '';
+                $veri['oye_teblig_kayitlari'][$oyeId]["{$rol}_surum"] = '';
+                // _dosya korunur: önceki yılın imzalı föyü Evrak Kasası'nda arşiv olarak kalır
+            }
         }
 
         // 5) Ofis Görevlerim işaretleri yeni yıl için sıfırlanır (eski yıl arşiv JSON'unda kalır)

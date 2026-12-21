@@ -22,11 +22,12 @@ class HapRehberVeArsivServisi
         'Komisyon Toplantı Tutanağı (Md. 10/5)',
         'EK 4-H Islak İmzalı Protokol',
         'Tatbikat Raporu / BRS Yapısal Rapor',
+        'OYE Görev Tebliği (Islak İmzalı)',
     ];
 
     public static function evrakKlasoru(): string
     {
-        return HapYonetimServisi::kokKlasor().DIRECTORY_SEPARATOR.'evrak_kasasi';
+        return HapYonetimServisi::anaKlasor().DIRECTORY_SEPARATOR.'evrak_kasasi';
     }
 
     /** @return array{toplam: int, teyit_bekleyen: int, uydu_sayisi: int, satirlar: array<int, array<string, mixed>>} */

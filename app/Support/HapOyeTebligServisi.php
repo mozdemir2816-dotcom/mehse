@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Support\Facades\File;
 use RuntimeException;
 use ZipArchive;
 
@@ -14,100 +15,213 @@ use ZipArchive;
  */
 class HapOyeTebligServisi
 {
-    /** @return array<string, array{ad: string, renk_kodu: string, ozet: string, ozel_soplar: array<int, string>, ozel_formlar: array<int, array{kod: string, ad: string, zaman: string}>}> */
+    /**
+     * Bursa Şehir Hastanesi HAP Word planındaki EK 1-C form adları (Word esas alınır).
+     *
+     * @var array<string, string>
+     */
+    public const FORM_ADLARI = [
+        'Form-01' => 'HAP Organizasyon Görevlendirme Formu',
+        'Form-02' => 'Brifing Formu',
+        'Form-03' => 'Olay Bildirim Formu',
+        'Form-04' => 'Operasyon Kayıt Formu',
+        'Form-05' => 'Tesis Sistemleri Durum Formu',
+        'Form-06' => 'Olay Eylem Planı Standart Formu',
+        'Form-07' => 'Olay Eylem Planı Takip Kayıt Formu',
+        'Form-08' => 'Hastane Giriş Kayıt Formu',
+        'Form-09' => 'Hasta Dosyası Formu',
+        'Form-10' => 'Hasta Takip Listesi Formu',
+        'Form-11' => 'Hastane Olay İstatistik Formu',
+        'Form-12' => 'Hasta Son Durum Listesi Formu',
+        'Form-13' => 'Durum Rapor (İdari Birimler) Formu',
+        'Form-14' => 'Durum Raporu (Yataklı Servis İçin) Formu',
+        'Form-15' => 'Hasta Eşyası Teslim Formu',
+        'Form-16' => 'Mevcut Personel Kayıt Formu',
+        'Form-17' => 'Göreve Gelen Personel Kayıt Formu',
+        'Form-18' => 'Personel Mesai Tablosu Formu',
+        'Form-19' => 'Afet Eylem Planı İş Güvenliği Analiz Formu',
+        'Form-20' => 'Alanda Personel Görevlendirme Takip Formu',
+        'Form-21' => 'Alana Malzeme (Demirbaş, İlaç, Tıbbi Sarf vb.) Gönderme Takip Formu',
+        'Form-22' => 'İlaç, Tıbbi Sarf, Demirbaş vb. Talep Formu',
+        'Form-23' => 'Malzeme Takip Formu',
+        'Form-24' => 'Operasyonel Alanlar Formu',
+        'Form-25' => 'Finans Yönetimi Kayıt Formu',
+        'Form-26' => 'Lojistik Yönetimi Kayıt Formu',
+        'Form-27' => 'Hastane Yönetimi Kayıt Formu',
+        'Form-28' => 'Bilgi Yönetimi Genel Takip Formu',
+        'Form-29' => 'Hastane İçinde Bilgi Paylaşımı Takip Formu',
+        'Form-30' => 'Sağlık Yetkilileriyle Bilgi Paylaşımı Takip Formu',
+        'Form-31' => 'Psikososyal Risk Analizi Formu',
+        'Form-32' => 'Afet ve Acil Durum Sonlandırma Formu',
+        'Form-33' => 'Hastane Afet ve Acil Durum Müdahale Planı Rapor Formu',
+        'Form-34' => 'Diyaliz Bilgisi Formu',
+        'Form-35' => 'Hastane Yatak-Oda Bilgisi Formu',
+        'Form-41' => 'Firmalar ve Kritik Tedarikçiler Takip Formu',
+        'Form-42' => 'HAP Yönetim Ekibi İletişim Formu',
+        'Form-46' => 'HAP Yılı Tatbikat Rapor Formu',
+        'Form-47' => 'Afet ve Acil Durum Rehberi',
+        'Form-48' => 'Yapısal Risklerin Azaltılması Uygulama Bilgi Formu',
+        'Form-49' => 'Yapısal Olmayan Risklerin Azaltılması Formu',
+    ];
+
+    /** Form satırı: adı Word EK 1-C'den alınır; "not" parantez içinde bağlam ekler. */
+    private static function form(string $kod, string $zaman, string $not = '', bool $zorunlu = false): array
+    {
+        $ad = self::FORM_ADLARI[$kod] ?? $kod;
+
+        return [
+            'kod' => $kod,
+            'ad' => $not !== '' ? "{$ad} ({$not})" : $ad,
+            'zaman' => $zaman,
+            'durum' => $zorunlu ? 'HAP planında zorunlu' : 'Önerilen',
+        ];
+    }
+
+    /**
+     * Kişinin Word EK 1-A İşAT'ındaki "kullanılacak formlar" listesi.
+     *
+     * @param  list<int>  $numaralar
+     * @param  array<int, string>  $zamanlar
+     * @return list<array{kod: string, ad: string, zaman: string}>
+     */
+    private static function isatFormlari(array $numaralar, array $zamanlar = []): array
+    {
+        $varsayilan = [
+            1 => 'OYM açılışında', 2 => 'Her brifingde', 3 => 'Derhal (olay bildiriminde)', 4 => 'Sürekli',
+            5 => 'İlk 30 dk & periyodik', 6 => 'Her operasyonel dönem başı', 7 => 'Dönem içi', 8 => 'Sürekli',
+            9 => 'Hasta kabulünde', 10 => 'Sürekli', 11 => 'Periyodik', 12 => 'Sevk/taburcuda', 13 => 'Periyodik',
+            14 => 'Periyodik', 15 => 'Eşya tesliminde', 16 => 'İlk 30 dk', 17 => 'Personel gelişinde',
+            18 => 'Vardiya bazlı', 19 => 'Her OEP döneminde', 20 => 'Sürekli', 21 => 'Her sevkte', 22 => 'Talep anında',
+            23 => 'Sürekli', 25 => 'Sürekli', 26 => 'Sürekli', 28 => 'Sürekli', 29 => 'Her iç bilgi paylaşımında',
+            30 => 'Her dış bildirimde', 32 => 'Olay bitiminde', 33 => 'Olay sonrası', 35 => 'Periyodik',
+            47 => 'Referans', 48 => 'Olay sonrası', 49 => 'Olay sonrası',
+        ];
+        $liste = [];
+        foreach ($numaralar as $n) {
+            $kod = 'Form-'.str_pad((string) $n, 2, '0', STR_PAD_LEFT);
+            $liste[] = [
+                'kod' => $kod,
+                'ad' => self::FORM_ADLARI[$kod] ?? $kod,
+                'zaman' => $zamanlar[$n] ?? ($varsayilan[$n] ?? 'Gerektiğinde'),
+            ];
+        }
+
+        return $liste;
+    }
+
+    /**
+     * Olay senaryoları. SOP numaraları Bursa Şehir Hastanesi HAP Word planı EK 1-B dizinine,
+     * seviyeler Word Bölüm 5.1 (olay seviyesi 1–4) ve 5.3'e (AMP aktivasyon seviyesi I–III) göredir.
+     *
+     * @return array<string, array<string, mixed>>
+     */
     public static function senaryolar(): array
     {
         return [
             'tumu' => [
                 'ad' => 'Tam Tebliğ Dosyası (Tüm Senaryolar)',
-                'renk_kodu' => 'Tüm Renk Kodları / AMP Seviye 1–4',
-                'ozet' => 'Genel AMP aktivasyonu ile birlikte Deprem, Yangın, Sel/Su Baskını, KBRN, Tahliye, İş Sürekliliği ve Pandemi senaryolarının tamamını tek tebliğ dosyasında içerir.',
+                'renk_kodu' => 'Tüm Renk Kodları · Olay Seviyesi 1–4 / AMP Seviye I–III',
+                'ozet' => 'AMP aktivasyonu (SOP 2–3) ile birlikte Deprem, Yangın, Sel/Su Baskını, KBRN, Tahliye, İş Sürekliliği ve Pandemi senaryolarının tamamını tek tebliğ dosyasında içerir.',
                 'ozel_soplar' => ['SOP-1', 'SOP-2', 'SOP-3', 'SOP-9', 'SOP-10', 'SOP-15', 'SOP-18'],
                 'ozel_formlar' => [],
+                'hap_notlari' => [],
             ],
             'deprem' => [
                 'ad' => 'Deprem & Kitlesel Yaralanma',
-                'renk_kodu' => 'Mor Kod (HAP Aktivasyonu) · Seviye 3–4',
+                'renk_kodu' => 'Mor Kod (AMP Aktivasyonu, SOP 41) · Olay Seviyesi 3–4',
                 'ozet' => 'Yapısal hasar tespiti, artçı sarsıntı güvenliği, hastane afet triyaj alanının açılması, toplu yaralı kabulü ve gerekirse kısmi/tam tahliye yönetimi.',
-                'ozel_soplar' => ['SOP-1 (Kapasite Değerlendirme)', 'SOP-2 (AMP Aktivasyon)', 'SOP-3 (OYM Kurulumu)', 'SOP-4 & SOP-5 (Afet Triyajı)', 'SOP-17 (Ölü/Kayıp)', 'SOP-18 (Kritik Altyapı)'],
+                'ozel_soplar' => ['SOP-26 (Deprem)', 'SOP-41 (Mor Kod)', 'SOP-1 (Kapasite Değerlendirme)', 'SOP-2 (AMP Aktivasyon - Alarm)', 'SOP-3 (OYE/OYM/AMP Aktivasyonu)', 'SOP-4 (Afet Triyaj Alanı & Hasta Nakli)', 'SOP-5 (Tıbbi Triyaj)', 'SOP-17 (Ölü ve Kayıplar)', 'SOP-18 (Teknik Bakım & Kritik Ekipman)'],
                 'ozel_formlar' => [
-                    ['kod' => 'Form-03', 'ad' => 'Olay Bildirim Formu (112/SAKOM/KKM)', 'zaman' => 'İlk 15 dk'],
-                    ['kod' => 'Form-05', 'ad' => 'Tesis Sistemleri Durum Formu (Hasar Tespiti)', 'zaman' => 'İlk 30 dk'],
-                    ['kod' => 'Form-11', 'ad' => 'Hastane Olay İstatistik Formu', 'zaman' => 'Saatlik'],
-                    ['kod' => 'Form-14', 'ad' => 'Durum Raporu (Yataklı Servisler)', 'zaman' => 'İlk 1 saat & 6 saatte bir'],
+                    self::form('Form-03', 'İlk 15 dk', '112-KKM\'ye faks', true),
+                    self::form('Form-05', 'İlk 30 dk', 'Hasar tespiti'),
+                    self::form('Form-11', 'Saatlik'),
+                    self::form('Form-14', 'İlk 1 saat & 6 saatte bir'),
                 ],
+                'hap_notlari' => ['Form-3 doldurularak 112-KKM\'ye faks çekilir (HAP Plan 6.5).'],
             ],
             'yangin' => [
                 'ad' => 'Hastane İçi Yangın',
-                'renk_kodu' => 'Kırmızı Kod · Seviye 2–4',
+                'renk_kodu' => 'Kırmızı Kod (SOP 45) · Olay Seviyesi 2–4',
                 'ozet' => 'Kırmızı Kod aktivasyonu, yangın söndürme/kurtarma müdahalesi, duman izolasyonu, medikal gaz/elektrik kesme kararı, yatay/dikey tahliye ve İtfaiye (112) koordinasyonu.',
-                'ozel_soplar' => ['SOP-2 (AMP Aktivasyon)', 'SOP-3 (OYM Kurulumu)', 'SOP-15 (Güvenlik & Trafik)', 'SOP-18 (Elektrik/Medikal Gaz Kesimi)', 'Yangın OÖP'],
+                'ozel_soplar' => ['SOP-21 (Hastane İçi Yangın)', 'SOP-45 (Kırmızı Kod)', 'SOP-2 (AMP Aktivasyon - Alarm)', 'SOP-3 (OYE/OYM/AMP Aktivasyonu)', 'SOP-15 (Güvenlik)', 'SOP-18 (Teknik Bakım & Kritik Ekipman)', 'SOP-23 (Tesis Tahliyesi)'],
                 'ozel_formlar' => [
-                    ['kod' => 'Form-03', 'ad' => 'Olay Bildirim Formu (112 İtfaiye / SAKOM)', 'zaman' => 'Derhal'],
-                    ['kod' => 'Form-05', 'ad' => 'Tesis Sistemleri Durum Formu (Yangın/Gaz/Elektrik)', 'zaman' => 'İlk 30 dk'],
-                    ['kod' => 'Form-14', 'ad' => 'Yataklı Servis Tahliye & Durum Raporu', 'zaman' => 'Tahliye anında'],
-                    ['kod' => 'Form-19', 'ad' => 'Olay Eylem Planı İş Güvenliği Analizi Formu', 'zaman' => 'İlk 1 saat'],
+                    self::form('Form-03', 'Derhal', '112 İtfaiye / SAKOM', true),
+                    self::form('Form-05', 'İlk 30 dk', 'Yangın/gaz/elektrik'),
+                    self::form('Form-14', 'Tahliye anında', 'Tahliye durumu'),
+                    self::form('Form-19', 'İlk 1 saat'),
                 ],
+                'hap_notlari' => [],
             ],
             'sel' => [
-                'ad' => 'Sel / Su Baskını & Su Deposu Kirlenmesi',
-                'renk_kodu' => 'AMP Seviye 2–3 · Su/Altyapı Acil Durumu',
-                'ozet' => 'Bodrum/zemin kat kritik alanların (trafo, jeneratör, arşiv, eczane, laboratuvar, görüntüleme) korunması, elektrik çarpılma önlemi, su deposu izolasyonu ve temiz su tedariki.',
-                'ozel_soplar' => ['SOP-16 (Temizlik/Atık)', 'SOP-18 (Teknik Bakım & Enerji)', 'SOP-23 (İş Sürekliliği Kesintisi)', 'SOP-27 (Su Kesintisi ve Su Deposu Kirlenmesi)'],
+                'ad' => 'Sel / Su Baskını',
+                'renk_kodu' => 'Su Baskını Acil Durumu · Olay Seviyesi 2–3',
+                'ozet' => 'Hastane çevresinde sel riski oluşturacak göl/baraj yoktur; risk iç veya dış kaynaklı su baskınıdır. En riskli alanlar bodrum ve zemin kattır: arşiv, depolar, röntgen, kalorifer dairesi, mutfak, pano odası, çamaşırhane ve zemin kat poliklinikler (HAP Plan 7).',
+                'ozel_soplar' => ['SOP-27 (Sel Su Baskını)', 'SOP-18 (Teknik Bakım & Kritik Ekipman)', 'SOP-23 (Tesis Tahliyesi — üst katlara)', 'SOP-16 (Temizlik / Atık)', 'SOP-29 (Hastane Su Yokluğu — gelişirse)'],
                 'ozel_formlar' => [
-                    ['kod' => 'Form-03', 'ad' => 'Olay Bildirim Formu (SAKOM / AFAD / BUSKİ)', 'zaman' => 'Derhal'],
-                    ['kod' => 'Form-05', 'ad' => 'Tesis Sistemleri Durum Formu (Su, Kanalizasyon, Elektrik)', 'zaman' => 'İlk 30 dk'],
-                    ['kod' => 'Form-22', 'ad' => 'İlaç, Tıbbi Sarf, Temiz Su & Ekipman Talep Formu', 'zaman' => 'İhtiyaç anında'],
-                    ['kod' => 'Form-24', 'ad' => 'Özel Alanlar Formu (Alternatif Hizmet Alanları)', 'zaman' => 'Alan değişiminde'],
+                    self::form('Form-03', 'Derhal', '112-SAKOM-KKM\'ye faks', true),
+                    self::form('Form-05', 'İlk 30 dk', 'Su, kanalizasyon, elektrik'),
+                    self::form('Form-22', 'İhtiyaç anında', 'Temiz su, pompa, ekipman'),
+                    self::form('Form-24', 'Alan değişiminde', 'Alternatif hizmet alanları'),
+                ],
+                'hap_notlari' => [
+                    'Form-3 doldurularak 112-SAKOM-KKM\'ye faks çekilir (HAP Plan 7.4).',
+                    'Hastaların tahliyesi gerekiyorsa üst katlara tahliye edilir (HAP Plan 7.6.2).',
+                    'Birim dışında güvenli alana götürülen evrak ve cihazlar için tutanak hazırlanır (HAP Plan 7.6.2).',
+                    'İrtibat: 1087 Güvenlik, 6060 Teknik Birim, 1021 Otomasyon (HAP Plan 7.5–7.6.2).',
+                    'Saha ekipleri (HAP Plan 7.4): Arama-Kurtarma ve Koruma — toplanma, önce canlıları sonra malzeme/doküman kurtarma, su girişine bariyer; Söndürme — gaz vanası, elektrik şalteri, kapı ve pencereleri kapatma; Haberleşme — (0) ve 112\'ye haber; İlk Yardım — yaralılara müdahale.',
                 ],
             ],
             'kbrn' => [
                 'ad' => 'Kimyasal / Biyolojik / Radyolojik / Nükleer (KBRN)',
-                'renk_kodu' => 'Turuncu Kod (KBRN) · Seviye 2–4',
+                'renk_kodu' => 'Turuncu Kod (SOP 43) · Olay Seviyesi 2–4',
                 'ozet' => 'Hastane giriş izolasyonu, KBRN Dekontaminasyon Ünitesi aktivasyonu, KKE kullanımı, kontamine hasta/atık yönetimi ve AFAD KBRN / UMKE koordinasyonu.',
-                'ozel_soplar' => ['SOP-4 & SOP-5 (KBRN Triyajı)', 'SOP-15 (Giriş İzolasyonu)', 'SOP-16 (Kontamine Atık)', 'Kimyasal Olaylar OÖP'],
+                'ozel_soplar' => ['SOP-22 (Kimyasal Olaylarda Hasta Yönetimi)', 'SOP-22.1 (Dekontaminasyon)', 'SOP-43 (Turuncu Kod)', 'SOP-5 (Tıbbi Triyaj)', 'SOP-15 (Güvenlik / Giriş İzolasyonu)', 'SOP-16 (Kontamine Atık)'],
                 'ozel_formlar' => [
-                    ['kod' => 'Form-03', 'ad' => 'Olay Bildirim Formu (SAKOM / AFAD KBRN)', 'zaman' => 'Derhal'],
-                    ['kod' => 'Form-08', 'ad' => 'Hastane Giriş Kayıt Formu (İzole Giriş)', 'zaman' => 'Sürekli'],
-                    ['kod' => 'Form-15', 'ad' => 'Hasta Eşyası Teslim Formu (Kontamine Eşya)', 'zaman' => 'Dekontaminasyonda'],
-                    ['kod' => 'Form-19', 'ad' => 'İş Güvenliği Analizi Formu (KKE / Maruziyet)', 'zaman' => 'İlk 30 dk'],
+                    self::form('Form-03', 'Derhal', 'SAKOM / AFAD KBRN', true),
+                    self::form('Form-08', 'Sürekli', 'İzole giriş'),
+                    self::form('Form-15', 'Dekontaminasyonda', 'Kontamine eşya'),
+                    self::form('Form-19', 'İlk 30 dk', 'KKE / maruziyet'),
                 ],
+                'hap_notlari' => [],
             ],
             'tahliye' => [
                 'ad' => 'Kısmi veya Tam Hastane Tahliyesi',
-                'renk_kodu' => 'Mor / Kırmızı Kod · Seviye 3–4',
-                'ozet' => 'Yatay/dikey tahliye sırası (önce yürüyebilirler/risk altındakiler → YBÜ/ameliyathane yaşam destekli hastalar), hasta takip kayıtları ve 112 KKM ile sevk koordinasyonu.',
-                'ozel_soplar' => ['SOP-6 (Hasta Transfer/Yönlendirme)', 'SOP-15 (Güvenlik/Trafik)', 'SOP-22 (Ameliyathane)', 'Tahliye OÖP'],
+                'renk_kodu' => 'Mor / Kırmızı Kod · Olay Seviyesi 3–4',
+                'ozet' => 'Yatay/dikey tahliye sırası (önce yürüyebilenler, sonra tekerlekli sandalye/yürüteçle hareket edebilenler, en son yatağa bağımlı ve yaşam destekli hastalar), hasta takip kayıtları ve 112 KKM ile sevk koordinasyonu.',
+                'ozel_soplar' => ['SOP-23 (Tesis Tahliyesi)', 'SOP-23-1…23-8 (A–E Blok, CORE Yoğun Bakım, FTR, YGAP Tahliyesi)', 'SOP-6 (Acil Servis & Hasta Nakli)', 'SOP-15 (Güvenlik / Trafik)', 'SOP-34 (Erken Taburcu)'],
                 'ozel_formlar' => [
-                    ['kod' => 'Form-10', 'ad' => 'Hasta Takip Listesi Formu', 'zaman' => 'Tahliye boyunca'],
-                    ['kod' => 'Form-12', 'ad' => 'Hasta Son Durum Listesi Formu (Sevk/Taburcu)', 'zaman' => 'Sevk anında'],
-                    ['kod' => 'Form-14', 'ad' => 'Yataklı Servis Durum Raporu', 'zaman' => 'Tahliye öncesi/sonrası'],
-                    ['kod' => 'Form-20', 'ad' => 'Alanda Personel Görevlendirme Takip Formu', 'zaman' => 'Tahliye süresince'],
+                    self::form('Form-10', 'Tahliye boyunca'),
+                    self::form('Form-12', 'Sevk anında', 'Sevk/taburcu'),
+                    self::form('Form-14', 'Tahliye öncesi/sonrası'),
+                    self::form('Form-20', 'Tahliye süresince'),
                 ],
+                'hap_notlari' => [],
             ],
             'is_surekliligi' => [
                 'ad' => 'İş Sürekliliği Kesintisi (Elektrik / Su / O₂ / HBYS)',
-                'renk_kodu' => 'AMP Seviye 2–3 · Kritik Sistem Kesintisi',
-                'ozet' => 'Jeneratör/UPS geçişi (72 saat yakıt), medikal gaz/O₂ tüp desteği, HBYS kesintisinde manuel kağıt kayıt düzeni ve ertelenebilir işlemlerin durdurulması.',
-                'ozel_soplar' => ['SOP-9 (Manuel Bilgi Yönetimi)', 'SOP-18 (Kritik Ekipman/Bakım)', 'SOP-23 (İş Sürekliliği)', 'SOP-27 (Su Kesintisi)'],
+                'renk_kodu' => 'Kritik Sistem Kesintisi · Olay Seviyesi 2–3',
+                'ozet' => 'Jeneratör/UPS geçişi, medikal gaz/O₂ tüp desteği, HBYS kesintisinde manuel kağıt kayıt düzeni ve ertelenebilir işlemlerin durdurulması.',
+                'ozel_soplar' => ['SOP-24 (İş Sürekliliğinin Etkilendiği Durumlar)', 'SOP-9 (Bilgi Yönetimi)', 'SOP-18 (Teknik Bakım & Kritik Ekipman)', 'SOP-29 (Hastane Su Yokluğu)', 'SOP-31 (Siber Saldırı)', 'SOP-32 (Bilgi Güvenliği / SBYS)'],
                 'ozel_formlar' => [
-                    ['kod' => 'Form-05', 'ad' => 'Tesis Sistemleri Durum Formu (Elektrik/Su/O₂/HBYS)', 'zaman' => 'İlk 15 dk & 2 saatte bir'],
-                    ['kod' => 'Form-13', 'ad' => 'İdari Birimler Durum Rapor Formu', 'zaman' => '2 saatte bir'],
-                    ['kod' => 'Form-22', 'ad' => 'Acil Ekipman/Yakıt/Tüp Talep Formu', 'zaman' => 'Derhal'],
-                    ['kod' => 'Form-34', 'ad' => 'Diyaliz Bilgi Formu (Su/Elektrik Kesintisi)', 'zaman' => 'İlk 30 dk'],
+                    self::form('Form-05', 'İlk 15 dk & 2 saatte bir', 'Elektrik/su/O₂/HBYS'),
+                    self::form('Form-13', '2 saatte bir'),
+                    self::form('Form-22', 'Derhal', 'Ekipman/yakıt/tüp'),
+                    self::form('Form-34', 'İlk 30 dk', 'Su/elektrik kesintisi'),
                 ],
+                'hap_notlari' => [],
             ],
             'pandemi' => [
                 'ad' => 'Pandemi / Bulaşıcı Hastalık Salgını',
-                'renk_kodu' => 'Salgın Yönetimi · AMP Seviye 2–4',
+                'renk_kodu' => 'Salgın Yönetimi · Olay Seviyesi 2–4',
                 'ozet' => 'İzolasyon odaları ve kohort alanlarının açılması, KKE stoğu, enfeksiyon sürveyansı, elektif vakaların ertelenmesi ve çalışan sağlığı/psikososyal destek.',
-                'ozel_soplar' => ['SOP-5 (Triyaj)', 'SOP-11 (Eczane/Antiviral)', 'SOP-12 (Laboratuvar)', 'SOP-13 (Psikososyal)', 'Pandemi OÖP & EK 2-D'],
+                'ozel_soplar' => ['SOP-25 (Pandemi)', 'SOP-5 (Tıbbi Triyaj)', 'SOP-11 (Eczane)', 'SOP-12 (Laboratuvar & Kan Merkezi)', 'SOP-13 (Psikososyal Destek)'],
                 'ozel_formlar' => [
-                    ['kod' => 'Form-11', 'ad' => 'Hastane Olay İstatistik Formu (Günlük Vaka/YBÜ)', 'zaman' => 'Günlük'],
-                    ['kod' => 'Form-24', 'ad' => 'Özel Alanlar Formu (Kohort/İzolasyon Servisleri)', 'zaman' => 'Alan açılışında'],
-                    ['kod' => 'Form-30', 'ad' => 'Sağlık Yetkilileriyle Bilgi Paylaşımı Formu', 'zaman' => 'Günlük'],
-                    ['kod' => 'Form-31', 'ad' => 'Psikososyal Risk Analizi Formu', 'zaman' => 'Haftalık'],
+                    self::form('Form-11', 'Günlük', 'Günlük vaka/YBÜ'),
+                    self::form('Form-24', 'Alan açılışında', 'Kohort/izolasyon servisleri'),
+                    self::form('Form-30', 'Günlük'),
+                    self::form('Form-31', 'Haftalık'),
                 ],
+                'hap_notlari' => [],
             ],
         ];
     }
@@ -127,7 +241,7 @@ class HapOyeTebligServisi
                 'rapor_makami' => 'İl Sağlık Müdürü / İl SAKOM',
                 'ozet' => 'Hastane Olay Yönetim Merkezini (OYM) organize eder ve yönetir; acil müdahaleden sonlandırmaya kadar tüm stratejik direktifleri verir ve Olay Eylem Planını (OEP) onaylar.',
                 'ilk_eylemler' => [
-                    'Olay bildirimini değerlendirerek AMP aktivasyon seviyesini (Seviye 1–4) ilan et ve OYM\'nin açılması talimatını ver.',
+                    'Olay seviyesini (1–4) değerlendir; AMP aktivasyon seviyesini (Seviye I–III) ilan et ve OYM\'nin açılması talimatını ver. Seviye I\'i Acil Servis sorumlu hekimi açar; Seviye II ve III\'e yalnız OYE karar verir (HAP 5.1, 5.3).',
                     'Görev yeleğini (Gri/Siyah) giy, OYE üyelerini başlangıç brifingine çağır ve pozisyon görevlendirmelerini onayla (Form-01).',
                     'İlk durum özetini ve stratejik hedefleri belirle (Form-02), İl SAKOM / 112 KKM bildirimini doğrula (Form-03).',
                 ],
@@ -140,18 +254,11 @@ class HapOyeTebligServisi
                     'Tehlike geçtiğinde AMP sonlandırma kararını ilan et (Form-32) ve kademeli normalleşmeyi başlat.',
                     'Faaliyet Sonrası Değerlendirme Toplantısını yap, HAP Müdahale Raporunu (Form-33) onaylayarak İl Sağlık Müdürlüğüne gönder.',
                 ],
-                'temel_formlar' => [
-                    ['kod' => 'Form-01', 'ad' => 'HAP Organizasyon Görevlendirme Formu', 'zaman' => 'OYM açılışında (Onay)'],
-                    ['kod' => 'Form-02', 'ad' => 'Brifing Formu', 'zaman' => 'Her operasyonel dönem başı'],
-                    ['kod' => 'Form-04', 'ad' => 'Operasyon Kayıt Formu', 'zaman' => 'Tüm stratejik kararlarda'],
-                    ['kod' => 'Form-06', 'ad' => 'Olay Eylem Planı Standart Formu (OEP)', 'zaman' => 'Dönemlik Onay'],
-                    ['kod' => 'Form-32', 'ad' => 'Afet ve Acil Durum Sonlandırma Formu', 'zaman' => 'Olay bitiminde'],
-                    ['kod' => 'Form-33', 'ad' => 'HAP Müdahale Planı Rapor Formu', 'zaman' => 'Olay sonrası'],
-                ],
+                'temel_formlar' => self::isatFormlari([1, 2]),
                 'senaryo_gorevleri' => [
                     'deprem' => [
                         'Hızlı hasar tespit raporu (Form-05) gelmeden hasarlı bloklara hasta alınmasını yasakla; gerekirse Alternatif OYM\'yi aktive et.',
-                        'Hastane Afet Triyaj Alanı ve 6 Hastane Afet Timinin (UMKE) devreye alınması talimatını ver.',
+                        'Hastane Afet Triyaj Alanının açılması ve UMKE personelinin (EK 4-N) devreye alınması talimatını ver.',
                         'Yatak kapasitesini %5 (+72 afet yatağı) artır ve erken taburcu / elektif vaka iptali kararını duyur.',
                     ],
                     'yangin' => [
@@ -160,9 +267,10 @@ class HapOyeTebligServisi
                         'Gerekli görülmesi halinde ilgili blokta elektrik ve medikal gaz vanalarının kesilmesi onayını ver.',
                     ],
                     'sel' => [
-                        'Bodrum ve zemin katlardaki kritik sistemlerin (trafo, jeneratör, eczane, arşiv, MR/BT) su baskınından korunması ve gerekirse tahliyesi emrini ver.',
-                        'Su deposu kirlenme şüphesinde şebeke suyunun kesilmesi ve SOP-27 kapsamında alternatif temiz su/diyaliz planının uygulanmasını onayla.',
-                        'Elektrik çarpılma riskine karşı su basan alanlarda enerjinin kesilmesi talimatını ver; AFAD/BUSKİ/İl SAKOM ile koordinasyonu sağla.',
+                        'OYE\'yi topla, müdahale yönetimini üstlen ve gerekli emniyet tedbirlerinin alınmasını emret (HAP Plan 7.3).',
+                        'Su miktarı hastaneye büyük zarar verecek düzeydeyse alarm verdir; acil hasta müdahalesi dışında işlerin bırakılması ve suyun içeri girmesini engelleme (kanal/set) çalışması talimatını ver.',
+                        'Elektrik çarpma riskine karşı elektriklerin elektrik bakım sorumlularınca kesilmesini ve gerekirse hastaların üst katlara tahliyesini onayla; su yokluğu gelişirse SOP-29\'u devreye al.',
+                        'Kanal açma/su boşaltma için gerekirse itfaiyeden yardım istenmesini onayla; Form-3\'ün 112-SAKOM-KKM\'ye gönderildiğini teyit et.',
                     ],
                     'kbrn' => [
                         'Turuncu Kod (KBRN) ilan et; Acil Servis girişlerini kontrol altına alarak kontamine hastaların KBRN Dekontaminasyon Ünitesine yönlendirilmesini emret.',
@@ -180,7 +288,7 @@ class HapOyeTebligServisi
                         'HBYS kesintisinde manuel kağıt kayıt/reçete prosedürüne geçiş talimatını ver.',
                     ],
                     'pandemi' => [
-                        'Kohort/izolasyon servisleri ve negatif basınçlı odaların (53 oda) açılması kararını onayla (Form-24).',
+                        'Kohort/izolasyon servisleri ve izolasyon odalarının açılması kararını onayla (Form-24).',
                         'Enfeksiyon Kontrol Komitesi ve Tıbbi-Teknik Danışma Kurulu önerisiyle ziyaretçi kısıtlaması ve vardiya planını uygula.',
                         'Günlük vaka/YBÜ doluluk verilerinin İl Sağlık Müdürlüğüne bildirilmesini onayla (Form-30).',
                     ],
@@ -205,16 +313,11 @@ class HapOyeTebligServisi
                     'AMP sonlandırma ve rutin hizmete dönüş duyurusunu iç ve dış paydaşlara ilet.',
                     'Tüm basın bültenleri ve bilgilendirme kayıtlarını Dokümantasyon Sorumlusuna teslim et (Form-04, Form-28).',
                 ],
-                'temel_formlar' => [
-                    ['kod' => 'Form-02', 'ad' => 'Brifing Formu', 'zaman' => 'Her duyuru öncesi'],
-                    ['kod' => 'Form-04', 'ad' => 'Operasyon Kayıt Formu', 'zaman' => 'Sürekli'],
-                    ['kod' => 'Form-28', 'ad' => 'Bilgi Yönetimi Genel Takip Formu', 'zaman' => 'Sürekli'],
-                    ['kod' => 'Form-29', 'ad' => 'Hastane İçinde Bilgi Paylaşımı Takip Formu', 'zaman' => 'Her iç duyuruda'],
-                ],
+                'temel_formlar' => self::isatFormlari([4, 29]),
                 'senaryo_gorevleri' => [
                     'deprem' => ['Hasta yakınlarına güvenli toplanma alanında bilgi ver; teyitsiz ölü/yaralı sayısı paylaşımını engelle.'],
                     'yangin' => ['Panik önleyici anons metinlerini HAP Başkanı onayıyla yayınla; basın mensuplarını güvenli mesafede tut.'],
-                    'sel' => ['Etkilenen poliklinik/giriş yönlendirmelerini ve su kullanım uyarılarını personel ile hasta yakınlarına duyur.'],
+                    'sel' => ['Paniği önleyici duyuruları yap; sel/su baskınını ve etkilenen giriş/poliklinik yönlendirmelerini personel ve hasta yakınlarına duyur (HAP Plan 7.5).'],
                     'kbrn' => ['Kontaminasyon ve karantina kurallarını net, panik yaratmayan dille duyur; kimyasal madde adını teyit olmadan açıklama.'],
                     'tahliye' => ['Sevk edilen hastaların hangi hastanelere nakledildiğine dair (KVKK uyumlu) danışma masası oluştur.'],
                     'is_surekliligi' => ['Randevu/poliklinik ertelemelerini ve alternatif başvuru kanallarını halka ve personele bildir.'],
@@ -240,15 +343,11 @@ class HapOyeTebligServisi
                     'İyileştirme ve enkaz/hasar temizliği sırasında güvenli çalışma koşullarını onayla.',
                     'Tüm İSG bulgularını ve olay içi iş kazası kayıtlarını raporla (Form-04, Form-19).',
                 ],
-                'temel_formlar' => [
-                    ['kod' => 'Form-04', 'ad' => 'Operasyon Kayıt Formu', 'zaman' => 'Sürekli'],
-                    ['kod' => 'Form-05', 'ad' => 'Tesis Sistemleri Durum Formu (Güvenlik Gözüyle)', 'zaman' => 'İlk 30 dk'],
-                    ['kod' => 'Form-19', 'ad' => 'Olay Eylem Planı İş Güvenliği Analizi Formu', 'zaman' => 'Her OEP döneminde'],
-                ],
+                'temel_formlar' => self::isatFormlari([2, 4, 5, 19, 29, 32, 33, 48, 49]),
                 'senaryo_gorevleri' => [
                     'deprem' => ['Artçı sarsıntı ve yapısal olmayan devrilme risklerini denetle; güvenli toplanma alanlarının güvenliğini onayla.'],
                     'yangin' => ['Duman zehirlenmesi riskini izle; eğitimsiz personelin alev içine girmesini engelle; kaçış yollarını açık tut.'],
-                    'sel' => ['Su basan bodrum/zemin katlarda elektrik çarpılma, kayma ve kanalizasyon biyolojik maruziyet riskine karşı giriş yasağı koy.'],
+                    'sel' => ['Su basan alanlarda elektrik çarpması, boğulma, kimyasal ve kanalizasyon kaynaklı maruziyet riskine karşı giriş yasağı koy; tahliye sonrası dezenfeksiyon ve hijyen sağlanmadan alanın kullanılmasına izin verme (HAP Plan 7.5, 7.6.3).'],
                     'kbrn' => ['Sıcak/ılık/soğuk zon sınırlarını ve Seviye C/B KKE giyme-çıkarma kurallarını sıkı denetle.'],
                     'tahliye' => ['Tahliye güzergahlarının engelsizliğini, sedye/asansör kullanım yasağını (yangın/depremde) denetle.'],
                     'is_surekliligi' => ['Jeneratör egzoz/yakıt güvenliği ve karanlık alan aydınlatma güvenliğini kontrol et.'],
@@ -271,11 +370,7 @@ class HapOyeTebligServisi
                 'sonlandirma' => [
                     'Tıbbi müdahale etkinliğini ve klinik dersleri faaliyet sonrası rapora (Form-33) ekle.',
                 ],
-                'temel_formlar' => [
-                    ['kod' => 'Form-02', 'ad' => 'Brifing Formu (Tıbbi-Teknik Görüş)', 'zaman' => 'Dönem başlarında'],
-                    ['kod' => 'Form-04', 'ad' => 'Operasyon Kayıt Formu', 'zaman' => 'Karar/önerilerde'],
-                    ['kod' => 'Form-33', 'ad' => 'HAP Müdahale Planı Rapor Formu (Klinik Değerlendirme)', 'zaman' => 'Olay sonrası'],
-                ],
+                'temel_formlar' => self::isatFormlari([4, 29]),
                 'senaryo_gorevleri' => [
                     'deprem' => ['Crush (ezilme) sendromu, diyaliz ihtiyacı ve masif transfüzyon klinik protokollerini devreye al.'],
                     'yangin' => ['İnhalasyon yanığı, karbonmonoksit zehirlenmesi ve yanık merkezi sevk kriterlerini yönet.'],
@@ -304,16 +399,11 @@ class HapOyeTebligServisi
                 'sonlandirma' => [
                     'AMP sonlandırmasını tüm dış paydaşlara ve İl SAKOM\'a bildir (Form-30, Form-32).',
                 ],
-                'temel_formlar' => [
-                    ['kod' => 'Form-03', 'ad' => 'Olay Bildirim Formu', 'zaman' => 'Derhal'],
-                    ['kod' => 'Form-04', 'ad' => 'Operasyon Kayıt Formu', 'zaman' => 'Sürekli'],
-                    ['kod' => 'Form-30', 'ad' => 'Sağlık Yetkilileriyle Bilgi Paylaşımı Takip Formu', 'zaman' => 'Her dış bildirimde'],
-                    ['kod' => 'Form-47', 'ad' => 'Afet ve Acil Durum Kurum Rehberi', 'zaman' => 'Referans'],
-                ],
+                'temel_formlar' => self::isatFormlari([3, 4, 8, 11, 17, 29, 30, 47]),
                 'senaryo_gorevleri' => [
                     'deprem' => ['İl SAKOM, AFAD ve UMKE ile hasta dağılımı ve saha desteği koordinasyonunu kesintisiz yürüt.'],
                     'yangin' => ['112 İtfaiye, Emniyet (trafik/çevre) ve 112 KKM (ambulans sevk) ile anlık temas kur.'],
-                    'sel' => ['AFAD, BUSKİ/Belediye (su tahliye/vidanjör/temiz su tankeri) ve UEDAŞ (enerji) ile koordinasyon sağla.'],
+                    'sel' => ['Sel uyarısı alındığında OYE\'yi ve Lojistik Şefini uyar (HAP Plan 7.6.1).', 'AFAD ve BUSKİ ile irtibata geç, gerekirse itfaiyeden yardım iste; Form-3\'ü doldurarak 112-SAKOM-KKM\'ye faks çek (HAP Plan 7.3–7.4).'],
                     'kbrn' => ['AFAD KBRN ekipleri, İl Sağlık KBRN birimi ve kolluk kuvvetleriyle sıcak alan/sevk koordinasyonu yap.'],
                     'tahliye' => ['112 KKM üzerinden hasta alacak hastanelerin yatak teyidini ve ambulans planlamasını yönet.'],
                     'is_surekliligi' => ['UEDAŞ, BUSKİ, Bursagaz, yakıt ve tıbbi gaz tedarikçileriyle (Form-41) acil müdahale koordinasyonu yap.'],
@@ -338,17 +428,11 @@ class HapOyeTebligServisi
                     'Tüm birimlerden dönen formları topla, arşivle ve Form-33 (HAP Rapor Formu) taslağını oluştur.',
                     'OYM ekipman ve görev yeleklerini kontrol ederek bir sonraki olaya hazır halde teslim al.',
                 ],
-                'temel_formlar' => [
-                    ['kod' => 'Form-01', 'ad' => 'HAP Organizasyon Görevlendirme Formu', 'zaman' => 'İlk 15 dk'],
-                    ['kod' => 'Form-02', 'ad' => 'Brifing Formu', 'zaman' => 'Her brifingde'],
-                    ['kod' => 'Form-04', 'ad' => 'Operasyon Kayıt Formu', 'zaman' => 'Sürekli'],
-                    ['kod' => 'Form-28', 'ad' => 'Bilgi Yönetimi Genel Takip Formu', 'zaman' => 'Sürekli'],
-                    ['kod' => 'Form-42', 'ad' => 'HAP Organizasyon İletişim Formu', 'zaman' => 'Çağrı anında'],
-                ],
+                'temel_formlar' => self::isatFormlari([3, 4, 5, 6, 7, 11, 13, 14, 29]),
                 'senaryo_gorevleri' => [
                     'deprem' => ['Ana OYM hasarlıysa Alternatif OYM\'yi ve yedek USB/basılı HAP klasörünü derhal devreye al.'],
                     'yangin' => ['Kırmızı Kod anons saatini, kat/blok bilgisini ve tahliye karar saatlerini dakika dakika kaydet.'],
-                    'sel' => ['Etkilenen birimlerin durum raporlarını toplayıp OYM panosunda canlı takip et.'],
+                    'sel' => ['Sel uyarısı, alarm, elektrik kesimi ve tahliye kararlarının saatlerini Form-4\'e kaydet; etkilenen birimlerin durum raporlarını topla.', 'Birim dışına taşınan evrak ve cihaz tutanaklarını toplayıp arşivle.'],
                     'kbrn' => ['KBRN çağrı zincirini aktive et, dekontaminasyon ünitesi açılış saatini kaydet.'],
                     'tahliye' => ['Tahliye edilen servislerin hasta sayılarını ve sevk dökümlerini OYM tahtasında konsolide et.'],
                     'is_surekliligi' => ['HBYS/elektrik kesintisinde basılı kağıt form setlerini tüm kliniklere dağıt.'],
@@ -374,21 +458,15 @@ class HapOyeTebligServisi
                     'Kapasite artışının kademeli sonlandırılmasını, geçici alanların kapatılmasını ve hasar onarımını koordine et.',
                     'Operasyon kayıtlarını (Form-04, Form-11, Form-12, Form-14) Planlama Şefine teslim et.',
                 ],
-                'temel_formlar' => [
-                    ['kod' => 'Form-04', 'ad' => 'Operasyon Kayıt Formu', 'zaman' => 'Sürekli'],
-                    ['kod' => 'Form-05', 'ad' => 'Tesis Sistemleri Durum Formu', 'zaman' => 'İlk 30 dk & periyodik'],
-                    ['kod' => 'Form-10', 'ad' => 'Hasta Takip Listesi Formu', 'zaman' => 'Sürekli'],
-                    ['kod' => 'Form-11', 'ad' => 'Hastane Olay İstatistik Formu', 'zaman' => 'Saatlik'],
-                    ['kod' => 'Form-14', 'ad' => 'Durum Raporu (Yataklı Servis)', 'zaman' => 'Periyodik'],
-                ],
+                'temel_formlar' => self::isatFormlari([2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 15, 16, 17, 18, 20, 21, 22, 23, 28, 29, 35]),
                 'senaryo_gorevleri' => [
-                    'deprem' => ['Afet Triyaj Alanını aç, 6 Hastane Afet Timini (UMKE) konuşlandır, travma ameliyathanelerini önceliklendir.'],
+                    'deprem' => ['Afet Triyaj Alanını aç, UMKE personelini (EK 4-N) konuşlandır, travma ameliyathanelerini önceliklendir.'],
                     'yangin' => ['Kırmızı Kod söndürme/kurtarma müdahalesini, duman kapılarının kapatılmasını ve yatay/dikey tahliyeyi saha düzeyinde yönet.'],
-                    'sel' => ['Altyapı Sorumlusuyla su baskını tahliyesini, elektrik/su kesimini ve bodrumdaki tıbbi cihazların güvenli katlara taşınmasını yönet.'],
+                    'sel' => ['Yaralanmalara ve hastaneye gelebilecek hastalara karşı hazırlıklı ol; İlk Yardım ekibinin yaralılara müdahalesini ve acil servise yönlendirmeyi sağla (HAP Plan 7.4, 7.6.2).', 'Güvenlik Sorumlusu ile çevre güvenliğini, birim sorumluları ile riskli birimlerdeki hastaların gerekirse üst katlara tahliyesini koordine et.'],
                     'kbrn' => ['KBRN Sorumlusu ile dekontaminasyon ünitesini ve Güvenlik Sorumlusu ile hastane giriş izolasyonunu anında devreye al.'],
                     'tahliye' => ['Tahliye öncelik sırasına göre servis boşaltmayı, geçici toplanma alanlarında hasta bakımının sürdürülmesini yönet.'],
                     'is_surekliligi' => ['Kritik birimlerde (YBÜ, Ameliyathane, Diyaliz, Kan Bankası) yedek enerji/O₂/manuel işleyişi sahada sağla.'],
-                    'pandemi' => ['Triyajda solunum yolu enfeksiyonu ayrımını, 53 izolasyon odası ve kohort servislerinin açılışını yönet.'],
+                    'pandemi' => ['Triyajda solunum yolu enfeksiyonu ayrımını, enfeksiyon servisi izolasyon odaları (3) ve kohort servislerinin açılışını yönet.'],
                 ],
             ],
             'OYE-08' => [
@@ -410,18 +488,11 @@ class HapOyeTebligServisi
                     'Acil Durum Sonlandırma Planını (Form-32) hazırla ve iyileştirme/normalleşme takvimini çıkar.',
                     'Faaliyet Sonrası Değerlendirme Raporunu (Form-33) hazırlayarak HAP Başkanına sun.',
                 ],
-                'temel_formlar' => [
-                    ['kod' => 'Form-06', 'ad' => 'Olay Eylem Planı Standart Formu (OEP)', 'zaman' => 'Her dönem başı'],
-                    ['kod' => 'Form-07', 'ad' => 'Olay Eylem Planı Takip Kayıt Formu', 'zaman' => 'Dönem içi'],
-                    ['kod' => 'Form-11', 'ad' => 'Hastane Olay İstatistik Formu', 'zaman' => 'Periyodik'],
-                    ['kod' => 'Form-12', 'ad' => 'Hasta Son Durum Listesi Formu', 'zaman' => 'Periyodik'],
-                    ['kod' => 'Form-32', 'ad' => 'Afet ve Acil Durum Sonlandırma Formu', 'zaman' => 'Kapanışta'],
-                    ['kod' => 'Form-33', 'ad' => 'HAP Müdahale Planı Rapor Formu', 'zaman' => 'Olay sonrası'],
-                ],
+                'temel_formlar' => self::isatFormlari([2, 4, 6, 7, 11, 16, 17, 18, 20, 21, 22, 23, 28, 29]),
                 'senaryo_gorevleri' => [
                     'deprem' => ['24 ve 48 saatlik yatak/personel/cerrahi kapasite projeksiyonu yap; artçı riskine karşı alternatif bakım alanlarını planla (Form-24).'],
                     'yangin' => ['Etkilenen servislerin yatak kaybını hesapla ve hastaların aktarılacağı güvenli servis dağılım planını çıkar.'],
-                    'sel' => ['Su kesintisi/kirlenmesi senaryosunda 72 saatlik hizmet devamlılık ve alternatif alan (Form-24) planını hazırla.'],
+                    'sel' => ['Etkilenen bodrum/zemin kat birimlerinin (arşiv, depolar, röntgen, mutfak, çamaşırhane, pano odası) hizmet kaybını ve alternatif alan planını (Form-24) hazırla.'],
                     'kbrn' => ['Maruz kalan hasta/personel kayıtlarının eksiksiz tutulmasını ve takip listelerini (Form-08, Form-10) yönet.'],
                     'tahliye' => ['Tahliye edilecek tüm hastaların servis bazlı sayımını ve sevk hastanesi eşleştirmesini (Form-10, Form-12) takip et.'],
                     'is_surekliligi' => ['Kesintinin 6/24/72 saat sürmesi halinde hizmet önceliklendirme ve iyileştirme planını oluştur.'],
@@ -446,18 +517,15 @@ class HapOyeTebligServisi
                 'sonlandirma' => [
                     'Kullanılan malzeme/ilaç/ekipman envanter sayımını yap, eksilen afet stoklarını tamamlat (Form-23, Form-26).',
                 ],
-                'temel_formlar' => [
-                    ['kod' => 'Form-16', 'ad' => 'Mevcut Personel Kayıt Formu', 'zaman' => 'İlk 30 dk'],
-                    ['kod' => 'Form-18', 'ad' => 'Personel Mesai Tablosu Formu', 'zaman' => 'Vardiya bazlı'],
-                    ['kod' => 'Form-20', 'ad' => 'Alanda Personel Görevlendirme Takip Formu', 'zaman' => 'Sürekli'],
-                    ['kod' => 'Form-21', 'ad' => 'Alana Malzeme Gönderme Takip Formu', 'zaman' => 'Her sevkte'],
-                    ['kod' => 'Form-22', 'ad' => 'İlaç, Tıbbi Sarf, Demirbaş Talep Formu', 'zaman' => 'Talep anında'],
-                    ['kod' => 'Form-26', 'ad' => 'Lojistik Yönetimi Kayıt Formu', 'zaman' => 'Sürekli'],
-                ],
+                'temel_formlar' => self::isatFormlari([2, 4, 18, 20, 21, 22, 26, 29]),
                 'senaryo_gorevleri' => [
-                    'deprem' => ['Personel geri çağırma zincirini başlat; afet deposu, portatif yatak, sedye (400 tekerlekli sandalye), telsiz (88) ve kan/serum tedarikini yönet.'],
+                    'deprem' => ['Personel geri çağırma zincirini başlat; afet deposu, portatif yatak, sedye, tekerlekli sandalye (300 + 10 elektrikli), telsiz (50) ve kan/serum tedarikini yönet.'],
                     'yangin' => ['Tahliye için sedye/tekerlekli sandalye, portatif O₂ tüpü (300 adet), battaniye ve taşıma personelini hızla yönlendir.'],
-                    'sel' => ['Temiz içme/kullanma suyu, dalgıç pompa/temizlik ekipmanı, yedek yakıt ve su baskınından etkilenen ilaç/malzemelerin güvenli depoya naklini sağla.'],
+                    'sel' => [
+                        'Sel uyarısında ilk devreye gir: önceden belirlenen su basma riskli alanlarda (arşiv, depolar, röntgen, kalorifer dairesi, mutfak, pano odası, çamaşırhane, zemin kat poliklinikler) planlanan önlemleri başlat (HAP Plan 7.6.1–7.6.2).',
+                        'Su tahliye kompresörlerini ve hidroforu çalıştır; Teknik Hizmetler ile suların tahliyesini yaptır, tahliye sonrası dezenfeksiyon ve temizliği sağla (HAP Plan 7.3, 7.6.3).',
+                        'Temiz su, yedek yakıt ve su baskınından etkilenen ilaç/malzemenin güvenli depoya naklini sağla; taşınan evrak/cihaz için tutanak hazırlat.',
+                    ],
                     'kbrn' => ['KBRN koruyucu kıyafet (KKE), antidot, dekontaminasyon solüsyonları ve temiz hasta giysisi/örtü tedarikini sağla.'],
                     'tahliye' => ['Ambulans ve hasta nakil araçlarını, taşınabilir ventilatör/monitörleri ve hasta dosyası/ilaç paketlerini hazırla.'],
                     'is_surekliligi' => ['Jeneratör yakıt ikmali (72 saat+), seyyar jeneratör (4 adet), O₂ tüpü ve basılı kağıt form stoğunu sağla.'],
@@ -481,12 +549,7 @@ class HapOyeTebligServisi
                 'sonlandirma' => [
                     'Olayın toplam maliyet analizini, ödenek/geri ödeme ve sigorta hasar dosyasını tamamlayarak HAP Başkanına sun (Form-25, Form-33).',
                 ],
-                'temel_formlar' => [
-                    ['kod' => 'Form-04', 'ad' => 'Operasyon Kayıt Formu', 'zaman' => 'Sürekli'],
-                    ['kod' => 'Form-18', 'ad' => 'Personel Mesai Tablosu Formu (Tahakkuk)', 'zaman' => 'Olay sonu'],
-                    ['kod' => 'Form-22', 'ad' => 'Acil Satınalma / Talep Formu', 'zaman' => 'Her alımda'],
-                    ['kod' => 'Form-25', 'ad' => 'Finans Yönetimi Kayıt Formu', 'zaman' => 'Sürekli'],
-                ],
+                'temel_formlar' => self::isatFormlari([2, 4, 17, 18, 21, 23, 25, 29]),
                 'senaryo_gorevleri' => [
                     'deprem' => ['Acil medikal malzeme, çadır/konteyner, gıda ve hasar onarım alımlarını 4734 SK acil alım usulüyle yönet; sigorta hasar tespiti başlat.'],
                     'yangin' => ['Yangın hasarı, cihaz kaybı ve acil onarım/kiralama maliyetlerini sigorta ve tazminat dosyası için belgele.'],
@@ -554,6 +617,7 @@ class HapOyeTebligServisi
                 'adimlar' => $adimlar,
                 'soplar' => $s['ozel_soplar'],
                 'formlar' => $s['ozel_formlar'],
+                'hap_notlari' => (array) ($s['hap_notlari'] ?? []),
             ];
             if ($senaryoKodu !== 'tumu') {
                 foreach ($s['ozel_formlar'] as $f) {
@@ -592,7 +656,35 @@ class HapOyeTebligServisi
             'olay_bloklari' => $olayBloklari,
             'formlar' => array_values($tumFormlar),
             'teblig_tarihi' => now()->timezone('Europe/Istanbul')->format('d.m.Y'),
+            'icerik_surumu' => self::icerikSurumu($oyeId),
         ];
+    }
+
+    /**
+     * Yöneticinin tebliğ içeriğinin (görev, form, senaryo, SOP) kısa parmak izi.
+     * İçerik değişince değişir; imzalı tebliğin yenilenmesi gerekip gerekmediğini gösterir.
+     */
+    public static function icerikSurumu(string $oyeId): string
+    {
+        $profil = self::oyeProfilleri()[$oyeId] ?? [];
+
+        return substr(sha1(json_encode([$profil, self::senaryolar()], JSON_UNESCAPED_UNICODE) ?: ''), 0, 8);
+    }
+
+    /**
+     * Bir asil/yedek tebliğ kaydının durumu: bekliyor, gönderildi, imzalı veya
+     * imzalandıktan sonra içerik değiştiği için yeniden tebliğ gerekli.
+     *
+     * @param  array<string, mixed>  $kayit  oye_teblig_kayitlari[oyeId]
+     */
+    public static function yenidenTebligGerekli(array $kayit, string $rol, string $oyeId): bool
+    {
+        if (($kayit["{$rol}_durum"] ?? '') !== 'İmzalı Tebellüğ Alındı') {
+            return false;
+        }
+
+        // Sürüm kaydı olmayan eski imzalar, içerik Word'e göre düzeltilmeden önce alındığı için yenilenmeli.
+        return (string) ($kayit["{$rol}_surum"] ?? '') !== self::icerikSurumu($oyeId);
     }
 
     /**
@@ -668,10 +760,62 @@ class HapOyeTebligServisi
         ];
     }
 
+    /**
+     * Islak imzalı tebliğ föyünün taranmış halini Evrak Kasası'na koyar ve tebliğ kaydına bağlar:
+     * durum "İmzalı Tebellüğ Alındı", tarih, senaryo ve içerik sürümü yazılır, değişiklik günlüğe düşer.
+     *
+     * @param  array<string, mixed>  $veri
+     * @return array<string, mixed>
+     */
+    public static function imzaliFoyKaydet(array $veri, string $oyeId, string $rol, string $kaynakYol, string $uzanti, string $senaryo): array
+    {
+        if (! in_array($rol, ['asil', 'yedek'], true)) {
+            throw new RuntimeException('Geçersiz rol.');
+        }
+        $uye = collect((array) ($veri['oye_ekibi'] ?? []))->firstWhere('id', $oyeId);
+        if (! is_array($uye)) {
+            throw new RuntimeException("OYE pozisyonu bulunamadı: {$oyeId}");
+        }
+        $uzanti = strtolower(preg_replace('/[^A-Za-z0-9]/', '', $uzanti) ?: 'pdf');
+        if (! in_array($uzanti, ['pdf', 'png', 'jpg', 'jpeg'], true)) {
+            throw new RuntimeException('İmzalı föy PDF, PNG veya JPG olmalı.');
+        }
+
+        $klasor = HapRehberVeArsivServisi::evrakKlasoru();
+        File::ensureDirectoryExists($klasor);
+        $py = (string) ($veri['yillik_ayarlar']['plan_yili'] ?? '2027');
+        $dosyaAdi = now()->format('Ymd_His')."_HAP_{$py}_Teblig_{$oyeId}_".strtoupper($rol).".{$uzanti}";
+        $hedef = $klasor.DIRECTORY_SEPARATOR.$dosyaAdi;
+        File::copy($kaynakYol, $hedef);
+
+        $tarih = now()->timezone('Europe/Istanbul');
+        $kisi = (string) ($uye["{$rol}_ad"] ?? '');
+        $gorev = (string) ($uye['gorev'] ?? $oyeId);
+
+        $liste = is_array($veri['evrak_kasasi'] ?? null) ? $veri['evrak_kasasi'] : [];
+        array_unshift($liste, [
+            'yil' => $py,
+            'kategori' => 'OYE Görev Tebliği (Islak İmzalı)',
+            'baslik' => "{$gorev} — ".strtoupper($rol)." {$kisi} tebliğ föyü",
+            'dosya' => $dosyaAdi,
+            'boyut_kb' => (int) ceil((int) File::size($hedef) / 1024),
+            'tarih' => $tarih->format('d.m.Y H:i'),
+        ]);
+        $veri['evrak_kasasi'] = $liste;
+
+        $veri['oye_teblig_kayitlari'][$oyeId]["{$rol}_durum"] = 'İmzalı Tebellüğ Alındı';
+        $veri['oye_teblig_kayitlari'][$oyeId]["{$rol}_tarih"] = $tarih->format('d.m.Y');
+        $veri['oye_teblig_kayitlari'][$oyeId]["{$rol}_senaryo"] = $senaryo;
+        $veri['oye_teblig_kayitlari'][$oyeId]["{$rol}_surum"] = self::icerikSurumu($oyeId);
+        $veri['oye_teblig_kayitlari'][$oyeId]["{$rol}_dosya"] = $dosyaAdi;
+
+        return HapYonetimServisi::veriKaydet($veri, 'İmzalı OYE Tebliğ Föyü Yüklendi', "{$oyeId} ({$rol}) {$kisi} — {$dosyaAdi}");
+    }
+
     /** WhatsApp veya e-posta ile hızlı bildirim için sade Türkçe tebliğ özeti üretir. */
     public static function hizliBildirimMetni(array $kart): string
     {
-        $uye = $kart['uye'];
+        $uye = (array) $kart['uye'] + ['asil_ad' => '', 'yedek_ad' => '', 'gorev' => (string) ($kart['oye_id'] ?? '')];
         $profil = $kart['profil'];
         $formKodlari = implode(', ', array_map(fn ($f) => $f['kod'], array_slice($kart['formlar'], 0, 8)));
 
@@ -686,6 +830,9 @@ class HapOyeTebligServisi
 
         if ($kart['senaryo_kodu'] !== 'tumu' && ! empty($kart['olay_bloklari'][0]['adimlar'])) {
             $satirlar[] = '• Olaya Özel İlk Adım: '.$kart['olay_bloklari'][0]['adimlar'][0];
+        }
+        if ($kart['senaryo_kodu'] !== 'tumu' && ! empty($kart['olay_bloklari'][0]['hap_notlari'])) {
+            $satirlar[] = '• HAP Notu: '.$kart['olay_bloklari'][0]['hap_notlari'][0];
         }
 
         $satirlar[] = 'Detaylı resmi tebliğ föyü imzanıza sunulacaktır. — HAP Ofisi';

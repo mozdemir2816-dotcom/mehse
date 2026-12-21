@@ -110,6 +110,14 @@
                     <li>{{ $adim }}</li>
                 @endforeach
             </ul>
+            @if (! empty($ob['hap_notlari']))
+                <div class="senaryo-kod" style="margin-top:3px"><strong>HAP planında yazanlar:</strong></div>
+                <ul>
+                    @foreach ($ob['hap_notlari'] as $not)
+                        <li>{{ $not }}</li>
+                    @endforeach
+                </ul>
+            @endif
         </div>
     @endforeach
 
@@ -118,7 +126,7 @@
         <thead>
             <tr>
                 <th style="width:13%">Form Kodu</th>
-                <th style="width:45%">Resmi Form Adı (Kılavuz v2 EK 1-C)</th>
+                <th style="width:45%">Resmi Form Adı (HAP EK 1-C)</th>
                 <th style="width:20%">Doldurma Zamanı</th>
                 <th style="width:22%">Kapsam</th>
             </tr>
@@ -129,7 +137,7 @@
                     <td><strong>{{ $f['kod'] }}</strong></td>
                     <td>{{ $f['ad'] }}</td>
                     <td>{{ $f['zaman'] }}</td>
-                    <td>{{ $f['kaynak'] }}</td>
+                    <td>{{ $f['kaynak'] }}@if (($f['durum'] ?? '') === 'HAP planında zorunlu')<br><strong>HAP'ta zorunlu</strong>@endif</td>
                 </tr>
             @endforeach
         </tbody>

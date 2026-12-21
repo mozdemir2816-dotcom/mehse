@@ -34,6 +34,14 @@
         <strong>Senaryo Kapsamı:</strong> {{ $matris['senaryo']['ozet'] }}<br>
         <strong>İlgili SOP'lar:</strong> {{ implode(' · ', $matris['senaryo']['ozel_soplar'] ?? []) }}<br>
         <strong>Toplam Form:</strong> {{ $matris['toplam_form'] }} Resmi EK 1-C Formu ({{ $matris['ozel_form_sayisi'] }} Senaryoya Özel / Tatbikat Formu + Temel AMP Formları)
+        @if (! empty($matris['hap_notlari']))
+            <br><strong>HAP Planında Yazanlar:</strong>
+            <ul style="margin:2px 0 0 14px;padding:0">
+                @foreach ($matris['hap_notlari'] as $not)
+                    <li>{{ $not }}</li>
+                @endforeach
+            </ul>
+        @endif
     </div>
 
     <div class="bolum">A. FORMA GÖRE ÇAPRAZ KONTROL VE TESLİM MATRİSİ (Hangi Formu Kim Dolduracak?)</div>

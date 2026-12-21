@@ -235,7 +235,7 @@ class HapYonetimiTest extends TestCase
 
         // HAP Başkanı için Sel / Su Baskını görev kartı ve resmi PDF tebliğ föyü
         $kart = HapOyeTebligServisi::gorevKartiHazirla($veri, 'OYE-01', 'sel');
-        $this->assertSame('Sel / Su Baskını & Su Deposu Kirlenmesi', $kart['senaryo']['ad']);
+        $this->assertSame('Sel / Su Baskını', $kart['senaryo']['ad']);
         $this->assertNotEmpty($kart['olay_bloklari'][0]['adimlar']);
         $this->assertNotEmpty($kart['formlar']);
 

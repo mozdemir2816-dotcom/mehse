@@ -898,7 +898,7 @@
 
         <x-filament::section icon="heroicon-o-document-check" icon-color="primary">
             <x-slot name="heading">OYE Yöneticileri — Olaya Özel Görev Kartı, Zorunlu Formlar &amp; Resmi Tebliğ</x-slot>
-            <x-slot name="description">Yöneticiyi ve olay senaryosunu (Yangın, Sel, Deprem, KBRN, Tahliye, Kesinti, Pandemi veya Tümü) seçin; Kılavuz v2 uyumlu görev + form tebliğ föyünü tek tıkla imzalı PDF olarak indirin veya gönderin.</x-slot>
+            <x-slot name="description">Yöneticiyi ve olay senaryosunu seçin. Görevler, SOP numaraları ve form listeleri hastanenin HAP Word planından (EK 1-A İşAT, EK 1-B, EK 1-C, Olaya Özel Planlar) alınır; föyü PDF olarak indirin veya gönderin.</x-slot>
             <x-slot name="afterHeader">
                 <div style="display:flex;gap:.4rem;flex-wrap:wrap">
                     <x-filament::button size="sm" color="primary" icon="heroicon-o-document-arrow-down" wire:click="tebligPdfIndir()">
@@ -1003,6 +1003,14 @@
                                     <li style="margin-bottom:.2rem">{{ $ad }}</li>
                                 @endforeach
                             </ul>
+                            @if (! empty($ob['hap_notlari']))
+                                <div style="font-size:.72rem;font-weight:700;color:#0f294a;margin:.4rem 0 .2rem">HAP planında yazanlar</div>
+                                <ul style="margin:0;padding-left:1rem;font-size:.76rem;color:rgb(71 85 105)">
+                                    @foreach ($ob['hap_notlari'] as $not)
+                                        <li style="margin-bottom:.15rem">{{ $not }}</li>
+                                    @endforeach
+                                </ul>
+                            @endif
                         </div>
                     @endforeach
                 </div>
@@ -1037,7 +1045,7 @@
                                     </td>
                                     <td style="font-weight:600">{{ $f['ad'] }}</td>
                                     <td style="font-size:.76rem;color:rgb(100 116 139)">{{ $f['zaman'] }}</td>
-                                    <td style="font-size:.76rem">{{ $f['kaynak'] }}</td>
+                                    <td style="font-size:.76rem">{{ $f['kaynak'] }}@if (($f['durum'] ?? '') === 'HAP planında zorunlu')<br><strong style="color:#b91c1c">HAP'ta zorunlu</strong>@endif</td>
                                     <td style="text-align:right">
                                         <x-filament::button size="xs" color="primary" outlined icon="heroicon-o-arrow-down-tray"
                                             wire:click="ek1cFormPdfIndir('{{ $f['kod'] }}', '{{ $this->seciliOyeId }}', '{{ $this->seciliSenaryo }}', '{{ addslashes((string) ($f['ad'] ?? '')) }}')">
@@ -1055,7 +1063,7 @@
         {{-- YILLIK OYE TEBLİĞ & İMZA TAKİP ÇİZELGESİ --}}
         <x-filament::section icon="heroicon-o-clipboard-document-check" icon-color="success">
             <x-slot name="heading">Yıllık OYE Tebliğ &amp; İmza Takip Çizelgesi ({{ $imzaliTebligSayisi }}/{{ count($oye) }} Asil İmzalı)</x-slot>
-            <x-slot name="description">Her yıl başında ve yönetici değişiminde (Md. 15/1) tüm OYE Asil/Yedek yöneticilerine görev ve form tebliği yapıp imza tarihini buradan izleyin.</x-slot>
+            <x-slot name="description">Her yıl başında ve yönetici değişiminde (Md. 15/1) görev ve form tebliği yapın. Islak imzalı föyün taranmış halini satırdan yükleyin: durum "İmzalandı" olur, dosya Evrak Kasası'na girer. Görev içeriği sonradan değişirse satırda yeniden tebliğ uyarısı çıkar.</x-slot>
 
             <div style="overflow-x:auto">
                 <table class="hap-table">
@@ -1095,6 +1103,28 @@
                                             </x-filament::button>
                                         @endforeach
                                     </div>
+                                    @php
+                                        $yenile_asil = \App\Support\HapOyeTebligServisi::yenidenTebligGerekli($tk, 'asil', $oid);
+                                        $dosya_asil = (string) ($tk['asil_dosya'] ?? '');
+                                        $sen_asil = (string) ($tk['asil_senaryo'] ?? '');
+                                    @endphp
+                                    @if ($yenile_asil)
+                                        <div role="status" style="margin-top:.3rem;font-size:.72rem;font-weight:700;color:#92400e;background:#fef3c7;border:1px solid #f59e0b;border-radius:.4rem;padding:.2rem .45rem;display:inline-block">
+                                            ⚠ Görev içeriği değişti — yeniden tebliğ edin
+                                        </div>
+                                    @elseif ($sen_asil !== '')
+                                        <div style="margin-top:.25rem;font-size:.7rem;color:rgb(100 116 139)">Tebliğ edilen: {{ $senaryoListesi[$sen_asil]['ad'] ?? $sen_asil }}</div>
+                                    @endif
+                                    <div style="display:flex;gap:.35rem;align-items:center;flex-wrap:wrap;margin-top:.3rem;font-size:.72rem">
+                                        <label style="position:relative;cursor:pointer;color:#2563eb;font-weight:600;text-decoration:underline">
+                                            İmzalı föy yükle
+                                            <input type="file" wire:model="imzaliFoylar.{{ $oid }}_asil" accept=".pdf,.png,.jpg,.jpeg" style="position:absolute;width:1px;height:1px;opacity:0" aria-label="{{ $oid }} asil imzalı tebliğ föyü yükle">
+                                        </label>
+                                        <span wire:loading wire:target="imzaliFoylar.{{ $oid }}_asil" style="color:rgb(100 116 139)">yükleniyor…</span>
+                                        @if ($dosya_asil !== '')
+                                            <button type="button" wire:click="imzaliFoyIndir('{{ $oid }}', 'asil')" style="background:none;border:none;padding:0;color:#15803d;font-weight:600;cursor:pointer;text-decoration:underline">İmzalı föyü aç</button>
+                                        @endif
+                                    </div>
                                 </td>
                                 <td>
                                     <div style="font-size:.77rem;font-weight:600;margin-bottom:.25rem">{{ $m['yedek_ad'] ?? '' }} @if($yt)<span style="color:rgb(100 116 139)">({{ $yt }})</span>@endif</div>
@@ -1109,6 +1139,28 @@
                                                 {{ $st === 'İmzalı Tebellüğ Alındı' ? 'İmzalandı ✓' : ($st === 'Gönderildi' ? 'Gönderildi' : 'Bekliyor') }}
                                             </x-filament::button>
                                         @endforeach
+                                    </div>
+                                    @php
+                                        $yenile_yedek = \App\Support\HapOyeTebligServisi::yenidenTebligGerekli($tk, 'yedek', $oid);
+                                        $dosya_yedek = (string) ($tk['yedek_dosya'] ?? '');
+                                        $sen_yedek = (string) ($tk['yedek_senaryo'] ?? '');
+                                    @endphp
+                                    @if ($yenile_yedek)
+                                        <div role="status" style="margin-top:.3rem;font-size:.72rem;font-weight:700;color:#92400e;background:#fef3c7;border:1px solid #f59e0b;border-radius:.4rem;padding:.2rem .45rem;display:inline-block">
+                                            ⚠ Görev içeriği değişti — yeniden tebliğ edin
+                                        </div>
+                                    @elseif ($sen_yedek !== '')
+                                        <div style="margin-top:.25rem;font-size:.7rem;color:rgb(100 116 139)">Tebliğ edilen: {{ $senaryoListesi[$sen_yedek]['ad'] ?? $sen_yedek }}</div>
+                                    @endif
+                                    <div style="display:flex;gap:.35rem;align-items:center;flex-wrap:wrap;margin-top:.3rem;font-size:.72rem">
+                                        <label style="position:relative;cursor:pointer;color:#2563eb;font-weight:600;text-decoration:underline">
+                                            İmzalı föy yükle
+                                            <input type="file" wire:model="imzaliFoylar.{{ $oid }}_yedek" accept=".pdf,.png,.jpg,.jpeg" style="position:absolute;width:1px;height:1px;opacity:0" aria-label="{{ $oid }} yedek imzalı tebliğ föyü yükle">
+                                        </label>
+                                        <span wire:loading wire:target="imzaliFoylar.{{ $oid }}_yedek" style="color:rgb(100 116 139)">yükleniyor…</span>
+                                        @if ($dosya_yedek !== '')
+                                            <button type="button" wire:click="imzaliFoyIndir('{{ $oid }}', 'yedek')" style="background:none;border:none;padding:0;color:#15803d;font-weight:600;cursor:pointer;text-decoration:underline">İmzalı föyü aç</button>
+                                        @endif
                                     </div>
                                 </td>
                                 <td style="text-align:right">

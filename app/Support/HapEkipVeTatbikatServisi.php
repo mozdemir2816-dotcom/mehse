@@ -372,7 +372,7 @@ class HapEkipVeTatbikatServisi
 
         // Her senaryoya özel formun hangi OYE pozisyonu(ları) tarafından doldurulacağı
         $formSorumluHaritasi = [
-            'Form-03' => ['OYE-05', 'OYE-01'],
+            'Form-03' => ['OYE-05', 'OYE-06'],
             'Form-05' => ['OYE-07', 'OYE-03'],
             'Form-08' => ['OYE-07', 'OYE-02'],
             'Form-10' => ['OYE-07', 'OYE-08'],
@@ -384,7 +384,7 @@ class HapEkipVeTatbikatServisi
             'Form-19' => ['OYE-03', 'OYE-04'],
             'Form-20' => ['OYE-08', 'OYE-09'],
             'Form-22' => ['OYE-09', 'OYE-10'],
-            'Form-24' => ['OYE-08', 'OYE-07'],
+            'Form-24' => ['OYE-07', 'OYE-08'],
             'Form-30' => ['OYE-05', 'OYE-02'],
             'Form-31' => ['OYE-04', 'OYE-08'],
             'Form-34' => ['OYE-04', 'OYE-07'],
@@ -399,7 +399,7 @@ class HapEkipVeTatbikatServisi
         // Senaryoya özel formlar + Tatbikat Değerlendirme Formu (Form-46)
         $ozelFormlar = array_merge(
             (array) ($sen['ozel_formlar'] ?? []),
-            [['kod' => 'Form-46', 'ad' => 'HAP Tatbikat Rapor ve Değerlendirme Formu (HAP.FR.46)', 'zaman' => 'Tatbikat bitiminde']]
+            [['kod' => 'Form-46', 'ad' => 'HAP Yılı Tatbikat Rapor Formu (HAP.FR.46)', 'zaman' => 'Tatbikat bitiminde', 'durum' => 'HAP planında zorunlu']]
         );
 
         $kisiyeGore = [];
@@ -421,7 +421,7 @@ class HapEkipVeTatbikatServisi
                         'ad' => (string) $of['ad'],
                         'zaman' => (string) $of['zaman'],
                         'tip' => $kod === 'Form-46' ? 'tatbikat' : 'senaryo',
-                        'rol_notu' => $rolNot,
+                        'rol_notu' => $rolNot.(($of['durum'] ?? '') === 'HAP planında zorunlu' ? ' · HAP\'ta zorunlu' : ''),
                     ];
                     $formListesi[] = $kayit;
                     $eklenenKodlar[$kod] = true;
@@ -488,6 +488,7 @@ class HapEkipVeTatbikatServisi
         return [
             'senaryo_kodu' => $senaryoKodu,
             'senaryo' => $sen,
+            'hap_notlari' => (array) ($sen['hap_notlari'] ?? []),
             'toplam_form' => count($formaGore),
             'ozel_form_sayisi' => count(array_filter($formaGore, fn ($x) => $x['tip'] !== 'temel')),
             'kisiye_gore' => $kisiyeGore,
