@@ -6,29 +6,34 @@
 <meta charset="utf-8">
 <style>
     * { font-family: "DejaVu Sans", sans-serif; }
-    @page { margin: 20px 22px; }
-    body { margin: 0; color: #111; font-size: 7.5px; line-height: 1.3; }
-    .sayfa.tek-sayfa { position: relative; height: 738px; }
+    @page { margin: 16px 20px; }
+    body { margin: 0; color: #111; font-size: 7.3px; line-height: 1.24; }
+    .sayfa.tek-sayfa { position: relative; height: 744px; }
     .sayfa.tek-sayfa .alt-blok { position: absolute; left: 0; right: 0; bottom: 0; }
     .alt-blok { page-break-inside: avoid; }
-    h1 { font-size: 13px; text-align: center; margin: 0 0 3px; }
-    .alt { text-align: center; color: #555; font-size: 8px; margin-bottom: 8px; }
-    .kunye { width: 100%; border-collapse: collapse; margin-bottom: 8px; font-size: 8px; }
-    .kunye td { border: 1px solid #999; padding: 3px 6px; }
+    h1 { font-size: 12.5px; text-align: center; margin: 0 0 2px; }
+    .alt { text-align: center; color: #555; font-size: 7.6px; margin-bottom: 6px; }
+    .kunye { width: 100%; border-collapse: collapse; margin-bottom: 6px; font-size: 7.8px; }
+    .kunye td { border: 1px solid #999; padding: 2.5px 5px; }
     .kunye td.e { background: #eee; font-weight: bold; width: 12%; }
     table.m { width: 100%; border-collapse: collapse; }
-    table.m th, table.m td { border: 1px solid #888; padding: 3px 3px; vertical-align: top; }
-    table.m th { background: #eee; font-size: 6.8px; text-align: center; }
-    table.m td.is { text-align: left; font-weight: bold; width: 130px; }
+    table.m th, table.m td { border: 1px solid #888; padding: 2.5px 3px; vertical-align: middle; }
+    table.m.sikisik th, table.m.sikisik td { padding: 1.8px 2.5px; font-size: 6.7px; line-height: 1.15; }
+    table.m th { background: #eee; font-size: 6.6px; text-align: center; }
+    table.m td.is { text-align: left; font-weight: bold; width: 138px; }
     table.m td { text-align: center; }
-    .grp { background: #f4f4f4; font-weight: bold; text-align: left; font-size: 8px; }
-    .yasal { margin: 0 0 12px; font-size: 7px; color: #555; }
-    .imza { width: 100%; border-collapse: collapse; font-size: 8px; page-break-inside: avoid; }
-    .imza td { border-top: 1px solid #111; padding-top: 5px; padding-bottom: 18px; text-align: center; width: 33%; }
+    .grp { background: #f4f4f4; font-weight: bold; text-align: left; font-size: 7.6px; }
+    .yasal { margin: 0 0 8px; font-size: 6.8px; color: #555; }
+    .imza { width: 100%; border-collapse: collapse; font-size: 7.8px; page-break-inside: avoid; }
+    .imza td { border-top: 1px solid #111; padding-top: 4px; padding-bottom: 14px; text-align: center; width: 33%; }
 </style>
 </head>
 <body>
-@php $tekSayfaMi = count($matris->satirlar ?? []) <= 12; @endphp
+@php
+    $satirSayisi = count($matris->satirlar ?? []);
+    $tekSayfaMi = $satirSayisi <= 16;
+    $sikisikMi = $satirSayisi > 12;
+@endphp
 <div class="sayfa {{ $tekSayfaMi ? 'tek-sayfa' : '' }}">
 
 @include('pdf.partials.mehse-antet-serit')
@@ -67,7 +72,7 @@
     ];
 @endphp
 
-<table class="m">
+<table class="m {{ $sikisikMi ? 'sikisik' : '' }}">
     <thead>
         <tr>
             <th style="width:130px">İş Kalemi / Görev</th>

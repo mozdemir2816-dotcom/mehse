@@ -176,10 +176,27 @@ class YeniFirmaMatbuPaketi
 
         // 01. KKD Seçim Matrisi
         if (in_array('kkd_matrisi', $kalemler, true)) {
-            $matris = $kayitliVarsaKullan ? $firma->kkdMatrisi : null;
-            $kaynak = $matris ? 'Kayıtlı' : 'Matbu (Sektör)';
-            if (! $matris) {
+            $kayitli = $kayitliVarsaKullan ? $firma->kkdMatrisi : null;
+            if ($kayitli && $kayitli->doluMu()) {
+                $matris = $kayitli;
+                $kaynak = 'Kayıtlı';
+            } else {
                 $matris = self::varsayilanKkdMatrisi($firma);
+                $kaynak = 'Matbu (Otomatik)';
+
+                // Firmada KKD matrisi henüz tanımlı/dolu değilse şantiye/sektör matrisi otomatik kaydedilir
+                if ($kayitliVarsaKullan && $firma->exists && $matris->doluMu()) {
+                    $hedef = $kayitli ?: KkdMatrisi::firmaIcin($firma);
+                    if (! $hedef->doluMu()) {
+                        $hedef->update([
+                            'satirlar' => $matris->satirlar,
+                            'genel_not' => $hedef->genel_not ?: $matris->genel_not,
+                        ]);
+                        $hedef->setRelation('firma', $firma);
+                        $firma->setRelation('kkdMatrisi', $hedef);
+                        $matris = $hedef;
+                    }
+                }
             }
             $pdf = Pdf::loadView('pdf.kkd-matris', [
                 'matris' => $matris,
@@ -605,22 +622,39 @@ class YeniFirmaMatbuPaketi
     private static function varsayilanKkdMatrisi(Firma $firma): KkdMatrisi
     {
         $gruplar = config('isg.kkd_matris.is_kalemleri', []);
-        $naceGrubu = NaceGrubu::bul($firma->nace_kodu);
-        $hedefGrup = match ($naceGrubu) {
-            'insaat' => 'İnşaat / Şantiye',
-            'metal' => 'Metal / İmalat / Atölye',
-            'ofis' => 'Ofis / Hizmet',
-            default => array_key_first($gruplar) ?: 'Genel',
-        };
-        if (! isset($gruplar[$hedefGrup])) {
-            $hedefGrup = array_key_first($gruplar) ?: '';
+        $satirlar = [];
+
+        // 1) Firma üzerinde seçili şantiye/iş kalemleri varsa doğrudan onlara göre KKD matrisi kur
+        $seciliAnahtarlar = array_values(array_filter((array) ($firma->is_kalemleri ?? [])));
+        if ($seciliAnahtarlar !== []) {
+            foreach ($gruplar as $grupAdi => $maddeler) {
+                foreach ($maddeler as $madde) {
+                    if (! empty($madde['anahtar']) && ! empty($madde['ad']) && in_array($madde['anahtar'], $seciliAnahtarlar, true)) {
+                        $satirlar[] = KkdMatrisiUretici::satirOlustur($grupAdi, (string) $madde['ad']);
+                    }
+                }
+            }
         }
 
-        $satirlar = [];
-        if ($hedefGrup !== '' && isset($gruplar[$hedefGrup])) {
-            foreach (array_slice($gruplar[$hedefGrup], 0, 12) as $madde) {
-                if (! empty($madde['ad'])) {
-                    $satirlar[] = KkdMatrisiUretici::satirOlustur($hedefGrup, (string) $madde['ad']);
+        // 2) Seçili iş kalemi yoksa NACE sektörüne göre (şantiye/inşaat veya boş NACE'de İnşaat / Şantiye) doldur
+        if ($satirlar === []) {
+            $naceGrubu = NaceGrubu::bul($firma->nace_kodu);
+            $hedefGrup = match ($naceGrubu) {
+                'insaat', null => 'İnşaat / Şantiye',
+                'metal', 'plastik', 'ahsap', 'tekstil', 'kimya', 'mineral', 'basim', 'enerji' => 'İmalat / Fabrika',
+                'gida', 'tarim' => 'Gıda / Tarım / Ormancılık',
+                'ofis', 'ticaret', 'tasima', 'konaklama', 'temizlik', 'egitim', 'saglik' => 'Genel / Hizmet / Lojistik',
+                default => 'İnşaat / Şantiye',
+            };
+            if (! isset($gruplar[$hedefGrup])) {
+                $hedefGrup = array_key_first($gruplar) ?: '';
+            }
+
+            if ($hedefGrup !== '' && isset($gruplar[$hedefGrup])) {
+                foreach ($gruplar[$hedefGrup] as $madde) {
+                    if (! empty($madde['ad'])) {
+                        $satirlar[] = KkdMatrisiUretici::satirOlustur($hedefGrup, (string) $madde['ad']);
+                    }
                 }
             }
         }

@@ -122,4 +122,42 @@ class YeniFirmaMatbuPaketiTest extends TestCase
             ->call('baslangicBirlesikPdfIndir')
             ->assertFileDownloaded();
     }
+
+    public function test_tanimsiz_veya_bos_kkd_matrisi_matbu_ciktida_santiye_matrisine_gore_otomatik_tanimlanir(): void
+    {
+        $santiye = Firma::factory()->for($this->uzman)->create([
+            'unvan' => 'Örnek Şantiye İnşaat Ltd. Şti.',
+            'tehlike_sinifi' => 'cok_tehlikeli',
+            'nace_kodu' => '41.20.02',
+            'is_kalemleri' => ['hafriyat_kazi', 'kalip_isleri', 'demir_beton'],
+        ]);
+
+        // Önceden KKD sayfası açılıp boş satırlarla kayıt oluşmuş olsa bile otomatik doldurulmalı
+        $bosMatris = \App\Models\KkdMatrisi::firmaIcin($santiye);
+        $this->assertFalse($bosMatris->doluMu());
+
+        $belgeler = YeniFirmaMatbuPaketi::belgeler($santiye, ['kkd_matrisi'], false, true, true);
+        $this->assertCount(1, $belgeler);
+        $this->assertSame(1, $belgeler[0]['sayfa']);
+
+        $guncel = $bosMatris->fresh();
+        $this->assertTrue($guncel->doluMu());
+        $this->assertCount(3, $guncel->satirlar);
+        $this->assertSame(
+            ['Hafriyat ve Kazı İşleri', 'Kalıp İşleri', 'Demir ve Beton İşleri'],
+            array_column($guncel->satirlar, 'is_kalemi')
+        );
+
+        // İş kalemi seçilmemiş şantiye firmasında tüm 16 şantiye kalemi otomatik tanımlanır ve tek sayfaya sığar
+        $santiyeGenel = Firma::factory()->for($this->uzman)->create([
+            'unvan' => 'Genel Şantiye Taahhüt A.Ş.',
+            'tehlike_sinifi' => 'cok_tehlikeli',
+            'nace_kodu' => '41.20.02',
+            'is_kalemleri' => [],
+        ]);
+        $genelBelgeler = YeniFirmaMatbuPaketi::belgeler($santiyeGenel, ['kkd_matrisi'], false, true, true);
+        $this->assertCount(1, $genelBelgeler);
+        $this->assertSame(1, $genelBelgeler[0]['sayfa']);
+        $this->assertCount(16, $santiyeGenel->fresh()->kkdMatrisi->satirlar);
+    }
 }
