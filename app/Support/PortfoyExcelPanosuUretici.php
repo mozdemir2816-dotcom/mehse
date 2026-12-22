@@ -109,7 +109,7 @@ class PortfoyExcelPanosuUretici
 
         $satirlar = [['Unvan', 'SGK Sicil', 'NACE', 'Tehlike Sınıfı', 'Çalışan', 'İGU', 'İşyeri Hekimi', 'Sözleşme Başl.', 'Aktif', 'Notunuz']];
 
-        foreach (Firma::where('user_id', $uzman->id)->with(['igu', 'isyeriHekimi'])->orderBy('unvan')->get() as $f) {
+        foreach (Firma::calismaPortfoyu($uzman->id)->with(['igu', 'isyeriHekimi'])->orderBy('unvan')->get() as $f) {
             $satirlar[] = [
                 $f->unvan, $f->sgk_sicil_no, $f->nace_kodu,
                 config('isg.tehlike_siniflari.'.$f->tehlike_sinifi, $f->tehlike_sinifi),
@@ -129,7 +129,7 @@ class PortfoyExcelPanosuUretici
 
         $satirlar = [['Ad Soyad', 'İşyeri', 'Görev', 'Departman', 'İşe Giriş', 'Ağır/Tehlikeli', 'Aktif', 'E-posta', 'Notunuz']];
 
-        Firma::where('user_id', $uzman->id)->with('calisanlar')->get()->each(function (Firma $f) use (&$satirlar) {
+        Firma::calismaPortfoyu($uzman->id)->with('calisanlar')->get()->each(function (Firma $f) use (&$satirlar) {
             foreach ($f->calisanlar as $c) {
                 $satirlar[] = [
                     $c->ad_soyad, $f->unvan, $c->gorev, $c->departman,
@@ -149,7 +149,7 @@ class PortfoyExcelPanosuUretici
 
         $satirlar = [['İşyeri', 'Belge No', 'Yöntem', 'Madde Sayısı', 'Rapor Tarihi', 'Geçerlilik', 'Durum']];
 
-        foreach (RiskDegerlendirmesi::whereHas('firma', fn ($q) => $q->where('user_id', $uzman->id))
+        foreach (RiskDegerlendirmesi::whereHas('firma', fn ($q) => $q->calismaPortfoyu($uzman->id))
             ->withCount('maddeler')->with('firma:id,unvan')->get() as $rd) {
             $satirlar[] = [
                 $rd->firma?->unvan,
@@ -191,7 +191,7 @@ class PortfoyExcelPanosuUretici
 
         $satirlar = [['Çalışan', 'İşyeri', 'Eğitim', 'Atandı', 'Son Tarih', 'Durum', 'İzlenen Ders', 'Sınav %', 'Tamamlandı']];
 
-        foreach (EgitimAtamasi::whereHas('calisan.firma', fn ($q) => $q->where('user_id', $uzman->id))
+        foreach (EgitimAtamasi::whereHas('calisan.firma', fn ($q) => $q->calismaPortfoyu($uzman->id))
             ->with(['calisan.firma', 'paket'])->get() as $a) {
             $satirlar[] = [
                 $a->calisan?->ad_soyad, $a->calisan?->firma?->unvan, $a->paket?->ad,
@@ -212,7 +212,7 @@ class PortfoyExcelPanosuUretici
 
         $satirlar = [['İşyeri', 'Ürün', 'CAS', 'Fiziksel Hal', 'GHS', 'SDS', 'SDS Tarihi', 'Gözden Geçirme', 'Durum']];
 
-        Firma::where('user_id', $uzman->id)->with('kimyasalUrunler')->get()->each(function (Firma $f) use (&$satirlar) {
+        Firma::calismaPortfoyu($uzman->id)->with('kimyasalUrunler')->get()->each(function (Firma $f) use (&$satirlar) {
             foreach ($f->kimyasalUrunler as $u) {
                 $satirlar[] = [
                     $f->unvan, $u->urun_adi, $u->cas_no,
@@ -235,7 +235,7 @@ class PortfoyExcelPanosuUretici
 
         $satirlar = [['İşyeri', 'Ekipman', 'Kategori', 'Periyot (ay)', 'Son Muayene', 'Sonraki Vize', 'Vize Durumu', 'Muayene Yapan', 'Sonuç']];
 
-        Firma::where('user_id', $uzman->id)->with('isEkipmanlari')->get()->each(function (Firma $f) use (&$satirlar) {
+        Firma::calismaPortfoyu($uzman->id)->with('isEkipmanlari')->get()->each(function (Firma $f) use (&$satirlar) {
             foreach ($f->isEkipmanlari as $e) {
                 $satirlar[] = [
                     $f->unvan, $e->ekipman_adi, $e->kategoriAdi(), $e->muayene_periyodu_ay,

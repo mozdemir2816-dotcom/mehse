@@ -2,20 +2,20 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Concerns\SinirliErisim;
 use App\Models\Firma;
 use App\Models\KimyasalRiskDegerlendirmesi as KimyasalRiskModel;
-use App\Filament\Support\ImzaSecenegi;
 use App\Support\KimyasalRiskUretici;
+use App\Support\KomutaFirma;
 use BackedEnum;
 use Filament\Actions\Action;
-use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Illuminate\Support\Collection;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Url;
 use UnitEnum;
 
-use App\Filament\Concerns\SinirliErisim;
 /**
  * Kimyasal Risk Değerlendirmesi — firmanın kimyasal envanterindeki her ürün için
  * tehlike grubu × kullanım miktarı × uçuculuk'tan kontrol yaklaşımı (COSHH
@@ -23,7 +23,7 @@ use App\Filament\Concerns\SinirliErisim;
  */
 class KimyasalRiskDegerlendirmesi extends Page
 {
-    use \App\Filament\Concerns\SinirliErisim;
+    use SinirliErisim;
 
     protected string $view = 'filament.pages.kimyasal-risk-degerlendirmesi';
 
@@ -60,7 +60,7 @@ class KimyasalRiskDegerlendirmesi extends Page
     {
         $this->degerlendirmeTarihi = now()->toDateString();
 
-        if (! $this->firmaId && ($firmaId = \App\Support\KomutaFirma::baslangic($this->firmalar))) {
+        if (! $this->firmaId && ($firmaId = KomutaFirma::baslangic($this->firmalar))) {
             $this->firmaId = $firmaId;
             $this->updatedFirmaId();
         }
@@ -70,7 +70,7 @@ class KimyasalRiskDegerlendirmesi extends Page
     public function firmalar(): array
     {
         return Firma::query()
-            ->where('user_id', Filament::auth()->id())
+            ->calismaPortfoyu()
             ->orderBy('unvan')
             ->secenekler()
             ->all();
@@ -80,7 +80,7 @@ class KimyasalRiskDegerlendirmesi extends Page
     public function firma(): ?Firma
     {
         return $this->firmaId
-            ? Firma::where('user_id', Filament::auth()->id())->find($this->firmaId)
+            ? Firma::calismaPortfoyu()->find($this->firmaId)
             : null;
     }
 
@@ -90,7 +90,7 @@ class KimyasalRiskDegerlendirmesi extends Page
         return $this->firma ? KimyasalRiskModel::firmaIcin($this->firma) : null;
     }
 
-    /** @return \Illuminate\Support\Collection */
+    /** @return Collection */
     #[Computed]
     public function envanter()
     {
@@ -123,7 +123,7 @@ class KimyasalRiskDegerlendirmesi extends Page
 
     public function updatedFirmaId(): void
     {
-        \App\Support\KomutaFirma::sec($this->firmaId);
+        KomutaFirma::sec($this->firmaId);
         unset($this->firma, $this->kayit, $this->envanter);
 
         $kayit = $this->kayit();

@@ -4,12 +4,13 @@ namespace App\Filament\Pages;
 
 use App\Models\Firma;
 use App\Models\SaglikGuvenlikPlani as SgpModel;
+use App\Support\KomutaFirma;
 use App\Support\SaglikGuvenlikPlaniUretici;
 use BackedEnum;
-use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Url;
 use UnitEnum;
@@ -174,7 +175,7 @@ class SaglikGuvenlikPlani extends Page
         $this->projeBaslamaTarihi = now()->toDateString();
         $this->fazlar = array_keys(SaglikGuvenlikPlaniUretici::isFazlari());
 
-        if ($firmaId = request()->integer('firma') ?: \App\Support\KomutaFirma::baslangic($this->firmalar)) {
+        if ($firmaId = request()->integer('firma') ?: KomutaFirma::baslangic($this->firmalar)) {
             $this->firmaId = $firmaId;
             $this->updatedFirmaId();
         }
@@ -184,7 +185,7 @@ class SaglikGuvenlikPlani extends Page
     public function firmalar(): array
     {
         return Firma::query()
-            ->where('user_id', Filament::auth()->id())
+            ->calismaPortfoyu()
             ->orderBy('unvan')
             ->secenekler()
             ->all();
@@ -194,7 +195,7 @@ class SaglikGuvenlikPlani extends Page
     public function firma(): ?Firma
     {
         return $this->firmaId
-            ? Firma::where('user_id', Filament::auth()->id())->with(['igu', 'isyeriHekimi', 'taseronlar'])->find($this->firmaId)
+            ? Firma::calismaPortfoyu()->with(['igu', 'isyeriHekimi', 'taseronlar'])->find($this->firmaId)
             : null;
     }
 
@@ -221,7 +222,7 @@ class SaglikGuvenlikPlani extends Page
 
     public function updatedFirmaId(): void
     {
-        \App\Support\KomutaFirma::sec($this->firmaId);
+        KomutaFirma::sec($this->firmaId);
         unset($this->firma, $this->kayitlar);
 
         if ($son = $this->kayitlar->first()) {
@@ -488,7 +489,7 @@ class SaglikGuvenlikPlani extends Page
         ];
 
         if ($ayniBelge) {
-            $sgp = \Illuminate\Support\Facades\DB::transaction(function () use ($ayniBelge, $veri): SgpModel {
+            $sgp = DB::transaction(function () use ($ayniBelge, $veri): SgpModel {
                 $ayniBelge->update(['durum' => 'arsiv']);
 
                 return SgpModel::create([...$veri, 'durum' => 'aktif']);

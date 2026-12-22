@@ -5,7 +5,9 @@ namespace App\Filament\Pages;
 use App\Filament\Concerns\SinirliErisim;
 use App\Models\Firma;
 use App\Models\SivilSavunmaPlani as SivilSavunmaPlaniModel;
+use App\Models\User;
 use App\Support\AcilEkipDurumu;
+use App\Support\KomutaFirma;
 use App\Support\SivilSavunmaPlaniUretici;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -48,7 +50,7 @@ class SivilSavunmaPlani extends Page
     {
         $kullanici = Filament::auth()->user();
 
-        if (! $kullanici || ($kullanici instanceof \App\Models\User && $kullanici->hekimMi())) {
+        if (! $kullanici || ($kullanici instanceof User && $kullanici->hekimMi())) {
             return false;
         }
 
@@ -120,7 +122,7 @@ class SivilSavunmaPlani extends Page
         $this->hazirlamaTarihi = now()->toDateString();
         $this->gecerlilikTarihi = now()->addYear()->toDateString();
 
-        if ($firmaId = request()->integer('firma') ?: \App\Support\KomutaFirma::baslangic($this->firmalar)) {
+        if ($firmaId = request()->integer('firma') ?: KomutaFirma::baslangic($this->firmalar)) {
             $this->firmaId = $firmaId;
             $this->updatedFirmaId();
         }
@@ -130,7 +132,7 @@ class SivilSavunmaPlani extends Page
     public function firmalar(): array
     {
         return Firma::query()
-            ->where('user_id', Filament::auth()->id())
+            ->calismaPortfoyu()
             ->orderBy('unvan')
             ->secenekler()
             ->all();
@@ -140,7 +142,7 @@ class SivilSavunmaPlani extends Page
     public function firma(): ?Firma
     {
         return $this->firmaId
-            ? Firma::where('user_id', Filament::auth()->id())->with(['igu', 'isyeriHekimi'])->find($this->firmaId)
+            ? Firma::calismaPortfoyu()->with(['igu', 'isyeriHekimi'])->find($this->firmaId)
             : null;
     }
 
@@ -155,7 +157,7 @@ class SivilSavunmaPlani extends Page
 
     public function updatedFirmaId(): void
     {
-        \App\Support\KomutaFirma::sec($this->firmaId);
+        KomutaFirma::sec($this->firmaId);
         unset($this->firma, $this->kayitliPlanlar);
 
         if (! $this->firma) {

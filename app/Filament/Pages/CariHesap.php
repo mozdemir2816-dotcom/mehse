@@ -6,10 +6,13 @@ use App\Filament\Concerns\SinirliErisim;
 use App\Models\Firma;
 use App\Models\User;
 use App\Support\CariHesapYonetici;
+use App\Support\DenetimKaydedici;
 use App\Support\KomutaFirma;
+use App\Support\KullaniciAyarlari;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
+use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Livewire\Attributes\Computed;
@@ -57,7 +60,7 @@ class CariHesap extends Page
         $this->hareketTarih = now()->toDateString();
 
         $firmaSecenekleri = Firma::query()
-            ->where('user_id', $this->kullanici()->id)
+            ->calismaPortfoyu($this->kullanici()->id)
             ->where('aktif', true)
             ->orderBy('unvan')
             ->secenekler()
@@ -89,7 +92,7 @@ class CariHesap extends Page
     public function secilenFirma(): ?Firma
     {
         return $this->firmaId
-            ? Firma::where('user_id', $this->kullanici()->id)->find($this->firmaId)
+            ? Firma::calismaPortfoyu($this->kullanici()->id)->find($this->firmaId)
             : null;
     }
 
@@ -175,7 +178,7 @@ class CariHesap extends Page
         }
 
         CariHesapYonetici::hareketSil($this->kullanici(), $this->secilenFirma->id, $hareketId);
-        \App\Support\DenetimKaydedici::kaydet('Cari Hesap', 'sildi', $this->secilenFirma->unvan.' — hareket #'.$hareketId);
+        DenetimKaydedici::kaydet('Cari Hesap', 'sildi', $this->secilenFirma->unvan.' — hareket #'.$hareketId);
         unset($this->portfoy, $this->firmaCari);
 
         Notification::make()->title('Hareket silindi')->success()->send();
@@ -205,7 +208,7 @@ class CariHesap extends Page
     public function ekstrePdf(?int $firmaId = null)
     {
         $hedefId = $firmaId ?: $this->firmaId;
-        $firma = $hedefId ? Firma::where('user_id', $this->kullanici()->id)->find($hedefId) : null;
+        $firma = $hedefId ? Firma::calismaPortfoyu($this->kullanici()->id)->find($hedefId) : null;
         if (! $firma) {
             Notification::make()->title('Önce bir firma seçin')->warning()->send();
 
@@ -228,10 +231,10 @@ class CariHesap extends Page
                 ->modalSubmitActionLabel('Hesapla')
                 ->fillForm(['prim_yuzde' => 25, 'saatlik_birim' => 350])
                 ->schema([
-                    \Filament\Forms\Components\TextInput::make('prim_yuzde')
+                    TextInput::make('prim_yuzde')
                         ->label('Net Cirodan (KDV Hariç) Prim Oranı (%)')
                         ->numeric()->minValue(0)->maxValue(100)->default(25)->required(),
-                    \Filament\Forms\Components\TextInput::make('saatlik_birim')
+                    TextInput::make('saatlik_birim')
                         ->label('Saatlik Uzman / Hekim Birim Ücreti (₺)')
                         ->numeric()->minValue(0)->default(350)->required(),
                 ])
@@ -239,7 +242,7 @@ class CariHesap extends Page
                     $p = $this->portfoy;
                     $primOran = (float) ($data['prim_yuzde'] ?? 25);
                     $birim = (float) ($data['saatlik_birim'] ?? 350);
-                    $toplamDk = Firma::where('user_id', $this->kullanici()->id)->where('aktif', true)->sum('katip_aylik_dk');
+                    $toplamDk = Firma::calismaPortfoyu($this->kullanici()->id)->where('aktif', true)->sum('katip_aylik_dk');
                     $saat = round($toplamDk / 60, 1);
                     $netCiro = (float) ($p['aylik_ciro_net'] ?? 0);
                     $primTutar = round($netCiro * ($primOran / 100), 2);
@@ -265,12 +268,12 @@ class CariHesap extends Page
                     'aktif_sube' => (string) (($this->kullanici()->ayarlar ?? [])['aktif_sube'] ?? 'Merkez Şube'),
                 ])
                 ->schema([
-                    \Filament\Forms\Components\TextInput::make('aktif_sube')
+                    TextInput::make('aktif_sube')
                         ->label('Aktif Şube Adı')
                         ->placeholder('Örn: Bursa Nilüfer Merkez / İstanbul Anadolu Şube')
                         ->required()
                         ->maxLength(120),
-                    \Filament\Forms\Components\TextInput::make('yeni_sube_il')
+                    TextInput::make('yeni_sube_il')
                         ->label('Şube İli / Yetki Bölgesi (Opsiyonel)')
                         ->placeholder('Örn: Bursa / Kocaeli')
                         ->maxLength(80),
@@ -283,7 +286,7 @@ class CariHesap extends Page
                     if (! collect($subeler)->contains(fn ($s) => ($s['ad'] ?? null) === $ad)) {
                         $subeler[] = ['ad' => $ad, 'il' => trim((string) ($data['yeni_sube_il'] ?? ''))];
                     }
-                    \App\Support\KullaniciAyarlari::kaydet($user, [
+                    KullaniciAyarlari::kaydet($user, [
                         'aktif_sube' => $ad,
                         'osgb_subeleri' => $subeler,
                     ]);

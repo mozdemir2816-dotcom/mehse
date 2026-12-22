@@ -5,23 +5,22 @@ namespace App\Filament\Resources\Calisans;
 use App\Models\Firma;
 use App\Support\CalisanDosyasiUretici;
 use App\Support\CalisanExcelIceAktarici;
-use App\Support\CalisanMukerrerBirlestirici;
 use App\Support\CalisanListesiUretici;
+use App\Support\CalisanMukerrerBirlestirici;
 use App\Support\SgkIseGirisOkuyucu;
 use Closure;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
-use Filament\Facades\Filament;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Placeholder;
-use Filament\Forms\Components\Toggle;
-use Filament\Schemas\Components\Utilities\Get;
-use Illuminate\Support\HtmlString;
-use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
+use Filament\Schemas\Components\Utilities\Get;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\HtmlString;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Throwable;
 
 /**
@@ -40,173 +39,173 @@ class CalisanAksiyonlari
     {
         return [
             ActionGroup::make([
-            static::rapor('excelRapor', 'Excel Rapor', 'heroicon-o-table-cells', $sabitFirma, $varsayilanFirmaId,
-                fn (Firma $f, array $d) => CalisanListesiUretici::excel($f, $d['gorunum'], $d['sube'] ?? null)),
-            static::rapor('pdfRapor', 'PDF Rapor', 'heroicon-o-document-text', $sabitFirma, $varsayilanFirmaId,
-                fn (Firma $f, array $d) => CalisanListesiUretici::pdf($f, $d['gorunum'], $d['sube'] ?? null)),
-            static::rapor('personelDosyasi', 'Toplu Personel Dosyası', 'heroicon-o-folder-arrow-down', $sabitFirma, $varsayilanFirmaId,
-                fn (Firma $f, array $d) => CalisanDosyasiUretici::excel($f, $d['gorunum'], $d['sube'] ?? null))
-                ->color('primary')
-                ->modalDescription('Tüm çalışanlar tek Excel dosyasında: Özet · Personel · Eğitimler (eğitim kayıtları, katılım formları, uzaktan eğitim) · '
-                    .'Sağlık (muayene formları, sağlık gözetimi tetkikleri, kan grubu). Sağlık bilgileri KVKK kapsamında özel nitelikli veridir; yalnız yetkili kişilerle paylaşın.'),
+                static::rapor('excelRapor', 'Excel Rapor', 'heroicon-o-table-cells', $sabitFirma, $varsayilanFirmaId,
+                    fn (Firma $f, array $d) => CalisanListesiUretici::excel($f, $d['gorunum'], $d['sube'] ?? null)),
+                static::rapor('pdfRapor', 'PDF Rapor', 'heroicon-o-document-text', $sabitFirma, $varsayilanFirmaId,
+                    fn (Firma $f, array $d) => CalisanListesiUretici::pdf($f, $d['gorunum'], $d['sube'] ?? null)),
+                static::rapor('personelDosyasi', 'Toplu Personel Dosyası', 'heroicon-o-folder-arrow-down', $sabitFirma, $varsayilanFirmaId,
+                    fn (Firma $f, array $d) => CalisanDosyasiUretici::excel($f, $d['gorunum'], $d['sube'] ?? null))
+                    ->color('primary')
+                    ->modalDescription('Tüm çalışanlar tek Excel dosyasında: Özet · Personel · Eğitimler (eğitim kayıtları, katılım formları, uzaktan eğitim) · '
+                        .'Sağlık (muayene formları, sağlık gözetimi tetkikleri, kan grubu). Sağlık bilgileri KVKK kapsamında özel nitelikli veridir; yalnız yetkili kişilerle paylaşın.'),
 
-            Action::make('excelSablon')
-                ->label('Excel Şablonu İndir')
-                ->icon('heroicon-o-document-arrow-down')
-                ->color('gray')
-                ->action(fn () => CalisanExcelIceAktarici::sablonIndir()),
+                Action::make('excelSablon')
+                    ->label('Excel Şablonu İndir')
+                    ->icon('heroicon-o-document-arrow-down')
+                    ->color('gray')
+                    ->action(fn () => CalisanExcelIceAktarici::sablonIndir()),
 
-            Action::make('sgkPdfYukle')
-                ->label('SGK İşe Giriş PDF\'inden Ekle')
-                ->icon('heroicon-o-identification')
-                ->color('success')
-                ->modalHeading('SGK İşe Giriş Bildirgesi PDF\'inden Çalışan Ekle')
-                ->modalDescription('e-SGK Sigortalı İşe Giriş Bildirgesi PDF dosyasını (tekli veya birden fazla PDF) yükleyin. '
-                    .'T.C. Kimlik No, Ad Soyad, İşe Giriş Tarihi ve Meslek/Görev otomatik okunarak firmaya kaydedilir.')
-                ->modalSubmitActionLabel('PDF\'ten Aktar')
-                ->schema([
-                    ...static::firmaAlani($sabitFirma, $varsayilanFirmaId),
-                    FileUpload::make('dosyalar')
-                        ->label('SGK İşe Giriş Bildirgesi PDF Dosyaları')
-                        ->disk('local')
-                        ->directory('sgk-ice-aktarim')
-                        ->acceptedFileTypes(['application/pdf'])
-                        ->maxSize(15360)
-                        ->multiple()
-                        ->maxFiles(30)
-                        ->required(),
-                ])
-                ->action(function (array $data) use ($sabitFirma): void {
-                    $firma = static::firmaBul($sabitFirma, $data);
-                    $dosyalar = is_array($data['dosyalar'] ?? null) ? $data['dosyalar'] : array_filter([$data['dosyalar'] ?? null]);
-                    $yollar = array_map(fn (string $d) => Storage::disk('local')->path($d), $dosyalar);
+                Action::make('sgkPdfYukle')
+                    ->label('SGK İşe Giriş PDF\'inden Ekle')
+                    ->icon('heroicon-o-identification')
+                    ->color('success')
+                    ->modalHeading('SGK İşe Giriş Bildirgesi PDF\'inden Çalışan Ekle')
+                    ->modalDescription('e-SGK Sigortalı İşe Giriş Bildirgesi PDF dosyasını (tekli veya birden fazla PDF) yükleyin. '
+                        .'T.C. Kimlik No, Ad Soyad, İşe Giriş Tarihi ve Meslek/Görev otomatik okunarak firmaya kaydedilir.')
+                    ->modalSubmitActionLabel('PDF\'ten Aktar')
+                    ->schema([
+                        ...static::firmaAlani($sabitFirma, $varsayilanFirmaId),
+                        FileUpload::make('dosyalar')
+                            ->label('SGK İşe Giriş Bildirgesi PDF Dosyaları')
+                            ->disk('local')
+                            ->directory('sgk-ice-aktarim')
+                            ->acceptedFileTypes(['application/pdf'])
+                            ->maxSize(15360)
+                            ->multiple()
+                            ->maxFiles(30)
+                            ->required(),
+                    ])
+                    ->action(function (array $data) use ($sabitFirma): void {
+                        $firma = static::firmaBul($sabitFirma, $data);
+                        $dosyalar = is_array($data['dosyalar'] ?? null) ? $data['dosyalar'] : array_filter([$data['dosyalar'] ?? null]);
+                        $yollar = array_map(fn (string $d) => Storage::disk('local')->path($d), $dosyalar);
 
-                    try {
-                        $kayitlar = SgkIseGirisOkuyucu::dosyalardanCikar($yollar);
-                    } finally {
-                        foreach ($dosyalar as $d) {
-                            Storage::disk('local')->delete($d);
+                        try {
+                            $kayitlar = SgkIseGirisOkuyucu::dosyalardanCikar($yollar);
+                        } finally {
+                            foreach ($dosyalar as $d) {
+                                Storage::disk('local')->delete($d);
+                            }
                         }
-                    }
 
-                    if (! $kayitlar) {
+                        if (! $kayitlar) {
+                            Notification::make()
+                                ->title('PDF dosyasından çalışan bilgisi okunamadı')
+                                ->body('Lütfen metin katmanı içeren orijinal e-SGK İşe Giriş Bildirgesi PDF dosyası yükleyin.')
+                                ->danger()->send();
+
+                            return;
+                        }
+
+                        $sonuc = SgkIseGirisOkuyucu::firmayaKaydet($firma, $kayitlar);
+                        $isimler = $sonuc['calisanlar']->pluck('ad_soyad')->implode(', ');
+
                         Notification::make()
-                            ->title('PDF dosyasından çalışan bilgisi okunamadı')
-                            ->body('Lütfen metin katmanı içeren orijinal e-SGK İşe Giriş Bildirgesi PDF dosyası yükleyin.')
-                            ->danger()->send();
+                            ->title($sonuc['eklenen'].' yeni çalışan eklendi, '.$sonuc['guncellenen'].' çalışan güncellendi')
+                            ->body($isimler)
+                            ->success()->send();
+                    }),
 
-                        return;
-                    }
+                Action::make('excelYukle')
+                    ->label('Doldurulan Excel\'i Yükle')
+                    ->icon('heroicon-o-arrow-up-tray')
+                    ->color('gray')
+                    ->modalDescription('İlk satır başlık kabul edilir, sütun sırası önemli değil; yalnızca "Ad Soyad" zorunlu. '
+                        .'Boş hücreler mevcut bilgileri silmez; dolu alanlar işlenir. T.C. No (yoksa ad soyad) eşleşen kayıt güncellenir. '
+                        .'İşten çıkış tarihi girilen kayıtlar otomatik pasife alınır. Listede olmayanlar yalnız aşağıdaki seçeneği açıp onaylarsanız pasife alınır. Excel Rapor çıktısı da düzenlenip geri yüklenebilir.')
+                    ->modalSubmitActionLabel('Yükle')
+                    ->schema([
+                        ...static::firmaAlani($sabitFirma, $varsayilanFirmaId),
+                        FileUpload::make('dosya')
+                            ->label('Excel / CSV dosyası')
+                            ->disk('local')
+                            ->directory('excel-ice-aktarim')
+                            ->acceptedFileTypes([
+                                'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                                'application/vnd.ms-excel',
+                                'text/csv',
+                            ])
+                            ->maxSize(15360)
+                            ->required()
+                            ->live()
+                            ->helperText('Beklenen sütunlar (Örnek Excel\'i indirin): '.implode(', ', CalisanExcelIceAktarici::SABLON_BASLIKLARI)),
+                        Toggle::make('pasife_al')
+                            ->label('Listede olmayan aktif personeli pasife al')
+                            ->helperText('Silinmez, yalnız pasife alınır (sonradan aktif yapılabilir). Önizleme aşağıda görünür.')
+                            ->live(),
+                        Placeholder::make('onizleme')
+                            ->label('Önizleme')
+                            ->visible(fn (Get $get) => filled($get('dosya')))
+                            ->content(fn (Get $get) => static::onizlemeMetni($get, $sabitFirma)),
+                        Toggle::make('pasife_onay')
+                            ->label('Yukarıda listelenen personelin pasife alınmasını onaylıyorum')
+                            // Önizleme hazırlanamasa bile seçenek açıkken onay kutusu hep görünür (sessizce atlanmasın).
+                            ->visible(fn (Get $get) => (bool) $get('pasife_al'))
+                            ->accepted(fn (Get $get) => (bool) $get('pasife_al')),
+                    ])
+                    ->action(function (array $data) use ($sabitFirma): void {
+                        $yol = Storage::disk('local')->path($data['dosya']);
+                        $firma = static::firmaBul($sabitFirma, $data);
 
-                    $sonuc = SgkIseGirisOkuyucu::firmayaKaydet($firma, $kayitlar);
-                    $isimler = $sonuc['calisanlar']->pluck('ad_soyad')->implode(', ');
+                        try {
+                            $sonuc = CalisanExcelIceAktarici::iceAktar($yol, $firma->id, (bool) ($data['pasife_al'] ?? false) && (bool) ($data['pasife_onay'] ?? false));
+                        } catch (Throwable $e) {
+                            Notification::make()->title('Dosya okunamadı')->body($e->getMessage())->danger()->send();
 
-                    Notification::make()
-                        ->title($sonuc['eklenen'].' yeni çalışan eklendi, '.$sonuc['guncellenen'].' çalışan güncellendi')
-                        ->body($isimler)
-                        ->success()->send();
-                }),
+                            return;
+                        } finally {
+                            Storage::disk('local')->delete($data['dosya']);
+                        }
 
-            Action::make('excelYukle')
-                ->label('Doldurulan Excel\'i Yükle')
-                ->icon('heroicon-o-arrow-up-tray')
-                ->color('gray')
-                ->modalDescription('İlk satır başlık kabul edilir, sütun sırası önemli değil; yalnızca "Ad Soyad" zorunlu. '
-                    .'Boş hücreler mevcut bilgileri silmez; dolu alanlar işlenir. T.C. No (yoksa ad soyad) eşleşen kayıt güncellenir. '
-                    .'İşten çıkış tarihi girilen kayıtlar otomatik pasife alınır. Listede olmayanlar yalnız aşağıdaki seçeneği açıp onaylarsanız pasife alınır. Excel Rapor çıktısı da düzenlenip geri yüklenebilir.')
-                ->modalSubmitActionLabel('Yükle')
-                ->schema([
-                    ...static::firmaAlani($sabitFirma, $varsayilanFirmaId),
-                    FileUpload::make('dosya')
-                        ->label('Excel / CSV dosyası')
-                        ->disk('local')
-                        ->directory('excel-ice-aktarim')
-                        ->acceptedFileTypes([
-                            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-                            'application/vnd.ms-excel',
-                            'text/csv',
-                        ])
-                        ->maxSize(15360)
-                        ->required()
-                        ->live()
-                        ->helperText('Beklenen sütunlar (Örnek Excel\'i indirin): '.implode(', ', CalisanExcelIceAktarici::SABLON_BASLIKLARI)),
-                    Toggle::make('pasife_al')
-                        ->label('Listede olmayan aktif personeli pasife al')
-                        ->helperText('Silinmez, yalnız pasife alınır (sonradan aktif yapılabilir). Önizleme aşağıda görünür.')
-                        ->live(),
-                    Placeholder::make('onizleme')
-                        ->label('Önizleme')
-                        ->visible(fn (Get $get) => filled($get('dosya')))
-                        ->content(fn (Get $get) => static::onizlemeMetni($get, $sabitFirma)),
-                    Toggle::make('pasife_onay')
-                        ->label('Yukarıda listelenen personelin pasife alınmasını onaylıyorum')
-                        // Önizleme hazırlanamasa bile seçenek açıkken onay kutusu hep görünür (sessizce atlanmasın).
-                        ->visible(fn (Get $get) => (bool) $get('pasife_al'))
-                        ->accepted(fn (Get $get) => (bool) $get('pasife_al')),
-                ])
-                ->action(function (array $data) use ($sabitFirma): void {
-                    $yol = Storage::disk('local')->path($data['dosya']);
-                    $firma = static::firmaBul($sabitFirma, $data);
+                        $pasifeIstendi = (bool) ($data['pasife_al'] ?? false);
+                        $bildirim = Notification::make()->title($sonuc['basarili'].' çalışan eklendi/güncellendi'
+                            .($pasifeIstendi ? ', '.$sonuc['pasife'].' kişi pasife alındı' : ''));
 
-                    try {
-                        $sonuc = CalisanExcelIceAktarici::iceAktar($yol, $firma->id, (bool) ($data['pasife_al'] ?? false) && (bool) ($data['pasife_onay'] ?? false));
-                    } catch (Throwable $e) {
-                        Notification::make()->title('Dosya okunamadı')->body($e->getMessage())->danger()->send();
+                        $notlar = $sonuc['hatalar'];
 
-                        return;
-                    } finally {
-                        Storage::disk('local')->delete($data['dosya']);
-                    }
+                        if ($pasifeIstendi && $sonuc['pasife'] === 0) {
+                            array_unshift($notlar, 'Pasife alınacak (listede olmayan aktif) personel bulunamadı veya yükleme işlenemedi.');
+                        }
 
-                    $pasifeIstendi = (bool) ($data['pasife_al'] ?? false);
-                    $bildirim = Notification::make()->title($sonuc['basarili'].' çalışan eklendi/güncellendi'
-                        .($pasifeIstendi ? ', '.$sonuc['pasife'].' kişi pasife alındı' : ''));
+                        if ($notlar) {
+                            $bildirim->body(implode("\n", array_slice($notlar, 0, 10)));
+                        }
 
-                    $notlar = $sonuc['hatalar'];
+                        $sonuc['basarili'] > 0 ? $bildirim->success()->send() : $bildirim->danger()->send();
+                    }),
 
-                    if ($pasifeIstendi && $sonuc['pasife'] === 0) {
-                        array_unshift($notlar, 'Pasife alınacak (listede olmayan aktif) personel bulunamadı veya yükleme işlenemedi.');
-                    }
+                Action::make('mukerrerBirlestir')
+                    ->label('Mükerrer Personeli Birleştir')
+                    ->icon('heroicon-o-arrows-pointing-in')
+                    ->color('gray')
+                    ->modalWidth('5xl')
+                    ->modalDescription('Aynı firmada aynı adlı kayıtlar tek kişide birleştirilir: en eski kayıt kalır, diğerlerine bağlı eğitim / muayene / KKD / '
+                        .'ekip kayıtları ona taşınır, alanlar en yeni dolu değerle güncellenir, mükerrerler silinir. Farklı T.C.\'li aynı adlılar birleştirilmez. '
+                        .'Önce aşağıdaki önizlemeyi inceleyin.')
+                    ->modalSubmitActionLabel('Birleştir')
+                    ->schema([
+                        ...array_map(fn ($alan) => $alan->live(), static::firmaAlani($sabitFirma, $varsayilanFirmaId)),
+                        Placeholder::make('mukerrerOnizleme')
+                            ->label('Önizleme')
+                            ->content(fn (Get $get) => static::mukerrerOnizlemeMetni($get, $sabitFirma)),
+                        Toggle::make('onay')
+                            ->label('Önizlemeyi inceledim; mükerrer kayıtların birleştirilip silinmesini onaylıyorum')
+                            ->accepted(),
+                    ])
+                    ->action(function (array $data) use ($sabitFirma): void {
+                        $sonuc = CalisanMukerrerBirlestirici::birlestir(static::firmaBul($sabitFirma, $data));
 
-                    if ($notlar) {
-                        $bildirim->body(implode("\n", array_slice($notlar, 0, 10)));
-                    }
+                        if ($sonuc['grup'] === 0) {
+                            Notification::make()->title('Birleştirilecek mükerrer personel bulunamadı')->warning()->send();
 
-                    $sonuc['basarili'] > 0 ? $bildirim->success()->send() : $bildirim->danger()->send();
-                }),
+                            return;
+                        }
 
-            Action::make('mukerrerBirlestir')
-                ->label('Mükerrer Personeli Birleştir')
-                ->icon('heroicon-o-arrows-pointing-in')
-                ->color('gray')
-                ->modalWidth('5xl')
-                ->modalDescription('Aynı firmada aynı adlı kayıtlar tek kişide birleştirilir: en eski kayıt kalır, diğerlerine bağlı eğitim / muayene / KKD / '
-                    .'ekip kayıtları ona taşınır, alanlar en yeni dolu değerle güncellenir, mükerrerler silinir. Farklı T.C.\'li aynı adlılar birleştirilmez. '
-                    .'Önce aşağıdaki önizlemeyi inceleyin.')
-                ->modalSubmitActionLabel('Birleştir')
-                ->schema([
-                    ...array_map(fn ($alan) => $alan->live(), static::firmaAlani($sabitFirma, $varsayilanFirmaId)),
-                    Placeholder::make('mukerrerOnizleme')
-                        ->label('Önizleme')
-                        ->content(fn (Get $get) => static::mukerrerOnizlemeMetni($get, $sabitFirma)),
-                    Toggle::make('onay')
-                        ->label('Önizlemeyi inceledim; mükerrer kayıtların birleştirilip silinmesini onaylıyorum')
-                        ->accepted(),
-                ])
-                ->action(function (array $data) use ($sabitFirma): void {
-                    $sonuc = CalisanMukerrerBirlestirici::birlestir(static::firmaBul($sabitFirma, $data));
-
-                    if ($sonuc['grup'] === 0) {
-                        Notification::make()->title('Birleştirilecek mükerrer personel bulunamadı')->warning()->send();
-
-                        return;
-                    }
-
-                    Notification::make()
-                        ->title($sonuc['grup'].' kişide '.$sonuc['silinen'].' mükerrer kayıt birleştirildi')
-                        ->body($sonuc['tasinan'].' bağlı kayıt tutulan kişiye taşındı'.($sonuc['cakisan'] ? '; '.$sonuc['cakisan'].' çakışan kayıt tek kayda indirildi.' : '.'))
-                        ->success()->send();
-                }),
+                        Notification::make()
+                            ->title($sonuc['grup'].' kişide '.$sonuc['silinen'].' mükerrer kayıt birleştirildi')
+                            ->body($sonuc['tasinan'].' bağlı kayıt tutulan kişiye taşındı'.($sonuc['cakisan'] ? '; '.$sonuc['cakisan'].' çakışan kayıt tek kayda indirildi.' : '.'))
+                            ->success()->send();
+                    }),
             ])
                 ->label('Dışa Aktar / İçe Aktar')
                 ->icon('heroicon-o-arrow-down-tray')
@@ -243,7 +242,7 @@ class CalisanAksiyonlari
         return [
             Select::make('firma_id')->label('Firma')
                 ->options(fn () => Firma::query()
-                    ->where('user_id', Filament::auth()->id())
+                    ->calismaPortfoyu()
                     ->orderBy('unvan')->secenekler())
                 ->default(fn () => $varsayilanFirmaId ? $varsayilanFirmaId() : null)
                 ->searchable()->required(),
@@ -268,7 +267,7 @@ class CalisanAksiyonlari
         $yol = static::yuklenenYol($get);
         $firmaId = $sabitFirma ? $sabitFirma()?->id : (int) $get('firma_id');
 
-        if (! $yol || ! $firmaId || ! Firma::query()->where('user_id', Filament::auth()->id())->whereKey($firmaId)->exists()) {
+        if (! $yol || ! $firmaId || ! Firma::query()->calismaPortfoyu()->whereKey($firmaId)->exists()) {
             return null;
         }
 
@@ -321,7 +320,7 @@ class CalisanAksiyonlari
     {
         $firma = $sabitFirma
             ? $sabitFirma()
-            : (filled($get('firma_id')) ? Firma::query()->where('user_id', Filament::auth()->id())->find($get('firma_id')) : null);
+            : (filled($get('firma_id')) ? Firma::query()->calismaPortfoyu()->find($get('firma_id')) : null);
 
         return static::mukerrerOnizlemeHtml($firma);
     }
@@ -372,6 +371,6 @@ class CalisanAksiyonlari
     {
         return $sabitFirma
             ? $sabitFirma()
-            : Firma::query()->where('user_id', Filament::auth()->id())->findOrFail($data['firma_id']);
+            : Firma::query()->calismaPortfoyu()->findOrFail($data['firma_id']);
     }
 }

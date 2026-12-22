@@ -35,8 +35,7 @@ class CanliImzaAksiyonu
             ->schema(function () use ($belgeTuru, $firmaSaglayici, $varsayilanBaslik): array {
                 $firma = $firmaSaglayici();
                 $mevcutlar = $firma
-                    ? CanliImza::query()
-                        ->where('user_id', Filament::auth()->id())
+                    ? CanliImza::query()   // firma erişimi $firmaSaglayici'de doğrulandı; uzman değişse de geçmiş görünür
                         ->where('firma_id', $firma->id)
                         ->where('belge_turu', $belgeTuru)
                         ->latest('id')

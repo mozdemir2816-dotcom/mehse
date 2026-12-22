@@ -16,8 +16,8 @@ use Filament\Forms\Components\Radio;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Schemas\Components\Tabs\Tab;
-use Illuminate\Database\Eloquent\Builder;
 use Filament\Support\Enums\Width;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
@@ -40,7 +40,7 @@ class ListFirmas extends ListRecords
     /** @return array<string, Tab> */
     public function getTabs(): array
     {
-        $copteki = $this->coptekiSayisi ??= Firma::onlyTrashed()->where('user_id', Filament::auth()->id())->count();
+        $copteki = $this->coptekiSayisi ??= Firma::onlyTrashed()->calismaPortfoyu()->count();
 
         // Tablo sorgusunda SoftDeletingScope yok (FirmasTable) — sekmeler deleted_at'e göre süzer.
         return [
@@ -141,58 +141,58 @@ class ListFirmas extends ListRecords
                     }),
 
                 Action::make('excelYukle')
-                ->label('Doldurulan Excel\'i Yükle')
-                ->icon('heroicon-o-arrow-up-tray')
-                ->color('gray')
-                ->modalDescription('İlk satır başlık kabul edilir; sütun adları şablondaki gibi olmalıdır (sırası önemli değil). Yalnızca "Unvan" zorunludur.')
-                ->modalSubmitActionLabel('Yükle')
-                ->schema([
-                    FileUpload::make('dosya')
-                        ->label('Excel / CSV dosyası')
-                        ->disk('local')
-                        ->directory('excel-ice-aktarim')
-                        ->acceptedFileTypes([
-                            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-                            'application/vnd.ms-excel',
-                            'text/csv',
-                        ])
-                        ->maxSize(15360)
-                        ->required()
-                        ->helperText('Beklenen sütunlar (şablonu indirin): '.implode(', ', FirmaExcelIceAktarici::SABLON_BASLIKLARI)),
-                ])
-                ->action(function (array $data): void {
-                    $yol = Storage::disk('local')->path($data['dosya']);
+                    ->label('Doldurulan Excel\'i Yükle')
+                    ->icon('heroicon-o-arrow-up-tray')
+                    ->color('gray')
+                    ->modalDescription('İlk satır başlık kabul edilir; sütun adları şablondaki gibi olmalıdır (sırası önemli değil). Yalnızca "Unvan" zorunludur.')
+                    ->modalSubmitActionLabel('Yükle')
+                    ->schema([
+                        FileUpload::make('dosya')
+                            ->label('Excel / CSV dosyası')
+                            ->disk('local')
+                            ->directory('excel-ice-aktarim')
+                            ->acceptedFileTypes([
+                                'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                                'application/vnd.ms-excel',
+                                'text/csv',
+                            ])
+                            ->maxSize(15360)
+                            ->required()
+                            ->helperText('Beklenen sütunlar (şablonu indirin): '.implode(', ', FirmaExcelIceAktarici::SABLON_BASLIKLARI)),
+                    ])
+                    ->action(function (array $data): void {
+                        $yol = Storage::disk('local')->path($data['dosya']);
 
-                    // KATİP sözleşme dışa aktarımı bu butondan yüklenirse de doğru içe aktarıcıya gitsin.
-                    if (KatipSozlesmeIceAktarici::katipDosyasiMi($yol)) {
-                        try {
-                            static::katipSonucBildir(KatipSozlesmeIceAktarici::iceAktar($yol, (int) Filament::auth()->id()));
-                        } finally {
-                            Storage::disk('local')->delete($data['dosya']);
+                        // KATİP sözleşme dışa aktarımı bu butondan yüklenirse de doğru içe aktarıcıya gitsin.
+                        if (KatipSozlesmeIceAktarici::katipDosyasiMi($yol)) {
+                            try {
+                                static::katipSonucBildir(KatipSozlesmeIceAktarici::iceAktar($yol, (int) Filament::auth()->id()));
+                            } finally {
+                                Storage::disk('local')->delete($data['dosya']);
+                            }
+
+                            return;
                         }
 
-                        return;
-                    }
+                        try {
+                            $sonuc = FirmaExcelIceAktarici::iceAktar($yol, (int) Filament::auth()->id());
+                        } catch (Throwable $e) {
+                            Storage::disk('local')->delete($data['dosya']);
+                            Notification::make()->title('Dosya okunamadı')->body($e->getMessage())->danger()->send();
 
-                    try {
-                        $sonuc = FirmaExcelIceAktarici::iceAktar($yol, (int) Filament::auth()->id());
-                    } catch (Throwable $e) {
+                            return;
+                        }
+
                         Storage::disk('local')->delete($data['dosya']);
-                        Notification::make()->title('Dosya okunamadı')->body($e->getMessage())->danger()->send();
 
-                        return;
-                    }
+                        $bildirim = Notification::make()->title($sonuc['basarili'].' firma eklendi');
 
-                    Storage::disk('local')->delete($data['dosya']);
+                        if ($sonuc['hatalar']) {
+                            $bildirim->body(implode("\n", array_slice($sonuc['hatalar'], 0, 10)));
+                        }
 
-                    $bildirim = Notification::make()->title($sonuc['basarili'].' firma eklendi');
-
-                    if ($sonuc['hatalar']) {
-                        $bildirim->body(implode("\n", array_slice($sonuc['hatalar'], 0, 10)));
-                    }
-
-                    $sonuc['basarili'] > 0 ? $bildirim->success()->send() : $bildirim->danger()->send();
-                }),
+                        $sonuc['basarili'] > 0 ? $bildirim->success()->send() : $bildirim->danger()->send();
+                    }),
             ])
                 ->label('İçe / Dışa Aktar')
                 ->icon('heroicon-o-arrow-down-tray')
@@ -225,6 +225,7 @@ class ListFirmas extends ListRecords
 
         $sonuc['hatalar'] && ! $sonuc['eklenen'] && ! $sonuc['guncellenen'] ? $bildirim->danger()->send() : $bildirim->success()->send();
     }
+
     /** @return array<string, array<string, mixed>> anahtar string (CheckboxList değerleriyle eşleşsin) */
     private static function katipListesi(): array
     {

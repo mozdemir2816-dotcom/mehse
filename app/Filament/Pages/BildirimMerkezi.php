@@ -2,10 +2,12 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Concerns\SinirliErisim;
 use App\Models\Bildirim;
 use App\Models\Firma;
 use App\Models\User;
 use App\Support\BildirimTarayici;
+use App\Support\KomutaFirma;
 use BackedEnum;
 use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
@@ -24,7 +26,7 @@ use UnitEnum;
  */
 class BildirimMerkezi extends Page
 {
-    use \App\Filament\Concerns\SinirliErisim;
+    use SinirliErisim;
 
     protected string $view = 'filament.pages.bildirim-merkezi';
 
@@ -66,7 +68,7 @@ class BildirimMerkezi extends Page
 
     public function mount(): void
     {
-        if (! $this->firmaId && ($firmaId = \App\Support\KomutaFirma::baslangic($this->firmalar))) {
+        if (! $this->firmaId && ($firmaId = KomutaFirma::baslangic($this->firmalar))) {
             $this->firmaId = $firmaId;
         }
 
@@ -80,7 +82,7 @@ class BildirimMerkezi extends Page
 
     public function updatedFirmaId(): void
     {
-        \App\Support\KomutaFirma::sec($this->firmaId);
+        KomutaFirma::sec($this->firmaId);
         $this->tazele();
     }
 
@@ -104,7 +106,7 @@ class BildirimMerkezi extends Page
     #[Computed]
     public function firmalar(): array
     {
-        return Firma::query()->where('user_id', $this->kullanici()->id)->where('aktif', true)->orderBy('unvan')->secenekler()->all();
+        return Firma::query()->calismaPortfoyu($this->kullanici()->id)->where('aktif', true)->orderBy('unvan')->secenekler()->all();
     }
 
     /** @return Collection<int, Bildirim> */

@@ -36,8 +36,7 @@ class MufettisYetkilendirAksiyonu
             ->schema(function () use ($firmaSaglayici): array {
                 $firma = $firmaSaglayici();
                 $mevcutlar = $firma
-                    ? TeftisPaylasimi::query()
-                        ->where('user_id', Filament::auth()->id())
+                    ? TeftisPaylasimi::query()   // firma erişimi $firmaSaglayici'de doğrulandı; uzman değişse de geçmiş görünür
                         ->where('firma_id', $firma->id)
                         ->latest('id')
                         ->limit(8)

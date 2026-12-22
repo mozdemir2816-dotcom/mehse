@@ -5,24 +5,32 @@ namespace App\Filament\Pages;
 use App\Filament\Concerns\AileAnaSayfasi;
 use App\Filament\Concerns\KaydetSecenegi;
 use App\Filament\Concerns\SinirliErisim;
+use App\Filament\Pages\YillikPlan\YillikEgitimPlani;
+use App\Filament\Support\CanliImzaAksiyonu;
 use App\Filament\Support\CiktiBicimi;
 use App\Filament\Support\ImzaSecenegi;
 use App\Filament\Support\PdfIndirmeSecenegi;
 use App\Models\Calisan;
+use App\Models\CanliEgitimOturumu;
+use App\Models\EgitimAtamasi;
 use App\Models\EgitimKatilim as EgitimKatilimModel;
+use App\Models\EgitimPaketi;
 use App\Models\Firma;
 use App\Models\Sertifika;
-use App\Models\YillikPlan;
+use App\Support\CanliEgitimYonetici;
 use App\Support\EgitimFirmaIcerigi;
 use App\Support\EgitimIcerikOlusturucu;
 use App\Support\EgitimKatilimUretici;
 use App\Support\EgitimKonulari;
+use App\Support\EgitimPlanlayici;
 use App\Support\EgitimSinavKagidiUretici;
+use App\Support\EgitimTakibi;
+use App\Support\EkipAtamaEgitim;
 use App\Support\GeminiIseOzguEgitimUretici;
 use App\Support\IseOzguEgitimKutuphanesi;
 use App\Support\IseOzguSenkron;
 use App\Support\IsKalemiKutuphanesi;
-use App\Support\KatilimciExcelOkuyucu;
+use App\Support\KomutaFirma;
 use App\Support\SertifikaUretici;
 use App\Support\SertifikaYildizGrupUretici;
 use App\Support\SgkIseGirisOkuyucu;
@@ -33,9 +41,15 @@ use Filament\Actions\ActionGroup;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Filament\Schemas\Components\Grid;
+use Filament\Support\Enums\Width;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -54,10 +68,10 @@ use UnitEnum;
 class EgitimKatilim extends Page
 {
     use AileAnaSayfasi;
+    use Concerns\EgitimKatilimCiktiVeKatilimci;
     use KaydetSecenegi;
     use SinirliErisim;
     use WithFileUploads;
-    use Concerns\EgitimKatilimCiktiVeKatilimci;
 
     protected string $view = 'filament.pages.egitim-katilim';
 
@@ -171,7 +185,7 @@ class EgitimKatilim extends Page
             return;
         }
 
-        if ($firmaId = request()->integer('firma') ?: \App\Support\KomutaFirma::baslangic($this->firmalar)) {
+        if ($firmaId = request()->integer('firma') ?: KomutaFirma::baslangic($this->firmalar)) {
             $this->firmaId = $firmaId;
             $this->updatedFirmaId();
         }
@@ -198,7 +212,7 @@ class EgitimKatilim extends Page
     public function firmalar(): array
     {
         return Firma::query()
-            ->where('user_id', Filament::auth()->id())
+            ->calismaPortfoyu()
             ->orderBy('unvan')
             ->secenekler()
             ->all();
@@ -208,7 +222,7 @@ class EgitimKatilim extends Page
     public function firma(): ?Firma
     {
         return $this->firmaId
-            ? Firma::where('user_id', Filament::auth()->id())->find($this->firmaId)
+            ? Firma::calismaPortfoyu()->find($this->firmaId)
             : null;
     }
 
@@ -492,9 +506,9 @@ class EgitimKatilim extends Page
     }
 
     /** Firmadaki son online temel eğitim ataması — önce aynı türden, yoksa herhangi biri. */
-    private function sonOnlineAtama(string $tur): ?\App\Models\EgitimAtamasi
+    private function sonOnlineAtama(string $tur): ?EgitimAtamasi
     {
-        $sorgu = fn () => \App\Models\EgitimAtamasi::query()
+        $sorgu = fn () => EgitimAtamasi::query()
             ->whereIn('egitim_turu', ['ilk_defa', 'yenileme'])
             ->whereHas('calisan', fn ($q) => $q->where('firma_id', $this->firma->id))
             ->with('paket')->latest('atandi_at')->latest('id');
@@ -503,13 +517,13 @@ class EgitimKatilim extends Page
     }
 
     /** Online paketin türüne göre (8 saat ilk / 4 saat yenileme) yüz yüze tamamlanacak ders saati. */
-    private function yuzYuzeSaati(string $tur, ?\App\Models\EgitimPaketi $paket): int
+    private function yuzYuzeSaati(string $tur, ?EgitimPaketi $paket): int
     {
         $sinif = (string) $this->firma->tehlike_sinifi;
 
         return (int) ($paket
             ? $paket->gerekenSure($sinif, $tur)['yuz_yuze_saat']
-            : \App\Models\EgitimPaketi::gerekenUzaktanSure($sinif, $tur)['yuz_yuze_saat']);
+            : EgitimPaketi::gerekenUzaktanSure($sinif, $tur)['yuz_yuze_saat']);
     }
 
     /** Şekil elle değişince konu blokları ve ders saati seçili forma göre kurulur (Tamamı Yüz Yüze | Uzaktan | Karma). */
@@ -677,7 +691,7 @@ class EgitimKatilim extends Page
             $kayit = EgitimKatilimModel::query()
                 ->with('firma')
                 ->where('firma_id', '!=', $this->firma->id)
-                ->whereHas('firma', fn ($q) => $q->where('user_id', Filament::auth()->id())->where('nace_kodu', 'like', $onek.'%'))
+                ->whereHas('firma', fn ($q) => $q->calismaPortfoyu()->where('nace_kodu', 'like', $onek.'%'))
                 ->where('baslik_anahtari', $this->baslikAnahtari)
                 ->when($this->baslikAnahtari === 'genel', fn ($q) => $q->where('sektor_anahtari', $this->sektorAnahtari))
                 ->orderByRaw('egitim_turu = ? desc', [$this->egitimTuru])
@@ -1076,20 +1090,20 @@ class EgitimKatilim extends Page
                     ->options(GeminiIseOzguEgitimUretici::sektorSecenekleri())
                     ->searchable()
                     ->required(),
-                \Filament\Forms\Components\TextInput::make('is_kolu')
+                TextInput::make('is_kolu')
                     ->label('Çalışan Grubu / Ekip (Opsiyonel)')
                     ->placeholder('Örn: Kalıp Ekibi, Sıva Ekibi, CNC Operatörleri, Depo'),
-                \Filament\Forms\Components\Textarea::make('ek_baglam')
+                Textarea::make('ek_baglam')
                     ->label('Ek Saha / Ekipman Bilgisi (Opsiyonel)')
                     ->rows(2)
                     ->placeholder('Örn: Kule vinç, dış cephe iskelesi, epoksi boya, forklift'),
-                \Filament\Schemas\Components\Grid::make(2)->schema([
+                Grid::make(2)->schema([
                     Select::make('adet')
                         ->label('Üretilecek Konu Sayısı')
                         ->options([3 => '3 konu', 4 => '4 konu', 5 => '5 konu', 6 => '6 konu', 8 => '8 konu'])
                         ->default(5)
                         ->required(),
-                    \Filament\Forms\Components\Radio::make('ekleme_sekli')
+                    Radio::make('ekleme_sekli')
                         ->label('Uygulama Şekli')
                         ->options([
                             'ekle' => 'Mevcut konuların üzerine ekle',
@@ -1098,7 +1112,7 @@ class EgitimKatilim extends Page
                         ->default('ekle')
                         ->required(),
                 ]),
-                \Filament\Forms\Components\Toggle::make('kutuphaneye_kaydet')
+                Toggle::make('kutuphaneye_kaydet')
                     ->label('Üretilen konuları İşe Özgü Eğitim Kütüphanesi\'ne de kaydet (aynı sektördeki diğer firmalar için)')
                     ->default(true),
             ])
@@ -1221,7 +1235,7 @@ class EgitimKatilim extends Page
 
     public function updatedFirmaId(): void
     {
-        \App\Support\KomutaFirma::sec($this->firmaId);
+        KomutaFirma::sec($this->firmaId);
         $this->kayitUnut();
 
         unset($this->firma, $this->calisanlar, $this->gecmisKayitlar, $this->naceSektoru, $this->isKalemiSecenekleri, $this->calisanFiltreSecenekleri, $this->gorevFiltreSecenekleri, $this->gorunenCalisanlar, $this->asgariDersSaati, $this->sureYasalUyarisi);
@@ -1278,7 +1292,7 @@ class EgitimKatilim extends Page
             return;
         }
 
-        $uyeler = \App\Support\EkipAtamaEgitim::egitimGrubuUyeleri($this->firma, $this->baslikAnahtari);
+        $uyeler = EkipAtamaEgitim::egitimGrubuUyeleri($this->firma, $this->baslikAnahtari);
 
         if ($uyeler === null) {
             if ($this->uyelerOtomatik) {
@@ -1303,9 +1317,9 @@ class EgitimKatilim extends Page
         $gorevler = [];
 
         foreach ($uyeler as $u) {
-            $anahtar = \App\Support\EgitimTakibi::adAnahtari($u['ad_soyad']);
+            $anahtar = EgitimTakibi::adAnahtari($u['ad_soyad']);
             $c = ($u['calisan_id'] ? $this->calisanlar->firstWhere('id', $u['calisan_id']) : null)
-                ?? $this->calisanlar->first(fn (Calisan $x) => \App\Support\EgitimTakibi::adAnahtari($x->ad_soyad) === $anahtar);
+                ?? $this->calisanlar->first(fn (Calisan $x) => EgitimTakibi::adAnahtari($x->ad_soyad) === $anahtar);
 
             if ($c) {
                 $ids[] = $c->id;
@@ -1410,7 +1424,7 @@ Formda yazdığınız gibi görünür; Çalışanlar sayfasından düzeltebilirs
         IseOzguSenkron::formdanPlana($kayit);
 
         // Aynı başlıkta otomatik açılmış PLANLI kayıt varsa, bu kayıtla eğitimi alınan kişiler oradan çıkarılır (mükerrer kalmasın).
-        \App\Support\EgitimPlanlayici::uzlastir($this->firma, $this->baslikAnahtari);
+        EgitimPlanlayici::uzlastir($this->firma, $this->baslikAnahtari);
 
         // İş koluna göre kayıt: işe özgü konular kütüphaneye o iş koluyla yazılır (sonraki formlara / diğer firmalara gelir).
         if (($eklenen = IseOzguEgitimKutuphanesi::isKolundanKaydet($kayit)) > 0) {
@@ -1487,7 +1501,7 @@ Formda yazdığınız gibi görünür; Çalışanlar sayfasından düzeltebilirs
     #[Computed]
     public function iseBaslamaEksik()
     {
-        return $this->firma ? \App\Support\CanliEgitimYonetici::iseBaslamaEksikKuyrugu($this->firma) : collect();
+        return $this->firma ? CanliEgitimYonetici::iseBaslamaEksikKuyrugu($this->firma) : collect();
     }
 
     protected function getHeaderActions(): array
@@ -1495,136 +1509,136 @@ Formda yazdığınız gibi görünür; Çalışanlar sayfasından düzeltebilirs
         return [
             $this->kaydetAction(),
             $this->yeniKayitAction(),
-            \App\Filament\Support\CanliImzaAksiyonu::make('egitim_katilim', fn () => $this->firma),
+            CanliImzaAksiyonu::make('egitim_katilim', fn () => $this->firma),
 
             // [UX2] İkincil araçlar tek kompakt açılır menüde toplanır.
             ActionGroup::make([
-            Action::make('canliEgitimOturumu')
-                ->label('Canlı Eğitim & Özel Eğitim (QR Sertifika)')
-                ->icon('heroicon-o-video-camera')
-                ->color('primary')
-                ->visible(fn () => $this->firma !== null)
-                ->modalHeading('Canlı Eğitim / Özel Eğitim Oturumu (≥'.config('isg.egitim.gecme_puani', 60).' Puan QR Sertifika)')
-                ->modalDescription('Temel İSG, Yüksekte Çalışma (8 sa), İşyeri Hijyeni (4 sa) veya Gıda/Su Hijyeni (4 sa) oturumu açın. Katılımcılar sınav linkini tamamlayıp ≥'.config('isg.egitim.gecme_puani', 60).' puan aldığında QR doğrulamalı sertifikasını anında indirir.')
-                ->modalSubmitActionLabel('Canlı Eğitim & Sınav Linki Oluştur')
-                ->schema([
-                    \Filament\Forms\Components\Select::make('kategori')
-                        ->label('Eğitim Programı')
-                        ->options(collect(\App\Models\CanliEgitimOturumu::KATEGORILER)->map(fn ($k) => $k['ad'])->all())
-                        ->default('temel_isg')
-                        ->required(),
-                    \Filament\Forms\Components\TextInput::make('baslik')
-                        ->label('Oturum Başlığı')
-                        ->default('Canlı İSG Eğitim Oturumu — '.now()->format('d.m.Y'))
-                        ->required()
-                        ->maxLength(255),
-                    \Filament\Forms\Components\TextInput::make('toplanti_url')
-                        ->label('Zoom / Meet / Teams Linki (Opsiyonel)')
-                        ->url()
-                        ->placeholder('https://meet.google.com/...'),
-                ])
-                ->action(function (array $data): void {
-                    $oturum = \App\Support\CanliEgitimYonetici::oturumOlustur(
-                        Filament::auth()->user(),
-                        $this->firma,
-                        (string) $data['kategori'],
-                        (string) $data['baslik'],
-                        now()->toDateTimeString(),
-                        $data['toplanti_url'] ?? null,
-                    );
-                    $url = route('canli-egitim.form', ['token' => $oturum->katilim_token]);
+                Action::make('canliEgitimOturumu')
+                    ->label('Canlı Eğitim & Özel Eğitim (QR Sertifika)')
+                    ->icon('heroicon-o-video-camera')
+                    ->color('primary')
+                    ->visible(fn () => $this->firma !== null)
+                    ->modalHeading('Canlı Eğitim / Özel Eğitim Oturumu (≥'.config('isg.egitim.gecme_puani', 60).' Puan QR Sertifika)')
+                    ->modalDescription('Temel İSG, Yüksekte Çalışma (8 sa), İşyeri Hijyeni (4 sa) veya Gıda/Su Hijyeni (4 sa) oturumu açın. Katılımcılar sınav linkini tamamlayıp ≥'.config('isg.egitim.gecme_puani', 60).' puan aldığında QR doğrulamalı sertifikasını anında indirir.')
+                    ->modalSubmitActionLabel('Canlı Eğitim & Sınav Linki Oluştur')
+                    ->schema([
+                        Select::make('kategori')
+                            ->label('Eğitim Programı')
+                            ->options(collect(CanliEgitimOturumu::KATEGORILER)->map(fn ($k) => $k['ad'])->all())
+                            ->default('temel_isg')
+                            ->required(),
+                        TextInput::make('baslik')
+                            ->label('Oturum Başlığı')
+                            ->default('Canlı İSG Eğitim Oturumu — '.now()->format('d.m.Y'))
+                            ->required()
+                            ->maxLength(255),
+                        TextInput::make('toplanti_url')
+                            ->label('Zoom / Meet / Teams Linki (Opsiyonel)')
+                            ->url()
+                            ->placeholder('https://meet.google.com/...'),
+                    ])
+                    ->action(function (array $data): void {
+                        $oturum = CanliEgitimYonetici::oturumOlustur(
+                            Filament::auth()->user(),
+                            $this->firma,
+                            (string) $data['kategori'],
+                            (string) $data['baslik'],
+                            now()->toDateTimeString(),
+                            $data['toplanti_url'] ?? null,
+                        );
+                        $url = route('canli-egitim.form', ['token' => $oturum->katilim_token]);
 
-                    Notification::make()
-                        ->title('Canlı Eğitim & Sınav Oturumu Açıldı')
-                        ->body('Katılımcı sınav & QR sertifika bağlantısı: '.$url)
-                        ->actions([
-                            Action::make('oturumAc')->label('Sınav Ekranını Aç')->url($url, shouldOpenInNewTab: true)->button(),
-                        ])
-                        ->success()
-                        ->persistent()
-                        ->send();
-                }),
-            Action::make('sgkPdfYukle')
-                ->label('SGK İşe Giriş PDF\'inden Katılımcı Ekle')
-                ->icon('heroicon-o-identification')
-                ->color('success')
-                ->visible(fn () => $this->firma !== null)
-                ->modalHeading('SGK İşe Giriş Bildirgesi PDF\'inden Katılımcı Ekle')
-                ->modalDescription('e-SGK Sigortalı İşe Giriş Bildirgesi PDF dosyasını (tekli veya çoklu) yükleyin; çalışan(lar) otomatik olarak firmaya kaydedilir ve bu eğitim katılım formunda seçili hale gelir.')
-                ->modalSubmitActionLabel('PDF\'ten Aktar')
-                ->schema([
-                    FileUpload::make('dosyalar')
-                        ->label('SGK İşe Giriş Bildirgesi PDF Dosyaları')
-                        ->disk('local')
-                        ->directory('sgk-ice-aktarim')
-                        ->acceptedFileTypes(['application/pdf'])
-                        ->maxSize(15360)
-                        ->multiple()
-                        ->maxFiles(30)
-                        ->required(),
-                ])
-                ->action(function (array $data): void {
-                    $dosyalar = is_array($data['dosyalar'] ?? null) ? $data['dosyalar'] : array_filter([$data['dosyalar'] ?? null]);
-                    $yollar = array_map(fn (string $d) => Storage::disk('local')->path($d), $dosyalar);
+                        Notification::make()
+                            ->title('Canlı Eğitim & Sınav Oturumu Açıldı')
+                            ->body('Katılımcı sınav & QR sertifika bağlantısı: '.$url)
+                            ->actions([
+                                Action::make('oturumAc')->label('Sınav Ekranını Aç')->url($url, shouldOpenInNewTab: true)->button(),
+                            ])
+                            ->success()
+                            ->persistent()
+                            ->send();
+                    }),
+                Action::make('sgkPdfYukle')
+                    ->label('SGK İşe Giriş PDF\'inden Katılımcı Ekle')
+                    ->icon('heroicon-o-identification')
+                    ->color('success')
+                    ->visible(fn () => $this->firma !== null)
+                    ->modalHeading('SGK İşe Giriş Bildirgesi PDF\'inden Katılımcı Ekle')
+                    ->modalDescription('e-SGK Sigortalı İşe Giriş Bildirgesi PDF dosyasını (tekli veya çoklu) yükleyin; çalışan(lar) otomatik olarak firmaya kaydedilir ve bu eğitim katılım formunda seçili hale gelir.')
+                    ->modalSubmitActionLabel('PDF\'ten Aktar')
+                    ->schema([
+                        FileUpload::make('dosyalar')
+                            ->label('SGK İşe Giriş Bildirgesi PDF Dosyaları')
+                            ->disk('local')
+                            ->directory('sgk-ice-aktarim')
+                            ->acceptedFileTypes(['application/pdf'])
+                            ->maxSize(15360)
+                            ->multiple()
+                            ->maxFiles(30)
+                            ->required(),
+                    ])
+                    ->action(function (array $data): void {
+                        $dosyalar = is_array($data['dosyalar'] ?? null) ? $data['dosyalar'] : array_filter([$data['dosyalar'] ?? null]);
+                        $yollar = array_map(fn (string $d) => Storage::disk('local')->path($d), $dosyalar);
 
-                    try {
-                        $kayitlar = SgkIseGirisOkuyucu::dosyalardanCikar($yollar);
-                    } finally {
-                        foreach ($dosyalar as $d) {
-                            Storage::disk('local')->delete($d);
+                        try {
+                            $kayitlar = SgkIseGirisOkuyucu::dosyalardanCikar($yollar);
+                        } finally {
+                            foreach ($dosyalar as $d) {
+                                Storage::disk('local')->delete($d);
+                            }
                         }
-                    }
 
-                    if (! $kayitlar) {
-                        Notification::make()->title('PDF dosyasından çalışan bilgisi okunamadı')->danger()->send();
+                        if (! $kayitlar) {
+                            Notification::make()->title('PDF dosyasından çalışan bilgisi okunamadı')->danger()->send();
 
-                        return;
-                    }
+                            return;
+                        }
 
-                    $sonuc = SgkIseGirisOkuyucu::firmayaKaydet($this->firma, $kayitlar);
-                    unset($this->calisanlar, $this->gorunenCalisanlar);
+                        $sonuc = SgkIseGirisOkuyucu::firmayaKaydet($this->firma, $kayitlar);
+                        unset($this->calisanlar, $this->gorunenCalisanlar);
 
-                    $yeniIdler = $sonuc['calisanlar']->pluck('id')->all();
-                    $this->secilenCalisanIdler = array_values(array_unique([...$this->secilenCalisanIdler, ...$yeniIdler]));
+                        $yeniIdler = $sonuc['calisanlar']->pluck('id')->all();
+                        $this->secilenCalisanIdler = array_values(array_unique([...$this->secilenCalisanIdler, ...$yeniIdler]));
 
-                    Notification::make()
-                        ->title($sonuc['calisanlar']->count().' çalışan SGK PDF\'inden eklendi ve katılımcı olarak seçildi')
-                        ->body($sonuc['calisanlar']->pluck('ad_soyad')->implode(', '))
-                        ->success()->send();
-                }),
+                        Notification::make()
+                            ->title($sonuc['calisanlar']->count().' çalışan SGK PDF\'inden eklendi ve katılımcı olarak seçildi')
+                            ->body($sonuc['calisanlar']->pluck('ad_soyad')->implode(', '))
+                            ->success()->send();
+                    }),
 
-            // Seçili firma adlı BOŞ form (katılımcısız, elle doldurulacak): kayıt oluşturmaz, yıllık planı etkilemez.
-            // Ekrandaki güncel konular ve güncel dakikalar BİREBİR basılır — silinen konular geri eklenmez.
-            Action::make('bosFormFirma')
-                ->label('Boş Form (PDF)')
-                ->icon('heroicon-o-document')
-                ->color('gray')
-                ->visible(fn () => $this->firma !== null)
-                ->tooltip('Ekrandaki güncel konular ve dakikalarla boş, katılımcısız imza formunu indirir (silinen konular geri gelmez). Kayıt oluşturmaz.')
-                ->action(function () {
-                    $icerik = EgitimIcerikOlusturucu::bosKonulariAyikla($this->icerik);
-                    $icerik['saat'] = $this->dersSaati ?: ($icerik['saat'] ?? null);
+                // Seçili firma adlı BOŞ form (katılımcısız, elle doldurulacak): kayıt oluşturmaz, yıllık planı etkilemez.
+                // Ekrandaki güncel konular ve güncel dakikalar BİREBİR basılır — silinen konular geri eklenmez.
+                Action::make('bosFormFirma')
+                    ->label('Boş Form (PDF)')
+                    ->icon('heroicon-o-document')
+                    ->color('gray')
+                    ->visible(fn () => $this->firma !== null)
+                    ->tooltip('Ekrandaki güncel konular ve dakikalarla boş, katılımcısız imza formunu indirir (silinen konular geri gelmez). Kayıt oluşturmaz.')
+                    ->action(function () {
+                        $icerik = EgitimIcerikOlusturucu::bosKonulariAyikla($this->icerik);
+                        $icerik['saat'] = $this->dersSaati ?: ($icerik['saat'] ?? null);
 
-                    return EgitimKatilimUretici::bosFormPdf(
-                        $this->baslikAnahtari,
-                        $this->baslikAnahtari === 'genel' ? $this->sektorAnahtari : null,
-                        $this->firma->tehlike_sinifi ?: 'az_tehlikeli',
-                        $this->egitimTuru,
-                        $this->firma,
-                        $icerik,
-                    );
-                }),
+                        return EgitimKatilimUretici::bosFormPdf(
+                            $this->baslikAnahtari,
+                            $this->baslikAnahtari === 'genel' ? $this->sektorAnahtari : null,
+                            $this->firma->tehlike_sinifi ?: 'az_tehlikeli',
+                            $this->egitimTuru,
+                            $this->firma,
+                            $icerik,
+                        );
+                    }),
             ])
                 ->label('Araçlar & Boş Form')
                 ->icon('heroicon-o-wrench-screwdriver')
                 ->color('gray')
                 ->outlined()
                 ->button()
-                ->dropdownWidth(\Filament\Support\Enums\Width::Small)
+                ->dropdownWidth(Width::Small)
                 ->visible(fn () => $this->firma !== null),
 
             // [UX6] Tek tık handoff: aktif firmayı koruyarak Sertifika ve Yıllık Eğitim Planı ekranlarına geçiş.
-            \Filament\Actions\ActionGroup::make([
+            ActionGroup::make([
                 Action::make('sertifikaEkraninaGit')
                     ->label('Sertifika Oluştur →')
                     ->icon('heroicon-o-academic-cap')
@@ -1632,7 +1646,7 @@ Formda yazdığınız gibi görünür; Çalışanlar sayfasından düzeltebilirs
                 Action::make('yepEkraninaGit')
                     ->label('Yıllık Eğitim Planı (YEP) →')
                     ->icon('heroicon-o-calendar-days')
-                    ->url(fn () => \App\Filament\Pages\YillikPlan\YillikEgitimPlani::getUrl(['firma' => $this->firmaId])),
+                    ->url(fn () => YillikEgitimPlani::getUrl(['firma' => $this->firmaId])),
             ])
                 ->label('Hızlı Geçiş')
                 ->icon('heroicon-o-arrow-top-right-on-square')
@@ -1680,7 +1694,7 @@ Formda yazdığınız gibi görünür; Çalışanlar sayfasından düzeltebilirs
                 ->visible(fn () => $this->firma !== null)
                 ->schema([
                     ImzaSecenegi::alan(),
-                    \Filament\Forms\Components\Radio::make('dil')
+                    Radio::make('dil')
                         ->label('Belge Dili')
                         ->options(['tr' => 'Türkçe (TR)', 'tr_en' => 'Çift Dilli (TR / EN)'])
                         ->default('tr')

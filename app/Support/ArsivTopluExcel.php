@@ -6,7 +6,6 @@ use App\Models\ArsivDosya;
 use App\Models\Firma;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use PhpOffice\PhpSpreadsheet\IOFactory;
@@ -40,7 +39,7 @@ class ArsivTopluExcel
     public static function sablonIndir(int $userId, array $haric = []): StreamedResponse
     {
         $kategoriler = static::kategoriler($haric);
-        $firmalar = Firma::query()->where('user_id', $userId)->where('aktif', true)->orderBy('unvan')->get(['id', 'unvan']);
+        $firmalar = Firma::query()->calismaPortfoyu($userId)->where('aktif', true)->orderBy('unvan')->get(['id', 'unvan']);
 
         $kitap = new Spreadsheet;
         $sayfa = $kitap->getActiveSheet();
@@ -108,7 +107,7 @@ class ArsivTopluExcel
             return $sonuc;
         }
 
-        $firmalar = Firma::query()->where('user_id', $userId)->get()->keyBy('id');
+        $firmalar = Firma::query()->calismaPortfoyu($userId)->get()->keyBy('id');
         $mevcut = ArsivDosya::query()->whereIn('firma_id', $firmalar->keys())->where('aktif', true)->get(['firma_id', 'kategori', 'baslangic_tarihi', 'yil']);
 
         foreach (array_slice($satirlar, 2, self::EN_COK_SATIR, true) as $no => $satir) {

@@ -2,7 +2,9 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Concerns\HazirRaporYukleme;
 use App\Filament\Concerns\SinirliErisim;
+use App\Filament\Support\DosyaKabul;
 use App\Filament\Support\ImzaSecenegi;
 use App\Models\DofRaporu;
 use App\Models\Firma;
@@ -10,17 +12,24 @@ use App\Models\SahaAnalizi;
 use App\Models\SahaBulgusu;
 use App\Support\BulguDonusturucu;
 use App\Support\BulguHavuzu;
+use App\Support\FotoIsaretleyici;
 use App\Support\GeminiSahaAnalizi;
+use App\Support\GuvenliFoto;
+use App\Support\KomutaFirma;
 use App\Support\SahaAnaliziUretici;
+use App\Support\SahaBulguExcelOkuyucu;
 use App\Support\TurkceMetin;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
+use Filament\Forms\Components\CheckboxList;
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Radio;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Url;
 use Livewire\WithFileUploads;
@@ -36,8 +45,8 @@ use UnitEnum;
  */
 class AiSahaAnalizi extends Page
 {
+    use HazirRaporYukleme;
     use SinirliErisim;
-    use \App\Filament\Concerns\HazirRaporYukleme;
     use WithFileUploads;
 
     protected string $view = 'filament.pages.ai-saha-analizi';
@@ -133,7 +142,7 @@ class AiSahaAnalizi extends Page
         $this->raporTarihi = now()->toDateString();
 
         // ?firma= yoksa Saha modülü ortak firma bağlamı (App\Support\KomutaFirma) açılır.
-        if ($firmaId = request()->integer('firma') ?: \App\Support\KomutaFirma::baslangic($this->firmalar)) {
+        if ($firmaId = request()->integer('firma') ?: KomutaFirma::baslangic($this->firmalar)) {
             $this->firmaId = $firmaId;
             $this->updatedFirmaId();
         }
@@ -172,7 +181,7 @@ class AiSahaAnalizi extends Page
     public function firmalar(): array
     {
         return Firma::query()
-            ->where('user_id', Filament::auth()->id())
+            ->calismaPortfoyu()
             ->orderBy('unvan')
             ->secenekler()
             ->all();
@@ -182,7 +191,7 @@ class AiSahaAnalizi extends Page
     public function firma(): ?Firma
     {
         return $this->firmaId
-            ? Firma::where('user_id', Filament::auth()->id())->find($this->firmaId)
+            ? Firma::calismaPortfoyu()->find($this->firmaId)
             : null;
     }
 
@@ -246,7 +255,7 @@ class AiSahaAnalizi extends Page
 
     public function updatedFirmaId(): void
     {
-        \App\Support\KomutaFirma::sec($this->firmaId);
+        KomutaFirma::sec($this->firmaId);
         unset($this->firma, $this->gecmisKayitlar, $this->kayit);
 
         // Başka firmaya geçince açık taslakla bağ kopar (yeni rapor olarak kaydedilir).
@@ -269,9 +278,10 @@ class AiSahaAnalizi extends Page
         $dosyalar = array_slice($this->yeniFotograflar, 0, max(0, $bos));
 
         foreach ($dosyalar as $dosya) {
-            $yol = \App\Support\GuvenliFoto::yukle($dosya, 'saha-analiz-foto');
+            $yol = GuvenliFoto::yukle($dosya, 'saha-analiz-foto');
             if (! $yol) {
                 Notification::make()->title('Geçersiz fotoğraf dosyası')->body('Yalnız JPG, PNG veya WEBP (en fazla 10 MB) yüklenebilir.')->warning()->send();
+
                 continue;
             }
             $this->fotograflar[] = ['yol' => $yol, 'analiz_edildi' => false];
@@ -713,7 +723,7 @@ class AiSahaAnalizi extends Page
     public function raporAc(int $id): void
     {
         $s = SahaAnalizi::query()
-            ->whereHas('firma', fn ($q) => $q->where('user_id', Filament::auth()->id()))
+            ->whereHas('firma', fn ($q) => $q->calismaPortfoyu())
             ->find($id);
 
         if (! $s) {
@@ -932,19 +942,19 @@ class AiSahaAnalizi extends Page
      */
     public function exceldenBulgulariEkle(string $yol, array $fotolar, array $adlar = []): void
     {
-        $esles = \App\Support\SahaBulguExcelOkuyucu::fotoEsle($fotolar, $adlar);
+        $esles = SahaBulguExcelOkuyucu::fotoEsle($fotolar, $adlar);
 
         try {
-            $sonuc = \App\Support\SahaBulguExcelOkuyucu::oku($yol);
+            $sonuc = SahaBulguExcelOkuyucu::oku($yol);
         } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Storage::disk('public')->delete($fotolar);
+            Storage::disk('public')->delete($fotolar);
             Notification::make()->title('Dosya okunamadı')->body($e->getMessage())->danger()->send();
 
             return;
         }
 
         if (! $sonuc['bulgular']) {
-            \Illuminate\Support\Facades\Storage::disk('public')->delete($fotolar);
+            Storage::disk('public')->delete($fotolar);
             Notification::make()->title('Tabloda bulgu bulunamadı')->body('İlk satırda "Tespit" başlıklı bir sütun olmalı.')->warning()->send();
 
             return;
@@ -965,7 +975,7 @@ class AiSahaAnalizi extends Page
             // rapor işaretli kopyayı kullanır, havuzda orijinal kalır (14.11.2026).
             if ($foto && ! empty($b['isaret'])) {
                 // Çemberin yanında maddenin rapordaki numarası: aynı fotoğrafta birden çok uygunsuzluk ayırt edilir.
-                $isaretli = \App\Support\FotoIsaretleyici::cember($foto, (float) $b['isaret']['x'], (float) $b['isaret']['y'], $b['isaret']['cap'] ? (float) $b['isaret']['cap'] : null, 'public', count($this->bulgular) + 1);
+                $isaretli = FotoIsaretleyici::cember($foto, (float) $b['isaret']['x'], (float) $b['isaret']['y'], $b['isaret']['cap'] ? (float) $b['isaret']['cap'] : null, 'public', count($this->bulgular) + 1);
                 $isaretlenen += $isaretli ? 1 : 0;
                 $foto = $isaretli ?: $foto;
             }
@@ -992,7 +1002,7 @@ class AiSahaAnalizi extends Page
                 .($isaretlenen ? ' '.$isaretlenen.' maddede uygunsuzluğun yeri fotoğrafta çemberle işaretlendi.' : '').' Her maddeyi kontrol edip onaylayın.')
             ->success()->send();
 
-        if ($uyari = \App\Support\SahaBulguExcelOkuyucu::fotoUyarisi($fotosuz, count($fotolar))) {
+        if ($uyari = SahaBulguExcelOkuyucu::fotoUyarisi($fotosuz, count($fotolar))) {
             Notification::make()->title('Bazı maddeler fotoğrafsız eklendi')->body($uyari)->warning()->persistent()->send();
         }
     }
@@ -1007,10 +1017,10 @@ class AiSahaAnalizi extends Page
             return false;
         }
 
-        $tam = \Illuminate\Support\Facades\Storage::disk('public')->path($parca['tablo']);
+        $tam = Storage::disk('public')->path($parca['tablo']);
 
         try {
-            $bulgular = \App\Support\SahaBulguExcelOkuyucu::oku($tam)['bulgular'];
+            $bulgular = SahaBulguExcelOkuyucu::oku($tam)['bulgular'];
         } catch (\Throwable) {
             return false;
         }
@@ -1026,7 +1036,7 @@ class AiSahaAnalizi extends Page
         try {
             $this->exceldenBulgulariEkle($tam, $fotolar, $adlar);
         } finally {
-            \Illuminate\Support\Facades\Storage::disk('public')->delete($parca['tablo']);
+            Storage::disk('public')->delete($parca['tablo']);
         }
 
         return true;
@@ -1042,7 +1052,7 @@ class AiSahaAnalizi extends Page
                 ->visible(fn () => $this->firma !== null && ! $this->kilitliMi())
                 ->modalDescription('Saha Bulguları\'nda kayıtlı açık bulgular bu rapora uygunsuzluk olarak eklenir; aynı kayıt üzerinden takip edilir.')
                 ->schema([
-                    \Filament\Forms\Components\CheckboxList::make('idler')
+                    CheckboxList::make('idler')
                         ->label('Açık bulgular')
                         ->options(fn () => BulguHavuzu::secenekler($this->firma->id, $this->bulgular))
                         ->required()
@@ -1062,13 +1072,13 @@ class AiSahaAnalizi extends Page
                 ->modalHeading('Excel\'den bulgu ekle')
                 ->modalDescription('Hazır İstemler sayfasındaki "Saha gözlem raporu" istemiyle Gemini\'de hazırladığınız tabloyu yükleyin. Gemini\'ye eklediğiniz fotoğrafları da aynı sırayla seçerseniz her fotoğraf, tablodaki Fotoğraf No\'ya göre kendi maddesine yerleşir.')
                 ->schema([
-                    \App\Filament\Support\DosyaKabul::uygula(\Filament\Forms\Components\FileUpload::make('dosya')
+                    DosyaKabul::uygula(FileUpload::make('dosya')
                         ->label('Excel dosyası (.xlsx)')
                         ->disk('local')->directory('gecici'), ['xlsx', 'xls'])
                         ->required(),
                     // 14.11.2026: Excel'le fotoğraf gelmiyordu. Eşleşme: Excel satırına yapıştırılan
                     // fotoğraf > dosya adındaki numara (1.jpg) > yükleme sırası (SahaBulguExcelOkuyucu::fotoEsle).
-                    \Filament\Forms\Components\FileUpload::make('fotograflar')
+                    FileUpload::make('fotograflar')
                         ->label('Fotoğraflar')
                         ->helperText('Fotoğraf No\'ya göre maddelere yerleşir. Dosya adları numaralıysa (1.jpg, 2.jpg…) numaraya, değilse sıraya bakılır (1. fotoğraf = Fotoğraf No 1; sürükleyerek düzeltebilirsiniz). Fotoğrafı Excel\'de maddenin satırına yapıştırdıysanız burayı boş bırakın.')
                         ->storeFileNamesIn('fotograf_adlari')
@@ -1083,12 +1093,12 @@ class AiSahaAnalizi extends Page
                 ->action(function (array $data): void {
                     try {
                         $this->exceldenBulgulariEkle(
-                            \Illuminate\Support\Facades\Storage::disk('local')->path($data['dosya']),
+                            Storage::disk('local')->path($data['dosya']),
                             array_values(array_filter((array) ($data['fotograflar'] ?? []))),
                             (array) ($data['fotograf_adlari'] ?? []),
                         );
                     } finally {
-                        \Illuminate\Support\Facades\Storage::disk('local')->delete($data['dosya']);
+                        Storage::disk('local')->delete($data['dosya']);
                     }
                 }),
             $this->hazirRaporYukleAction(),

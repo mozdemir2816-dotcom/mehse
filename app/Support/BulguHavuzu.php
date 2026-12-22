@@ -230,7 +230,7 @@ class BulguHavuzu
      */
     public static function baglanmamislar(int $userId): Collection
     {
-        $firmaIdler = Firma::query()->where('user_id', $userId)->pluck('id');
+        $firmaIdler = Firma::query()->calismaPortfoyu($userId)->pluck('id');
         $eksik = fn (array $maddeler) => collect($maddeler)->contains(fn ($m) => is_array($m) && filled($m['tespit'] ?? null) && empty($m['bulgu_id']));
 
         return collect()
@@ -253,7 +253,7 @@ class BulguHavuzu
      */
     public static function eskileriBagla(int $userId): int
     {
-        $firmaIdler = Firma::query()->where('user_id', $userId)->pluck('id');
+        $firmaIdler = Firma::query()->calismaPortfoyu($userId)->pluck('id');
         $once = SahaBulgusu::query()->whereIn('firma_id', $firmaIdler)->count();
 
         static::baglanmamislar($userId)->each(fn (Model $rapor) => static::esle($rapor));

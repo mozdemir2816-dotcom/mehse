@@ -7,7 +7,6 @@ use App\Models\Firma;
 use App\Models\RiskDegerlendirmesi;
 use App\Support\RiskDegerlendirmesiExcelOkuyucu;
 use App\Support\RiskExcelYukleyici;
-use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\Page;
 use Illuminate\Support\Facades\Storage;
@@ -52,7 +51,7 @@ class ExcelYukle extends Page
 
     private function mevcutDegerlendirme(int $id): RiskDegerlendirmesi
     {
-        return RiskDegerlendirmesi::whereHas('firma', fn ($q) => $q->where('user_id', Filament::auth()->id()))->findOrFail($id);
+        return RiskDegerlendirmesi::whereHas('firma', fn ($q) => $q->calismaPortfoyu())->findOrFail($id);
     }
 
     public function mevcutRd(): ?RiskDegerlendirmesi
@@ -163,7 +162,7 @@ class ExcelYukle extends Page
             return;
         }
 
-        $firma = $mevcut ? $mevcut->firma : Firma::where('user_id', Filament::auth()->id())->findOrFail($this->firma_id);
+        $firma = $mevcut ? $mevcut->firma : Firma::calismaPortfoyu()->findOrFail($this->firma_id);
 
         // Yüklemeden önce eşleme hatalarını topla: kayıt yarım kalmasın.
         $sorunlar = [];
@@ -204,6 +203,7 @@ class ExcelYukle extends Page
 
             if (! $tamYol) {
                 $notlar[] = ($g['dosya'] ?? 'Dosya').': geçici dosya bulunamadı veya geçersiz.';
+
                 continue;
             }
 
@@ -242,7 +242,7 @@ class ExcelYukle extends Page
     /** @return array<int|string, string> */
     public function firmaSecenekleri(): array
     {
-        return Firma::query()->where('user_id', Filament::auth()->id())->orderBy('unvan')->secenekler()->all();
+        return Firma::query()->calismaPortfoyu()->orderBy('unvan')->secenekler()->all();
     }
 
     /** @return array<string, string> */

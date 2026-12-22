@@ -3,14 +3,18 @@
 namespace App\Filament\Pages;
 
 use App\Filament\Concerns\SinirliErisim;
+use App\Filament\Concerns\WhatsAppGonderir;
 use App\Models\Firma;
 use App\Models\TabelaTasarimi as TabelaTasarimiModel;
+use App\Support\GeminiTabelaCevirmen;
+use App\Support\IsverenWhatsApp;
+use App\Support\KomutaFirma;
 use App\Support\TabelaOnerisi;
 use App\Support\TabelaPdfUretici;
 use BackedEnum;
-use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Url;
@@ -29,7 +33,7 @@ use UnitEnum;
 class TabelaTasarimi extends Page
 {
     use SinirliErisim;
-    use \App\Filament\Concerns\WhatsAppGonderir;
+    use WhatsAppGonderir;
 
     protected string $view = 'filament.pages.tabela-tasarimi';
 
@@ -60,7 +64,7 @@ class TabelaTasarimi extends Page
 
     public function mount(): void
     {
-        $id = request()->integer('firma') ?: \App\Support\KomutaFirma::baslangic($this->firmalar);
+        $id = request()->integer('firma') ?: KomutaFirma::baslangic($this->firmalar);
         $this->firmaId = $id && array_key_exists($id, $this->firmalar) ? $id : null;
 
         $tasarimId = request()->integer('id');
@@ -73,18 +77,18 @@ class TabelaTasarimi extends Page
     #[Computed]
     public function firmalar(): array
     {
-        return Firma::query()->where('user_id', Filament::auth()->id())->orderBy('unvan')->secenekler()->all();
+        return Firma::query()->calismaPortfoyu()->orderBy('unvan')->secenekler()->all();
     }
 
     #[Computed]
     public function firma(): ?Firma
     {
-        return $this->firmaId ? Firma::where('user_id', Filament::auth()->id())->find($this->firmaId) : null;
+        return $this->firmaId ? Firma::calismaPortfoyu()->find($this->firmaId) : null;
     }
 
-    /** @return \Illuminate\Support\Collection<int, TabelaTasarimiModel> */
+    /** @return Collection<int, TabelaTasarimiModel> */
     #[Computed]
-    public function tasarimlar(): \Illuminate\Support\Collection
+    public function tasarimlar(): Collection
     {
         if (! $this->firma) {
             return collect();
@@ -165,7 +169,7 @@ class TabelaTasarimi extends Page
     /** Editördeki "🤖 AI ile Çevir": Türkçe ikaz metni → ANSI / OSHA levha İngilizcesi (iframe'e postMessage ile döner). */
     public function cevir(?string $baslik, ?string $aciklama, ?string $sinyal = null): array
     {
-        return \App\Support\GeminiTabelaCevirmen::cevir($baslik, $aciklama, $sinyal);
+        return GeminiTabelaCevirmen::cevir($baslik, $aciklama, $sinyal);
     }
 
     /** "📲 WhatsApp ile Paylaş": açık (kayıtlı) tasarımın 30 gün geçerli PDF bağlantısı — işverene ya da tabelacıya. */
@@ -179,7 +183,7 @@ class TabelaTasarimi extends Page
             return;
         }
 
-        $this->whatsappAc(\App\Support\IsverenWhatsApp::url($this->firma, \App\Support\IsverenWhatsApp::tabelaMesaji($tasarim), kisiSecilir: true), 'Levha baskı dosyası');
+        $this->whatsappAc(IsverenWhatsApp::url($this->firma, IsverenWhatsApp::tabelaMesaji($tasarim), kisiSecilir: true), 'Levha baskı dosyası');
     }
 
     #[Computed]
@@ -190,7 +194,7 @@ class TabelaTasarimi extends Page
 
     public function updatedFirmaId(): void
     {
-        \App\Support\KomutaFirma::sec($this->firmaId);
+        KomutaFirma::sec($this->firmaId);
         $this->tasarimId = null;
         $this->redirect(static::getUrl($this->firmaId ? ['firma' => $this->firmaId] : []));
     }

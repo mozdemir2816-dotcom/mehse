@@ -5,6 +5,7 @@ namespace App\Filament\Pages;
 use App\Filament\Concerns\SinirliErisim;
 use App\Models\ErisimKaydi;
 use App\Models\Firma;
+use App\Support\KomutaFirma;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
@@ -47,14 +48,14 @@ class ErisimDefteri extends Page
 
     public function mount(): void
     {
-        if (! $this->firmaId && ($firmaId = \App\Support\KomutaFirma::baslangic($this->firmalar))) {
+        if (! $this->firmaId && ($firmaId = KomutaFirma::baslangic($this->firmalar))) {
             $this->firmaId = $firmaId;
         }
     }
 
     public function updatedFirmaId(): void
     {
-        \App\Support\KomutaFirma::sec($this->firmaId);
+        KomutaFirma::sec($this->firmaId);
         unset($this->kayitlar);
     }
 
@@ -62,7 +63,7 @@ class ErisimDefteri extends Page
     public function firmalar(): array
     {
         return Firma::query()
-            ->where('user_id', Filament::auth()->id())
+            ->calismaPortfoyu()
             ->orderBy('unvan')
             ->secenekler()
             ->all();
@@ -97,7 +98,7 @@ class ErisimDefteri extends Page
 
     public function csvIndir(): StreamedResponse
     {
-        $firma = $this->firmaId ? Firma::where('user_id', Filament::auth()->id())->find($this->firmaId) : null;
+        $firma = $this->firmaId ? Firma::calismaPortfoyu()->find($this->firmaId) : null;
         ErisimKaydi::kaydet('csv_aktar', $firma, $firma?->unvan ?: 'Tüm Firmalar', 'KVKK Erişim Defteri CSV indirildi');
         unset($this->kayitlar);
 

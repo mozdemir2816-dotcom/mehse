@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\IsgProfesyonelis;
 
+use App\Filament\Concerns\SinirliErisim;
 use App\Filament\Resources\IsgProfesyonelis\Pages\CreateIsgProfesyoneli;
 use App\Filament\Resources\IsgProfesyonelis\Pages\EditIsgProfesyoneli;
 use App\Filament\Resources\IsgProfesyonelis\Pages\ListIsgProfesyonelis;
@@ -28,14 +29,13 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use UnitEnum;
 
-use App\Filament\Concerns\SinirliErisim;
 /**
  * İSG Profesyonelleri — İş Güvenliği Uzmanı / İşyeri Hekimi / DSP kayıtları.
  * Firmalara atanınca kaşe/imza görseli belgelerde (Atama Yazıları vb.) otomatik basılır.
  */
 class IsgProfesyoneliResource extends Resource
 {
-    use \App\Filament\Concerns\SinirliErisim;
+    use SinirliErisim;
 
     protected static ?string $model = IsgProfesyoneli::class;
 
@@ -101,7 +101,7 @@ class IsgProfesyoneliResource extends Resource
                         $alan = $r->firmaAlani();
 
                         return $alan
-                            ? Firma::query()->where('user_id', Filament::auth()->id())->where('aktif', true)->where($alan, $r->id)->count()
+                            ? Firma::query()->calismaPortfoyu()->where('aktif', true)->where($alan, $r->id)->count()
                             : 0;
                     })
                     ->formatStateUsing(fn (int $state) => $state.' firma')
@@ -114,56 +114,56 @@ class IsgProfesyoneliResource extends Resource
             ])
             ->recordActions([
                 ActionGroup::make([
-                Action::make('firmalaraAta')
-                    ->label('Firmalara Ata')
-                    ->icon('heroicon-o-building-office-2')
-                    ->modalHeading(fn (IsgProfesyoneli $record) => $record->ad_soyad.' — Firmalara Toplu Ata')
-                    ->modalDescription('Seçilen firmaların ilgili alanına bu kişi atanır; işaretini kaldırdığınız firmalardan atama silinir.')
-                    ->modalSubmitActionLabel('Ata')
-                    ->schema(fn (IsgProfesyoneli $record) => [
-                        Select::make('firma_idler')
-                            ->label('Firmalar')
-                            ->multiple()
-                            ->searchable()
-                            ->preload()
-                            ->native(false)
-                            ->options(fn () => Firma::query()
-                                ->where('user_id', Filament::auth()->id())
-                                ->orderBy('unvan')
-                                ->secenekler())
-                            ->helperText($record->firmaAlani()
-                                ? null
-                                : 'Bu tip için atama alanı tanımlı değil.'),
-                    ])
-                    ->fillForm(fn (IsgProfesyoneli $record): array => [
-                        'firma_idler' => $record->firmaAlani()
-                            ? Firma::query()->where('user_id', Filament::auth()->id())
-                                ->where($record->firmaAlani(), $record->id)->pluck('id')->all()
-                            : [],
-                    ])
-                    ->action(function (IsgProfesyoneli $record, array $data): void {
-                        $alan = $record->firmaAlani();
+                    Action::make('firmalaraAta')
+                        ->label('Firmalara Ata')
+                        ->icon('heroicon-o-building-office-2')
+                        ->modalHeading(fn (IsgProfesyoneli $record) => $record->ad_soyad.' — Firmalara Toplu Ata')
+                        ->modalDescription('Seçilen firmaların ilgili alanına bu kişi atanır; işaretini kaldırdığınız firmalardan atama silinir.')
+                        ->modalSubmitActionLabel('Ata')
+                        ->schema(fn (IsgProfesyoneli $record) => [
+                            Select::make('firma_idler')
+                                ->label('Firmalar')
+                                ->multiple()
+                                ->searchable()
+                                ->preload()
+                                ->native(false)
+                                ->options(fn () => Firma::query()
+                                    ->calismaPortfoyu()
+                                    ->orderBy('unvan')
+                                    ->secenekler())
+                                ->helperText($record->firmaAlani()
+                                    ? null
+                                    : 'Bu tip için atama alanı tanımlı değil.'),
+                        ])
+                        ->fillForm(fn (IsgProfesyoneli $record): array => [
+                            'firma_idler' => $record->firmaAlani()
+                                ? Firma::query()->calismaPortfoyu()
+                                    ->where($record->firmaAlani(), $record->id)->pluck('id')->all()
+                                : [],
+                        ])
+                        ->action(function (IsgProfesyoneli $record, array $data): void {
+                            $alan = $record->firmaAlani();
 
-                        if (! $alan) {
-                            Notification::make()->title('Bu tip için atama yapılamıyor')->danger()->send();
+                            if (! $alan) {
+                                Notification::make()->title('Bu tip için atama yapılamıyor')->danger()->send();
 
-                            return;
-                        }
+                                return;
+                            }
 
-                        $userId = Filament::auth()->id();
-                        $secilenler = $data['firma_idler'] ?? [];
+                            $userId = Filament::auth()->id();
+                            $secilenler = $data['firma_idler'] ?? [];
 
-                        Firma::query()->where('user_id', $userId)->where($alan, $record->id)
-                            ->whereNotIn('id', $secilenler)->update([$alan => null]);
+                            Firma::query()->calismaPortfoyu($userId)->where($alan, $record->id)
+                                ->whereNotIn('id', $secilenler)->update([$alan => null]);
 
-                        Firma::query()->where('user_id', $userId)->whereIn('id', $secilenler)
-                            ->update([$alan => $record->id]);
+                            Firma::query()->calismaPortfoyu($userId)->whereIn('id', $secilenler)
+                                ->update([$alan => $record->id]);
 
-                        Notification::make()->title(count($secilenler).' firmaya atandı')->success()->send();
-                    }),
+                            Notification::make()->title(count($secilenler).' firmaya atandı')->success()->send();
+                        }),
 
-                EditAction::make(),
-                DeleteAction::make(),
+                    EditAction::make(),
+                    DeleteAction::make(),
                 ]),
             ])
             ->paginated([10, 25, 50])

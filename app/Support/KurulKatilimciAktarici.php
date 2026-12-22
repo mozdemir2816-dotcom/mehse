@@ -4,7 +4,8 @@ namespace App\Support;
 
 use App\Models\Firma;
 use App\Models\KurulToplantisi;
-use Illuminate\Support\Collection;
+use App\Models\User;
+use Illuminate\Support\Str;
 
 /**
  * İSG Kurulu toplantısında önceki toplantıya KATILANLARI yeni toplantıya aktarır (kullanıcı 03.11.2026: iki ayrı firma
@@ -16,7 +17,7 @@ class KurulKatilimciAktarici
     /** Kullanıcının toplantı seçenekleri: önce bu firmanınkiler (yeniden eskiye), sonra diğer firmalarınkiler. @return array<int, string> */
     public static function kaynakSecenekleri(Firma $firma, ?int $haricToplantiId, int $userId): array
     {
-        $firmaIdleri = Firma::query()->where('user_id', $userId)->pluck('id');
+        $firmaIdleri = Firma::query()->calismaPortfoyu($userId)->pluck('id');
 
         return KurulToplantisi::query()
             ->with('firma:id,unvan')
@@ -27,7 +28,7 @@ class KurulKatilimciAktarici
             ->orderByDesc('tarih')->orderByDesc('id')
             ->limit(60)->get()
             ->filter(fn (KurulToplantisi $t) => $t->katilanSayisi() > 0)
-            ->mapWithKeys(fn (KurulToplantisi $t) => [$t->id => ($t->firma_id === $firma->id ? '' : '['.\Illuminate\Support\Str::limit((string) $t->firma?->unvan, 28).'] ')
+            ->mapWithKeys(fn (KurulToplantisi $t) => [$t->id => ($t->firma_id === $firma->id ? '' : '['.Str::limit((string) $t->firma?->unvan, 28).'] ')
                 .($t->toplanti_no ?: 'Toplantı').' — '.$t->tarih->format('d.m.Y').' ('.$t->katilanSayisi().' katılan)'])
             ->all();
     }
@@ -68,8 +69,13 @@ class KurulKatilimciAktarici
      */
     public static function aktar(KurulToplantisi $hedef, KurulToplantisi $kaynak, string $mod = 'degistir'): int
     {
-        if ($hedef->firma?->user_id !== $kaynak->firma?->user_id) {
-            return 0;   // başka kullanıcının toplantısı
+        $kullanici = auth()->user();
+        $izinli = $kullanici instanceof User ? $kullanici->calismaFirmaIdleri() : null;
+        $erisimVar = $izinli === null
+            ? $hedef->firma?->user_id === $kaynak->firma?->user_id
+            : in_array((int) $hedef->firma_id, $izinli, true) && in_array((int) $kaynak->firma_id, $izinli, true);
+        if (! $erisimVar) {
+            return 0;   // kullanıcının çalışma portföyünde olmayan toplantı
         }
 
         $katilanlar = collect(self::katilanlar($kaynak));

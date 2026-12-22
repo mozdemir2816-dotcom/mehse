@@ -47,7 +47,7 @@ class IsKazasiIstatistikUretici
         if ($firma) {
             $sorgu->where('firma_id', $firma->id);
         } elseif ($userId) {
-            $sorgu->whereHas('firma', fn ($q) => $q->where('user_id', $userId));
+            $sorgu->whereHas('firma', fn ($q) => $q->calismaPortfoyu($userId));
         }
 
         /** @var Collection<int, IsKazasiRaporu> $raporlar */

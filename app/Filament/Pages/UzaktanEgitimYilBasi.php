@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Concerns\SinirliErisim;
 use App\Models\EgitimPaketi;
 use App\Models\Firma;
 use App\Models\UzaktanEgitimFirmaAyari;
@@ -23,7 +24,7 @@ use UnitEnum;
  */
 class UzaktanEgitimYilBasi extends Page
 {
-    use \App\Filament\Concerns\SinirliErisim;
+    use SinirliErisim;
 
     protected string $view = 'filament.pages.uzaktan-egitim-yil-basi';
 
@@ -100,7 +101,7 @@ class UzaktanEgitimYilBasi extends Page
     #[Computed]
     public function onizleme(): array
     {
-        return Firma::query()->where('user_id', Filament::auth()->id())->orderBy('unvan')->get()
+        return Firma::query()->calismaPortfoyu()->orderBy('unvan')->get()
             ->mapWithKeys(fn (Firma $f) => [$f->id => YilBasiTopluEgitim::firmaOnizleme($f, $this->yil, $this->temelPaket, $this->yenilemePaketi, $this->kapsamAnahtari())])
             ->filter(fn (array $o) => $o['yenileme']->isNotEmpty() || $o['ilk_defa']->isNotEmpty() || $o['bildirim'])
             ->all();
@@ -155,7 +156,7 @@ class UzaktanEgitimYilBasi extends Page
 
         $ad = Filament::auth()->user()?->name;
         $sayi = 0;
-        foreach (Firma::query()->where('user_id', Filament::auth()->id())->get() as $firma) {
+        foreach (Firma::query()->calismaPortfoyu()->get() as $firma) {
             $ayar = UzaktanEgitimFirmaAyari::firmaIcin($firma->id) ?? new UzaktanEgitimFirmaAyari(['firma_id' => $firma->id]);
             $degisti = false;
             foreach ($paketler as $p) {
@@ -187,7 +188,7 @@ class UzaktanEgitimYilBasi extends Page
 
     public function gonder(): void
     {
-        $firmalar = Firma::query()->where('user_id', Filament::auth()->id())->whereIn('id', $this->seciliFirmalar)->orderBy('unvan')->get();
+        $firmalar = Firma::query()->calismaPortfoyu()->whereIn('id', $this->seciliFirmalar)->orderBy('unvan')->get();
 
         if ($firmalar->isEmpty()) {
             Notification::make()->title('Önce en az bir firma seçin')->warning()->send();
@@ -232,7 +233,7 @@ class UzaktanEgitimYilBasi extends Page
     /** Giriş kartları PDF'i (gönderimden sonra ya da daha önce gönderilmiş firma için). Şifreler yenilenir. */
     public function kartlariIndir(int $firmaId)
     {
-        $firma = Firma::query()->where('user_id', Filament::auth()->id())->find($firmaId);
+        $firma = Firma::query()->calismaPortfoyu()->find($firmaId);
         if (! $firma) {
             return null;
         }

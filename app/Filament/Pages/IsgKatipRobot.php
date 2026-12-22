@@ -2,13 +2,17 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Concerns\SinirliErisim;
+use App\Models\Firma;
+use App\Support\DenetimKaydedici;
+use App\Support\IbysAktarimUretici;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Livewire\Attributes\Computed;
 use UnitEnum;
 
-use App\Filament\Concerns\SinirliErisim;
 /**
  * İSG-KATİP Robot — isgpratik 7-9.jpg. İSG-KATİP portalını otomatikleştiren Chrome
  * eklentisinin BİLGİ SAYFASI. mehse'de gerçek eklenti / portal erişimi yok:
@@ -18,7 +22,7 @@ use App\Filament\Concerns\SinirliErisim;
  */
 class IsgKatipRobot extends Page
 {
-    use \App\Filament\Concerns\SinirliErisim;
+    use SinirliErisim;
 
     protected string $view = 'filament.pages.isg-katip-robot';
 
@@ -42,11 +46,11 @@ class IsgKatipRobot extends Page
     /** İBYS uyumlu aktarım paketi için seçili firma (K6). */
     public ?int $ibysFirmaId = null;
 
-    #[\Livewire\Attributes\Computed]
+    #[Computed]
     public function firmalar(): array
     {
-        return \App\Models\Firma::query()
-            ->where('user_id', \Filament\Facades\Filament::auth()->id())
+        return Firma::query()
+            ->calismaPortfoyu()
             ->where('aktif', true)
             ->orderBy('unvan')
             ->secenekler()
@@ -56,7 +60,7 @@ class IsgKatipRobot extends Page
     public function ibysIndir(string $bicim = 'xml')
     {
         $firma = $this->ibysFirmaId
-            ? \App\Models\Firma::where('user_id', \Filament\Facades\Filament::auth()->id())->find($this->ibysFirmaId)
+            ? Firma::calismaPortfoyu()->find($this->ibysFirmaId)
             : null;
 
         if (! $firma) {
@@ -65,11 +69,11 @@ class IsgKatipRobot extends Page
             return null;
         }
 
-        \App\Support\DenetimKaydedici::kaydet('İBYS Aktarım', 'indirdi', $firma->unvan.' İBYS '.strtoupper($bicim).' paketi indirildi', $firma->id);
+        DenetimKaydedici::kaydet('İBYS Aktarım', 'indirdi', $firma->unvan.' İBYS '.strtoupper($bicim).' paketi indirildi', $firma->id);
 
         return $bicim === 'json'
-            ? \App\Support\IbysAktarimUretici::jsonIndir($firma)
-            : \App\Support\IbysAktarimUretici::xmlIndir($firma);
+            ? IbysAktarimUretici::jsonIndir($firma)
+            : IbysAktarimUretici::xmlIndir($firma);
     }
 
     protected function getHeaderActions(): array

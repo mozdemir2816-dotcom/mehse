@@ -2,16 +2,21 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Concerns\SinirliErisim;
 use App\Models\DofRaporu;
 use App\Models\Firma;
+use App\Models\IsKazasiRaporu;
 use App\Models\KazaIstatistigi;
 use App\Models\OlayKaydi;
+use App\Models\RamakKalaBildirimi;
+use App\Support\KomutaFirma;
 use App\Support\OlayKomuta;
 use BackedEnum;
 use Filament\Actions\Action;
-use Filament\Facades\Filament;
 use Filament\Pages\Page;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Schema;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Url;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
@@ -25,7 +30,7 @@ use UnitEnum;
  */
 class OlayKomuta360 extends Page
 {
-    use \App\Filament\Concerns\SinirliErisim;
+    use SinirliErisim;
 
     protected string $view = 'filament.pages.olay-komuta-360';
 
@@ -83,7 +88,7 @@ class OlayKomuta360 extends Page
         if (! array_key_exists($this->sekme, self::SEKMELER)) {
             $this->sekme = 'pano';
         }
-        if (! $this->firmaId && ($firmaId = request()->integer('firma') ?: \App\Support\KomutaFirma::baslangic($this->firmalar))) {
+        if (! $this->firmaId && ($firmaId = request()->integer('firma') ?: KomutaFirma::baslangic($this->firmalar))) {
             $this->firmaId = $firmaId;
         }
         // Varsayılan: içinde bulunulan yıl (veri yoksa tüm yıllar).
@@ -95,7 +100,7 @@ class OlayKomuta360 extends Page
 
     public function updatedFirmaId(): void
     {
-        \App\Support\KomutaFirma::sec($this->firmaId);
+        KomutaFirma::sec($this->firmaId);
         unset($this->firmaOlaylari, $this->olaylar);
     }
 
@@ -158,18 +163,18 @@ class OlayKomuta360 extends Page
             ->flip()
             ->all();
 
-        $kazalar = \App\Models\IsKazasiRaporu::query()
-            ->whereIn('firma_id', Firma::query()->where('user_id', Filament::auth()->id())->select('id'))
+        $kazalar = IsKazasiRaporu::query()
+            ->whereIn('firma_id', Firma::query()->calismaPortfoyu()->select('id'))
             ->when($this->firmaId, fn ($q) => $q->where('firma_id', $this->firmaId))
             ->with('firma')
             ->orderByDesc('kaza_tarihi')
             ->get()
-            ->reject(function (\App\Models\IsKazasiRaporu $k) use ($mevcutAnahtarlar): bool {
+            ->reject(function (IsKazasiRaporu $k) use ($mevcutAnahtarlar): bool {
                 $anahtar = $k->firma_id.'|'.$k->kaza_tarihi?->toDateString().'|'.mb_strtolower(trim((string) $k->kazazede_ad_soyad), 'UTF-8');
 
                 return isset($mevcutAnahtarlar[$anahtar]);
             })
-            ->map(function (\App\Models\IsKazasiRaporu $k): OlayKaydi {
+            ->map(function (IsKazasiRaporu $k): OlayKaydi {
                 $sonuc = match ($k->agirlik_derecesi) {
                     'olumlu' => 'olum',
                     'kalici_is_gormezlik' => 'kalici_hasar',
@@ -201,14 +206,14 @@ class OlayKomuta360 extends Page
                 return $dto;
             });
 
-        $qrRamak = \Illuminate\Support\Facades\Schema::hasTable('ramak_kala_bildirimleri')
-            ? \App\Models\RamakKalaBildirimi::query()
+        $qrRamak = Schema::hasTable('ramak_kala_bildirimleri')
+            ? RamakKalaBildirimi::query()
                 ->whereIn('company_id', Firma::calismaPortfoyu()->select('id'))
                 ->when($this->firmaId, fn ($q) => $q->where('company_id', $this->firmaId))
                 ->with('firma')
                 ->latest('created_at')
                 ->get()
-                ->map(function (\App\Models\RamakKalaBildirimi $rk): OlayKaydi {
+                ->map(function (RamakKalaBildirimi $rk): OlayKaydi {
                     $dto = new OlayKaydi;
                     $dto->forceFill([
                         'id' => -100000 - (int) $rk->id,
@@ -383,12 +388,12 @@ class OlayKomuta360 extends Page
         $bugun = now()->startOfDay();
 
         return DofRaporu::query()
-            ->whereIn('firma_id', Firma::query()->where('user_id', Filament::auth()->id())->select('id'))
+            ->whereIn('firma_id', Firma::query()->calismaPortfoyu()->select('id'))
             ->when($this->firmaId, fn ($q) => $q->where('firma_id', $this->firmaId))
             ->with('firma')
             ->get()
             ->flatMap(fn (DofRaporu $r) => collect($r->maddeler ?? [])->map(function (array $m) use ($r, $bugun) {
-                $termin = filled($m['termin'] ?? null) ? \Illuminate\Support\Carbon::parse($m['termin'])->startOfDay() : null;
+                $termin = filled($m['termin'] ?? null) ? Carbon::parse($m['termin'])->startOfDay() : null;
                 $acik = ($m['durum'] ?? null) !== 'tamamlandi';
 
                 return [

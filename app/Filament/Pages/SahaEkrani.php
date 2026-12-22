@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Concerns\SinirliErisim;
 use App\Models\Firma;
 use App\Support\KomutaFirma;
 use App\Support\KullaniciAyarlari;
@@ -19,7 +20,7 @@ use UnitEnum;
  */
 class SahaEkrani extends Page
 {
-    use \App\Filament\Concerns\SinirliErisim;
+    use SinirliErisim;
 
     protected string $view = 'filament.pages.saha-ekrani';
 
@@ -59,7 +60,7 @@ class SahaEkrani extends Page
     #[Computed]
     public function firmalar(): array
     {
-        return Firma::query()->where('user_id', Filament::auth()->id())->where('aktif', true)->orderBy('unvan')->secenekler()->all();
+        return Firma::query()->calismaPortfoyu()->where('aktif', true)->orderBy('unvan')->secenekler()->all();
     }
 
     #[Computed]

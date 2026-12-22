@@ -6,6 +6,7 @@ use App\Filament\Support\ImzaSecenegi;
 use App\Models\Firma;
 use App\Models\YillikPlan as YillikPlanModel;
 use App\Support\EgitimKonulari;
+use App\Support\IsverenWhatsApp;
 use App\Support\YillikCalismaBelgeUretici;
 use App\Support\YillikCalismaSektorSablonu;
 use App\Support\YillikDegerlendirmeBelgeUretici;
@@ -28,6 +29,7 @@ use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Radio;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Grid;
@@ -85,7 +87,7 @@ trait YillikPlanEylemleri
     protected function uyarlanabilirFirmalar(): array
     {
         $firmalar = Firma::query()
-            ->where('user_id', Filament::auth()->id())
+            ->calismaPortfoyu()
             ->whereKeyNot($this->firmaId)
             ->orderBy('unvan')
             ->get();
@@ -106,7 +108,7 @@ trait YillikPlanEylemleri
     protected function insaatFirmaIdleri(): array
     {
         return Firma::query()
-            ->where('user_id', Filament::auth()->id())
+            ->calismaPortfoyu()
             ->whereKeyNot($this->firmaId)
             ->get()
             ->filter(fn (Firma $f) => YillikPlanSablonu::santiyeMi($f))
@@ -131,7 +133,7 @@ trait YillikPlanEylemleri
                 ->modalDescription('İşyerinin NACE/sektörüne ve tehlike sınıfına (Çok Tehlikeli / Tehlikeli / Az Tehlikeli / 50+ Kurul / Maden) uygun Q1–Q4 dengeli 12 aylık plan oluşturulur. Mevcut "Gerçekleşti (G)" işaretleri ve sözleşme başlangıç kilidi korunur.')
                 ->modalSubmitActionLabel('Planı Oluştur')
                 ->schema([
-                    \Filament\Forms\Components\Select::make('sektor')
+                    Select::make('sektor')
                         ->label('Sektör Şablonu')
                         ->options(YillikCalismaSektorSablonu::SEKTORLER)
                         ->default(fn () => YillikCalismaSektorSablonu::onerilenSektor($this->firma))
@@ -165,7 +167,7 @@ trait YillikPlanEylemleri
                 ->modalSubmitActionLabel('Güncelle')
                 ->modalWidth(Width::TwoExtraLarge)
                 ->schema([
-                    \Filament\Forms\Components\Select::make('kaynak_id')
+                    Select::make('kaynak_id')
                         ->label('Eğitim Katılım Kaynağı')
                         ->options(fn () => $this->egitimKatilimKaynakSecenekleri())
                         ->default(fn () => array_key_first($this->egitimKatilimKaynakSecenekleri()) ?? 'varsayilan')
@@ -432,17 +434,17 @@ trait YillikPlanEylemleri
                     ->label('WhatsApp ile Gönder')
                     ->icon('heroicon-o-chat-bubble-left-right')
                     ->color('success')
-                    ->visible(fn () => $this->firma && \App\Support\IsverenWhatsApp::telefon($this->firma) !== null)
+                    ->visible(fn () => $this->firma && IsverenWhatsApp::telefon($this->firma) !== null)
                     ->action(function (): void {
                         $ycp = $this->plan()->calismaAnalizi();
                         $yep = $this->plan()->egitimAnalizi();
                         $ydr = $this->plan()->degerlendirmeAnalizi();
                         $mesaj = "Sayın {$this->firma->unvan} Yetkilisi,\n\n"
                             ."{$this->yil} Yılı İSG Yıllık Değerlendirme Raporu özeti ({$this->plan()->belgeNo('degerlendirme')}):\n"
-                            ."• Yıllık Çalışma Planı: ".($ycp['oran'] !== null ? '%'.$ycp['oran'] : '—')." ({$ycp['gerceklesen']} G / {$ycp['planlanan_toplam']} P)\n"
-                            ."• Yıllık Eğitim Planı: ".($yep['oran'] !== null ? '%'.$yep['oran'] : '—')." ({$yep['gerceklesen']} G / {$yep['planlanan_toplam']} P)\n"
+                            .'• Yıllık Çalışma Planı: '.($ycp['oran'] !== null ? '%'.$ycp['oran'] : '—')." ({$ycp['gerceklesen']} G / {$ycp['planlanan_toplam']} P)\n"
+                            .'• Yıllık Eğitim Planı: '.($yep['oran'] !== null ? '%'.$yep['oran'] : '—')." ({$yep['gerceklesen']} G / {$yep['planlanan_toplam']} P)\n"
                             ."• Sistemden Otomatik Dolan: {$ydr['otomatik']} / {$ydr['toplam']} satır (%{$ydr['doluluk_orani']})\n\nMEHSE İSG";
-                        $url = \App\Support\IsverenWhatsApp::url($this->firma, $mesaj);
+                        $url = IsverenWhatsApp::url($this->firma, $mesaj);
                         $this->js('window.open('.json_encode($url).', "_blank")');
                     }),
             ])
@@ -489,12 +491,12 @@ trait YillikPlanEylemleri
                     ->modalDescription('Her aktif firmanız için ayrı klasör açılır ve seçilen yılın Yıllık Çalışma Planı (PDF ve/veya Excel) içine konur.')
                     ->modalSubmitActionLabel('Klasörlü ZIP İndir')
                     ->schema([
-                        \Filament\Forms\Components\Select::make('hedef_yil')
+                        Select::make('hedef_yil')
                             ->label('Plan Yılı')
                             ->options(collect(range(now()->year - 1, now()->year + 2))->mapWithKeys(fn (int $y) => [$y => (string) $y])->all())
                             ->default(fn () => $this->yil)
                             ->required(),
-                        \Filament\Forms\Components\Select::make('format')
+                        Select::make('format')
                             ->label('Dosya Formatı')
                             ->options([
                                 'pdf_excel' => 'PDF + Excel (Birlikte)',
@@ -513,7 +515,7 @@ trait YillikPlanEylemleri
                     ])
                     ->action(function (array $data) {
                         $firmalar = Firma::query()
-                            ->where('user_id', Filament::auth()->id())
+                            ->calismaPortfoyu()
                             ->where('aktif', true)
                             ->orderBy('unvan')
                             ->get();
@@ -544,7 +546,7 @@ trait YillikPlanEylemleri
                     ->label('WhatsApp ile Gönder')
                     ->icon('heroicon-o-chat-bubble-left-right')
                     ->color('success')
-                    ->visible(fn () => $this->firma && \App\Support\IsverenWhatsApp::telefon($this->firma) !== null)
+                    ->visible(fn () => $this->firma && IsverenWhatsApp::telefon($this->firma) !== null)
                     ->action(function (): void {
                         $analiz = $this->plan()->calismaAnalizi();
                         $mesaj = "Sayın {$this->firma->unvan} Yetkilisi,\n\n"
@@ -552,9 +554,9 @@ trait YillikPlanEylemleri
                             ."• Toplam Faaliyet: {$analiz['satir_sayisi']} madde\n"
                             ."• Yıllık Planlı: {$analiz['planlanan_toplam']} · Gerçekleşen: {$analiz['gerceklesen']}\n"
                             ."• Geciken / Takip Bekleyen: {$analiz['geciken']}\n"
-                            ."• Gerçekleşme Oranı: ".($analiz['oran'] !== null ? '%'.$analiz['oran'] : '—')."\n"
+                            .'• Gerçekleşme Oranı: '.($analiz['oran'] !== null ? '%'.$analiz['oran'] : '—')."\n"
                             ."• Geçerlilik: 31.12.{$this->yil}\n\nMEHSE İSG";
-                        $url = \App\Support\IsverenWhatsApp::url($this->firma, $mesaj);
+                        $url = IsverenWhatsApp::url($this->firma, $mesaj);
                         $this->js('window.open('.json_encode($url).', "_blank")');
                     }),
             ])
@@ -601,7 +603,7 @@ trait YillikPlanEylemleri
                     ->modalDescription('Her aktif firmanız için ayrı klasör açılır ve o yılın Yıllık Eğitim Planı Excel dosyası içine konur. Yeni yıl planı yoksa bir önceki yılın (ör. 2026) 4. bölümü ve Online/Yüz Yüze dağılımı otomatik aktarılır.')
                     ->modalSubmitActionLabel('Klasörlü ZIP İndir')
                     ->schema([
-                        \Filament\Forms\Components\Select::make('hedef_yil')
+                        Select::make('hedef_yil')
                             ->label('Plan Yılı')
                             ->options(collect(range(now()->year, now()->year + 2))->mapWithKeys(fn (int $y) => [$y => (string) $y])->all())
                             ->default(fn () => max($this->yil, now()->year + 1))
@@ -619,7 +621,7 @@ trait YillikPlanEylemleri
                     ])
                     ->action(function (array $data) {
                         $firmalar = Firma::query()
-                            ->where('user_id', Filament::auth()->id())
+                            ->calismaPortfoyu()
                             ->where('aktif', true)
                             ->orderBy('unvan')
                             ->get();
@@ -650,17 +652,17 @@ trait YillikPlanEylemleri
                     ->label('WhatsApp ile Gönder')
                     ->icon('heroicon-o-chat-bubble-left-right')
                     ->color('success')
-                    ->visible(fn () => $this->firma && \App\Support\IsverenWhatsApp::telefon($this->firma) !== null)
+                    ->visible(fn () => $this->firma && IsverenWhatsApp::telefon($this->firma) !== null)
                     ->action(function (): void {
                         $analiz = $this->plan()->egitimAnalizi();
                         $ozet = YillikEgitimPlanlayici::ozet($this->plan()->egitimler ?? [], $this->firma);
                         $mesaj = "Sayın {$this->firma->unvan} Yetkilisi,\n\n"
                             ."{$this->yil} Yılı İSG Yıllık Eğitim Planı özeti ({$this->plan()->belgeNo('egitim')}):\n"
-                            ."• RG 02.04.2026 Süre: ".YillikEgitimPlanlayici::saatMetni($ozet['ilk_toplam'])." (".YillikEgitimPlanlayici::saatMetni($ozet['ilk_online'])." Online + ".YillikEgitimPlanlayici::saatMetni($ozet['ilk_yuz_yuze'])." Yüz Yüze)\n"
+                            .'• RG 02.04.2026 Süre: '.YillikEgitimPlanlayici::saatMetni($ozet['ilk_toplam']).' ('.YillikEgitimPlanlayici::saatMetni($ozet['ilk_online']).' Online + '.YillikEgitimPlanlayici::saatMetni($ozet['ilk_yuz_yuze'])." Yüz Yüze)\n"
                             ."• Toplam Konu: {$analiz['satir_sayisi']} · Planlı: {$analiz['planlanan_toplam']} · Gerçekleşen: {$analiz['gerceklesen']}\n"
-                            ."• Gerçekleşme Oranı: ".($analiz['oran'] !== null ? '%'.$analiz['oran'] : '—')."\n"
+                            .'• Gerçekleşme Oranı: '.($analiz['oran'] !== null ? '%'.$analiz['oran'] : '—')."\n"
                             ."• Geçerlilik: 31.12.{$this->yil}\n\nMEHSE İSG";
-                        $url = \App\Support\IsverenWhatsApp::url($this->firma, $mesaj);
+                        $url = IsverenWhatsApp::url($this->firma, $mesaj);
                         $this->js('window.open('.json_encode($url).', "_blank")');
                     }),
             ])
@@ -749,7 +751,7 @@ trait YillikPlanEylemleri
                         }
 
                         $hedefler = Firma::query()
-                            ->where('user_id', Filament::auth()->id())
+                            ->calismaPortfoyu()
                             ->whereKeyNot($this->firmaId)
                             ->whereKey(array_map('intval', (array) ($data['firmalar'] ?? [])))
                             ->get();

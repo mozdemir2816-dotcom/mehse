@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\Firma;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -27,7 +28,7 @@ class RaporKayitlari
             $model = $kaynak['model'];
 
             $kayitlar = $model::query()
-                ->whereHas('firma', fn ($q) => $q->where('user_id', $userId))
+                ->whereHas('firma', fn ($q) => $q->calismaPortfoyu($userId))
                 ->with('firma:id,unvan')
                 ->latest()
                 ->limit(100)
@@ -67,7 +68,7 @@ class RaporKayitlari
      *
      * @return array<int, array{kayit: Model, kaynak: array, baslik: string, tip: string, firma: ?string, tarih: Carbon}>
      */
-    public static function firmaIcin(\App\Models\Firma $firma): array
+    public static function firmaIcin(Firma $firma): array
     {
         $satirlar = collect();
 

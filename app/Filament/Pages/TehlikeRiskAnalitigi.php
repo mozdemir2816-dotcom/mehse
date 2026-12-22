@@ -2,12 +2,14 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Concerns\SinirliErisim;
 use App\Models\Firma;
 use App\Models\RiskDegerlendirmesi;
 use App\Models\RiskMaddesi;
+use App\Support\KomutaFirma;
 use App\Support\RiskAnalitigi;
 use BackedEnum;
-use Filament\Facades\Filament;
+use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Support\Collection;
 use Livewire\Attributes\Computed;
@@ -22,7 +24,7 @@ use UnitEnum;
  */
 class TehlikeRiskAnalitigi extends Page
 {
-    use \App\Filament\Concerns\SinirliErisim;
+    use SinirliErisim;
 
     protected string $view = 'filament.pages.tehlike-risk-analitigi';
 
@@ -50,14 +52,14 @@ class TehlikeRiskAnalitigi extends Page
 
     public function mount(): void
     {
-        $this->firmaId = \App\Support\KomutaFirma::baslangic($this->firmalar) ?? array_key_first($this->firmalar);
+        $this->firmaId = KomutaFirma::baslangic($this->firmalar) ?? array_key_first($this->firmalar);
         $this->rdId = $this->degerlendirmeler->first()?->id;
     }
 
     #[Computed]
     public function firmalar(): array
     {
-        return Firma::query()->where('user_id', Filament::auth()->id())->where('aktif', true)->orderBy('unvan')->secenekler()->all();
+        return Firma::query()->calismaPortfoyu()->where('aktif', true)->orderBy('unvan')->secenekler()->all();
     }
 
     #[Computed]
@@ -90,7 +92,7 @@ class TehlikeRiskAnalitigi extends Page
     public function updated(string $alan): void
     {
         if ($alan === 'firmaId') {
-            \App\Support\KomutaFirma::sec($this->firmaId);
+            KomutaFirma::sec($this->firmaId);
             unset($this->firma, $this->degerlendirmeler);
             $this->rdId = $this->degerlendirmeler->first()?->id;
         }
@@ -141,6 +143,6 @@ class TehlikeRiskAnalitigi extends Page
 
         unset($this->analiz);
 
-        \Filament\Notifications\Notification::make()->success()->title("{$n} maddenin tehlike türü kaydedildi")->send();
+        Notification::make()->success()->title("{$n} maddenin tehlike türü kaydedildi")->send();
     }
 }

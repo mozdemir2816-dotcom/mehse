@@ -2,8 +2,11 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Concerns\SinirliErisim;
 use App\Models\Firma;
+use App\Models\KimyasalUrun;
 use App\Models\PkdKaydi;
+use App\Support\KomutaFirma;
 use App\Support\PkdUretici;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -18,6 +21,8 @@ use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Support\Enums\Width;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
@@ -33,7 +38,7 @@ use UnitEnum;
  */
 class PkdSicili extends Page
 {
-    use \App\Filament\Concerns\SinirliErisim;
+    use SinirliErisim;
 
     protected string $view = 'filament.pages.pkd-sicili';
 
@@ -54,21 +59,21 @@ class PkdSicili extends Page
 
     public function mount(): void
     {
-        if (! $this->firmaId && ($firmaId = \App\Support\KomutaFirma::baslangic($this->firmalar))) {
+        if (! $this->firmaId && ($firmaId = KomutaFirma::baslangic($this->firmalar))) {
             $this->firmaId = $firmaId;
         }
     }
 
     public function updatedFirmaId(): void
     {
-        \App\Support\KomutaFirma::sec($this->firmaId);
+        KomutaFirma::sec($this->firmaId);
         unset($this->tumKayitlar, $this->kayitlar);
     }
 
     #[Computed]
     public function firmalar(): array
     {
-        return Firma::query()->where('user_id', Filament::auth()->id())->orderBy('unvan')->secenekler()->all();
+        return Firma::query()->calismaPortfoyu()->orderBy('unvan')->secenekler()->all();
     }
 
     /** @return Collection<int, PkdKaydi> */
@@ -139,12 +144,12 @@ class PkdSicili extends Page
             return null;
         }
 
-        $urunler = \App\Models\KimyasalUrun::query()
+        $urunler = KimyasalUrun::query()
             ->where('firma_id', $fid)
             ->where('aktif', true)
             ->orderBy('urun_adi')
             ->get()
-            ->filter(function (\App\Models\KimyasalUrun $u): bool {
+            ->filter(function (KimyasalUrun $u): bool {
                 $ghs = $u->ghsKodlari();
                 if (array_intersect($ghs, ['ghs01', 'ghs02', 'ghs03']) !== []) {
                     return true;
@@ -157,7 +162,7 @@ class PkdSicili extends Page
 
                 return (bool) preg_match('/\bH2(?:0[0-5]|2[0-8]|4[0-2]|5[0-2]|6[01])\b/', $hMetin);
             })
-            ->map(fn (\App\Models\KimyasalUrun $u) => trim($u->urun_adi.($u->fiziksel_hal ? ' ('.$u->fiziksel_hal.')' : '')))
+            ->map(fn (KimyasalUrun $u) => trim($u->urun_adi.($u->fiziksel_hal ? ' ('.$u->fiziksel_hal.')' : '')))
             ->values()
             ->all();
 
@@ -172,7 +177,7 @@ class PkdSicili extends Page
                 Grid::make(2)->schema([
                     Select::make('firma_id')->label('Firma')->options(fn () => $this->firmalar)->searchable()->required()->visible($yeni)
                         ->live()
-                        ->afterStateUpdated(function ($state, \Filament\Schemas\Components\Utilities\Get $get, \Filament\Schemas\Components\Utilities\Set $set): void {
+                        ->afterStateUpdated(function ($state, Get $get, Set $set): void {
                             if (blank($get('tehlikeli_maddeler')) && ($oneri = $this->parlayiciKimyasalMetni((int) $state))) {
                                 $set('tehlikeli_maddeler', $oneri);
                             }

@@ -2,12 +2,15 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Concerns\SinirliErisim;
 use App\Models\Firma;
 use App\Models\JsaSablonu;
 use App\Models\TehlikeKategorisi;
 use App\Support\JsaExcelOkuyucu;
 use App\Support\JsaUretici;
 use App\Support\JsaWordUretici;
+use App\Support\KomutaFirma;
+use App\Support\YuksekRiskliIsler;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
@@ -25,7 +28,6 @@ use Livewire\Attributes\Url;
 use Throwable;
 use UnitEnum;
 
-use App\Filament\Concerns\SinirliErisim;
 /**
  * JSA — İşe Özgü Risk Değerlendirmesi kütüphanesi. Kullanıcı "İş Güvenliği
  * Analizi (JSA)" formatındaki Excel'lerini (bkz. örnek DUVAR ÖRME) yükleyip
@@ -34,7 +36,7 @@ use App\Filament\Concerns\SinirliErisim;
  */
 class JsaDegerlendirmesi extends Page
 {
-    use \App\Filament\Concerns\SinirliErisim;
+    use SinirliErisim;
 
     protected string $view = 'filament.pages.jsa-degerlendirmesi';
 
@@ -64,14 +66,14 @@ class JsaDegerlendirmesi extends Page
 
     public function mount(): void
     {
-        if (! $this->firmaId && ($firmaId = \App\Support\KomutaFirma::baslangic($this->firmalar))) {
+        if (! $this->firmaId && ($firmaId = KomutaFirma::baslangic($this->firmalar))) {
             $this->firmaId = $firmaId;
         }
     }
 
     public function updatedFirmaId(): void
     {
-        \App\Support\KomutaFirma::sec($this->firmaId);
+        KomutaFirma::sec($this->firmaId);
         unset($this->firma, $this->yuksekRiskliIsler, $this->onerilenSablonIdleri);
     }
 
@@ -85,7 +87,7 @@ class JsaDegerlendirmesi extends Page
     public function firmalar(): array
     {
         return Firma::query()
-            ->where('user_id', Filament::auth()->id())
+            ->calismaPortfoyu()
             ->orderBy('unvan')
             ->secenekler()
             ->all();
@@ -95,7 +97,7 @@ class JsaDegerlendirmesi extends Page
     public function firma(): ?Firma
     {
         return $this->firmaId
-            ? Firma::where('user_id', Filament::auth()->id())->find($this->firmaId)
+            ? Firma::calismaPortfoyu()->find($this->firmaId)
             : null;
     }
 
@@ -108,7 +110,7 @@ class JsaDegerlendirmesi extends Page
     #[Computed]
     public function yuksekRiskliIsler(): array
     {
-        return $this->firma ? \App\Support\YuksekRiskliIsler::firma($this->firma) : [];
+        return $this->firma ? YuksekRiskliIsler::firma($this->firma) : [];
     }
 
     /**

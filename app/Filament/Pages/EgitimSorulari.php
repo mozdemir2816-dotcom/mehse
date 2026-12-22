@@ -2,13 +2,15 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Concerns\KaydetSecenegi;
+use App\Filament\Concerns\SinirliErisim;
 use App\Models\Calisan;
 use App\Models\EgitimSinavi as EgitimSinaviModel;
 use App\Models\Firma;
 use App\Models\SoruBankasiSorusu;
-use App\Filament\Support\ImzaSecenegi;
 use App\Support\EgitimSinaviUretici;
 use App\Support\GeminiSoruUretici;
+use App\Support\KomutaFirma;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
@@ -21,15 +23,14 @@ use Livewire\Attributes\Computed;
 use Livewire\Attributes\Url;
 use UnitEnum;
 
-use App\Filament\Concerns\SinirliErisim;
 /**
  * Eğitim Soruları — isgpratik 69-70.jpg. Sektör + zorluğa göre Gemini ile
  * 10 soruluk çoktan seçmeli sınav üretilir, katılımcı listesine PDF verilir.
  */
 class EgitimSorulari extends Page
 {
-    use \App\Filament\Concerns\SinirliErisim;
-    use \App\Filament\Concerns\KaydetSecenegi;
+    use KaydetSecenegi;
+    use SinirliErisim;
 
     protected string $view = 'filament.pages.egitim-sorulari';
 
@@ -84,7 +85,7 @@ class EgitimSorulari extends Page
     {
         $this->yeniSinavTarihi = now()->toDateString();
 
-        if ($firmaId = request()->integer('firma') ?: \App\Support\KomutaFirma::baslangic($this->firmalar)) {
+        if ($firmaId = request()->integer('firma') ?: KomutaFirma::baslangic($this->firmalar)) {
             $this->firmaId = $firmaId;
         }
     }
@@ -99,7 +100,7 @@ class EgitimSorulari extends Page
     public function firmalar(): array
     {
         return Firma::query()
-            ->where('user_id', Filament::auth()->id())
+            ->calismaPortfoyu()
             ->orderBy('unvan')
             ->secenekler()
             ->all();
@@ -109,7 +110,7 @@ class EgitimSorulari extends Page
     public function firma(): ?Firma
     {
         return $this->firmaId
-            ? Firma::where('user_id', Filament::auth()->id())->find($this->firmaId)
+            ? Firma::calismaPortfoyu()->find($this->firmaId)
             : null;
     }
 
@@ -153,7 +154,7 @@ class EgitimSorulari extends Page
 
     public function updatedFirmaId(): void
     {
-        \App\Support\KomutaFirma::sec($this->firmaId);
+        KomutaFirma::sec($this->firmaId);
         $this->kayitUnut();
 
         unset($this->firma, $this->calisanlar, $this->gecmisSinavlar);

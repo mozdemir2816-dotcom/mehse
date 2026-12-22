@@ -4,6 +4,7 @@ namespace App\Filament\Resources\RiskDegerlendirmesis\Schemas;
 
 use App\Models\Firma;
 use App\Models\IsgProfesyoneli;
+use App\Models\RiskDegerlendirmesi;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\FileUpload;
@@ -25,7 +26,7 @@ class RiskDegerlendirmesiForm
                 ->schema([
                     Select::make('firma_id')->label('Firma')
                         ->options(fn () => Firma::query()
-                            ->where('user_id', Filament::auth()->id())
+                            ->calismaPortfoyu()
                             ->orderBy('unvan')->secenekler())
                         ->searchable()->preload()->required()
                         ->disabledOn('edit'),
@@ -61,7 +62,7 @@ class RiskDegerlendirmesiForm
                         ->native(false)->displayFormat('d.m.Y')
                         ->helperText('Boş bırakılırsa tehlike sınıfına göre otomatik (6 / 4 / 2 yıl).'),
                     Select::make('durum')->label('Durum')
-                        ->options(\App\Models\RiskDegerlendirmesi::DURUMLAR)->default('taslak')->required()
+                        ->options(RiskDegerlendirmesi::DURUMLAR)->default('taslak')->required()
                         ->helperText('Yürürlükte: firmanın geçerli değerlendirmesi. Listede "Yürürlüğe al" ile seçilirse önceki otomatik arşive alınır.'),
                     TextInput::make('proje_adi')->label('İşyeri / proje adı')->maxLength(191)
                         ->placeholder('Örn. X Şantiyesi ve Kampı')

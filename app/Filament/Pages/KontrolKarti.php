@@ -2,17 +2,24 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Concerns\KaydetSecenegi;
+use App\Filament\Concerns\SinirliErisim;
 use App\Filament\Support\ImzaSecenegi;
 use App\Models\Firma;
 use App\Models\KontrolKarti as KontrolKartiModel;
 use App\Support\FotoYonu;
+use App\Support\KomutaFirma;
+use App\Support\KontrolKartiIceAktarici;
 use App\Support\KontrolKartiUretici;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
+use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
@@ -27,8 +34,8 @@ use UnitEnum;
  */
 class KontrolKarti extends Page
 {
-    use \App\Filament\Concerns\KaydetSecenegi;
-    use \App\Filament\Concerns\SinirliErisim;
+    use KaydetSecenegi;
+    use SinirliErisim;
     use WithFileUploads;
 
     protected string $view = 'filament.pages.kontrol-karti';
@@ -77,14 +84,14 @@ class KontrolKarti extends Page
         $this->sablonuYukle();
 
         // Saha sekmelerinin ortak firması (KomutaFirma) — her sekmede yeniden seçtirilmez.
-        $this->firmaId = \App\Support\KomutaFirma::baslangic($this->firmalar) ?? $this->firmaId;
+        $this->firmaId = KomutaFirma::baslangic($this->firmalar) ?? $this->firmaId;
     }
 
     #[Computed]
     public function firmalar(): array
     {
         return Firma::query()
-            ->where('user_id', Filament::auth()->id())
+            ->calismaPortfoyu()
             ->orderBy('unvan')
             ->secenekler()
             ->all();
@@ -94,7 +101,7 @@ class KontrolKarti extends Page
     public function firma(): ?Firma
     {
         return $this->firmaId
-            ? Firma::where('user_id', Filament::auth()->id())->find($this->firmaId)
+            ? Firma::calismaPortfoyu()->find($this->firmaId)
             : null;
     }
 
@@ -113,7 +120,7 @@ class KontrolKarti extends Page
 
     public function updatedFirmaId(): void
     {
-        \App\Support\KomutaFirma::sec($this->firmaId);
+        KomutaFirma::sec($this->firmaId);
         $this->kayitUnut();
         unset($this->firma, $this->gecmisKayitlar);
     }
@@ -239,12 +246,12 @@ class KontrolKarti extends Page
                 ->modalDescription('Hazır İstemler sayfasındaki "Kontrol kartı" istemiyle Gemini\'nin verdiği cevabı yapıştırın, Gemini\'ye gönderdiğiniz fotoğrafı da seçin. Alan sistemde yoksa kontrol listesi yeni şablon olarak kaydedilir.')
                 ->modalSubmitActionLabel('Kartı doldur')
                 ->schema([
-                    \Filament\Forms\Components\Textarea::make('cevap')
+                    Textarea::make('cevap')
                         ->label('Gemini\'nin cevabı (JSON)')
                         ->placeholder('{"alan_adi": "...", "maddeler": [ ... ]}')
                         ->rows(8)
                         ->required(),
-                    \Filament\Forms\Components\FileUpload::make('foto')
+                    FileUpload::make('foto')
                         ->label('Fotoğraf (Gemini\'ye gönderdiğiniz)')
                         ->helperText('İşaretler bu fotoğrafın üzerine yerleşir.')
                         ->image()
@@ -253,10 +260,10 @@ class KontrolKarti extends Page
                 ])
                 ->action(function (array $data): void {
                     try {
-                        $sonuc = \App\Support\KontrolKartiIceAktarici::aktar((string) $data['cevap'], Filament::auth()->id());
+                        $sonuc = KontrolKartiIceAktarici::aktar((string) $data['cevap'], Filament::auth()->id());
                     } catch (\Throwable $e) {
                         if (filled($data['foto'] ?? null)) {
-                            \Illuminate\Support\Facades\Storage::disk('public')->delete($data['foto']);
+                            Storage::disk('public')->delete($data['foto']);
                         }
                         Notification::make()->title('Cevap okunamadı')->body($e->getMessage())->danger()->send();
 

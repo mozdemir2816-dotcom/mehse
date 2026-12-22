@@ -2,13 +2,13 @@
 
 namespace App\Support;
 
-use App\Models\Calisan;
 use App\Models\Firma;
 use App\Models\IsEkipmani;
-use App\Models\SahaBulgusu;
 use App\Models\SaglikGozetimi;
+use App\Models\SahaBulgusu;
 use App\Models\User;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 
 /**
  * Canlı Portföy Verisini Sorgulayan Akıllı İSG Asistanı (K3).
@@ -36,7 +36,7 @@ class CanliPortfoyAsistani
 
         $esles = fn (array $kelimeler): bool => collect($kelimeler)->contains(fn (string $k) => str_contains($q, $k));
 
-        $firmalar = Firma::query()->where('user_id', $user->id)->where('aktif', true)->get();
+        $firmalar = Firma::query()->calismaPortfoyu($user->id)->where('aktif', true)->get();
         $firmaIdler = $firmalar->pluck('id')->all();
 
         // 1) Açık / gecikmiş DÖF ve bulgular
@@ -58,7 +58,7 @@ class CanliPortfoyAsistani
 
             foreach ($aciklar->take(6) as $b) {
                 $t = $b->termin?->format('d.m.Y') ?: 'Terminsiz';
-                $satirlar[] = "  - {$b->bulgu_no} ({$b->firma?->unvan}) · {$t}: ".\Illuminate\Support\Str::limit((string) $b->uygunsuzluk, 70);
+                $satirlar[] = "  - {$b->bulgu_no} ({$b->firma?->unvan}) · {$t}: ".Str::limit((string) $b->uygunsuzluk, 70);
             }
 
             if ($aciklar->isEmpty()) {
@@ -152,12 +152,12 @@ class CanliPortfoyAsistani
                     if ($fark < 0) {
                         $gecen++;
                         if (count($ornek) < 6) {
-                            $ornek[] = "  - ".($s['ad_soyad'] ?? 'Çalışan')." ({$sg->firma?->unvan}) · Süresi geçti ({$t->format('d.m.Y')})";
+                            $ornek[] = '  - '.($s['ad_soyad'] ?? 'Çalışan')." ({$sg->firma?->unvan}) · Süresi geçti ({$t->format('d.m.Y')})";
                         }
                     } elseif ($fark <= 30) {
                         $yaklasan++;
                         if (count($ornek) < 6) {
-                            $ornek[] = "  - ".($s['ad_soyad'] ?? 'Çalışan')." ({$sg->firma?->unvan}) · {$fark} gün kaldı ({$t->format('d.m.Y')})";
+                            $ornek[] = '  - '.($s['ad_soyad'] ?? 'Çalışan')." ({$sg->firma?->unvan}) · {$fark} gün kaldı ({$t->format('d.m.Y')})";
                         }
                     }
                 }

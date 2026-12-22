@@ -52,7 +52,7 @@ class EgitimKayitExcelIceAktarici
         }
 
         $calisanlar = Calisan::query()
-            ->whereHas('firma', fn ($q) => $q->where('user_id', $userId))
+            ->whereHas('firma', fn ($q) => $q->calismaPortfoyu($userId))
             ->with('firma:id,unvan')
             ->get();
 
@@ -145,7 +145,7 @@ class EgitimKayitExcelIceAktarici
         $sayfa->fromArray($baslik, null, 'A1');
 
         $calisanlar = Calisan::query()
-            ->whereHas('firma', fn ($q) => $q->where('user_id', $userId))
+            ->whereHas('firma', fn ($q) => $q->calismaPortfoyu($userId))
             ->where('aktif', true)
             ->with(['firma:id,unvan,tehlike_sinifi', 'egitimKayitlari'])
             ->orderBy('ad_soyad')

@@ -6,6 +6,7 @@ use App\Models\Firma;
 use App\Models\User;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -30,7 +31,7 @@ class CariHesapYonetici
      */
     private static function guncelle(User $user, \Closure $islem): mixed
     {
-        return \Illuminate\Support\Facades\DB::transaction(function () use ($user, $islem) {
+        return DB::transaction(function () use ($user, $islem) {
             $kilitli = User::query()->lockForUpdate()->find($user->id);
             if (! $kilitli) {
                 return null;
@@ -123,7 +124,7 @@ class CariHesapYonetici
         $donem ??= now()->format('Y-m');
         $donemEtiket = Carbon::parse($donem.'-01')->translatedFormat('F Y');
         $aktifFirmalar = Firma::query()
-            ->where('user_id', $user->id)
+            ->calismaPortfoyu($user->id)
             ->where('aktif', true)
             ->pluck('id');
 
@@ -195,7 +196,7 @@ class CariHesapYonetici
     public static function portfoyOzeti(User $user): array
     {
         $firmalar = Firma::query()
-            ->where('user_id', $user->id)
+            ->calismaPortfoyu($user->id)
             ->where('aktif', true)
             ->orderBy('unvan')
             ->get();

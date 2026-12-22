@@ -3,54 +3,30 @@
 namespace App\Filament\Pages\Concerns;
 
 use App\Filament\Pages\IseOzguEgitimKonulari;
-use App\Filament\Pages\YillikPlan\YillikCalismaPlani;
-use App\Filament\Pages\YillikPlan\YillikDegerlendirmeRaporu;
-use App\Filament\Pages\YillikPlan\YillikEgitimPlani;
-use App\Filament\Support\ImzaSecenegi;
 use App\Models\Firma;
 use App\Models\IseOzguEgitimKonusu;
 use App\Models\YillikPlan as YillikPlanModel;
 use App\Support\EgitimIcerikOlusturucu;
 use App\Support\EgitimKonulari;
 use App\Support\GeminiIseOzguEgitimUretici;
-use App\Support\IsKalemiKutuphanesi;
 use App\Support\IseOzguEgitimKutuphanesi;
 use App\Support\IseOzguSenkron;
-use App\Support\YillikCalismaBelgeUretici;
-use App\Support\YillikCalismaSektorSablonu;
-use App\Support\YillikDegerlendirmeBelgeUretici;
-use App\Support\YillikDegerlendirmeExcelUretici;
-use App\Support\YillikDegerlendirmeFormUretici;
+use App\Support\IsKalemiKutuphanesi;
 use App\Support\YillikDegerlendirmeVerisi;
-use App\Support\YillikEgitimBelgeUretici;
 use App\Support\YillikEgitimPlanlayici;
-use App\Support\YillikPlanExcelIceAktarici;
-use App\Support\YillikPlanExcelUretici;
-use App\Support\YillikPlanGerceklesme;
 use App\Support\YillikPlanSablonu;
-use App\Support\YillikPlanTopluIndirme;
-use App\Support\YillikPlanUretici;
-use App\Support\YillikPlanUyarlayici;
 use Filament\Actions\Action;
-use Filament\Actions\ActionGroup;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\CheckboxList;
-use Filament\Forms\Components\DatePicker;
-use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Radio;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
-use Filament\Pages\Page;
 use Filament\Schemas\Components\Grid;
 use Filament\Support\Enums\Width;
-use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-use Livewire\Attributes\Computed;
-use Livewire\Attributes\Locked;
-use Livewire\Attributes\Url;
-use Throwable;
-use UnitEnum;
 
 /**
  * [M5] YillikPlanlar: Yıllık Değerlendirme Raporu (YDR) ve İşe Özgü Eğitim AI/Kütüphane aksiyonları.
@@ -451,20 +427,20 @@ trait YillikPlanDegerlendirmeVeAi
                 'kutuphaneye_kaydet' => false,
             ])
             ->schema([
-                \Filament\Forms\Components\Select::make('sektor')
+                Select::make('sektor')
                     ->label('Sektör / İş Grubu')
                     ->options(GeminiIseOzguEgitimUretici::sektorSecenekleri())
                     ->searchable()
                     ->required(),
-                \Filament\Forms\Components\TextInput::make('hedef_kitle')
+                TextInput::make('hedef_kitle')
                     ->label('Ekip / Çalışan Grubu Etiketi (Opsiyonel)')
                     ->placeholder('Örn: Kalıp Ekibi, Sıva Ekibi, Kaynak Atölyesi'),
-                \Filament\Forms\Components\Textarea::make('ek_baglam')
+                Textarea::make('ek_baglam')
                     ->label('Ek Saha / Ekipman Bilgisi (Opsiyonel)')
                     ->rows(2)
                     ->placeholder('Örn: CNC tezgâhları, tavan vinci, solvent bazlı boya'),
                 Grid::make(2)->schema([
-                    \Filament\Forms\Components\Select::make('adet')
+                    Select::make('adet')
                         ->label('Konu Sayısı')
                         ->options([3 => '3 konu', 4 => '4 konu', 5 => '5 konu', 6 => '6 konu', 8 => '8 konu'])
                         ->default(5)
@@ -606,7 +582,7 @@ trait YillikPlanDegerlendirmeVeAi
                     ->default('tumu')
                     ->live()
                     ->required(),
-                \Filament\Forms\Components\Select::make('firma_idler')
+                Select::make('firma_idler')
                     ->label('Firmalar')
                     ->multiple()
                     ->searchable()
@@ -614,12 +590,12 @@ trait YillikPlanDegerlendirmeVeAi
                     ->visible(fn ($get) => ($get('kapsam') ?? 'tumu') === 'secili')
                     ->required(fn ($get) => ($get('kapsam') ?? 'tumu') === 'secili'),
                 Grid::make(2)->schema([
-                    \Filament\Forms\Components\Select::make('adet')
+                    Select::make('adet')
                         ->label('Firma / Grup Başına 4. Bölüm Konu Sayısı')
                         ->options([4 => '4 konu', 5 => '5 konu', 6 => '6 konu'])
                         ->default(5)
                         ->required(),
-                    \Filament\Forms\Components\Select::make('mod')
+                    Select::make('mod')
                         ->label('Online / Yüz Yüze Planlama Modu')
                         ->options(YillikEgitimPlanlayici::MODLAR)
                         ->default(YillikEgitimPlanlayici::VARSAYILAN_MOD)
@@ -628,7 +604,7 @@ trait YillikPlanDegerlendirmeVeAi
             ])
             ->action(function (array $data): void {
                 $userId = (int) Filament::auth()->id();
-                $sorgu = Firma::query()->where('user_id', $userId)->where('aktif', true)->orderBy('unvan');
+                $sorgu = Firma::query()->calismaPortfoyu($userId)->where('aktif', true)->orderBy('unvan');
                 if (($data['kapsam'] ?? 'tumu') === 'secili') {
                     $sorgu->whereIn('id', array_map('intval', (array) ($data['firma_idler'] ?? [])));
                 }
@@ -771,5 +747,4 @@ trait YillikPlanDegerlendirmeVeAi
                 Notification::make()->title('Konu kütüphaneye kaydedildi')->success()->send();
             });
     }
-
 }

@@ -3,14 +3,21 @@
 namespace App\Filament\Pages;
 
 use App\Filament\Concerns\SinirliErisim;
+use App\Filament\Concerns\WhatsAppGonderir;
 use App\Filament\Support\ImzaSecenegi;
 use App\Models\Calisan;
+use App\Models\DofRaporu;
 use App\Models\Firma;
+use App\Models\RiskDegerlendirmesi;
 use App\Models\SahaDenetimi as SahaDenetimiModel;
 use App\Models\SahaDenetimiOzelMadde;
+use App\Support\GuvenliFoto;
 use App\Support\HaftalikEkipmanKontrolUretici;
-use App\Support\SahaDenetimiUretici;
+use App\Support\IsgVerisi;
+use App\Support\IsverenWhatsApp;
+use App\Support\KomutaFirma;
 use App\Support\RiskSkorlama;
+use App\Support\SahaDenetimiUretici;
 use App\Support\SahaFineKinneyKutuphanesi;
 use App\Support\SahaSektorDefteri;
 use BackedEnum;
@@ -38,8 +45,8 @@ use UnitEnum;
 class SahaDenetimi extends Page
 {
     use SinirliErisim;
+    use WhatsAppGonderir;
     use WithFileUploads;
-    use \App\Filament\Concerns\WhatsAppGonderir;
 
     protected string $view = 'filament.pages.saha-denetimi';
 
@@ -122,7 +129,7 @@ class SahaDenetimi extends Page
         $this->cevaplariSenkronizeEt();
 
         // ?firma= yoksa Saha modülü ortak firma bağlamı (App\Support\KomutaFirma) açılır.
-        if ($firmaId = request()->integer('firma') ?: \App\Support\KomutaFirma::baslangic($this->firmalar)) {
+        if ($firmaId = request()->integer('firma') ?: KomutaFirma::baslangic($this->firmalar)) {
             $this->firmaId = $firmaId;
             $this->updatedFirmaId();
         }
@@ -138,7 +145,7 @@ class SahaDenetimi extends Page
     public function firmalar(): array
     {
         return Firma::query()
-            ->where('user_id', Filament::auth()->id())
+            ->calismaPortfoyu()
             ->orderBy('unvan')
             ->secenekler()
             ->all();
@@ -148,7 +155,7 @@ class SahaDenetimi extends Page
     public function firma(): ?Firma
     {
         return $this->firmaId
-            ? Firma::where('user_id', Filament::auth()->id())->find($this->firmaId)
+            ? Firma::calismaPortfoyu()->find($this->firmaId)
             : null;
     }
 
@@ -329,7 +336,7 @@ class SahaDenetimi extends Page
         $yollar = SahaDenetimiModel::maddeFotolari($cevap);
 
         foreach (Arr::wrap($this->fotoYuklemeleri[$anahtar] ?? []) as $dosya) {
-            if ($yuklenen = \App\Support\GuvenliFoto::yukle($dosya, 'saha-denetimi-foto')) {
+            if ($yuklenen = GuvenliFoto::yukle($dosya, 'saha-denetimi-foto')) {
                 $yollar[] = $yuklenen;
             }
         }
@@ -380,7 +387,7 @@ class SahaDenetimi extends Page
 
     public function updatedFirmaId(): void
     {
-        \App\Support\KomutaFirma::sec($this->firmaId);
+        KomutaFirma::sec($this->firmaId);
         unset($this->firma, $this->calisanlar, $this->gecmisKayitlar, $this->aktifTaslak);
         $this->denetciAdi = $this->firma?->igu?->ad_soyad;
 
@@ -815,17 +822,17 @@ class SahaDenetimi extends Page
             return;
         }
 
-        $dof = \App\Models\DofRaporu::create([
+        $dof = DofRaporu::create([
             'firma_id' => $this->firma->id,
             'rapor_tarihi' => $this->denetimTarihi ?: now()->toDateString(),
             'gozetim_yapan' => $this->denetciAdi ?: Filament::auth()->user()?->name,
             'maddeler' => array_map(fn (array $m): array => [
-                'alan' => $this->santiyeAdi ?: \App\Models\DofRaporu::VARSAYILAN_ALAN,
+                'alan' => $this->santiyeAdi ?: DofRaporu::VARSAYILAN_ALAN,
                 'tespit' => $m['ifade'].($m['aciklama'] ? ' — '.$m['aciklama'] : ''),
                 'oneri' => 'Düzeltici ve önleyici faaliyet uygulanarak uygunsuzluk giderilmelidir.',
                 'oncelik' => $m['kritik'] ? 'kritik' : 'yuksek',
                 'durum' => 'acik',
-                'sorumlu' => $m['sorumlu'] ?: \App\Models\DofRaporu::VARSAYILAN_SORUMLU,
+                'sorumlu' => $m['sorumlu'] ?: DofRaporu::VARSAYILAN_SORUMLU,
                 'termin' => $m['termin'] ?: now()->addDays($m['kritik'] ? 1 : 7)->toDateString(),
             ], $maddeler),
         ]);
@@ -857,7 +864,7 @@ class SahaDenetimi extends Page
         $rd = $this->firma->riskDegerlendirmeleri()->whereNull('kilitli_at')->latest('id')->first();
         if (! $rd) {
             $yil = (int) config('isg.risk_yenileme_yili.'.($this->firma->tehlike_sinifi ?: 'cok_tehlikeli'), 2);
-            $rd = \App\Models\RiskDegerlendirmesi::create([
+            $rd = RiskDegerlendirmesi::create([
                 'firma_id' => $this->firma->id,
                 'yontem' => 'matris_5x5',
                 'rapor_tarihi' => now()->toDateString(),
@@ -969,7 +976,7 @@ class SahaDenetimi extends Page
                 ->modalDescription('Denetim kaydedilir (uygunsuzluklar Saha Bulguları\'na düşer) ve işverenin cep telefonuna firma adı, tarih, uygunsuzluk sayısı ve 30 gün geçerli PDF bağlantısı içeren WhatsApp mesajı hazırlanır.')
                 ->action(function (): void {
                     if ($d = $this->kaydet()) {
-                        $this->whatsappAc(\App\Support\IsverenWhatsApp::url($d->firma, \App\Support\IsverenWhatsApp::sahaDenetimiMesaji($d)), 'Denetim raporu');
+                        $this->whatsappAc(IsverenWhatsApp::url($d->firma, IsverenWhatsApp::sahaDenetimiMesaji($d)), 'Denetim raporu');
                     }
                 }),
 
@@ -1024,7 +1031,7 @@ class SahaDenetimi extends Page
                     ->schema([
                         CheckboxList::make('tipIndeksleri')
                             ->label('Ekipman Tipleri')
-                            ->options(fn () => collect(\App\Support\IsgVerisi::al('haftalik_ekipman_kontrol.tipler'))
+                            ->options(fn () => collect(IsgVerisi::al('haftalik_ekipman_kontrol.tipler'))
                                 ->mapWithKeys(fn (array $t, int $i) => [$i => $t['ad']]))
                             ->searchable()
                             ->bulkToggleable()
@@ -1050,7 +1057,7 @@ class SahaDenetimi extends Page
     {
         $d = $this->firma?->sahaDenetimleri()->where('durum', 'tamamlandi')->find($id);
 
-        $this->whatsappAc($d ? \App\Support\IsverenWhatsApp::url($d->firma, \App\Support\IsverenWhatsApp::sahaDenetimiMesaji($d)) : null, 'Denetim raporu');
+        $this->whatsappAc($d ? IsverenWhatsApp::url($d->firma, IsverenWhatsApp::sahaDenetimiMesaji($d)) : null, 'Denetim raporu');
     }
 
     public function gecmisPdf(int $id)

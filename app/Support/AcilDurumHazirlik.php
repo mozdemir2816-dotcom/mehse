@@ -276,9 +276,9 @@ class AcilDurumHazirlik
      */
     public static function portfoy(int $userId): Collection
     {
-        $planlar = AcilDurumPlani::query()->whereHas('firma', fn ($q) => $q->where('user_id', $userId))->with('firma')->get()->keyBy('firma_id');
+        $planlar = AcilDurumPlani::query()->whereHas('firma', fn ($q) => $q->calismaPortfoyu($userId))->with('firma')->get()->keyBy('firma_id');
 
-        return Firma::query()->where('user_id', $userId)->where('aktif', true)->orderBy('unvan')->get()
+        return Firma::query()->calismaPortfoyu($userId)->where('aktif', true)->orderBy('unvan')->get()
             ->map(fn (Firma $f) => [
                 'firma' => $f,
                 'plan' => $planlar->get($f->id),

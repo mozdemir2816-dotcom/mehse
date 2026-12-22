@@ -2,19 +2,21 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Concerns\SinirliErisim;
 use App\Models\EgitimKatilim;
 use App\Models\Firma;
 use App\Support\EgitimTakibi;
 use App\Support\ExcelBellek;
+use App\Support\KomutaFirma;
 use BackedEnum;
 use Filament\Actions\Action;
-use Filament\Facades\Filament;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Grid;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Computed;
@@ -33,7 +35,7 @@ use UnitEnum;
  */
 class EgitimYenilemeTakibi extends Page
 {
-    use \App\Filament\Concerns\SinirliErisim;
+    use SinirliErisim;
 
     protected string $view = 'filament.pages.egitim-yenileme-takibi';
 
@@ -67,14 +69,14 @@ class EgitimYenilemeTakibi extends Page
 
     public function mount(): void
     {
-        if (! $this->firmaId && ($firmaId = \App\Support\KomutaFirma::baslangic($this->firmalar))) {
+        if (! $this->firmaId && ($firmaId = KomutaFirma::baslangic($this->firmalar))) {
             $this->firmaId = $firmaId;
         }
     }
 
     public function updatedFirmaId(): void
     {
-        \App\Support\KomutaFirma::sec($this->firmaId);
+        KomutaFirma::sec($this->firmaId);
         $this->secili = [];
         unset($this->firma, $this->satirlar, $this->ozet);
     }
@@ -82,7 +84,7 @@ class EgitimYenilemeTakibi extends Page
     #[Computed]
     public function firmalar(): array
     {
-        return Firma::query()->where('user_id', Filament::auth()->id())->orderBy('unvan')->secenekler()->all();
+        return Firma::query()->calismaPortfoyu()->orderBy('unvan')->secenekler()->all();
     }
 
     #[Computed]
@@ -242,7 +244,7 @@ class EgitimYenilemeTakibi extends Page
                         $s['calisan']->tc,
                         $s['calisan']->gorev,
                         $s['calisan']->departman,
-                        $s['calisan']->ise_giris ? \Illuminate\Support\Carbon::parse($s['calisan']->ise_giris)->format('d.m.Y') : null,
+                        $s['calisan']->ise_giris ? Carbon::parse($s['calisan']->ise_giris)->format('d.m.Y') : null,
                         collect([
                             in_array($s['durum'], ['kayit_yok', 'dolmus'], true) ? 'Temel eğitim: '.mb_strtolower(static::durumEtiketi($s['durum'])) : null,
                             $s['isbasi'] ? null : 'İşbaşı eğitimi eksik',
@@ -297,7 +299,7 @@ class EgitimYenilemeTakibi extends Page
                 ->all())
             ->schema(fn (array $arguments) => collect($oturum($arguments)?->katilimcilar ?? [])
                 ->map(fn (array $k, int $i) => Grid::make(3)->schema([
-                    TextEntry::make("kisi_{$i}")->label("Katılımcı")->state(trim(($k['ad_soyad'] ?? '—').' '.(filled($k['gorev'] ?? null) ? '· '.$k['gorev'] : ''))),
+                    TextEntry::make("kisi_{$i}")->label('Katılımcı')->state(trim(($k['ad_soyad'] ?? '—').' '.(filled($k['gorev'] ?? null) ? '· '.$k['gorev'] : ''))),
                     Toggle::make("katildi_{$i}")->label('Katıldı')->inline(false),
                     TextInput::make("puan_{$i}")->label('Puan')->numeric()->minValue(0)->maxValue(100)->nullable(),
                 ]))

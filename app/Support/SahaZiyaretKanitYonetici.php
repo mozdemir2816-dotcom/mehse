@@ -26,7 +26,7 @@ class SahaZiyaretKanitYonetici
         $son = $bas->copy()->endOfMonth();
 
         $firmalar = Firma::query()
-            ->where('user_id', $user->id)
+            ->calismaPortfoyu($user->id)
             ->where('aktif', true)
             ->with('igu:id,ad_soyad')
             ->orderBy('unvan')

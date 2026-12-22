@@ -5,7 +5,9 @@ namespace App\Filament\Pages;
 use App\Filament\Concerns\SinirliErisim;
 use App\Models\Firma;
 use App\Models\MadenSgDokumani;
+use App\Models\User;
 use App\Support\AcilEkipDurumu;
+use App\Support\KomutaFirma;
 use App\Support\MadenSgdUretici;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -45,7 +47,7 @@ class MadenIsg extends Page
     {
         $kullanici = Filament::auth()->user();
 
-        if (! $kullanici || ($kullanici instanceof \App\Models\User && $kullanici->hekimMi())) {
+        if (! $kullanici || ($kullanici instanceof User && $kullanici->hekimMi())) {
             return false;
         }
 
@@ -108,7 +110,7 @@ class MadenIsg extends Page
         $this->hazirlamaTarihi = now()->toDateString();
         $this->gecerlilikTarihi = now()->addYears(2)->toDateString();
 
-        if ($firmaId = request()->integer('firma') ?: \App\Support\KomutaFirma::baslangic($this->firmalar)) {
+        if ($firmaId = request()->integer('firma') ?: KomutaFirma::baslangic($this->firmalar)) {
             $this->firmaId = $firmaId;
             $this->updatedFirmaId();
         }
@@ -118,7 +120,7 @@ class MadenIsg extends Page
     public function firmalar(): array
     {
         return Firma::query()
-            ->where('user_id', Filament::auth()->id())
+            ->calismaPortfoyu()
             ->orderBy('unvan')
             ->secenekler()
             ->all();
@@ -128,7 +130,7 @@ class MadenIsg extends Page
     public function firma(): ?Firma
     {
         return $this->firmaId
-            ? Firma::where('user_id', Filament::auth()->id())->with(['igu', 'isyeriHekimi'])->find($this->firmaId)
+            ? Firma::calismaPortfoyu()->with(['igu', 'isyeriHekimi'])->find($this->firmaId)
             : null;
     }
 
@@ -149,7 +151,7 @@ class MadenIsg extends Page
 
     public function updatedFirmaId(): void
     {
-        \App\Support\KomutaFirma::sec($this->firmaId);
+        KomutaFirma::sec($this->firmaId);
         unset($this->firma, $this->kayitliDokumanlar);
 
         if (! $this->firma) {

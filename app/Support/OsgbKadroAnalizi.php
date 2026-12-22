@@ -9,7 +9,6 @@ use App\Models\SahaBulgusu;
 use App\Models\SahaDenetimi;
 use App\Models\SahaZiyaretKaniti;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Collection;
 
 /**
  * OSGB Kadro Panosu, Belge Sınıfı Uyuşmazlığı, Tam Süreli Kilit,
@@ -69,7 +68,7 @@ class OsgbKadroAnalizi
     public static function sinifUyusmazliklari(int $userId): array
     {
         $firmalar = Firma::query()
-            ->where('user_id', $userId)
+            ->calismaPortfoyu($userId)
             ->where('aktif', true)
             ->where('igu_hizmeti_yok', false)
             ->whereNotNull('igu_id')
@@ -137,7 +136,7 @@ class OsgbKadroAnalizi
     public static function kadroPanosu(int $userId): array
     {
         $firmalar = Firma::query()
-            ->where('user_id', $userId)
+            ->calismaPortfoyu($userId)
             ->where('aktif', true)
             ->get();
 
@@ -250,7 +249,7 @@ class OsgbKadroAnalizi
     public static function ihmalEdilenFirmalar(int $userId, int $limit = 15): array
     {
         $firmalar = Firma::query()
-            ->where('user_id', $userId)
+            ->calismaPortfoyu($userId)
             ->where('aktif', true)
             ->with('igu:id,ad_soyad')
             ->get();
@@ -328,7 +327,7 @@ class OsgbKadroAnalizi
             ->get();
 
         $firmalar = Firma::query()
-            ->where('user_id', $userId)
+            ->calismaPortfoyu($userId)
             ->where('aktif', true)
             ->get();
 

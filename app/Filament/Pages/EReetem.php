@@ -2,12 +2,13 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Concerns\SinirliErisim;
+use App\Models\Firma;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use UnitEnum;
 
-use App\Filament\Concerns\SinirliErisim;
 /**
  * Ücretsiz E-Reçetem — BİLGİ SAYFASI. mehse'de gerçek e-Reçete/MEDULA
  * entegrasyonu yok (bu işlem işyeri hekiminin kendi doktor e-imzası ve
@@ -16,7 +17,7 @@ use App\Filament\Concerns\SinirliErisim;
  */
 class EReetem extends Page
 {
-    use \App\Filament\Concerns\SinirliErisim;
+    use SinirliErisim;
 
     protected string $view = 'filament.pages.e-recetem';
 
@@ -37,8 +38,8 @@ class EReetem extends Page
 
     public function isyeriHekimiHatirlat(): void
     {
-        $firmalar = \App\Models\Firma::query()
-            ->where('user_id', \Filament\Facades\Filament::auth()->id())
+        $firmalar = Firma::query()
+            ->calismaPortfoyu()
             ->where('aktif', true)
             ->get(['id', 'unvan', 'isyeri_hekimi_id']);
 

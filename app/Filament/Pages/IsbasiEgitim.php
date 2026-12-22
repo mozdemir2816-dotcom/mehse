@@ -4,11 +4,13 @@ namespace App\Filament\Pages;
 
 use App\Filament\Concerns\KaydetSecenegi;
 use App\Filament\Concerns\SinirliErisim;
-use App\Filament\Support\ImzaSecenegi;
+use App\Filament\Support\CanliImzaAksiyonu;
+use App\Models\Calisan;
 use App\Models\EgitimSunumu;
 use App\Models\Firma;
 use App\Models\IsbasiEgitimTutanagi as IsbasiEgitimTutanagiModel;
 use App\Support\IsbasiEgitimTutanagiUretici;
+use App\Support\KomutaFirma;
 use App\Support\SgkIseGirisOkuyucu;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -17,6 +19,7 @@ use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Attributes\Computed;
@@ -88,7 +91,7 @@ class IsbasiEgitim extends Page
         $this->egitimTarihi = now()->toDateString();
         $this->belgeTarihi = now()->toDateString();
 
-        if ($firmaId = request()->integer('firma') ?: \App\Support\KomutaFirma::baslangic($this->firmalar)) {
+        if ($firmaId = request()->integer('firma') ?: KomutaFirma::baslangic($this->firmalar)) {
             $this->firmaId = $firmaId;
         }
     }
@@ -103,7 +106,7 @@ class IsbasiEgitim extends Page
     public function firmalar(): array
     {
         return Firma::query()
-            ->where('user_id', Filament::auth()->id())
+            ->calismaPortfoyu()
             ->orderBy('unvan')
             ->secenekler()
             ->all();
@@ -113,7 +116,7 @@ class IsbasiEgitim extends Page
     public function firma(): ?Firma
     {
         return $this->firmaId
-            ? Firma::where('user_id', Filament::auth()->id())->find($this->firmaId)
+            ? Firma::calismaPortfoyu()->find($this->firmaId)
             : null;
     }
 
@@ -150,7 +153,7 @@ class IsbasiEgitim extends Page
 
     public function updatedFirmaId(): void
     {
-        \App\Support\KomutaFirma::sec($this->firmaId);
+        KomutaFirma::sec($this->firmaId);
         $this->kayitUnut();
 
         unset($this->firma, $this->calisanlar, $this->gecmisTutanaklar);
@@ -284,7 +287,7 @@ class IsbasiEgitim extends Page
 
         // 6331 m.17/1: İşbaşı eğitimi işe giriş tarihinden sonra yapıldıysa uzman uyarılır (kayıt yine de alınır).
         if (filled($this->egitimTarihi)) {
-            $calisan = \App\Models\Calisan::query()
+            $calisan = Calisan::query()
                 ->where('firma_id', $this->firma->id)
                 ->where(function ($q): void {
                     if (filled($this->calisanTc)) {
@@ -295,11 +298,11 @@ class IsbasiEgitim extends Page
                 })
                 ->first();
 
-            if ($calisan?->ise_giris && \Illuminate\Support\Carbon::parse($this->egitimTarihi)->gt($calisan->ise_giris)) {
+            if ($calisan?->ise_giris && Carbon::parse($this->egitimTarihi)->gt($calisan->ise_giris)) {
                 Notification::make()
                     ->warning()
                     ->title('Gecikmeli İşbaşı Eğitimi Uyarısı (6331 m.17/1)')
-                    ->body("Eğitim tarihi (".\Illuminate\Support\Carbon::parse($this->egitimTarihi)->format('d.m.Y')."), çalışanın işe giriş tarihinden ({$calisan->ise_giris->format('d.m.Y')}) sonradır. Mevzuata göre işbaşı eğitimi fiilen işe başlamadan önce verilmelidir.")
+                    ->body('Eğitim tarihi ('.Carbon::parse($this->egitimTarihi)->format('d.m.Y')."), çalışanın işe giriş tarihinden ({$calisan->ise_giris->format('d.m.Y')}) sonradır. Mevzuata göre işbaşı eğitimi fiilen işe başlamadan önce verilmelidir.")
                     ->send();
             }
         }
@@ -314,7 +317,7 @@ class IsbasiEgitim extends Page
         return [
             $this->kaydetAction(),
             $this->yeniKayitAction(),
-            \App\Filament\Support\CanliImzaAksiyonu::make('isbasi_egitim', fn () => $this->firma),
+            CanliImzaAksiyonu::make('isbasi_egitim', fn () => $this->firma),
             Action::make('sgkPdfYukle')
                 ->label('SGK İşe Giriş PDF\'inden Doldur')
                 ->icon('heroicon-o-identification')

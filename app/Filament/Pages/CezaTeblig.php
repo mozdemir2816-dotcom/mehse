@@ -2,35 +2,40 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Concerns\KaydetSecenegi;
+use App\Filament\Concerns\SinirliErisim;
+use App\Filament\Support\CanliImzaAksiyonu;
+use App\Filament\Support\ImzaSecenegi;
 use App\Models\Calisan;
 use App\Models\CezaTebligTutanagi as CezaTebligTutanagiModel;
 use App\Models\Firma;
 use App\Models\IpcTebligi;
-use App\Filament\Support\ImzaSecenegi;
+use App\Models\SahaBulgusu;
 use App\Support\CezaTebligTutanagiUretici;
+use App\Support\GuvenliFoto;
 use App\Support\IpcTebligiUretici;
+use App\Support\IsgVerisi;
+use App\Support\KomutaFirma;
 use BackedEnum;
 use Filament\Actions\Action;
-use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Url;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\WithFileUploads;
 use UnitEnum;
 
-use App\Filament\Concerns\SinirliErisim;
 /**
  * İSG Ceza ve Tebliğ Tutanağı — isgpratik 79-80.jpg. Çalışana uygulanan
  * disiplin yaptırımını ve tebliğ/tebellüğ durumunu belgeler.
  */
 class CezaTeblig extends Page
 {
-    use \App\Filament\Concerns\SinirliErisim;
-    use \App\Filament\Concerns\KaydetSecenegi;
-
+    use KaydetSecenegi;
+    use SinirliErisim;
     use WithFileUploads;
 
     protected string $view = 'filament.pages.ceza-teblig';
@@ -113,7 +118,7 @@ class CezaTeblig extends Page
             return [];
         }
 
-        return \App\Models\SahaBulgusu::query()
+        return SahaBulgusu::query()
             ->where('firma_id', $this->firma->id)
             ->whereNotNull('fotograflar')
             ->latest('id')
@@ -121,7 +126,7 @@ class CezaTeblig extends Page
             ->get()
             ->flatMap(fn ($b) => collect($b->fotograflar ?? [])->map(fn ($yol) => [
                 'yol' => $yol,
-                'etiket' => ($b->bulgu_no ?: '#'.$b->id).' — '.\Illuminate\Support\Str::limit($b->uygunsuzluk, 45),
+                'etiket' => ($b->bulgu_no ?: '#'.$b->id).' — '.Str::limit($b->uygunsuzluk, 45),
             ]))
             ->filter(fn ($f) => filled($f['yol']))
             ->unique('yol')
@@ -174,7 +179,7 @@ class CezaTeblig extends Page
         $this->tebligTarihi = now()->toDateString();
         $this->tebligTarihiIpc = now()->toDateString();
 
-        if ($firmaId = request()->integer('firma') ?: \App\Support\KomutaFirma::baslangic($this->firmalar)) {
+        if ($firmaId = request()->integer('firma') ?: KomutaFirma::baslangic($this->firmalar)) {
             $this->firmaId = $firmaId;
         }
     }
@@ -189,7 +194,7 @@ class CezaTeblig extends Page
     public function firmalar(): array
     {
         return Firma::query()
-            ->where('user_id', Filament::auth()->id())
+            ->calismaPortfoyu()
             ->orderBy('unvan')
             ->secenekler()
             ->all();
@@ -199,7 +204,7 @@ class CezaTeblig extends Page
     public function firma(): ?Firma
     {
         return $this->firmaId
-            ? Firma::where('user_id', Filament::auth()->id())->find($this->firmaId)
+            ? Firma::calismaPortfoyu()->find($this->firmaId)
             : null;
     }
 
@@ -213,13 +218,13 @@ class CezaTeblig extends Page
     #[Computed]
     public function ihlalKatalogu(): array
     {
-        return \App\Support\IsgVerisi::al('ceza_teblig.ihlal_kategorileri');
+        return IsgVerisi::al('ceza_teblig.ihlal_kategorileri');
     }
 
     #[Computed]
     public function yaptirimlar(): array
     {
-        return \App\Support\IsgVerisi::al('ceza_teblig.yaptirimlar');
+        return IsgVerisi::al('ceza_teblig.yaptirimlar');
     }
 
     /** @return Collection<int, CezaTebligTutanagiModel> */
@@ -232,7 +237,7 @@ class CezaTeblig extends Page
     #[Computed]
     public function ipcMaddeKatalogu(): array
     {
-        $tum = \App\Support\IsgVerisi::al('ceza_teblig.ipc_maddeleri', []);
+        $tum = IsgVerisi::al('ceza_teblig.ipc_maddeleri', []);
         $q = mb_strtolower(trim($this->ipcArama), 'UTF-8');
 
         if ($q === '') {
@@ -332,7 +337,7 @@ class CezaTeblig extends Page
 
     public function updatedFirmaId(): void
     {
-        \App\Support\KomutaFirma::sec($this->firmaId);
+        KomutaFirma::sec($this->firmaId);
         $this->kayitUnut();
 
         unset($this->firma, $this->calisanlar, $this->gecmisTutanaklar, $this->gecmisIpcTebligleri);
@@ -482,7 +487,7 @@ class CezaTeblig extends Page
             'imza_durumu' => $this->imzaDurumu,
             'fotograflar' => [
                 ...$this->sahaFotograflari,
-                ...\App\Support\GuvenliFoto::cokluYukle($this->yeniFotograflar, 'ceza-teblig-foto'),
+                ...GuvenliFoto::cokluYukle($this->yeniFotograflar, 'ceza-teblig-foto'),
             ],
         ]);
         $t->save();
@@ -527,7 +532,7 @@ class CezaTeblig extends Page
         return [
             $this->kaydetAction(),
             $this->yeniKayitAction(),
-            \App\Filament\Support\CanliImzaAksiyonu::make('ceza_teblig', fn () => $this->firma),
+            CanliImzaAksiyonu::make('ceza_teblig', fn () => $this->firma),
 
             Action::make('imzadanImtina')
                 ->label('⚠ İmzadan İmtina İşaretle')

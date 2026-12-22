@@ -79,7 +79,7 @@ class IsgKatipSozlesmeIceAktarici
             return ['basarili' => 0, 'hatalar' => ['"Sözleşme ID" sütunu bulunamadı. İSG-KATİP\'teki "Tümünü Dışa aktar" çıktısını değiştirmeden yükleyin.']];
         }
 
-        $firmaSgkEslesme = Firma::query()->where('user_id', $userId)->whereNotNull('sgk_sicil_no')
+        $firmaSgkEslesme = Firma::query()->calismaPortfoyu($userId)->whereNotNull('sgk_sicil_no')
             ->pluck('id', 'sgk_sicil_no');
 
         $basarili = 0;

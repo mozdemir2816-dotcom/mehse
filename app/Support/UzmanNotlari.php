@@ -39,7 +39,7 @@ class UzmanNotlari
         $etiket = array_key_exists($etiket, self::ETIKETLER) ? $etiket : 'genel';
         $firmaAdi = null;
         if ($firmaId) {
-            $firma = Firma::where('user_id', $user->id)->find($firmaId);
+            $firma = Firma::calismaPortfoyu($user->id)->find($firmaId);
             $firmaId = $firma?->id;
             $firmaAdi = $firma?->unvan;
         }

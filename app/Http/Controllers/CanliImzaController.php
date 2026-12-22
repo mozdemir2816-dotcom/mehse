@@ -73,8 +73,9 @@ class CanliImzaController extends Controller
 
     public function pdf(int $id, Request $request)
     {
+        // Firma erişimine bağlı: uzman değişince yeni uzman görür, firmayı devreden eski uzman göremez.
         $imza = CanliImza::query()
-            ->where('user_id', $request->user()->id)
+            ->whereIn('firma_id', $request->user()->erisilebilirFirmaIdleri())
             ->findOrFail($id);
 
         return CanliImzaYonetici::muhurluPdf($imza);

@@ -3,15 +3,20 @@
 namespace App\Filament\Pages;
 
 use App\Filament\Concerns\SinirliErisim;
+use App\Models\ArsivDosya;
 use App\Models\Calisan;
 use App\Models\Firma;
 use App\Support\GeciciGorevlendirmeUretici;
+use App\Support\KomutaFirma;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Url;
 use UnitEnum;
@@ -80,7 +85,7 @@ class GeciciGorevlendirme extends Page
     {
         $this->baslangicTarihi = now()->toDateString();
 
-        if ($firmaId = request()->integer('firma') ?: \App\Support\KomutaFirma::baslangic($this->firmalar)) {
+        if ($firmaId = request()->integer('firma') ?: KomutaFirma::baslangic($this->firmalar)) {
             $this->firmaId = $firmaId;
         }
     }
@@ -89,7 +94,7 @@ class GeciciGorevlendirme extends Page
     public function firmalar(): array
     {
         return Firma::query()
-            ->where('user_id', Filament::auth()->id())
+            ->calismaPortfoyu()
             ->where('aktif', true)
             ->orderBy('unvan')
             ->secenekler()
@@ -100,7 +105,7 @@ class GeciciGorevlendirme extends Page
     public function firma(): ?Firma
     {
         return $this->firmaId
-            ? Firma::where('user_id', Filament::auth()->id())->find($this->firmaId)
+            ? Firma::calismaPortfoyu()->find($this->firmaId)
             : null;
     }
 
@@ -116,7 +121,7 @@ class GeciciGorevlendirme extends Page
 
     public function updatedFirmaId(): void
     {
-        \App\Support\KomutaFirma::sec($this->firmaId);
+        KomutaFirma::sec($this->firmaId);
         $this->secilenCalisanIdler = [];
     }
 
@@ -197,10 +202,10 @@ class GeciciGorevlendirme extends Page
         $uretilen = GeciciGorevlendirmeUretici::pdfIcerik($this->firma, $veri);
 
         if ($this->arsiveKaydet) {
-            $yol = 'arsiv/'.$this->firma->id.'/'.\Illuminate\Support\Str::slug($uretilen['belge_no']).'-'.uniqid().'.pdf';
-            \Illuminate\Support\Facades\Storage::disk('public')->put($yol, $uretilen['icerik']);
+            $yol = 'arsiv/'.$this->firma->id.'/'.Str::slug($uretilen['belge_no']).'-'.uniqid().'.pdf';
+            Storage::disk('public')->put($yol, $uretilen['icerik']);
 
-            \App\Models\ArsivDosya::create([
+            ArsivDosya::create([
                 'firma_id' => $this->firma->id,
                 'user_id' => Filament::auth()->id(),
                 'kategori' => 'diger',
@@ -208,7 +213,7 @@ class GeciciGorevlendirme extends Page
                 'dosya_adi' => $uretilen['dosya_adi'],
                 'dosya_yolu' => $yol,
                 'boyut' => strlen($uretilen['icerik']),
-                'yil' => (int) \Illuminate\Support\Carbon::parse($veri['baslangic_tarihi'])->year,
+                'yil' => (int) Carbon::parse($veri['baslangic_tarihi'])->year,
                 'baslangic_tarihi' => $veri['baslangic_tarihi'],
                 'bitis_tarihi' => $veri['bitis_tarihi'] ?: null,
                 'notlar' => 'Görev konusu: '.$veri['gorev_konusu'].' · Personel: '.collect($liste)->pluck('ad_soyad')->implode(', '),

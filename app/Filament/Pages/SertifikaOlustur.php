@@ -2,31 +2,37 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Concerns\KaydetSecenegi;
+use App\Filament\Concerns\SinirliErisim;
+use App\Filament\Support\CiktiBicimi;
+use App\Filament\Support\ImzaSecenegi;
+use App\Filament\Support\PdfIndirmeSecenegi;
 use App\Models\Calisan;
 use App\Models\Firma;
 use App\Models\Sertifika;
 use App\Support\EgitimIcerikOlusturucu;
 use App\Support\KatilimciExcelOkuyucu;
-use App\Filament\Support\CiktiBicimi;
-use App\Filament\Support\ImzaSecenegi;
-use App\Filament\Support\PdfIndirmeSecenegi;
+use App\Support\KomutaFirma;
 use App\Support\SertifikaUretici;
 use App\Support\SertifikaYildizGrupUretici;
+use App\Support\SgkIseGirisOkuyucu;
 use BackedEnum;
 use Carbon\Carbon;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
-use Filament\Facades\Filament;
+use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Radio;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Filament\Support\Enums\Width;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Url;
 use Livewire\WithFileUploads;
 use UnitEnum;
 
-use App\Filament\Concerns\SinirliErisim;
 /**
  * Sertifika Oluştur — isgpratik 66-68.jpg. 4 tip (İSG / Yüksekte Çalışma /
  * Kapalı Alan / Yangın); İSG tipi çoklu eğitici (İGU + İşyeri Hekimi, isg.egitim
@@ -36,9 +42,8 @@ use App\Filament\Concerns\SinirliErisim;
  */
 class SertifikaOlustur extends Page
 {
-    use \App\Filament\Concerns\SinirliErisim;
-    use \App\Filament\Concerns\KaydetSecenegi;
-
+    use KaydetSecenegi;
+    use SinirliErisim;
     use WithFileUploads;
 
     protected string $view = 'filament.pages.sertifika-olustur';
@@ -118,7 +123,7 @@ class SertifikaOlustur extends Page
     {
         $this->icerikYenile();
 
-        if ($firmaId = request()->integer('firma') ?: \App\Support\KomutaFirma::baslangic($this->firmalar)) {
+        if ($firmaId = request()->integer('firma') ?: KomutaFirma::baslangic($this->firmalar)) {
             $this->firmaId = $firmaId;
             $this->updatedFirmaId();
         }
@@ -134,7 +139,7 @@ class SertifikaOlustur extends Page
     public function firmalar(): array
     {
         return Firma::query()
-            ->where('user_id', Filament::auth()->id())
+            ->calismaPortfoyu()
             ->orderBy('unvan')
             ->secenekler()
             ->all();
@@ -144,7 +149,7 @@ class SertifikaOlustur extends Page
     public function firma(): ?Firma
     {
         return $this->firmaId
-            ? Firma::where('user_id', Filament::auth()->id())->find($this->firmaId)
+            ? Firma::calismaPortfoyu()->find($this->firmaId)
             : null;
     }
 
@@ -206,7 +211,7 @@ class SertifikaOlustur extends Page
 
     public function updatedFirmaId(): void
     {
-        \App\Support\KomutaFirma::sec($this->firmaId);
+        KomutaFirma::sec($this->firmaId);
         $this->kayitUnut();
 
         unset($this->firma, $this->calisanlar, $this->gecmisKayitlar);
@@ -488,7 +493,7 @@ class SertifikaOlustur extends Page
                 ->schema([
                     PdfIndirmeSecenegi::alan(),
                     ImzaSecenegi::alan(),
-                    \Filament\Forms\Components\Radio::make('sayfa_duzeni')
+                    Radio::make('sayfa_duzeni')
                         ->label('Sayfa Düzeni')
                         ->options([
                             'tek' => 'Tek Sayfa (Ön yüzde özet konular)',
@@ -525,7 +530,7 @@ class SertifikaOlustur extends Page
                     ->visible(fn () => $this->firma !== null)
                     ->schema([
                         ImzaSecenegi::alan(),
-                        \Filament\Forms\Components\Radio::make('sayfa_duzeni')
+                        Radio::make('sayfa_duzeni')
                             ->label('Sayfa Düzeni')
                             ->options([
                                 'tek' => 'Tek Sayfa',
@@ -594,7 +599,7 @@ class SertifikaOlustur extends Page
                     ->modalDescription('e-SGK Sigortalı İşe Giriş Bildirgesi PDF dosyalarını yükleyin; çalışanlar otomatik olarak firmaya kaydedilir ve sertifika listesinde seçili hale gelir.')
                     ->modalSubmitActionLabel('PDF\'ten Aktar')
                     ->schema([
-                        \Filament\Forms\Components\FileUpload::make('dosyalar')
+                        FileUpload::make('dosyalar')
                             ->label('SGK İşe Giriş Bildirgesi PDF Dosyaları')
                             ->disk('local')
                             ->directory('sgk-ice-aktarim')
@@ -606,13 +611,13 @@ class SertifikaOlustur extends Page
                     ])
                     ->action(function (array $data): void {
                         $dosyalar = is_array($data['dosyalar'] ?? null) ? $data['dosyalar'] : array_filter([$data['dosyalar'] ?? null]);
-                        $yollar = array_map(fn (string $d) => \Illuminate\Support\Facades\Storage::disk('local')->path($d), $dosyalar);
+                        $yollar = array_map(fn (string $d) => Storage::disk('local')->path($d), $dosyalar);
 
                         try {
-                            $kayitlar = \App\Support\SgkIseGirisOkuyucu::dosyalardanCikar($yollar);
+                            $kayitlar = SgkIseGirisOkuyucu::dosyalardanCikar($yollar);
                         } finally {
                             foreach ($dosyalar as $d) {
-                                \Illuminate\Support\Facades\Storage::disk('local')->delete($d);
+                                Storage::disk('local')->delete($d);
                             }
                         }
 
@@ -622,7 +627,7 @@ class SertifikaOlustur extends Page
                             return;
                         }
 
-                        $sonuc = \App\Support\SgkIseGirisOkuyucu::firmayaKaydet($this->firma, $kayitlar);
+                        $sonuc = SgkIseGirisOkuyucu::firmayaKaydet($this->firma, $kayitlar);
                         $yeniIdler = $sonuc['calisanlar']->pluck('id')->map(fn ($id) => (int) $id)->all();
                         $this->secilenCalisanIdler = array_values(array_unique([...$this->secilenCalisanIdler, ...$yeniIdler]));
                         unset($this->calisanlar);
@@ -650,7 +655,7 @@ class SertifikaOlustur extends Page
                 ->color('gray')
                 ->outlined()
                 ->button()
-                ->dropdownWidth(\Filament\Support\Enums\Width::Small)
+                ->dropdownWidth(Width::Small)
                 ->visible(fn () => $this->firma !== null),
 
             Action::make('yildizGrup')

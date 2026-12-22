@@ -3,13 +3,12 @@
 namespace App\Filament\Pages;
 
 use App\Filament\Concerns\SinirliErisim;
-use App\Filament\Support\ImzaSecenegi;
 use App\Models\Firma;
 use App\Models\YanginGuvenligiDegerlendirmesi as YanginModel;
+use App\Support\KomutaFirma;
 use App\Support\YanginGuvenligiUretici;
 use BackedEnum;
 use Filament\Actions\Action;
-use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Livewire\Attributes\Computed;
@@ -86,7 +85,7 @@ class YanginGuvenligi extends Page
     {
         $this->degerlendirmeTarihi = now()->toDateString();
 
-        if ($firmaId = request()->integer('firma') ?: \App\Support\KomutaFirma::baslangic($this->firmalar)) {
+        if ($firmaId = request()->integer('firma') ?: KomutaFirma::baslangic($this->firmalar)) {
             $this->firmaId = $firmaId;
             $this->updatedFirmaId();
         }
@@ -96,7 +95,7 @@ class YanginGuvenligi extends Page
     public function firmalar(): array
     {
         return Firma::query()
-            ->where('user_id', Filament::auth()->id())
+            ->calismaPortfoyu()
             ->orderBy('unvan')
             ->secenekler()
             ->all();
@@ -106,7 +105,7 @@ class YanginGuvenligi extends Page
     public function firma(): ?Firma
     {
         return $this->firmaId
-            ? Firma::where('user_id', Filament::auth()->id())->find($this->firmaId)
+            ? Firma::calismaPortfoyu()->find($this->firmaId)
             : null;
     }
 
@@ -189,7 +188,7 @@ class YanginGuvenligi extends Page
 
     public function updatedFirmaId(): void
     {
-        \App\Support\KomutaFirma::sec($this->firmaId);
+        KomutaFirma::sec($this->firmaId);
         unset($this->firma, $this->kayit);
 
         $k = $this->kayit();

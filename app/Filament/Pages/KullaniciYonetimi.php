@@ -5,13 +5,20 @@ namespace App\Filament\Pages;
 use App\Models\Firma;
 use App\Models\User;
 use App\Support\CanliKonumTakibi;
+use App\Support\DenetimKaydedici;
+use App\Support\FirmaDevirServisi;
 use App\Support\SayfaKatalogu;
+use App\Support\TurkceMetin;
 use BackedEnum;
+use Filament\Actions\Action;
+use Filament\Forms\Components\Select;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Filament\Schemas\Components\Utilities\Get;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Computed;
+use Livewire\Attributes\Url;
 use UnitEnum;
 
 /**
@@ -41,7 +48,7 @@ class KullaniciYonetimi extends Page
     public ?int $acikKullaniciId = null;
 
     /** Liste sırası: 'kayit' = üyelik tarihi (en yeni üstte, varsayılan), 'ad' = ada göre (11.12.2026). */
-    #[\Livewire\Attributes\Url(as: 'sira')]
+    #[Url(as: 'sira')]
     public string $siralama = 'kayit';
 
     /** @var array<string,bool> */
@@ -124,6 +131,75 @@ class KullaniciYonetimi extends Page
         return (bool) auth()->user()?->sahipMi();
     }
 
+    /** 22.12.2026: Uzman değişince firmayı ve tüm evrakını yeni uzmana devreder; eski uzmanın erişimi kesilir. */
+    protected function getHeaderActions(): array
+    {
+        return [
+            Action::make('firmaDevret')
+                ->label('Firma Devret')
+                ->icon('heroicon-o-arrows-right-left')
+                ->color('warning')
+                ->modalHeading('Firmayı yeni uzmana devret')
+                ->modalDescription('Firma ve tüm evrakı yeni uzmana geçer; eski uzman artık göremez. Geri almak için firmayı tekrar devredebilirsiniz.')
+                ->modalSubmitActionLabel('Devret')
+                ->modalIcon('heroicon-o-exclamation-triangle')
+                ->schema([
+                    Select::make('firma_id')
+                        ->label('Firma')
+                        ->options(fn () => Firma::withoutGlobalScopes()->with('user:id,name')->orderBy('unvan')->get()
+                            ->mapWithKeys(fn (Firma $f) => [$f->id => $f->unvan.' — şu an: '.($f->user?->name ?? 'sahipsiz')])
+                            ->all())
+                        ->searchable()
+                        ->required()
+                        ->helperText('Risk değerlendirmesi, DÖF, eğitim, kurul, tebliğ ve dosyalar firmayla birlikte taşınır.')
+                        ->live(),
+                    Select::make('yeni_user_id')
+                        ->label('Yeni uzman')
+                        ->options(fn (Get $get) => User::query()
+                            ->where('aktif', true)
+                            ->where(fn ($q) => $q->whereNull('rol')->orWhere('rol', '!=', User::ROL_ISYERI_HEKIMI))
+                            ->where(fn ($q) => $q->whereNull('unvan')->orWhere('unvan', '!=', 'isyeri_hekimi')->orWhere('rol', 'sahip'))
+                            ->when($get('firma_id'), fn ($q, $firmaId) => $q->whereKeyNot(
+                                (int) Firma::withoutGlobalScopes()->whereKey($firmaId)->value('user_id')
+                            ))
+                            ->orderBy('name')
+                            ->get()
+                            ->mapWithKeys(fn (User $u) => [$u->id => $u->name.($u->sahipMi() ? ' (siz)' : '').' — '.$u->email])
+                            ->all())
+                        ->searchable()
+                        ->required()
+                        ->helperText('Firmanın İGU ataması eski uzmanın kadrosundaysa boşaltılır; yeni uzman Firma formundan kendini seçer. İşyeri hekimleri listelenmez.'),
+                ])
+                ->action(function (array $data): void {
+                    $firma = Firma::withoutGlobalScopes()->findOrFail((int) $data['firma_id']);
+                    $yeni = User::query()->findOrFail((int) $data['yeni_user_id']);
+
+                    try {
+                        $sonuc = FirmaDevirServisi::devret($firma, $yeni, auth()->user());
+                    } catch (\InvalidArgumentException $e) {
+                        Notification::make()->title('Devir yapılamadı')->body($e->getMessage())->danger()->send();
+
+                        return;
+                    }
+
+                    unset($this->kullanicilar, $this->firmalar, $this->filtrelenmisFirmalar);
+                    if ($this->acikKullaniciId) {
+                        $acik = $this->acikKullaniciId;
+                        $this->acikKullaniciId = null;
+                        $this->ac($acik);
+                    }
+
+                    Notification::make()
+                        ->title($firma->unvan.' devredildi')
+                        ->body(($sonuc['eski']?->name ?? 'Sahipsiz').' → '.$yeni->name.'. Eski uzmanın erişimi kaldırıldı.'
+                            .($sonuc['igu_temizlendi'] ? ' Firmanın İGU ataması boşaltıldı; yeni uzman Firma formundan seçmeli.' : ''))
+                        ->success()
+                        ->persistent()
+                        ->send();
+                }),
+        ];
+    }
+
     #[Computed]
     public function kullanicilar()
     {
@@ -165,14 +241,14 @@ class KullaniciYonetimi extends Page
     public function filtrelenmisSayfalar(): array
     {
         $tum = $this->sayfaKatalogu();
-        $q = trim(\App\Support\TurkceMetin::kucuk($this->sayfaArama));
+        $q = trim(TurkceMetin::kucuk($this->sayfaArama));
         if ($q === '') {
             return $tum;
         }
 
         return array_filter(
             $tum,
-            fn (string $ad, string $anahtar) => str_contains(\App\Support\TurkceMetin::kucuk($ad.' '.$anahtar), $q),
+            fn (string $ad, string $anahtar) => str_contains(TurkceMetin::kucuk($ad.' '.$anahtar), $q),
             ARRAY_FILTER_USE_BOTH,
         );
     }
@@ -186,13 +262,13 @@ class KullaniciYonetimi extends Page
     #[Computed]
     public function filtrelenmisFirmalar()
     {
-        $q = trim(\App\Support\TurkceMetin::kucuk($this->firmaArama));
+        $q = trim(TurkceMetin::kucuk($this->firmaArama));
         if ($q === '') {
             return $this->firmalar;
         }
 
         return $this->firmalar
-            ->filter(fn (Firma $f) => str_contains(\App\Support\TurkceMetin::kucuk($f->unvan.' '.$f->kisa_ad), $q))
+            ->filter(fn (Firma $f) => str_contains(TurkceMetin::kucuk($f->unvan.' '.$f->kisa_ad), $q))
             ->values();
     }
 
@@ -324,7 +400,7 @@ class KullaniciYonetimi extends Page
 
         unset($this->kullanicilar);
 
-        \App\Support\DenetimKaydedici::kaydet(
+        DenetimKaydedici::kaydet(
             'Kullanıcı Yetkileri',
             'guncelledi',
             $user->name.' — plan: '.$this->abonelikPlani.($this->abonelikBitis ? ' ('.$this->abonelikBitis.')' : ' (süresiz)').', '.count($secilenSayfalar).' sayfa, '.count($paylasimIdleri).' paylaşılan firma',
@@ -353,7 +429,7 @@ class KullaniciYonetimi extends Page
         $user->update(['aktif' => $yeniDurum]);
         unset($this->kullanicilar);
 
-        \App\Support\DenetimKaydedici::kaydet(
+        DenetimKaydedici::kaydet(
             'Kullanıcı Yetkileri',
             'guncelledi',
             $user->name.' — hesap '.($yeniDurum ? 'aktif edildi' : 'pasife alındı'),

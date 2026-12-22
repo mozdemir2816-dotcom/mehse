@@ -4,19 +4,27 @@ namespace App\Filament\Pages;
 
 use App\Filament\Concerns\SinirliErisim;
 use App\Filament\Pages\Concerns\PortfoyAjandasi;
-use App\Filament\Support\ImzaSecenegi;
 use App\Models\Firma;
+use App\Models\SahaZiyaretKaniti;
+use App\Models\User;
 use App\Models\YillikPlan;
 use App\Models\ZiyaretProgrami as ZiyaretProgramiModel;
 use App\Support\GeminiZiyaretDanismani;
+use App\Support\HaritaRotaPlanlayici;
 use App\Support\KomutaFirma;
+use App\Support\KullaniciAyarlari;
+use App\Support\SahaZiyaretKanitYonetici;
+use App\Support\YasalZiyaretSuresi;
 use App\Support\ZiyaretOtomatikPlanlayici;
 use App\Support\ZiyaretProgramiUretici;
-use App\Support\YasalZiyaretSuresi;
 use App\Support\ZiyaretTakvimi;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
+use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Support\Carbon;
@@ -132,7 +140,7 @@ class ZiyaretProgrami extends Page
     public function firmalar(): array
     {
         return Firma::query()
-            ->where('user_id', Filament::auth()->id())
+            ->calismaPortfoyu()
             ->orderBy('unvan')
             ->secenekler()
             ->all();
@@ -142,7 +150,7 @@ class ZiyaretProgrami extends Page
     public function firma(): ?Firma
     {
         return $this->firmaId
-            ? Firma::where('user_id', Filament::auth()->id())->find($this->firmaId)
+            ? Firma::calismaPortfoyu()->find($this->firmaId)
             : null;
     }
 
@@ -400,14 +408,15 @@ class ZiyaretProgrami extends Page
     #[Computed]
     public function eksikSureTablosu(): array
     {
-        return \App\Support\SahaZiyaretKanitYonetici::eksikSureTablosu(Filament::auth()->user());
+        return SahaZiyaretKanitYonetici::eksikSureTablosu(Filament::auth()->user());
     }
 
     #[Computed]
     public function ziyaretKanitlari()
     {
-        return \App\Models\SahaZiyaretKaniti::query()
+        return SahaZiyaretKaniti::query()
             ->where('user_id', Filament::auth()->id())
+            ->whereIn('firma_id', Filament::auth()->user()?->calismaFirmaIdleri() ?? [])   // devredilen firmanın kanıtı eski uzmanda görünmez
             ->with('firma')
             ->latest('id')
             ->limit(40)
@@ -417,14 +426,14 @@ class ZiyaretProgrami extends Page
     public function kanitGirisYap(): void
     {
         $fId = $this->kanitFirmaId ?: $this->firmaId;
-        $firma = $fId ? Firma::where('user_id', Filament::auth()->id())->find($fId) : null;
+        $firma = $fId ? Firma::calismaPortfoyu()->find($fId) : null;
         if (! $firma) {
             Notification::make()->title('Önce işyeri seçin')->warning()->send();
 
             return;
         }
 
-        $kanit = \App\Support\SahaZiyaretKanitYonetici::girisYap(
+        $kanit = SahaZiyaretKanitYonetici::girisYap(
             Filament::auth()->user(),
             $firma,
             $this->kanitKonu,
@@ -446,12 +455,12 @@ class ZiyaretProgrami extends Page
 
     public function kanitCikisYap(int $kanitId): void
     {
-        $kanit = \App\Models\SahaZiyaretKaniti::where('user_id', Filament::auth()->id())->find($kanitId);
+        $kanit = SahaZiyaretKaniti::where('user_id', Filament::auth()->id())->find($kanitId);
         if (! $kanit) {
             return;
         }
 
-        $kanit = \App\Support\SahaZiyaretKanitYonetici::cikisYap($kanit, $this->kanitEnlem, $this->kanitBoylam);
+        $kanit = SahaZiyaretKanitYonetici::cikisYap($kanit, $this->kanitEnlem, $this->kanitBoylam);
         unset($this->ziyaretKanitlari, $this->eksikSureTablosu);
 
         Notification::make()
@@ -471,10 +480,10 @@ class ZiyaretProgrami extends Page
 
         $kaynak = $gununFirmalari->isNotEmpty()
             ? $gununFirmalari
-            : Firma::query()->where('user_id', Filament::auth()->id())->where('aktif', true)->orderBy('unvan')->get();
+            : Firma::query()->calismaPortfoyu()->where('aktif', true)->orderBy('unvan')->get();
 
         $duraklar = $kaynak->map(function (Firma $f): array {
-            $k = \App\Support\HaritaRotaPlanlayici::firmaKoordinati($f);
+            $k = HaritaRotaPlanlayici::firmaKoordinati($f);
 
             return [
                 'firma_id' => $f->id,
@@ -486,14 +495,14 @@ class ZiyaretProgrami extends Page
             ];
         })->all();
 
-        $sirali = \App\Support\HaritaRotaPlanlayici::rotayiSirala($duraklar);
+        $sirali = HaritaRotaPlanlayici::rotayiSirala($duraklar);
 
         return [
             'tarih_etiket' => $gununFirmalari->isNotEmpty()
                 ? Carbon::parse($tarih)->format('d.m.Y').' planlı ziyaretler'
                 : 'Bu günde plan yok — tüm aktif portföy',
             'duraklar' => $sirali,
-            'gmaps_url' => \App\Support\HaritaRotaPlanlayici::googleMapsRotaUrl($sirali),
+            'gmaps_url' => HaritaRotaPlanlayici::googleMapsRotaUrl($sirali),
         ];
     }
 
@@ -554,9 +563,9 @@ class ZiyaretProgrami extends Page
     {
         $user = Filament::auth()->user();
 
-        return $user instanceof \App\Models\User
+        return $user instanceof User
             && ! $user->sahipMi()
-            && \App\Support\KullaniciAyarlari::merkeziZiyaretProgramiMi($user);
+            && KullaniciAyarlari::merkeziZiyaretProgramiMi($user);
     }
 
     public function ziyaretEkle(int $ayIndex): void
@@ -661,21 +670,21 @@ class ZiyaretProgrami extends Page
                 ->modalHeading(fn () => 'Ajandaya Ziyaret Ekle — '.Carbon::parse($this->seciliTarih ?: now()->toDateString())->format('d.m.Y'))
                 ->modalSubmitActionLabel('Ziyareti Ekle')
                 ->schema([
-                    \Filament\Forms\Components\Select::make('firma_id')
+                    Select::make('firma_id')
                         ->label('Firma Seçin')
                         ->options(fn () => $this->firmalar)
                         ->required(),
-                    \Filament\Forms\Components\DatePicker::make('tarih')
+                    DatePicker::make('tarih')
                         ->label('Ziyaret Tarihi')
                         ->default(fn () => $this->seciliTarih ?: now()->toDateString())
                         ->required(),
-                    \Filament\Forms\Components\Select::make('amac')
+                    Select::make('amac')
                         ->label('Ziyaret Amacı')
                         ->options(fn () => collect($this->amacKategorileri)->mapWithKeys(fn ($v, $k) => is_int($k) ? [$v => $v] : [$k => $v])->all())
                         ->default('Genel Saha Gözetimi'),
                 ])
                 ->action(function (array $data): void {
-                    $firma = Firma::where('user_id', Filament::auth()->id())->find($data['firma_id']);
+                    $firma = Firma::calismaPortfoyu()->find($data['firma_id']);
                     if (! $firma) {
                         return;
                     }
@@ -718,7 +727,7 @@ class ZiyaretProgrami extends Page
                 ->modalDescription('Seçtiğiniz yıl için elle veya daha önce doldurulmuş aylara dokunulmaz. Hâlâ boş olan aylar İSG-KATİP süresine, günlük kapasite sınırına, Cumartesi tercihine ve meşgul/tatil günlerine göre otomatik dağıtılır.')
                 ->modalSubmitActionLabel('Doldur')
                 ->schema([
-                    \Filament\Forms\Components\Select::make('gunluk_max_saat')
+                    Select::make('gunluk_max_saat')
                         ->label('Günlük Maksimum Ziyaret Kapasitesi')
                         ->options([
                             '4' => '4 Saat / Gün (Yarım Gün)',
@@ -729,10 +738,10 @@ class ZiyaretProgrami extends Page
                         ])
                         ->default('10')
                         ->required(),
-                    \Filament\Forms\Components\Toggle::make('cumartesi_dahil')
+                    Toggle::make('cumartesi_dahil')
                         ->label('Cumartesi Günlerini Ziyaret Takvimine Dahil Et')
                         ->default(false),
-                    \Filament\Forms\Components\TextInput::make('mesgul_gunler')
+                    TextInput::make('mesgul_gunler')
                         ->label('Meşgul / Kapalı / Tatil Günleri (İsteğe bağlı, virgülle ayırın)')
                         ->placeholder('Örn: 29.10.2026, 01.01.2026'),
                 ])

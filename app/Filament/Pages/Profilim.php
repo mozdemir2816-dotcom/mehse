@@ -2,7 +2,7 @@
 
 namespace App\Filament\Pages;
 
-use App\Filament\Resources\Firmas\Pages\CreateFirma;
+use App\Filament\Concerns\SinirliErisim;
 use App\Filament\Support\CiktiBicimi;
 use App\Filament\Support\ImzaSecenegi;
 use App\Filament\Support\PdfIndirmeSecenegi;
@@ -13,7 +13,11 @@ use App\Models\Firma;
 use App\Models\FirmaChecklistVadesi;
 use App\Models\Sertifika;
 use App\Support\EgitimKayitExcelIceAktarici;
+use App\Support\FirmaEvrakZipUretici;
 use App\Support\FirmaRiskBildirimQrUretici;
+use App\Support\GorselKirpici;
+use App\Support\KaseTemizleyici;
+use App\Support\KullaniciAyarlari;
 use App\Support\PortfoyExcelPanosuUretici;
 use App\Support\PortfoyKarne;
 use App\Support\RaporKayitlari;
@@ -25,7 +29,6 @@ use Filament\Facades\Filament;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
-use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -39,7 +42,6 @@ use Livewire\Attributes\Url;
 use Throwable;
 use UnitEnum;
 
-use App\Filament\Concerns\SinirliErisim;
 /**
  * Profilim — isgpratik 5, 137-147.jpg. Uzmanın komuta ekranı: künye + sayaçlar +
  * sekmeler (Genel Bakış / Firmalar / Çalışanlar / Firma Takip / Risklerim / Diğer).
@@ -47,7 +49,7 @@ use App\Filament\Concerns\SinirliErisim;
  */
 class Profilim extends Page
 {
-    use \App\Filament\Concerns\SinirliErisim;
+    use SinirliErisim;
 
     protected string $view = 'filament.pages.profilim';
 
@@ -119,7 +121,7 @@ class Profilim extends Page
     public function mount(): void
     {
         $this->arsivSeciliFirmaId = (int) (Firma::query()
-            ->where('user_id', Filament::auth()->id())
+            ->calismaPortfoyu()
             ->orderBy('unvan')
             ->value('id') ?? 0);
     }
@@ -143,10 +145,10 @@ class Profilim extends Page
                 ->action(function (): void {
                     $u = Filament::auth()->user();
                     $adet = 0;
-                    if ($u?->kase_gorseli && \App\Support\KaseTemizleyici::temizleVeKirp($u->kase_gorseli)) {
+                    if ($u?->kase_gorseli && KaseTemizleyici::temizleVeKirp($u->kase_gorseli)) {
                         $adet++;
                     }
-                    if ($u?->imza_gorseli && \App\Support\KaseTemizleyici::temizleVeKirp($u->imza_gorseli)) {
+                    if ($u?->imza_gorseli && KaseTemizleyici::temizleVeKirp($u->imza_gorseli)) {
                         $adet++;
                     }
                     Notification::make()
@@ -171,92 +173,92 @@ class Profilim extends Page
     public function unvanAyariAction(): Action
     {
         return Action::make('unvanAyari')
-                ->label('Ünvan & İletişim Düzenle')
-                ->icon('heroicon-o-identification')
-                ->color('gray')
-                ->outlined()
-                ->size('sm')
-                ->fillForm(fn (): array => [
-                    'unvan' => $this->kullanici->unvan,
-                    'telefon' => $this->kullanici->telefon,
-                    'sertifika_no' => $this->kullanici->sertifika_no,
-                    'sertifika_gecerlilik' => $this->kullanici->sertifika_gecerlilik,
-                ])
-                ->schema([
-                    Select::make('unvan')
-                        ->label('Ünvan / Sınıf')
-                        ->options(config('isg.uzman_unvanlari'))
-                        ->native(false)
-                        ->disabled(fn (): bool => ! $this->kullanici->sahipMi())
-                        ->helperText(fn (): ?string => $this->kullanici->sahipMi() ? null : 'Ünvan değişikliği KVKK tıbbi veri yetkisi nedeniyle yalnızca sistem yöneticisi tarafından yapılır.')
-                        ->required(fn (): bool => $this->kullanici->sahipMi()),
-                    TextInput::make('telefon')->label('Telefon')->tel(),
-                    TextInput::make('sertifika_no')->label('Sertifika No'),
-                    DatePicker::make('sertifika_gecerlilik')->label('Sertifika Geçerlilik'),
-                ])
-                ->action(function (array $data): void {
-                    $user = Filament::auth()->user();
-                    // [G2] Self-service ünvan yükseltme (isyeri_hekimi/dsp) engeli.
-                    if (! $user->sahipMi()) {
-                        unset($data['unvan']);
-                    }
-                    $user->forceFill($data)->save();
-                    unset($this->kullanici);
-                    Notification::make()->title('Ünvan bilgileri güncellendi')->success()->send();
-                });
+            ->label('Ünvan & İletişim Düzenle')
+            ->icon('heroicon-o-identification')
+            ->color('gray')
+            ->outlined()
+            ->size('sm')
+            ->fillForm(fn (): array => [
+                'unvan' => $this->kullanici->unvan,
+                'telefon' => $this->kullanici->telefon,
+                'sertifika_no' => $this->kullanici->sertifika_no,
+                'sertifika_gecerlilik' => $this->kullanici->sertifika_gecerlilik,
+            ])
+            ->schema([
+                Select::make('unvan')
+                    ->label('Ünvan / Sınıf')
+                    ->options(config('isg.uzman_unvanlari'))
+                    ->native(false)
+                    ->disabled(fn (): bool => ! $this->kullanici->sahipMi())
+                    ->helperText(fn (): ?string => $this->kullanici->sahipMi() ? null : 'Ünvan değişikliği KVKK tıbbi veri yetkisi nedeniyle yalnızca sistem yöneticisi tarafından yapılır.')
+                    ->required(fn (): bool => $this->kullanici->sahipMi()),
+                TextInput::make('telefon')->label('Telefon')->tel(),
+                TextInput::make('sertifika_no')->label('Sertifika No'),
+                DatePicker::make('sertifika_gecerlilik')->label('Sertifika Geçerlilik'),
+            ])
+            ->action(function (array $data): void {
+                $user = Filament::auth()->user();
+                // [G2] Self-service ünvan yükseltme (isyeri_hekimi/dsp) engeli.
+                if (! $user->sahipMi()) {
+                    unset($data['unvan']);
+                }
+                $user->forceFill($data)->save();
+                unset($this->kullanici);
+                Notification::make()->title('Ünvan bilgileri güncellendi')->success()->send();
+            });
     }
 
     public function kaseBilgisiAction(): Action
     {
         return Action::make('kaseBilgisi')
-                ->label('Kaşe / İmza Yükle')
-                ->icon('heroicon-o-finger-print')
-                ->color('primary')
-                ->size('sm')
-                ->modalDescription('Kaşe ve imza görselleri PDF / Word belge çıktılarında kullanılır.')
-                ->fillForm(fn (): array => [
-                    'kase_gorseli' => $this->kullanici->kase_gorseli,
-                    'imza_gorseli' => $this->kullanici->imza_gorseli,
-                ])
-                ->schema([
-                    FileUpload::make('kase_gorseli')->label('Kaşe görseli')
-                        ->image()->imageEditor()
-                        ->disk('public')->directory('uzman-kase')->maxSize(2048)
-                        ->helperText('PNG / JPG; şeffaf zeminli görsel en iyi sonucu verir.'),
-                    FileUpload::make('imza_gorseli')->label('İmza görseli')
-                        ->image()->imageEditor()
-                        ->disk('public')->directory('uzman-imza')->maxSize(2048),
-                ])
-                ->action(function (array $data): void {
-                    $disk = Storage::disk('public');
-                    foreach (['kase_gorseli', 'imza_gorseli'] as $alan) {
-                        if (! empty($data[$alan]) && $disk->exists($data[$alan])) {
-                            \App\Support\GorselKirpici::kenarlariKirp($disk->path($data[$alan]));
-                        }
+            ->label('Kaşe / İmza Yükle')
+            ->icon('heroicon-o-finger-print')
+            ->color('primary')
+            ->size('sm')
+            ->modalDescription('Kaşe ve imza görselleri PDF / Word belge çıktılarında kullanılır.')
+            ->fillForm(fn (): array => [
+                'kase_gorseli' => $this->kullanici->kase_gorseli,
+                'imza_gorseli' => $this->kullanici->imza_gorseli,
+            ])
+            ->schema([
+                FileUpload::make('kase_gorseli')->label('Kaşe görseli')
+                    ->image()->imageEditor()
+                    ->disk('public')->directory('uzman-kase')->maxSize(2048)
+                    ->helperText('PNG / JPG; şeffaf zeminli görsel en iyi sonucu verir.'),
+                FileUpload::make('imza_gorseli')->label('İmza görseli')
+                    ->image()->imageEditor()
+                    ->disk('public')->directory('uzman-imza')->maxSize(2048),
+            ])
+            ->action(function (array $data): void {
+                $disk = Storage::disk('public');
+                foreach (['kase_gorseli', 'imza_gorseli'] as $alan) {
+                    if (! empty($data[$alan]) && $disk->exists($data[$alan])) {
+                        GorselKirpici::kenarlariKirp($disk->path($data[$alan]));
                     }
+                }
 
-                    $user = Filament::auth()->user();
-                    $user->forceFill($data)->save();
+                $user = Filament::auth()->user();
+                $user->forceFill($data)->save();
 
-                    // Kaşe kütüphanesine (users.ayarlar['kase_kutuphanesi']) otomatik ekle
-                    if (! empty($data['kase_gorseli'])) {
-                        $ayar = (array) ($user->ayarlar ?? []);
-                        $kutuphane = array_values((array) ($ayar['kase_kutuphanesi'] ?? []));
-                        $varMi = collect($kutuphane)->contains(fn ($k) => ($k['yol'] ?? null) === $data['kase_gorseli']);
-                        if (! $varMi) {
-                            $kutuphane[] = [
-                                'id' => (string) Str::uuid(),
-                                'ad' => ($user->unvanEtiketi() ?: 'Uzman').' Kaşesi — '.now()->format('d.m.Y'),
-                                'yol' => $data['kase_gorseli'],
-                                'eklenme' => now()->toDateString(),
-                            ];
-                            \App\Support\KullaniciAyarlari::kaydet($user, ['kase_kutuphanesi' => array_slice($kutuphane, -100)]);
-                        }
+                // Kaşe kütüphanesine (users.ayarlar['kase_kutuphanesi']) otomatik ekle
+                if (! empty($data['kase_gorseli'])) {
+                    $ayar = (array) ($user->ayarlar ?? []);
+                    $kutuphane = array_values((array) ($ayar['kase_kutuphanesi'] ?? []));
+                    $varMi = collect($kutuphane)->contains(fn ($k) => ($k['yol'] ?? null) === $data['kase_gorseli']);
+                    if (! $varMi) {
+                        $kutuphane[] = [
+                            'id' => (string) Str::uuid(),
+                            'ad' => ($user->unvanEtiketi() ?: 'Uzman').' Kaşesi — '.now()->format('d.m.Y'),
+                            'yol' => $data['kase_gorseli'],
+                            'eklenme' => now()->toDateString(),
+                        ];
+                        KullaniciAyarlari::kaydet($user, ['kase_kutuphanesi' => array_slice($kutuphane, -100)]);
                     }
+                }
 
-                    unset($this->kullanici, $this->kaseKutuphanesi);
-                    Notification::make()->title('Kaşe / imza otomatik kenar kırpmasıyla kaydedildi')->success()->send();
-                });
+                unset($this->kullanici, $this->kaseKutuphanesi);
+                Notification::make()->title('Kaşe / imza otomatik kenar kırpmasıyla kaydedildi')->success()->send();
+            });
     }
 
     /**
@@ -308,7 +310,7 @@ class Profilim extends Page
         $mevcut = array_values((array) (($user->ayarlar ?? [])['kase_kutuphanesi'] ?? []));
         $kalan = array_values(array_filter($mevcut, fn ($k) => ($k['id'] ?? null) !== $id));
 
-        \App\Support\KullaniciAyarlari::kaydet($user, ['kase_kutuphanesi' => $kalan]);
+        KullaniciAyarlari::kaydet($user, ['kase_kutuphanesi' => $kalan]);
         unset($this->kullanici, $this->kaseKutuphanesi);
 
         Notification::make()->title('Kaşe kütüphaneden kaldırıldı')->success()->send();
@@ -371,7 +373,7 @@ class Profilim extends Page
     public function firmalar()
     {
         return Firma::query()
-            ->where('user_id', Filament::auth()->id())
+            ->calismaPortfoyu()
             ->withCount('calisanlar')
             ->orderBy('unvan')
             ->get();
@@ -412,7 +414,7 @@ class Profilim extends Page
 
     public function firmaRiskQrIndir(int $firmaId)
     {
-        $firma = Firma::where('user_id', Filament::auth()->id())->find($firmaId);
+        $firma = Firma::calismaPortfoyu()->find($firmaId);
 
         return $firma ? FirmaRiskBildirimQrUretici::pdf($firma) : null;
     }
@@ -421,7 +423,7 @@ class Profilim extends Page
     public function calisanlar()
     {
         return Calisan::query()
-            ->whereHas('firma', fn ($q) => $q->where('user_id', Filament::auth()->id()))
+            ->whereHas('firma', fn ($q) => $q->calismaPortfoyu())
             ->with('firma:id,unvan')
             ->orderByDesc('aktif')
             ->orderBy('ad_soyad')
@@ -446,7 +448,7 @@ class Profilim extends Page
     public function firmaTakipSecili(): ?Firma
     {
         return $this->firmaTakipSeciliId
-            ? Firma::where('user_id', Filament::auth()->id())->find($this->firmaTakipSeciliId)
+            ? Firma::calismaPortfoyu()->find($this->firmaTakipSeciliId)
             : null;
     }
 
@@ -545,7 +547,7 @@ class Profilim extends Page
     public function egitimFirmalari(): array
     {
         return Firma::query()
-            ->where('user_id', Filament::auth()->id())
+            ->calismaPortfoyu()
             ->orderBy('unvan')
             ->secenekler()
             ->all();
@@ -565,7 +567,7 @@ class Profilim extends Page
         $gorunenAnahtarlar = $this->egitimTurleriGorunen->pluck('anahtar')->all();
 
         return Calisan::query()
-            ->whereHas('firma', fn ($q) => $q->where('user_id', Filament::auth()->id()))
+            ->whereHas('firma', fn ($q) => $q->calismaPortfoyu())
             ->where('aktif', $this->egitimDurumTab === 'aktif')
             ->when($this->egitimFirmaId, fn ($q) => $q->where('firma_id', $this->egitimFirmaId))
             ->when(filled($this->egitimArama), fn ($q) => $q->where('ad_soyad', 'like', '%'.$this->egitimArama.'%'))
@@ -624,7 +626,7 @@ class Profilim extends Page
     public function arsivFirmalar()
     {
         return Firma::query()
-            ->where('user_id', Filament::auth()->id())
+            ->calismaPortfoyu()
             ->orderBy('unvan')
             ->get(['id', 'unvan']);
     }
@@ -645,7 +647,7 @@ class Profilim extends Page
 
         return ArsivDosya::query()
             ->where('firma_id', $this->arsivSeciliFirmaId)
-            ->whereHas('firma', fn ($q) => $q->where('user_id', Filament::auth()->id()))
+            ->whereHas('firma', fn ($q) => $q->calismaPortfoyu())
             ->latest()
             ->get();
     }
@@ -655,7 +657,7 @@ class Profilim extends Page
     public function arsivKullanilanMb(): float
     {
         $toplamBayt = (int) ArsivDosya::query()
-            ->whereHas('firma', fn ($q) => $q->where('user_id', Filament::auth()->id()))
+            ->whereHas('firma', fn ($q) => $q->calismaPortfoyu())
             ->sum('boyut');
 
         return round($toplamBayt / 1024 / 1024, 1);
@@ -805,7 +807,7 @@ class Profilim extends Page
     public function arsivFirmaSec(int $firmaId): void
     {
         $kendiFirmasiMi = Firma::query()
-            ->where('user_id', Filament::auth()->id())
+            ->calismaPortfoyu()
             ->where('id', $firmaId)
             ->exists();
 
@@ -842,7 +844,7 @@ class Profilim extends Page
             ])
             ->action(function (array $data): void {
                 $firma = Firma::query()
-                    ->where('user_id', Filament::auth()->id())
+                    ->calismaPortfoyu()
                     ->where('id', $this->arsivSeciliFirmaId)
                     ->first();
 
@@ -869,7 +871,7 @@ class Profilim extends Page
     public function arsivDosyaSil(int $id): void
     {
         $dosya = ArsivDosya::query()
-            ->whereHas('firma', fn ($q) => $q->where('user_id', Filament::auth()->id()))
+            ->whereHas('firma', fn ($q) => $q->calismaPortfoyu())
             ->find($id);
 
         if (! $dosya) {
@@ -912,12 +914,12 @@ class Profilim extends Page
                 }
 
                 // [G2] KVKK m.6: Tıbbi belge indirmede sunucu tarafı hekim/DSP yetki doğrulaması.
-                if (in_array($kaynak['model'], \App\Support\FirmaEvrakZipUretici::SAGLIK_SINIFLARI, true)) {
+                if (in_array($kaynak['model'], FirmaEvrakZipUretici::SAGLIK_SINIFLARI, true)) {
                     abort_unless(Filament::auth()->user()?->tibbiVeriGorebilirMi(), 403, 'Tıbbi belgelere yalnızca İşyeri Hekimi veya DSP erişebilir.');
                 }
 
                 $kayit = $kaynak['model']::query()
-                    ->whereHas('firma', fn ($q) => $q->where('user_id', Filament::auth()->id()))
+                    ->whereHas('firma', fn ($q) => $q->calismaPortfoyu())
                     ->find($arguments['id'] ?? null);
 
                 if (! $kayit) {

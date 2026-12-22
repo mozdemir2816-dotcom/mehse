@@ -2,9 +2,11 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Concerns\SinirliErisim;
 use App\Models\Calisan;
 use App\Models\Firma;
 use App\Models\YoklamaKaydi;
+use App\Support\KomutaFirma;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
@@ -12,6 +14,7 @@ use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Url;
@@ -24,7 +27,7 @@ use UnitEnum;
  */
 class YoklamaPuantaj extends Page
 {
-    use \App\Filament\Concerns\SinirliErisim;
+    use SinirliErisim;
 
     protected string $view = 'filament.pages.yoklama-puantaj';
 
@@ -52,14 +55,14 @@ class YoklamaPuantaj extends Page
     public function mount(): void
     {
         $this->tarih = $this->tarih ?: now()->toDateString();
-        $this->firmaId ??= \App\Support\KomutaFirma::baslangic($this->firmalar);
+        $this->firmaId ??= KomutaFirma::baslangic($this->firmalar);
     }
 
     #[Computed]
     public function firmalar(): array
     {
         return Firma::query()
-            ->where('user_id', Filament::auth()->id())
+            ->calismaPortfoyu()
             ->where('aktif', true)
             ->orderBy('unvan')
             ->secenekler()
@@ -89,7 +92,7 @@ class YoklamaPuantaj extends Page
     #[Computed]
     public function gunlukDurumlar(): array
     {
-        if (! $this->firma || ! \Illuminate\Support\Facades\Schema::hasTable('yoklama_kayitlari')) {
+        if (! $this->firma || ! Schema::hasTable('yoklama_kayitlari')) {
             return [];
         }
 
@@ -133,7 +136,7 @@ class YoklamaPuantaj extends Page
     #[Computed]
     public function aylikPuantaj(): array
     {
-        if (! $this->firma || ! \Illuminate\Support\Facades\Schema::hasTable('yoklama_kayitlari')) {
+        if (! $this->firma || ! Schema::hasTable('yoklama_kayitlari')) {
             return [];
         }
 

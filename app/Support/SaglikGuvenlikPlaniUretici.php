@@ -393,7 +393,7 @@ class SaglikGuvenlikPlaniUretici
                 Select::make('firma_id')
                     ->label('Firma / İşyeri')
                     ->options(fn () => Firma::query()
-                        ->where('user_id', Filament::auth()->id())
+                        ->calismaPortfoyu()
                         ->orderBy('unvan')
                         ->secenekler()
                         ->all())
@@ -436,7 +436,7 @@ class SaglikGuvenlikPlaniUretici
                     ->rows(2),
             ])
             ->action(function (array $data) {
-                $firma = Firma::where('user_id', Filament::auth()->id())->findOrFail($data['firma_id']);
+                $firma = Firma::calismaPortfoyu()->findOrFail($data['firma_id']);
 
                 return static::pdf($firma, $data);
             });

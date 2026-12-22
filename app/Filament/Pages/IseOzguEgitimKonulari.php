@@ -2,10 +2,15 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Concerns\SinirliErisim;
 use App\Models\Firma;
 use App\Models\IseOzguEgitimKonusu;
+use App\Models\YillikPlan;
+use App\Support\EgitimKonulari;
 use App\Support\GeminiIseOzguEgitimUretici;
 use App\Support\IseOzguEgitimKutuphanesi;
+use App\Support\KomutaFirma;
+use App\Support\YillikEgitimPlanlayici;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
@@ -30,7 +35,7 @@ use UnitEnum;
  */
 class IseOzguEgitimKonulari extends Page
 {
-    use \App\Filament\Concerns\SinirliErisim;
+    use SinirliErisim;
 
     protected string $view = 'filament.pages.ise-ozgu-egitim-konulari';
 
@@ -58,14 +63,14 @@ class IseOzguEgitimKonulari extends Page
 
     public function mount(): void
     {
-        $id = request()->integer('firma') ?: request()->integer('firmaId') ?: \App\Support\KomutaFirma::baslangic($this->firmalar);
+        $id = request()->integer('firma') ?: request()->integer('firmaId') ?: KomutaFirma::baslangic($this->firmalar);
         $this->firmaId = $id && array_key_exists($id, $this->firmalar) ? $id : null;
     }
 
     #[Computed]
     public function firmalar(): array
     {
-        return Firma::query()->where('user_id', Filament::auth()->id())->where('aktif', true)->orderBy('unvan')->secenekler()->all();
+        return Firma::query()->calismaPortfoyu()->where('aktif', true)->orderBy('unvan')->secenekler()->all();
     }
 
     #[Computed]
@@ -101,7 +106,7 @@ class IseOzguEgitimKonulari extends Page
     public function updated(string $alan = ''): void
     {
         if ($alan === 'firmaId') {
-            \App\Support\KomutaFirma::sec($this->firmaId);
+            KomutaFirma::sec($this->firmaId);
         }
         unset($this->firma, $this->konular, $this->gizlenenler);
     }
@@ -287,11 +292,11 @@ class IseOzguEgitimKonulari extends Page
         // oradan da temizlenir ve bölüm saatleri yeniden dağıtılır (hayalet konu kalmasın).
         $temizlenenPlan = 0;
         if ($silinenAd !== null && $userId) {
-            $normSilinen = \App\Support\EgitimKonulari::normalize($silinenAd);
-            $planlar = \App\Models\YillikPlan::query()
+            $normSilinen = EgitimKonulari::normalize($silinenAd);
+            $planlar = YillikPlan::query()
                 ->with('firma')
                 ->where('yil', (int) now()->year)
-                ->whereHas('firma', fn ($q) => $q->where('user_id', $userId))
+                ->whereHas('firma', fn ($q) => $q->calismaPortfoyu($userId))
                 ->get();
 
             foreach ($planlar as $plan) {
@@ -302,7 +307,7 @@ class IseOzguEgitimKonulari extends Page
                 foreach ($egitimler as $satir) {
                     $eslesti = ($satir['kategori'] ?? null) === 'ise_ozgu'
                         && (($satir['kutuphane_anahtari'] ?? null) === $anahtar
-                            || \App\Support\EgitimKonulari::normalize((string) ($satir['konu'] ?? '')) === $normSilinen);
+                            || EgitimKonulari::normalize((string) ($satir['konu'] ?? '')) === $normSilinen);
                     $tamamlanmisMi = in_array('tamamlandi', (array) ($satir['aylar'] ?? []), true);
 
                     if ($eslesti && ! $tamamlanmisMi) {
@@ -314,8 +319,8 @@ class IseOzguEgitimKonulari extends Page
                 }
 
                 if ($degisti) {
-                    $mod = \App\Support\YillikEgitimPlanlayici::moduTespitEt($yeni, $plan->firma);
-                    $yeni = \App\Support\YillikEgitimPlanlayici::satirlaraUygula($yeni, $plan->firma, $mod);
+                    $mod = YillikEgitimPlanlayici::moduTespitEt($yeni, $plan->firma);
+                    $yeni = YillikEgitimPlanlayici::satirlaraUygula($yeni, $plan->firma, $mod);
                     $plan->update(['egitimler' => $yeni]);
                     $temizlenenPlan++;
                 }

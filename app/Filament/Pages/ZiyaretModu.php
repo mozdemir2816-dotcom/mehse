@@ -10,20 +10,25 @@ use App\Models\DofRaporu;
 use App\Models\Firma;
 use App\Models\SahaAnalizi;
 use App\Models\SahaBulgusu;
+use App\Models\TespitOneriDefteri;
 use App\Models\YillikPlan;
 use App\Models\ZiyaretProgrami as ZiyaretProgramiModel;
 use App\Support\ArsivKurali;
 use App\Support\GorevDurumu;
+use App\Support\GuvenliFoto;
+use App\Support\IsverenWhatsApp;
+use App\Support\KomutaFirma;
 use App\Support\KullaniciAyarlari;
 use BackedEnum;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Url;
-use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use UnitEnum;
 
 /**
@@ -86,7 +91,7 @@ class ZiyaretModu extends Page
             : ($this->bugunPlanli->count() === 1 ? $this->bugunPlanli->first()['firma_id'] : null);
 
         // Saha modülü ortak firma bağlamı (App\Support\KomutaFirma): başka sayfada seçilen firma burada açılır.
-        $this->firmaId ??= \App\Support\KomutaFirma::baslangic($this->firmalar);
+        $this->firmaId ??= KomutaFirma::baslangic($this->firmalar);
 
         $this->firmaSecildi();
 
@@ -106,7 +111,7 @@ class ZiyaretModu extends Page
         if ($this->firmaId) {
             // Alt menüdeki Saha Gözlem / Arşiv kısayolları bu firmayla açılır.
             session(['ziyaret_firma' => $this->firmaId]);
-            \App\Support\KomutaFirma::sec($this->firmaId);
+            KomutaFirma::sec($this->firmaId);
         }
     }
 
@@ -134,7 +139,7 @@ class ZiyaretModu extends Page
     #[Computed]
     public function firmalar(): array
     {
-        return Firma::query()->where('user_id', Filament::auth()->id())->where('aktif', true)->orderBy('unvan')->secenekler()->all();
+        return Firma::query()->calismaPortfoyu()->where('aktif', true)->orderBy('unvan')->secenekler()->all();
     }
 
     /** @return Collection<int, array{firma_id: int, unvan: string, amac: ?string, durum: string}> bugün ziyaret programında planlı firmalar */
@@ -157,7 +162,7 @@ class ZiyaretModu extends Page
     #[Computed]
     public function firma(): ?Firma
     {
-        return $this->firmaId ? Firma::query()->where('user_id', Filament::auth()->id())->find($this->firmaId) : null;
+        return $this->firmaId ? Firma::query()->calismaPortfoyu()->find($this->firmaId) : null;
     }
 
     /** @return array{ay: int, maddeler: array<int, array<string, mixed>>, plan_var: bool} bu ayın yıllık plan maddeleri */
@@ -372,7 +377,7 @@ class ZiyaretModu extends Page
     {
         $foto = $this->kapanisFoto[$anahtar] ?? null;
 
-        return \App\Support\GuvenliFoto::yukle($foto, $klasor);
+        return GuvenliFoto::yukle($foto, $klasor);
     }
 
     /** Saha bulgusunu sahada "giderildi" olarak kapatır (Yüksek/Kritik için fotoğraf veya not zorunlu). */
@@ -491,7 +496,7 @@ class ZiyaretModu extends Page
         $p->update(['ziyaretler' => $aylar]);
 
         // Bugünün saha bulguları Tespit ve Öneri Defteri'ne kendiliğinden işlenir (13.11.2026).
-        $defter = \App\Models\TespitOneriDefteri::bugununBulgulariniEkle($this->firma);
+        $defter = TespitOneriDefteri::bugununBulgulariniEkle($this->firma);
 
         unset($this->bugunkuZiyaret, $this->bugunPlanli, $this->arsivDurumu, $this->gorevler);
         $this->ozetAcik = true;
@@ -541,7 +546,7 @@ class ZiyaretModu extends Page
     /** Yalnız "İşverene WhatsApp ile Gönder"de özetin sonuna eklenen kapanış + İGU imzası (02.11.2026). */
     public function isverenImzasi(): string
     {
-        return "Bilgilerinize sunar, iyi çalışmalar dileriz.\n".\App\Support\IsverenWhatsApp::imza($this->firma);
+        return "Bilgilerinize sunar, iyi çalışmalar dileriz.\n".IsverenWhatsApp::imza($this->firma);
     }
 
     /** Bugünkü ziyaret Ziyaret Programı'nda zaten "Tamamlandı" mı (02.11.2026: Bitir düğmesi yerine rapor düğmeleri). */
@@ -557,19 +562,19 @@ class ZiyaretModu extends Page
             return null;
         }
 
-        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('pdf.ziyaret-ozeti', [
+        $pdf = Pdf::loadView('pdf.ziyaret-ozeti', [
             'firma' => $this->firma,
             'tarih' => Carbon::today()->format('d.m.Y'),
             'ozet' => $this->ozetMetni(),
         ])->setPaper('a4');
 
         return response()->streamDownload(fn () => print ($pdf->output()),
-            'ziyaret-raporu-'.\Illuminate\Support\Str::slug($this->firma->unvan).'-'.Carbon::today()->format('Y-m-d').'.pdf');
+            'ziyaret-raporu-'.Str::slug($this->firma->unvan).'-'.Carbon::today()->format('Y-m-d').'.pdf');
     }
 
     /** İşverenin cep telefonu (905xxxxxxxxx) — yoksa null; özet penceresindeki düğme buna göre. */
     public function isverenWhatsappNo(): ?string
     {
-        return \App\Support\IsverenWhatsApp::telefon($this->firma);
+        return IsverenWhatsApp::telefon($this->firma);
     }
 }

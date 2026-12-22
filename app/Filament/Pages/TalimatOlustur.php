@@ -4,11 +4,15 @@ namespace App\Filament\Pages;
 
 use App\Filament\Concerns\KaydetSecenegi;
 use App\Filament\Concerns\SinirliErisim;
+use App\Filament\Support\CanliImzaAksiyonu;
 use App\Filament\Support\ImzaSecenegi;
+use App\Models\Calisan;
 use App\Models\Firma;
 use App\Models\Talimat as TalimatModel;
 use App\Models\TalimatSablonu;
 use App\Support\GeminiTalimatUretici;
+use App\Support\IsgVerisi;
+use App\Support\KomutaFirma;
 use App\Support\TalimatDosyaOkuyucu;
 use App\Support\TalimatKutuphanesi;
 use App\Support\TalimatListesiUretici;
@@ -119,7 +123,7 @@ class TalimatOlustur extends Page
 
     public function mount(): void
     {
-        if ($firmaId = request()->integer('firma') ?: \App\Support\KomutaFirma::baslangic($this->firmalar)) {
+        if ($firmaId = request()->integer('firma') ?: KomutaFirma::baslangic($this->firmalar)) {
             $this->firmaId = $firmaId;
         }
     }
@@ -134,7 +138,7 @@ class TalimatOlustur extends Page
     public function firmalar(): array
     {
         return Firma::query()
-            ->where('user_id', Filament::auth()->id())
+            ->calismaPortfoyu()
             ->orderBy('unvan')
             ->secenekler()
             ->all();
@@ -144,14 +148,14 @@ class TalimatOlustur extends Page
     public function firma(): ?Firma
     {
         return $this->firmaId
-            ? Firma::where('user_id', Filament::auth()->id())->find($this->firmaId)
+            ? Firma::calismaPortfoyu()->find($this->firmaId)
             : null;
     }
 
     #[Computed]
     public function kategoriler(): array
     {
-        return \App\Support\IsgVerisi::al('talimat.kategoriler');
+        return IsgVerisi::al('talimat.kategoriler');
     }
 
     /** Hazır (config) şablonlar + uzmanın kendi arşivinden yüklediği şablonlar — birleşik kütüphane. */
@@ -196,7 +200,7 @@ class TalimatOlustur extends Page
         return $this->firma?->talimatlar()->latest()->get() ?? collect();
     }
 
-    /** @return Collection<int, \App\Models\Calisan> */
+    /** @return Collection<int, Calisan> */
     #[Computed]
     public function calisanlar(): Collection
     {
@@ -205,7 +209,7 @@ class TalimatOlustur extends Page
 
     public function updatedFirmaId(): void
     {
-        \App\Support\KomutaFirma::sec($this->firmaId);
+        KomutaFirma::sec($this->firmaId);
         $this->kayitUnut();
 
         unset($this->firma, $this->kayitliTalimatlar, $this->calisanlar);
@@ -514,7 +518,7 @@ class TalimatOlustur extends Page
         return [
             $this->kaydetAction(),
             $this->yeniKayitAction(),
-            \App\Filament\Support\CanliImzaAksiyonu::make('talimat', fn () => $this->firma),
+            CanliImzaAksiyonu::make('talimat', fn () => $this->firma),
 
             Action::make('pdf')
                 ->label('PDF İndir (Kaydet)')
