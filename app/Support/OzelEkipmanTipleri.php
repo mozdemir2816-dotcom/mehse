@@ -41,16 +41,25 @@ class OzelEkipmanTipleri
         }
 
         foreach ($tipler as $t) {
-            if (array_key_exists($t['ad'], config('ekipman_katalogu.tipler', []))) {
-                continue;   // config'te zaten olan tip ezilmez
+            $katalog = config('ekipman_katalogu.tipler', [])[$t['ad']] ?? null;
+            $formAdi = $katalog['kontrol_formu'] ?? null;
+            // Config'te zaten olan tip ezilmez; yalnız günlük formu eksikse tamamlanır (22.12.2026).
+            // $formAdi == ad: ayar önbelleği (config:cache) tipi içeriyor ama form belleğe henüz eklenmedi.
+            if (filled($t['kontrol_sorulari']) && (! $formAdi || $formAdi === $t['ad'])) {
+                if (! in_array($t['ad'], array_column(IsgVerisi::al('haftalik_ekipman_kontrol.tipler', []), 'ad'), true)) {
+                    IsgVerisi::ekle('haftalik_ekipman_kontrol.tipler', ['ad' => $t['ad'], 'sorular' => array_values($t['kontrol_sorulari'])]);
+                }
+                if ($katalog !== null) {
+                    config(['ekipman_katalogu.tipler.'.$t['ad'].'.kontrol_formu' => $t['ad']]);
+                }
+            }
+            if ($katalog !== null) {
+                continue;
             }
             config()->push('isg.periyodik_kontrol.tipler.'.$t['kategori'], [
                 'ad' => $t['ad'], 'periyot_ay' => (int) $t['periyot_ay'],
                 'standart' => $t['standart'] ?: 'Üretici talimatı', 'deney' => $t['deney'] ?: 'Kullanım öncesi kontrol formu',
             ]);
-            if (filled($t['kontrol_sorulari'])) {
-                IsgVerisi::ekle('haftalik_ekipman_kontrol.tipler', ['ad' => $t['ad'], 'sorular' => array_values($t['kontrol_sorulari'])]);
-            }
             config(['ekipman_katalogu.tipler.'.$t['ad'] => ['risk_kategorileri' => [], 'kontrol_formu' => filled($t['kontrol_sorulari']) ? $t['ad'] : null]]);
             if (! array_key_exists($t['anahtar'], config('ekipman_afis.tipler', []))) {
                 config(['ekipman_afis.tipler.'.$t['anahtar'] => ['ad' => $t['ad'], 'grup' => self::AFIS_GRUBU]]);
@@ -202,7 +211,8 @@ class OzelEkipmanTipleri
 
                 continue;
             }
-            if (array_key_exists($ad, config('ekipman_katalogu.tipler', [])) && ! OzelEkipmanTipi::query()->where('ad', $ad)->exists()) {
+            if (array_key_exists($ad, config('ekipman_katalogu.tipler', [])) && EkipmanKatalogu::kontrolFormu($ad)
+                && ! OzelEkipmanTipi::query()->where('ad', $ad)->exists()) {
                 $sonuc['hatalar'][] = "{$ad}: sistemde zaten var, atlandı";
 
                 continue;
@@ -247,11 +257,21 @@ class OzelEkipmanTipleri
         $metinler = fn ($l, int $max) => array_slice(array_values(array_filter(array_map(fn ($x) => trim((string) $x), (array) $l))), 0, $max);
         $anahtar = static::anahtar((string) ($m['dosya_adi'] ?? '')) ?: static::anahtar($ad);
 
+        // Hazır listedeki tipin kategorisi / periyodu ve afiş kaydı korunur (22.12.2026).
+        $periyot = (int) ($m['periyot_ay'] ?? 12);
+        foreach (config('isg.periyodik_kontrol.tipler', []) as $k => $liste) {
+            if ($hazir = collect($liste)->firstWhere('ad', $ad)) {
+                [$kategori, $periyot] = [$k, (int) $hazir['periyot_ay']];
+                break;
+            }
+        }
+        $anahtar = collect(config('ekipman_afis.tipler', []))->search(fn ($t) => $t['ad'] === $ad) ?: $anahtar;
+
         $tip = OzelEkipmanTipi::query()->firstOrNew(['ad' => $ad]);
         $tip->fill([
             'anahtar' => $tip->anahtar ?? $anahtar,
             'kategori' => $kategori,
-            'periyot_ay' => in_array((int) ($m['periyot_ay'] ?? 12), [3, 6, 12, 24, 36, 60], true) ? (int) $m['periyot_ay'] : 12,
+            'periyot_ay' => in_array($periyot, [3, 6, 12, 24, 36, 60], true) ? $periyot : 12,
             'standart' => Str::limit(trim((string) ($m['standart'] ?? '')), 190, ''),
             'deney' => Str::limit(trim((string) ($m['deney'] ?? '')), 190, ''),
             'kontrol_sorulari' => $metinler($m['kontrol_sorulari'] ?? [], 20),
@@ -266,7 +286,7 @@ class OzelEkipmanTipleri
             ->filter(fn ($b) => is_array($b) && filled($b['baslik'] ?? null))
             ->map(fn ($b) => ['baslik' => trim((string) $b['baslik']), 'aciklama' => trim((string) ($b['aciklama'] ?? '')), 'maddeler' => $metinler($b['maddeler'] ?? [], 12)])
             ->values()->all();
-        if ($bolumler) {
+        if ($bolumler && EkipmanKatalogu::talimatSablonlari($ad) === []) {
             EkipmanTalimatTaslagi::kaydet($ad, $bolumler);
         }
 
@@ -275,9 +295,13 @@ class OzelEkipmanTipleri
         $afis = (array) ($m['afis'] ?? []);
         $kkdListe = array_keys(config('ekipman_afis.kkd', []));
         $kkdNorm = array_combine(array_map([EkipmanKatalogu::class, 'norm'], $kkdListe), $kkdListe);
+        $eskiAfis = EkipmanAfisi::query()->where('anahtar', $tip->anahtar)->first();
+        if ($eskiAfis?->yaziVarMi() && $eskiAfis->grup !== self::AFIS_GRUBU) {
+            return;
+        }
         EkipmanAfisi::query()->updateOrCreate(['anahtar' => $tip->anahtar], [
             'ad' => $ad,
-            'grup' => self::AFIS_GRUBU,
+            'grup' => $eskiAfis->grup ?? config('ekipman_afis.tipler.'.$tip->anahtar.'.grup', self::AFIS_GRUBU),
             'yapin' => $metinler($afis['yapin'] ?? [], 8) ?: null,
             'yapmayin' => $metinler($afis['yapmayin'] ?? [], 6) ?: null,
             'kkd' => array_values(array_unique(array_filter(array_map(fn ($k) => $kkdNorm[EkipmanKatalogu::norm((string) $k)] ?? null, (array) ($afis['kkd'] ?? []))))),
@@ -347,7 +371,7 @@ class OzelEkipmanTipleri
 
         return OzelEkipmanTipi::query()->latest('id')->get()->map(function (OzelEkipmanTipi $t) use ($afisler, $baglar) {
             $afis = $afisler->get($t->anahtar);
-            $talimat = TalimatSablonu::query()->where('ekipman_tipi', $t->ad)->first();
+            $talimat = EkipmanKatalogu::talimatSablonlari($t->ad)[0] ?? null;
 
             return [
                 'tip' => $t,

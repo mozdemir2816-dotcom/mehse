@@ -11,6 +11,7 @@ use App\Models\TalimatSablonu;
 use App\Models\Tehlike;
 use App\Models\User;
 use App\Support\EkipmanKatalogu;
+use App\Support\IsgVerisi;
 use App\Support\OzelEkipmanTipleri;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
@@ -27,6 +28,7 @@ class TopluMakinePaketiTest extends TestCase
     {
         parent::setUp();
         OzelEkipmanTipleri::onbellegiTemizle();
+        IsgVerisi::sifirla();
         $this->uzman = User::factory()->create(['rol' => 'sahip']);
         $this->actingAs($this->uzman);
     }
@@ -91,6 +93,45 @@ class TopluMakinePaketiTest extends TestCase
         OzelEkipmanTipleri::kur($this->cevap());
         $this->assertSame(1, Tehlike::where('bolum', 'Karot Makinesi')->count());
         $this->assertSame(1, OzelEkipmanTipi::count());
+    }
+
+    public function test_hazir_listedeki_formsuz_tipte_eksik_parcalar_kurulur(): void
+    {
+        $ad = 'İskele (Cephe / Mobil / Asma)';
+        $firma = Firma::factory()->for($this->uzman)->create();
+        $this->assertNull(EkipmanKatalogu::kontrolFormu($ad));
+        $this->assertSame([$ad], OzelEkipmanTipleri::ayir($ad)['yeni']);
+
+        $sonuc = OzelEkipmanTipleri::kur($this->cevap($ad));
+
+        $this->assertSame([$ad], $sonuc['kurulan']);
+        $this->assertSame([], $sonuc['hatalar']);
+        $this->assertSame(['Karot ucu sağlam mı?', 'Su soğutma hattı çalışıyor mu?'], EkipmanKatalogu::kontrolFormu($ad)['sorular']);
+        // Katalogdaki iki talimat durur, yenisi yazılmaz.
+        $this->assertSame(0, TalimatSablonu::where('ekipman_tipi', $ad)->count());
+        $this->assertCount(2, EkipmanKatalogu::talimatSablonlari($ad));
+        // Afiş yazısı hazır 'iskele' kaydına gider; periyot ve seçim listesi değişmez.
+        $this->assertSame(['Ucu sıkın', 'Suyu açın'], EkipmanAfisi::where('anahtar', 'iskele')->value('yapin'));
+        $this->assertSame(1, EkipmanAfisi::where('ad', $ad)->count());
+        $this->assertSame(6, OzelEkipmanTipi::where('ad', $ad)->value('periyot_ay'));
+        $this->assertSame(1, collect(config('isg.periyodik_kontrol.tipler'))->flatten(1)->where('ad', $ad)->count());
+        $this->assertNotNull(OzelEkipmanTipleri::durumlar()[0]['talimat']);
+        $this->assertSame(1, Tehlike::where('bolum', $ad)->count());
+
+        // Ayar önbelleği tipi zaten içerse de (canlı) form bir sonraki açılışta yüklenir.
+        IsgVerisi::sifirla();
+        OzelEkipmanTipleri::configeEkle();
+        $this->assertNotNull(EkipmanKatalogu::kontrolFormu($ad));
+        $this->assertSame([], OzelEkipmanTipleri::ayir($ad)['yeni']);
+    }
+
+    public function test_hazir_afis_yazisinin_ustune_yazilmaz(): void
+    {
+        EkipmanAfisi::create(['anahtar' => 'iskele', 'ad' => 'İskele (Cephe / Mobil / Asma)', 'yapin' => ['Eski madde'], 'yapmayin' => ['Eski yasak']]);
+
+        OzelEkipmanTipleri::kur($this->cevap('İskele (Cephe / Mobil / Asma)'));
+
+        $this->assertSame(['Eski madde'], EkipmanAfisi::where('anahtar', 'iskele')->value('yapin'));
     }
 
     public function test_config_te_olan_tip_ve_bozuk_json_kurulmaz(): void
