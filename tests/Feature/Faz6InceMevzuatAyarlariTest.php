@@ -21,18 +21,17 @@ use App\Models\KkdZimmet;
 use App\Models\OrtamOlcumu;
 use App\Models\RamakKalaBildirimi;
 use App\Models\RiskDegerlendirmesi;
-use App\Models\Teblig;
 use App\Models\User;
 use App\Models\Ziyaretci;
 use App\Policies\TebligPolicy;
 use App\Support\KkdStok;
 use App\Support\TebligServisi;
 use Filament\Facades\Filament;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
-use LogicException;
 use Tests\TestCase;
 
 class Faz6InceMevzuatAyarlariTest extends TestCase
@@ -155,7 +154,7 @@ class Faz6InceMevzuatAyarlariTest extends TestCase
         $t2->refresh();
 
         $this->assertFalse((new TebligPolicy)->dispute($hesap, $t2));
-        $this->expectException(LogicException::class);
+        $this->expectException(AuthorizationException::class);
         TebligServisi::itirazEt($t2, $this->uzman, 'Ali İşveren', 'Sonradan vazgeçtim itiraz ediyorum.');
     }
 

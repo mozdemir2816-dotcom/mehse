@@ -82,7 +82,7 @@ class SidebarBesGrupTest extends TestCase
             ->map(fn ($item) => ['etiket' => $item->getLabel(), 'url' => $item->getUrl()])
             ->values();
 
-        $this->assertCount(8, $isyeriLinkler);
+        $this->assertCount(9, $isyeriLinkler);
 
         foreach ($isyeriLinkler as $link) {
             $yanit = $this->get($link['url']);

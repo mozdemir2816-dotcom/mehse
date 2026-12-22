@@ -92,18 +92,20 @@ return [
     // 6331 m.26 idari para cezası taban tutarları (TL). Her yıl yeniden değerleme oranıyla değişir:
     // 'yil' geçince Ceza/Tebliğ sayfası ve Bildirim Merkezi uyarır (App\Support\YilBasiVeriKontrolu).
     // Yeni yıl tutarlarını resmî tebliğden güncelleyin ve 'yil' değerini yükseltin — tahminle girmeyin.
+    // 2027: 2026 tutarları × %27,83 yeniden değerleme (VUK GT Sıra No 599, RG 24.11.2026/33440),
+    // 5326 s. Kabahatler K. m.17/7 gereği 1 TL'ye kadar kesirler atıldı.
     'ipc_taban_tutarlar' => [
-        'yil' => 2026,
+        'yil' => 2027,
         'kalemler' => [
-            'Risk Değerlendirmesi Yaptırmama' => ['tutar' => 88663, 'carpanli' => true],
-            'İSG Hizmeti Sağlamama' => ['tutar' => 147742, 'carpanli' => true],
-            'Acil Durum Planı Eksikliği' => ['tutar' => 29524, 'carpanli' => true],
-            'İş Kazası/Meslek Hastalığı Bildirim İhlali' => ['tutar' => 59095, 'carpanli' => true],
-            'Sağlık Gözetimi Yaptırmama' => ['tutar' => 29524, 'carpanli' => false],
-            'Eğitim / Bilgilendirme Eksikliği' => ['tutar' => 11977, 'carpanli' => false],
-            'Çalışan Temsilcisi / Kurul Eksikliği' => ['tutar' => 59095, 'carpanli' => true],
-            'Koruyucu / Önleyici Tedbir Eksikliği' => ['tutar' => 59095, 'carpanli' => true],
-            'Durdurma Kararına Uymama' => ['tutar' => 295890, 'carpanli' => true],
+            'Risk Değerlendirmesi Yaptırmama' => ['tutar' => 113337, 'carpanli' => true],
+            'İSG Hizmeti Sağlamama' => ['tutar' => 188858, 'carpanli' => true],
+            'Acil Durum Planı Eksikliği' => ['tutar' => 37740, 'carpanli' => true],
+            'İş Kazası/Meslek Hastalığı Bildirim İhlali' => ['tutar' => 75541, 'carpanli' => true],
+            'Sağlık Gözetimi Yaptırmama' => ['tutar' => 37740, 'carpanli' => false],
+            'Eğitim / Bilgilendirme Eksikliği' => ['tutar' => 15310, 'carpanli' => false],
+            'Çalışan Temsilcisi / Kurul Eksikliği' => ['tutar' => 75541, 'carpanli' => true],
+            'Koruyucu / Önleyici Tedbir Eksikliği' => ['tutar' => 75541, 'carpanli' => true],
+            'Durdurma Kararına Uymama' => ['tutar' => 378236, 'carpanli' => true],
         ],
     ],
 

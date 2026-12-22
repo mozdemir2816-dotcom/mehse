@@ -617,14 +617,14 @@ class SayfaRehberi
                 'ipucu' => 'KKD zimmet tutanağı çalışana verilen ekipmanın CE/EN standardını ve kullanım eğitiminin verildiğini belgeler.',
             ],
             Pages\CezaTeblig::class => [
-                'baslik' => 'Ceza, İhtar Tutanağı & 2026 İPC Hesaplayıcı',
+                'baslik' => 'Ceza, İhtar Tutanağı & 2027 İPC Hesaplayıcı',
                 'ozet' => 'Çalışana İSG ihtar tutanağı hazırlayın veya işverene 2026 yılı resmi 6331 m.26 İPC risk tebliği oluşturun.',
                 'adimlar' => [
                     'Tutanak türünü (Çalışana İhtar / İşverene İPC Tebliği) ve firmayı seçin.',
                     'İhtarlarda saha bulgusu fotoğraflarından kanıt ekleyin ve canlı imza alın; İPC\'de ilgili 6331 maddelerini işaretleyin.',
                     'Çalışan sayısı ve tehlike sınıfına göre hesaplanan resmi tutarla birlikte PDF çıktısını alın.',
                 ],
-                'ipucu' => '2026 İPC tutarları çalışan sayısı (1–9, 10–49, 50+) ve tehlike sınıfı katsayısına göre otomatik hesaplanır.',
+                'ipucu' => '2027 İPC tutarları çalışan sayısı (1–9, 10–49, 50+) ve tehlike sınıfı katsayısına göre otomatik hesaplanır.',
             ],
             Pages\GeciciGorevlendirme::class => [
                 'baslik' => 'Geçici Görevlendirme & Dış Saha Görev Emri',

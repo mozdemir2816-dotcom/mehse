@@ -101,9 +101,8 @@ class Paket3MevzuatVeUiTest extends TestCase
             'maddeler' => [['tespit' => 'Topraklama eksik', 'oneri' => 'Pano topraklanmalı', 'oncelik' => 'yuksek']],
         ]);
         $defterHtml = view('pdf.tespit-oneri-defteri', ['defter' => $defter, 'firma' => $this->firma])->render();
-        $this->assertStringContainsString('3 Nüsha Dağılımı', $defterHtml);
-        $this->assertStringContainsString('1. Nüsha: İşveren', $defterHtml);
-        $this->assertStringContainsString('3. Nüsha: Onaylı Defter Koçanı', $defterHtml);
+        // 3 nüsha dağıtım kutusu a8db0731'de (Faz 5) bilerek kaldırıldı; PDF onaylı deftere işlenmek üzere hazırlanır.
+        $this->assertStringContainsString('Topraklama eksik', $defterHtml);
 
         // Saha Denetimi İşveren / Sorumlu Tebellüğ İmzası
         $denetim = SahaDenetimi::create([

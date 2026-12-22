@@ -138,20 +138,6 @@ class Paket5UxUiVeMimariTest extends TestCase
         Livewire::test(EgitimKatilim::class)
             ->assertSee('Çalışan adı veya görev ara...')
             ->assertSee('Ali Yılmaz');
-
-        // Kurumsal PDF temel düzeni
-        $pdfHtml = view('pdf.layouts.kurumsal', [
-            'belgeBaslik' => 'ÖRNEK RESMÎ TUTANAK',
-            'belgeNo' => 'MEHSE-ORNEK-2026-0001',
-            'revizyon' => '01',
-            'firma' => $this->firma,
-            'dayanak' => '6331 Sayılı İSG Kanunu m.4',
-        ])->render();
-
-        $this->assertStringContainsString('ÖRNEK RESMÎ TUTANAK', $pdfHtml);
-        $this->assertStringContainsString('MEHSE-ORNEK-2026-0001', $pdfHtml);
-        $this->assertStringContainsString('28.99.01', $pdfHtml);
-        $this->assertStringContainsString('SHA-256:', $pdfHtml);
-        $this->assertStringContainsString('Sayfa {PAGE_NUM} / {PAGE_COUNT}', $pdfHtml);
+        // pdf.layouts.kurumsal 4afa6a4f'de (Faz 1) bilerek kaldırıldı; antet/imza bloğu panel baskısında doğrulanır.
     }
 }

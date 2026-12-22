@@ -41,7 +41,7 @@
         <a href="{{ route('araclar.tehlike') }}" class="sekme {{ $aktifArac === 'tehlike' ? 'aktif' : '' }}">🔍 Tehlike Sınıfı</a>
         <a href="{{ route('araclar.sure') }}" class="sekme {{ $aktifArac === 'sure' ? 'aktif' : '' }}">⏱ İSG Süre</a>
         <a href="{{ route('araclar.kso') }}" class="sekme {{ $aktifArac === 'kso' ? 'aktif' : '' }}">📊 Kaza Oranları</a>
-        <a href="{{ route('araclar.ipc') }}" class="sekme {{ $aktifArac === 'ipc' ? 'aktif' : '' }}">⚖️ 2026 İPC Ceza</a>
+        <a href="{{ route('araclar.ipc') }}" class="sekme {{ $aktifArac === 'ipc' ? 'aktif' : '' }}">⚖️ 2027 İPC Ceza</a>
         <a href="{{ route('araclar.ekip') }}" class="sekme {{ $aktifArac === 'ekip' ? 'aktif' : '' }}">🧯 İlkyardım &amp; Ekip</a>
         <a href="{{ route('araclar.risk') }}" class="sekme {{ $aktifArac === 'risk' ? 'aktif' : '' }}">🎯 Fine-Kinney / 5×5</a>
     </div>
@@ -148,12 +148,12 @@
                 </div>
             </div>
             <div style="margin-top:1rem;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:.5rem;font-size:.86rem">
-                <label style="display:flex;gap:.45rem;align-items:center;margin:0"><input type="checkbox" class="ipc-kalem" data-taban="88663" data-aylik="1" checked onchange="hesaplaIpc()" style="width:auto"> İGU Görevlendirmemek (md.26/1-b · her ay)</label>
-                <label style="display:flex;gap:.45rem;align-items:center;margin:0"><input type="checkbox" class="ipc-kalem" data-taban="88663" data-aylik="1" checked onchange="hesaplaIpc()" style="width:auto"> İşyeri Hekimi Görevlendirmemek (md.26/1-b · her ay)</label>
-                <label style="display:flex;gap:.45rem;align-items:center;margin:0"><input type="checkbox" class="ipc-kalem" data-taban="53197" data-aylik="1" checked onchange="hesaplaIpc()" style="width:auto"> Risk Değerlendirmesi Yapmamak (md.26/1-ç · devam eden her ay)</label>
-                <label style="display:flex;gap:.45rem;align-items:center;margin:0"><input type="checkbox" class="ipc-kalem" data-taban="17731" data-aylik="1" onchange="hesaplaIpc()" style="width:auto"> Acil Durum Planı / Tatbikat Eksik (md.26/1-d · her ay)</label>
-                <label style="display:flex;gap:.45rem;align-items:center;margin:0"><input type="checkbox" class="ipc-kalem" data-taban="35462" data-aylik="0" onchange="hesaplaIpc()" style="width:auto"> Periyodik Kontrol Eksik / Uygunsuz</label>
-                <label style="display:flex;gap:.45rem;align-items:center;margin:0"><input type="checkbox" class="ipc-kalem" data-taban="17731" data-aylik="0" onchange="hesaplaIpc()" style="width:auto"> Çalışan Temsilcisi Atamamak (md.26/1-i)</label>
+                <label style="display:flex;gap:.45rem;align-items:center;margin:0"><input type="checkbox" class="ipc-kalem" data-taban="113337" data-aylik="1" checked onchange="hesaplaIpc()" style="width:auto"> İGU Görevlendirmemek (md.26/1-b · her ay)</label>
+                <label style="display:flex;gap:.45rem;align-items:center;margin:0"><input type="checkbox" class="ipc-kalem" data-taban="113337" data-aylik="1" checked onchange="hesaplaIpc()" style="width:auto"> İşyeri Hekimi Görevlendirmemek (md.26/1-b · her ay)</label>
+                <label style="display:flex;gap:.45rem;align-items:center;margin:0"><input type="checkbox" class="ipc-kalem" data-taban="68001" data-aylik="1" checked onchange="hesaplaIpc()" style="width:auto"> Risk Değerlendirmesi Yapmamak (md.26/1-ç · devam eden her ay)</label>
+                <label style="display:flex;gap:.45rem;align-items:center;margin:0"><input type="checkbox" class="ipc-kalem" data-taban="22665" data-aylik="1" onchange="hesaplaIpc()" style="width:auto"> Acil Durum Planı / Tatbikat Eksik (md.26/1-d · her ay)</label>
+                <label style="display:flex;gap:.45rem;align-items:center;margin:0"><input type="checkbox" class="ipc-kalem" data-taban="45331" data-aylik="0" onchange="hesaplaIpc()" style="width:auto"> Periyodik Kontrol Eksik / Uygunsuz</label>
+                <label style="display:flex;gap:.45rem;align-items:center;margin:0"><input type="checkbox" class="ipc-kalem" data-taban="22665" data-aylik="0" onchange="hesaplaIpc()" style="width:auto"> Çalışan Temsilcisi Atamamak (md.26/1-i)</label>
             </div>
             <div class="izgara" style="margin-top:1.1rem">
                 <div class="sonuc"><span>6331 m.26/2 Çarpanı</span><b id="out-ipc-carpan">—</b></div>

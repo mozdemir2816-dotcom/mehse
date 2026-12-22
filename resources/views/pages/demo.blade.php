@@ -88,7 +88,7 @@
         <h2 style="margin:0 0 .3rem;font-size:1.05rem">Sanal Müfettiş — 6331 Sayılı Kanun İPC Risk Simülasyonu</h2>
         <p style="margin:0 0 .9rem;font-size:.82rem;color:#64748b">Örnek: Çok Tehlikeli · 64 Çalışan (3,0× kademeli çarpan). "Uygun Değil" çıkan periyodik kontrol tamamlanmış sayılmaz.</p>
         <table>
-            <thead><tr><th>Madde</th><th>Yükümlülük</th><th>Durum</th><th>Tahmini 2026 İPC Riski</th></tr></thead>
+            <thead><tr><th>Madde</th><th>Yükümlülük</th><th>Durum</th><th>Tahmini 2027 İPC Riski</th></tr></thead>
             <tbody>
                 <tr><td>RISK-001</td><td>Risk Değerlendirmesi (v2 İmzalı &amp; Kilitli)</td><td><span class="rozet" style="background:#dcfce7;color:#15803d">✓ Uyumlu</span></td><td>0 ₺</td></tr>
                 <tr><td>EQP-001</td><td>Periyodik Kontrol (1 vinç sonucu: <strong>UYGUN DEĞİL</strong>)</td><td><span class="rozet" style="background:#fee2e2;color:#b91c1c">✕ Uygunsuz</span></td><td><strong>106.386 ₺ – 319.158 ₺</strong></td></tr>

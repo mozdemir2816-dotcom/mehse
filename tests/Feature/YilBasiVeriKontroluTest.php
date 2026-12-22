@@ -41,6 +41,6 @@ class YilBasiVeriKontroluTest extends TestCase
     {
         $kalemler = config('isg.ipc_taban_tutarlar.kalemler');
         $this->assertCount(9, $kalemler);
-        $this->assertSame(88663, $kalemler['Risk Değerlendirmesi Yaptırmama']['tutar']);
+        $this->assertSame(113337, $kalemler['Risk Değerlendirmesi Yaptırmama']['tutar']);
     }
 }

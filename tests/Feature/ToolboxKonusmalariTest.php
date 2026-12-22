@@ -3,10 +3,13 @@
 namespace Tests\Feature;
 
 use App\Filament\Pages\ToolboxKonusmalari;
+use App\Models\Firma;
 use App\Models\ToolboxKonusmasi;
 use App\Models\User;
+use App\Support\KomutaFirma;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -100,5 +103,20 @@ class ToolboxKonusmalariTest extends TestCase
             $yol = base_path('storage/app/public/toolbox-konusmalari/'.$o['dosya_adi']);
             $this->assertFileExists($yol, "Dosya bulunamadı: {$o['dosya_adi']}");
         }
+    }
+
+    public function test_uclu_paket_zip_atanmis_uzman_firmasiyla_indirilir(): void
+    {
+        $sahip = User::factory()->create();
+        $firma = Firma::factory()->for($sahip)->create();
+        $uzman = User::factory()->kisitli()->create();
+        $uzman->sayfaYetkileri()->create(['sayfa_anahtari' => \App\Support\SayfaKatalogu::anahtar('ToolboxKonusmalari')]);
+        DB::table('kullanici_firmalar')->insert(['user_id' => $uzman->id, 'firma_id' => $firma->id]);
+        $this->actingAs($uzman);
+        KomutaFirma::sec($firma->id);
+
+        Livewire::test(ToolboxKonusmalari::class)
+            ->call('ucluPaketIndir', 'yuksekte_calisma')
+            ->assertFileDownloaded();
     }
 }

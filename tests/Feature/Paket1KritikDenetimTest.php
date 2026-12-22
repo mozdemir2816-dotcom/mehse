@@ -6,23 +6,21 @@ use App\Filament\Pages\IseDonusBelgesi as IseDonusSayfasi;
 use App\Filament\Pages\IsIzinFormu as IsIzinSayfasi;
 use App\Filament\Pages\MeslekHastaligiBildirimi as MeslekHastaligiSayfasi;
 use App\Filament\Pages\SertifikaOlustur as SertifikaSayfasi;
-use App\Filament\Pages\UzaktanEgitimAtama;
-use App\Filament\Pages\UzaktanEgitimTakip;
 use App\Models\Calisan;
 use App\Models\EgitimAtamasi;
 use App\Models\EgitimPaketi;
 use App\Models\Firma;
-use App\Models\IsEkipmani;
 use App\Models\IseDonusBelgesi;
+use App\Models\IsEkipmani;
 use App\Models\IsgProfesyoneli;
 use App\Models\IsIzinFormu;
 use App\Models\IsKazasiRaporu;
+use App\Models\PeriyodikKontrol;
 use App\Models\SaglikGozetimi;
 use App\Models\Sertifika;
 use App\Models\Taseron;
 use App\Models\User;
 use App\Support\EgitimTakibi;
-use App\Support\EkipmanEk3Meta;
 use App\Support\SgkBildirimSayaci;
 use App\Support\TaseronKoordinasyonUretici;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -163,7 +161,7 @@ class Paket1KritikDenetimTest extends TestCase
         // Periyodik kontrol PDF şablonunda EKİPNET / TÜRKAK / Ağır kusur görünür
         $html = view('pdf.periyodik-kontrol', [
             'firma' => $this->firma,
-            'kontrol' => new \App\Models\PeriyodikKontrol(['belge_no' => 'PK-2026-001']),
+            'kontrol' => new PeriyodikKontrol(['belge_no' => 'PK-2026-001']),
             'ekipmanlar' => collect([$ekipman]),
             'durumSayilari' => ['gecikti' => 0, 'yaklasan' => 0, 'uygun' => 0, 'uygun_degil' => 1, 'planlanmadi' => 0],
             'sadeceGeciken' => false,
@@ -330,6 +328,9 @@ class Paket1KritikDenetimTest extends TestCase
         $this->assertNull($atama->ih_onay_at);
 
         // EgitimTakibi: iş kazası sonrası (Yön. m.6/4) ve 6 ay+ çalışma arası sonrası (Yön. m.6/5) tekrar eğitimi bayrağı
+        // Yukarıdaki sertifikalar da yenileme takibine yansır; eğitim tarihlerini kazadan önceye çek.
+        $sEslesen->update(['egitim_tarihleri' => [now()->subMonths(6)->toDateString()]]);
+        $sFarkli->update(['egitim_tarihleri' => [now()->subMonths(6)->toDateString()]]);
         $calisan->egitimKayitlari()->create(['tur' => EgitimTakibi::TEMEL_TUR, 'tarih' => now()->subMonths(6)]);
         IsKazasiRaporu::create([
             'firma_id' => $this->firma->id,

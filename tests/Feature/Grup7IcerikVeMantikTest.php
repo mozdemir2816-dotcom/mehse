@@ -77,7 +77,7 @@ class Grup7IcerikVeMantikTest extends TestCase
             'firma' => $this->firma,
             'sonuclar' => config('isg.ortam_olcum.sonuclar'),
         ])->render();
-        $this->assertStringContainsString('Yetki: İSGÜM-1234', $html);
+        $this->assertStringContainsString('Yetki/TÜRKAK: İSGÜM-1234', $html);
     }
 
     public function test_periyodik_kontrol_ekipnet_kaydi_ve_komuta_firma_paylasimi(): void

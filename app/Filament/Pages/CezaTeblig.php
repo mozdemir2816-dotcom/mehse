@@ -297,7 +297,7 @@ class CezaTeblig extends Page
     }
 
     /**
-     * 2026 yılı 6331 m.26 taban idari para cezası referans tutarları (TL) — firmanın
+     * config('isg.ipc_taban_tutarlar.yil') yılı 6331 m.26 taban idari para cezası referans tutarları (TL) — firmanın
      * çalışan sayısı ve tehlike sınıfı çarpanı uygulanmış olarak döner.
      */
     public function ipcMaddeTutari(string $baslik): ?float

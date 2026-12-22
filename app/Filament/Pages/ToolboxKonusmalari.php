@@ -2,8 +2,14 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Concerns\SinirliErisim;
+use App\Models\Firma;
 use App\Models\ToolboxKonusmasi;
+use App\Support\KomutaFirma;
+use App\Support\ToolboxKartlari;
+use App\Support\UcluSahaPaketi;
 use BackedEnum;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\FileUpload;
@@ -13,11 +19,11 @@ use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Livewire\Attributes\Computed;
 use Livewire\WithFileUploads;
 use UnitEnum;
 
-use App\Filament\Concerns\SinirliErisim;
 /**
  * Toolbox Konuşması (İş Başı Konuşması) — uzmanın sahada kullandığı hazır kısa
  * güvenlik brifingi metinlerinin kişisel kütüphanesi. Firma bağımsız; Word/PDF/
@@ -25,8 +31,7 @@ use App\Filament\Concerns\SinirliErisim;
  */
 class ToolboxKonusmalari extends Page
 {
-    use \App\Filament\Concerns\SinirliErisim;
-
+    use SinirliErisim;
     use WithFileUploads;
 
     protected string $view = 'filament.pages.toolbox-konusmalari';
@@ -58,7 +63,7 @@ class ToolboxKonusmalari extends Page
     {
         $ara = mb_strtolower(trim($this->kartArama));
 
-        return collect(\App\Support\ToolboxKartlari::liste())
+        return collect(ToolboxKartlari::liste())
             ->filter(fn (array $k) => $this->kartKategori === 'tumu' || ($k['kategori'] ?? '') === $this->kartKategori)
             ->filter(fn (array $k) => $ara === '' || str_contains(mb_strtolower($k['baslik'].' '.implode(' ', $k['maddeler'])), $ara))
             ->all();
@@ -70,7 +75,7 @@ class ToolboxKonusmalari extends Page
     {
         $ara = mb_strtolower(trim($this->paketArama));
 
-        return collect(\App\Support\UcluSahaPaketi::konular())
+        return collect(UcluSahaPaketi::konular())
             ->filter(fn (array $k) => $ara === '' || str_contains(mb_strtolower($k['ad'].' '.$k['kategori']), $ara))
             ->all();
     }
@@ -78,24 +83,25 @@ class ToolboxKonusmalari extends Page
     /** 35 konuluk bütünleşik 3'lü saha paketini (Özel Eğitim + Talimat + ToolBox) tek ZIP indirir. */
     public function ucluPaketIndir(string $anahtar)
     {
-        $firmaId = \App\Support\KomutaFirma::secili();
-        $firma = $firmaId ? \App\Models\Firma::where('user_id', Filament::auth()->id())->find($firmaId) : null;
+        $firmaId = KomutaFirma::oturumdaki();
+        $izinli = Filament::auth()->user()?->calismaFirmaIdleri() ?? [];
+        $firma = $firmaId && in_array($firmaId, $izinli) ? Firma::find($firmaId) : null;
 
-        return \App\Support\UcluSahaPaketi::zipIndir($anahtar, $firma);
+        return UcluSahaPaketi::zipIndir($anahtar, $firma);
     }
 
     /** Hazır kartın boş katılım imza föyü (A4 PDF, sahada elle imza için). */
     public function imzaFoyu(string $anahtar)
     {
-        $kart = \App\Support\ToolboxKartlari::liste()[$anahtar] ?? null;
+        $kart = ToolboxKartlari::liste()[$anahtar] ?? null;
 
         if (! $kart) {
             return null;
         }
 
-        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('pdf.toolbox-imza-foyu', ['kart' => $kart])->setPaper('a4');
+        $pdf = Pdf::loadView('pdf.toolbox-imza-foyu', ['kart' => $kart])->setPaper('a4');
 
-        return response()->streamDownload(fn () => print ($pdf->output()), 'toolbox-imza-foyu-'.\Illuminate\Support\Str::slug($kart['baslik']).'.pdf');
+        return response()->streamDownload(fn () => print ($pdf->output()), 'toolbox-imza-foyu-'.Str::slug($kart['baslik']).'.pdf');
     }
 
     /** @return Collection<int, ToolboxKonusmasi> */

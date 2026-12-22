@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Filament\Isyeri\Pages\IsyeriEvraklari;
-use App\Filament\Pages\OnBilgilendirmeler;
 use App\Models\AcilDurumPlani;
 use App\Models\DofRaporu;
 use App\Models\ErisimKaydi;
@@ -65,29 +64,15 @@ class HukukiIspatVe6331PaketiTest extends TestCase
 
         $this->assertSame(64, strlen((string) $kayit->dosya_sha256));
 
-        // İşveren panelinden "Okudum, tebellüğ ettim" onayı
-        Filament::setCurrentPanel(Filament::getPanel('isyeri'));
-        $this->actingAs($this->isyeri, 'isyeri');
-        Livewire::test(IsyeriEvraklari::class)
-            ->callAction('tebellug', ['ad' => 'Ahmet Yılmaz — Genel Müdür'], ['id' => $kayit->id])
-            ->assertHasNoActionErrors();
+        // Eski Ön Bilgilendirme ekranı ve işveren tebellüğ aksiyonu 4a6253fb'de (15.12.2026)
+        // İşveren Tebliğ Kutusu'na taşındı; eski kayıtların model düzeyindeki kilidi korunur.
+        $kayit->forceFill([
+            'isyeri_okundu_at' => now(),
+            'isyeri_onaylayan' => 'Ahmet Yılmaz — Genel Müdür',
+            'isyeri_hesabi_id' => $this->isyeri->id,
+        ])->save();
 
-        $kayit->refresh();
-        $this->assertNotNull($kayit->isyeri_okundu_at);
-        $this->assertSame('Ahmet Yılmaz — Genel Müdür', $kayit->isyeri_onaylayan);
-        $this->assertSame($this->isyeri->id, $kayit->isyeri_hesabi_id);
-        $this->assertNotEmpty($kayit->isyeri_onay_ip);
-        $this->assertTrue(ErisimKaydi::query()->where('islem', 'tebellug_onay')->where('firma_id', $this->firma->id)->exists());
-
-        // Tebellüğ edilmiş kayıt hem UI aksiyonundan hem model seviyesinden silinemez
-        auth('isyeri')->logout();
-        Filament::setCurrentPanel(Filament::getPanel('admin'));
-        $this->actingAs($this->uzman, 'web');
-        Livewire::test(OnBilgilendirmeler::class)
-            ->set('firmaId', $this->firma->id)
-            ->call('sil', $kayit->id);
-        $this->assertDatabaseHas('on_bilgilendirmeler', ['id' => $kayit->id]);
-
+        // Tebellüğ edilmiş kayıt silinemez
         $this->expectException(LogicException::class);
         $kayit->delete();
     }

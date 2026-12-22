@@ -13,6 +13,7 @@ use App\Support\IsbasiEgitimTutanagiUretici;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Livewire\Livewire;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Tests\TestCase;
@@ -205,10 +206,10 @@ class IsbasiEgitimTest extends TestCase
         ])->render();
 
         $this->assertStringContainsString('Zeynep Kaya', $html);
-        // Katılımcı sayısı 10'dan az olsa da katılım tablosunda en az 10 satır
-        // olur: kunye tablosunun 3 satırı + katılım tablosunun 1 başlık +
-        // 10 veri satırı + alt imza tablosunun 1 satırı = toplam 15 <tr>.
-        $this->assertSame(15, substr_count($html, '<tr>'));
+        // Katılımcı sayısı 10'dan az olsa da katılım tablosunda en az 10 satır olur:
+        // 1 başlık + en az 10 veri satırı (şablon şu an 12 boş satır basar). Künye / imza tabloları sayılmaz.
+        $katilimTablosu = Str::between($html, '<table class="katilim">', '</table>');
+        $this->assertGreaterThanOrEqual(11, substr_count($katilimTablosu, '<tr>'));
     }
 
     public function test_gecmis_tutanak_silinir(): void

@@ -228,7 +228,7 @@ class Faz0GuvenlikVeKritikHatalarTest extends TestCase
 
         $this->get('/araclar/ipc-ceza-hesaplama')
             ->assertOk()
-            ->assertSee('data-taban="88663"', false)
+            ->assertSee('data-taban="113337"', false)
             ->assertDontSee('data-max="177326"', false);
     }
 

@@ -373,7 +373,7 @@
                                 </span>
                                 @if ($maddeTutar)
                                     <span style="font-size:.74rem;font-weight:700;color:var(--mt-uyari, #b45309);background:rgb(180 83 9 / .12);padding:.1rem .45rem;border-radius:999px">
-                                        2026 Referans: {{ number_format($maddeTutar, 0, ',', '.') }} TL
+                                        {{ config('isg.ipc_taban_tutarlar.yil') }} Referans: {{ number_format($maddeTutar, 0, ',', '.') }} TL
                                     </span>
                                 @endif
                             </div>

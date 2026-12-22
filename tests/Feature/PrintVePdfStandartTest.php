@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Pages\RiskSihirbazi;
 use App\Models\Firma;
 use App\Models\IsgProfesyoneli;
 use App\Models\User;
@@ -74,47 +75,8 @@ class PrintVePdfStandartTest extends TestCase
         $this->assertStringContainsString('width: 33.33% !important;', $printCss);
     }
 
-    public function test_kurumsal_antet_ve_resmi_imza_blogu_standartlara_uygun_render_edilir(): void
-    {
-        $pdfHtml = view('pdf.layouts.kurumsal', [
-            'belgeBaslik' => 'SAHA GÖZLEM VE DÜZELTİCİ ÖNLEYİCİ FAALİYET (DÖF) RAPORU',
-            'belgeNo' => 'MEHSE-DOF-2026-0001',
-            'revizyon' => '01',
-            'yayinTarihi' => '08.12.2026',
-            'firma' => $this->firma,
-            'imzaBlogu' => true,
-        ])->render();
-
-        // 3 sütunlu kurumsal antet (%20 / %55 / %25)
-        $this->assertStringContainsString('kurumsal-antet', $pdfHtml);
-        $this->assertStringContainsString('width:20%', $pdfHtml);
-        $this->assertStringContainsString('width:55%', $pdfHtml);
-        $this->assertStringContainsString('width:25%', $pdfHtml);
-        $this->assertStringContainsString('SAHA GÖZLEM VE DÜZELTİCİ ÖNLEYİCİ FAALİYET (DÖF) RAPORU', $pdfHtml);
-        $this->assertStringContainsString('MEHSE-DOF-2026-0001', $pdfHtml);
-        $this->assertStringContainsString('25.11.01', $pdfHtml);
-        $this->assertStringContainsString('Çok Tehlikeli', $pdfHtml);
-
-        // 3 sütunlu resmi imza bloğu
-        $this->assertStringContainsString('signature-block', $pdfHtml);
-        $this->assertStringContainsString('Hazırlayan / İSG Uzmanı', $pdfHtml);
-        $this->assertStringContainsString('Mehmet Özdemir', $pdfHtml);
-        $this->assertStringContainsString('İşyeri Hekimi', $pdfHtml);
-        $this->assertStringContainsString('Dr. Ayşe Demir', $pdfHtml);
-        $this->assertStringContainsString('Onaylayan / İşveren veya Vekili', $pdfHtml);
-        $this->assertStringContainsString('Hasan Yılmaz', $pdfHtml);
-
-        // Yatay A4 seçeneği
-        $yatayHtml = view('pdf.layouts.kurumsal', [
-            'belgeBaslik' => 'RİSK DEĞERLENDİRME RAPORU',
-            'belgeNo' => 'MEHSE-RISK-2026-0001',
-            'firma' => $this->firma,
-            'yatay' => true,
-        ])->render();
-
-        $this->assertStringContainsString('size: A4 landscape;', $yatayHtml);
-        $this->assertStringContainsString('margin: 10mm;', $yatayHtml);
-    }
+    // pdf.layouts.kurumsal 4afa6a4f'de (Faz 1) bilerek kaldırıldı; antet ve imza bloğu
+    // aşağıdaki panel baskısı testinde doğrulanır.
 
     public function test_panel_sayfalari_baski_icin_antet_imza_ve_yatay_yonlendirme_icerir(): void
     {
@@ -124,7 +86,7 @@ class PrintVePdfStandartTest extends TestCase
             ->assertSee('kurumsal-antet', false)
             ->assertSee('signature-block', false);
 
-        $this->get(\App\Filament\Pages\RiskSihirbazi::getUrl())
+        $this->get(RiskSihirbazi::getUrl())
             ->assertOk()
             ->assertSee('print-landscape', false)
             ->assertSee('kurumsal-antet', false)

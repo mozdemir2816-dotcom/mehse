@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Filament\Pages;
+use App\Filament\Resources\RiskDegerlendirmesis\RiskDegerlendirmesiResource;
 use App\Models\User;
 use App\Support\SayfaAileleri;
 use Filament\Facades\Filament;
@@ -18,7 +19,7 @@ class MenuSadelestirmeTest extends TestCase
     use RefreshDatabase;
 
     /** 08.12.2026 (7719bb20) 5 gruplu menü: ailede kalıp kendi yan menü girişi de olan sayfalar. */
-    private const KENDI_GIRISI_OLANLAR = [Pages\TespitOneriDefteri::class, Pages\AcilDurumEkipleri::class, Pages\OlayKayitlari::class, Pages\KullaniciYonetimi::class];
+    private const KENDI_GIRISI_OLANLAR = [Pages\TespitOneriDefteri::class, Pages\AcilDurumEkipleri::class, Pages\OlayKayitlari::class, Pages\KullaniciYonetimi::class, Pages\IsverenTebligleri::class];
 
     protected function setUp(): void
     {
@@ -64,7 +65,7 @@ class MenuSadelestirmeTest extends TestCase
         }
 
         $this->assertContains(
-            \App\Filament\Resources\RiskDegerlendirmesis\RiskDegerlendirmesiResource::getRouteBaseName().'.*',
+            RiskDegerlendirmesiResource::getRouteBaseName().'.*',
             Pages\RiskSihirbazi::getNavigationItemActiveRoutePattern(),
         );
     }

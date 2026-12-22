@@ -2,20 +2,14 @@
 
 namespace Tests\Feature;
 
-use App\Filament\Pages\Ayarlar;
 use App\Filament\Pages\CariHesap;
 use App\Filament\Pages\CezaTeblig;
 use App\Filament\Pages\DokumanYonetimi;
 use App\Filament\Pages\EReetem;
 use App\Filament\Pages\HizliSahaBulgusu;
 use App\Filament\Pages\MuayeneFormu;
-use App\Filament\Pages\PeriyodikKontrol;
-use App\Filament\Pages\Profilim;
-use App\Filament\Pages\RiskSihirbazi;
 use App\Filament\Pages\SahaDenetimi;
-use App\Filament\Pages\SertifikaOlustur;
 use App\Filament\Pages\ZiyaretProgrami;
-use App\Models\CanliImza;
 use App\Models\Firma;
 use App\Models\IsEkipmani;
 use App\Models\SahaBulgusu;
@@ -106,7 +100,15 @@ class MehseIyilestirmelerTest extends TestCase
             ->assertSee('Temel İSG Eğitimi');
 
         // 09.12.2026 [G7]: sunucu gerçek PNG ister (sihirli bayt + boyut) — tuvalin ürettiği gibi gerçek bir PNG
-        $png = 'data:image/png;base64,'.base64_encode((function () { $g = imagecreatetruecolor(200, 80); for ($i = 0; $i < 40; $i++) { imageline($g, random_int(0, 199), random_int(0, 79), random_int(0, 199), random_int(0, 79), imagecolorallocate($g, random_int(0, 255), random_int(0, 255), random_int(0, 255))); } ob_start(); imagepng($g); return ob_get_clean(); })());
+        $png = 'data:image/png;base64,'.base64_encode((function () {
+            $g = imagecreatetruecolor(200, 80);
+            for ($i = 0; $i < 40; $i++) {
+                imageline($g, random_int(0, 199), random_int(0, 79), random_int(0, 199), random_int(0, 79), imagecolorallocate($g, random_int(0, 255), random_int(0, 255), random_int(0, 255)));
+            } ob_start();
+            imagepng($g);
+
+            return ob_get_clean();
+        })());
         $this->post(route('canli-imza.kaydet', ['token' => $imza->imza_token]), [
             'calisan_adi' => 'Ali Yılmaz',
             'calisan_tc' => '12345678901',
@@ -131,19 +133,20 @@ class MehseIyilestirmelerTest extends TestCase
         auth()->logout();
         $url = FirmaRiskBildirimQrUretici::bildirimAdresi($this->firma);
 
-        $this->get($url)->assertOk()->assertSee('Tehlike / Ramak Kala Bildir');
+        $this->get($url)->assertOk()->assertSee('Ramak Kala &amp; Tehlikeli Durum Bildirimi', false);
 
+        // 15.12.2026 birleşik /bildir/{token} formu: bölüm QR noktasından gelir.
         $this->post($url, [
-            'tur' => 'ramak_kala',
-            'bolum' => 'Pres Hattı',
-            'uygunsuzluk' => 'Koruyucu sensör gevşemiş, acil müdahale gerekiyor.',
+            'bildirim_turu' => 'ramak_kala',
+            'aciklama' => 'Koruyucu sensör gevşemiş, acil müdahale gerekiyor.',
             'aciliyet' => 'kritik',
-            'isimsiz' => 1,
+            'anonim' => 1,
         ])->assertRedirect();
 
         $this->assertDatabaseHas('saha_bulgulari', [
             'firma_id' => $this->firma->id,
-            'bolum' => 'Pres Hattı',
+            'kategori' => 'Ramak Kala',
+            'oncelik' => 'kritik',
             'kaynak' => 'qr',
         ]);
     }
@@ -187,7 +190,7 @@ class MehseIyilestirmelerTest extends TestCase
         auth()->logout();
         $this->get(route('mufettis.teftis', ['token' => $paylasim->token]))
             ->assertOk()
-            ->assertSee('SALT-OKUNUR TEFTİŞ ERİŞİMİ');
+            ->assertSee('SALT-OKUNUR 6331 TEFTİŞ DOSYASI');
 
         $this->assertSame(1, $paylasim->fresh()->erisim_sayisi);
     }
