@@ -71,7 +71,7 @@ class KurulToplantisi extends Page
 
     protected static ?string $title = 'İSG Kurulu';
 
-    protected static ?string $navigationLabel = 'Kurul & Temsilci Atamaları';
+    protected static ?string $navigationLabel = 'Kurul & Temsilci';
 
     #[Url(as: 'firma')]
     public ?int $firmaId = null;

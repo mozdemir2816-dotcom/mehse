@@ -913,9 +913,9 @@ class Profilim extends Page
                     return;
                 }
 
-                // [G2] KVKK m.6: Tıbbi belge indirmede sunucu tarafı hekim/DSP yetki doğrulaması.
+                // [G2] KVKK m.6: Tıbbi belge indirmede sunucu tarafı hekim yetki doğrulaması.
                 if (in_array($kaynak['model'], FirmaEvrakZipUretici::SAGLIK_SINIFLARI, true)) {
-                    abort_unless(Filament::auth()->user()?->tibbiVeriGorebilirMi(), 403, 'Tıbbi belgelere yalnızca İşyeri Hekimi veya DSP erişebilir.');
+                    abort_unless(Filament::auth()->user()?->tibbiVeriGorebilirMi(), 403, 'Tıbbi belgelere yalnızca İşyeri Hekimi erişebilir.');
                 }
 
                 $kayit = $kaynak['model']::query()

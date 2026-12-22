@@ -55,7 +55,7 @@ class AdminPanelProvider extends PanelProvider
      */
     private const NavGrupSirasi = [
         '1. Firma ve Yasal Kimlik',
-        '2. Zorunlu Plan ve Dokümanlar',
+        '2. Plan ve Dokümanlar',
         '3. Saha Denetim ve DÖF',
         '4. Eğitim ve Sağlık',
         '5. Tebliğ ve Raporlama',
@@ -78,7 +78,7 @@ class AdminPanelProvider extends PanelProvider
 
     /** Varsayılan kapalı başlayan gruplar — aktif sayfanın grubu otomatik açılır. */
     private const KapaliGruplar = [
-        '2. Zorunlu Plan ve Dokümanlar',
+        '2. Plan ve Dokümanlar',
         '4. Eğitim ve Sağlık',
         'Sistem',
         'Ayarlar ve Kütüphaneler',

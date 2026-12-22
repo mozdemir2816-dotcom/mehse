@@ -90,6 +90,12 @@ class Firma extends Model
                 );
             }
 
+            // NACE kodunu 6 haneli standart biçime (XX.XX.XX) normalize et ("02.10 01" -> "02.10.01").
+            if (filled($f->nace_kodu)) {
+                $f->nace_kodu = NaceKodu::normalizeKod((string) $f->nace_kodu)
+                    ?? preg_replace('/\s+/', ' ', trim((string) $f->nace_kodu));
+            }
+
             // Çalışan sayısı veya tehlike sınıfı değiştiğinde (ve katip_aylik_dk ayrıca elle değiştirilmediyse)
             // İGU aylık hizmet süresini yasal dakika × çalışan sayısından otomatik güncelle.
             if ($f->exists && $f->isDirty(['calisan_sayisi', 'tehlike_sinifi']) && ! $f->isDirty('katip_aylik_dk')) {

@@ -310,18 +310,19 @@ Route::post('/mehse/ayar/tema', function (Request $request) {
     return response()->noContent();
 })->middleware(['auth:web', 'role:admin,uzman,isyeri_hekimi'])->name('mehse.ayar.tema');
 
-// Profilim: uzmanın kaşe / imza görseli (yalnızca Uzman/Admin).
+// Profilim: uzmanın veya işyeri hekiminin kendi kaşe / imza görseli (Admin, Uzman, İşyeri Hekimi).
+Route::get('/mehse/ayar/uzman-gorsel/{tur}', function (Request $request, string $tur) {
+    abort_unless(in_array($tur, ['kase', 'imza'], true), 404);
+
+    $yol = $request->user()?->{$tur.'_gorseli'};
+    $disk = \Illuminate\Support\Facades\Storage::disk('public');
+    abort_unless($yol && $disk->exists($yol), 404);
+
+    return response()->file($disk->path($yol), ['Cache-Control' => 'private, max-age=300']);
+})->where('tur', 'kase|imza')->middleware(['auth:web', 'role:admin,uzman,isyeri_hekimi'])->name('mehse.uzman-gorsel');
+
+// Saha Gözlem PDF, Notlar ve Mevzuat Asistanı (yalnızca Uzman/Admin).
 Route::middleware(['auth:web,isyeri', 'role:admin,uzman'])->group(function () {
-    Route::get('/mehse/ayar/uzman-gorsel/{tur}', function (Request $request, string $tur) {
-        abort_unless(in_array($tur, ['kase', 'imza'], true), 404);
-
-        $yol = $request->user()?->{$tur.'_gorseli'};
-        $disk = \Illuminate\Support\Facades\Storage::disk('public');
-        abort_unless($yol && $disk->exists($yol), 404);
-
-        return response()->file($disk->path($yol), ['Cache-Control' => 'private, max-age=300']);
-    })->where('tur', 'kase|imza')->name('mehse.uzman-gorsel');
-
     Route::get('/mehse/saha-gozlem/{rapor}/pdf', function (int $rapor, Request $request) {
         $s = SahaAnalizi::query()
             // [O6] Sahibi olunan + atanan firmalar (atanan uzman 404 almasın).

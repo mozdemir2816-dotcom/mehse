@@ -40,7 +40,7 @@ class SaglikGozetimi extends Page
 
     protected static ?string $title = 'Sağlık Gözetimi Takibi';
 
-    protected static ?string $navigationLabel = 'İşe Giriş & Periyodik Muayeneler';
+    protected static ?string $navigationLabel = 'Sağlık Muayeneleri';
 
     #[Url(as: 'firma')]
     public ?int $firmaId = null;

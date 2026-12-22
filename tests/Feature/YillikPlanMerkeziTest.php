@@ -46,10 +46,10 @@ class YillikPlanMerkeziTest extends TestCase
 
     public function test_menude_tek_giris_ve_uc_ana_sekme(): void
     {
-        // 08.12.2026 6331 5 ana grup: "2. Zorunlu Plan ve Dokümanlar" grubunda, Acil Durum Ekipleri'nin hemen altında.
-        $planGrubu = collect(Filament::getNavigation())->first(fn ($g) => $g->getLabel() === '2. Zorunlu Plan ve Dokümanlar')
+        // 08.12.2026 6331 5 ana grup (22.12.2026 kısaltılmış etiketler): "2. Plan ve Dokümanlar" grubunda.
+        $planGrubu = collect(Filament::getNavigation())->first(fn ($g) => $g->getLabel() === '2. Plan ve Dokümanlar')
             ->getItems()->map(fn ($i) => $i->getLabel())->values()->all();
-        $this->assertContains('Yıllık Çalışma & Eğitim Planları', $planGrubu, implode(' | ', $planGrubu));
+        $this->assertContains('Yıllık Planlar', $planGrubu, implode(' | ', $planGrubu));
         $this->assertFalse(YillikEgitimPlani::shouldRegisterNavigation());
         $this->assertFalse(YillikDegerlendirmeRaporu::shouldRegisterNavigation());
         $this->assertTrue(YillikCalismaPlani::shouldRegisterNavigation());

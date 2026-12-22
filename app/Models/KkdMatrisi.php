@@ -79,14 +79,16 @@ class KkdMatrisi extends Model
      */
     public static function onerilenBolumler(?string $naceKodu): array
     {
-        if (blank($naceKodu)) {
+        $temizNace = preg_replace('/\D/', '', (string) $naceKodu) ?? '';
+        if ($temizNace === '') {
             return [];
         }
 
         $sonuc = [];
 
         foreach ((array) config('kkd_teknik_standartlar.nace_eslesme', []) as $onek => $bolumler) {
-            if (str_starts_with($naceKodu, $onek)) {
+            $temizOnek = preg_replace('/\D/', '', (string) $onek) ?? '';
+            if ($temizOnek !== '' && str_starts_with($temizNace, $temizOnek)) {
                 $sonuc = [...$sonuc, ...$bolumler];
             }
         }

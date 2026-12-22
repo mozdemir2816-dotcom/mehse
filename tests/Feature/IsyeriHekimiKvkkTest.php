@@ -248,15 +248,22 @@ class IsyeriHekimiKvkkTest extends TestCase
             ->assertDontSee('Fatma Gizli')
             ->assertDontSee('Atanmamış Firma A.Ş.');
 
-        // Sidebar: izinli gruplar var, içi boş gruplar (2. Zorunlu Plan, 3. Saha Denetim, Sistem) hiç render edilmez
+        // Sidebar: izinli gruplar var, içi boş gruplar (2. Plan ve Dokümanlar, 3. Saha Denetim) hiç render edilmez;
+        // Sistem grubunda hekim yalnızca self-service "Profil & Kaşe/İmza" öğesini görür.
         Filament::setCurrentPanel(Filament::getPanel('admin'));
-        $gruplar = collect(Filament::getNavigation())->map(fn ($g) => $g->getLabel())->filter()->values()->all();
+        $nav = collect(Filament::getNavigation());
+        $gruplar = $nav->map(fn ($g) => $g->getLabel())->filter()->values()->all();
         $this->assertContains('1. Firma ve Yasal Kimlik', $gruplar);
         $this->assertContains('4. Eğitim ve Sağlık', $gruplar);
         $this->assertContains('5. Tebliğ ve Raporlama', $gruplar);
-        $this->assertNotContains('2. Zorunlu Plan ve Dokümanlar', $gruplar);
+        $this->assertContains('Sistem', $gruplar);
+        $this->assertNotContains('2. Plan ve Dokümanlar', $gruplar);
         $this->assertNotContains('3. Saha Denetim ve DÖF', $gruplar);
-        $this->assertNotContains('Sistem', $gruplar);
+
+        $sistemOgeleri = $nav->first(fn ($g) => $g->getLabel() === 'Sistem')
+            ->getItems()->map(fn ($i) => $i->getLabel())->values()->all();
+        $this->assertSame(['Profil & Kaşe/İmza'], $sistemOgeleri);
+        $this->get('/admin/profilim')->assertOk();
 
         // Yasaklı URL'ler doğrudan yazılırsa 403 Forbidden
         foreach ([

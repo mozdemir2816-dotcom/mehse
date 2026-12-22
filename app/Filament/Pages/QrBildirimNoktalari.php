@@ -46,7 +46,7 @@ class QrBildirimNoktalari extends Page
 
     protected static ?string $title = 'QR Ramak Kala & Tehlike Bildirimi';
 
-    protected static ?string $navigationLabel = 'QR Ramak Kala Bildirimleri';
+    protected static ?string $navigationLabel = 'QR Ramak Kala';
 
     /** Yeni (henüz DÖF'e dönüştürülmemiş / incelenmemiş) QR Ramak Kala bildirim sayısı rozeti. */
     public static function getNavigationBadge(): ?string

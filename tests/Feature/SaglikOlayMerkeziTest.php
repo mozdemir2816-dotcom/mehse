@@ -22,7 +22,7 @@ class SaglikOlayMerkeziTest extends TestCase
 
         $menu = collect(Filament::getNavigation());
         $this->assertNull($menu->first(fn ($g) => $g->getLabel() === 'Sağlık & Olaylar'));
-        $this->assertCount(1, $menu->flatMap(fn ($g) => $g->getItems())->filter(fn ($i) => $i->getLabel() === 'İşe Giriş & Periyodik Muayeneler'));   // 08.12.2026 (7719bb20) 6331 5 gruplu menü
+        $this->assertCount(1, $menu->flatMap(fn ($g) => $g->getItems())->filter(fn ($i) => $i->getLabel() === 'Sağlık Muayeneleri'));   // 22.12.2026 kısaltılmış 6331 menü etiketi
         $this->assertTrue(OlayKayitlari::shouldRegisterNavigation());   // 5. grupta "Kaza / Ramak Kala Arşivi" olarak kendi girişi var
 
         $g = SayfaAileleri::sekmeGruplari([KazaIstatistikleri::class]);

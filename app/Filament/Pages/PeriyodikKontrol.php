@@ -72,7 +72,7 @@ class PeriyodikKontrol extends Page
     protected static ?string $title = 'Ekipman & Periyodik Kontrol Motoru';
 
     /** Menüde "Ekipman & Ölçüm" tek girişi; Ortam Ölçümleri sekme şeridinden açılır (App\Support\SayfaAileleri, 'ekipman'). */
-    protected static ?string $navigationLabel = 'Ekipman Periyodik Kontrolleri';
+    protected static ?string $navigationLabel = 'Periyodik Kontroller';
 
     #[Url(as: 'firma')]
     public ?int $firmaId = null;

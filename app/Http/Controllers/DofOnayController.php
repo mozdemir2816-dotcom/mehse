@@ -88,6 +88,8 @@ class DofOnayController extends Controller
     {
         $uzman = auth('web')->user();
         abort_unless($uzman instanceof User && $uzman->aktif, 403);
+        // Yetki kontrolü durum (status) kontrolünden önce yapılır (başka firmanın DÖF durumunu sızdırmamak için).
+        abort_unless(DofOnayServisi::uzmanYetkiliMi($uzman, (int) $bulgu->firma_id), 403, 'Bu firmanın DÖF kaydını onaylama yetkiniz bulunmamaktadır.');
 
         $veri = $request->validate([
             'kapanis_notu' => ['nullable', 'string', 'max:2000'],
@@ -116,6 +118,8 @@ class DofOnayController extends Controller
     {
         $uzman = auth('web')->user();
         abort_unless($uzman instanceof User && $uzman->aktif, 403);
+        // Yetki kontrolü durum (status) kontrolünden önce yapılır (başka firmanın DÖF durumunu sızdırmamak için).
+        abort_unless(DofOnayServisi::uzmanYetkiliMi($uzman, (int) $bulgu->firma_id), 403, 'Bu firmanın DÖF kaydını reddetme yetkiniz bulunmamaktadır.');
 
         $veri = $request->validate([
             'rejection_reason' => ['required', 'string', 'min:3', 'max:2000'],

@@ -120,33 +120,36 @@ class WhatsAppCloudServisi
                 ->acceptJson()
                 ->timeout(8)
                 ->post($endpoint, $payload);
-
-            if ($response->successful()) {
-                return [
-                    'ok' => true,
-                    'status' => $response->status(),
-                    'message_id' => $response->json('messages.0.id'),
-                ];
-            }
-
-            Log::warning('WhatsApp Cloud API hata yanıtı', [
-                'status' => $response->status(),
-                'to' => $alici,
-                'body' => mb_substr($response->body(), 0, 400),
-            ]);
-
-            return [
-                'ok' => false,
-                'status' => $response->status(),
-                'reason' => 'api_error',
-            ];
         } catch (Throwable $e) {
-            Log::warning('WhatsApp Cloud API bağlantı hatası: '.$e->getMessage(), ['to' => $alici]);
+            Log::warning('WhatsApp Cloud API bağlantı/zaman aşımı hatası: '.$e->getMessage(), ['to' => $alici]);
 
+            // Geçici ağ/timeout hatasında kuyruğun (KuyrukDayanikli [60, 300]) yeniden denemesi için exception fırlat.
+            throw new \RuntimeException('WhatsApp Cloud API bağlantı hatası: '.$e->getMessage(), 0, $e);
+        }
+
+        if ($response->successful()) {
             return [
-                'ok' => false,
-                'reason' => 'exception',
+                'ok' => true,
+                'status' => $response->status(),
+                'message_id' => $response->json('messages.0.id'),
             ];
         }
+
+        Log::warning('WhatsApp Cloud API hata yanıtı', [
+            'status' => $response->status(),
+            'to' => $alici,
+            'body' => mb_substr($response->body(), 0, 400),
+        ]);
+
+        // HTTP 5xx geçici sunucu hatalarında kuyruğun retry mekanizmasını tetikle; kalıcı 4xx hatalarda sessiz düş.
+        if ($response->serverError()) {
+            throw new \RuntimeException('WhatsApp Cloud API sunucu hatası (HTTP '.$response->status().').');
+        }
+
+        return [
+            'ok' => false,
+            'status' => $response->status(),
+            'reason' => 'api_error',
+        ];
     }
 }

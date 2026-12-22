@@ -100,7 +100,7 @@ class NavigasyonTest extends TestCase
         $this->assertSame(
             [
                 '1. Firma ve Yasal Kimlik',
-                '2. Zorunlu Plan ve Dokümanlar',
+                '2. Plan ve Dokümanlar',
                 '3. Saha Denetim ve DÖF',
                 '4. Eğitim ve Sağlık',
                 '5. Tebliğ ve Raporlama',

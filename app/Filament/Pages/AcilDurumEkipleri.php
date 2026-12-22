@@ -43,7 +43,7 @@ class AcilDurumEkipleri extends Page
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-user-group';
 
-    protected static string|UnitEnum|null $navigationGroup = '2. Zorunlu Plan ve Dokümanlar';
+    protected static string|UnitEnum|null $navigationGroup = '2. Plan ve Dokümanlar';
 
     protected static bool $shouldRegisterNavigation = true;
 

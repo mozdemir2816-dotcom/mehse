@@ -82,6 +82,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
         'is-kazasi-raporu',
         'isveren-tebligleri',
         'uzaktan-egitim-takip',
+        'profilim',
     ];
 
     /**

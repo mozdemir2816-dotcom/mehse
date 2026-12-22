@@ -70,7 +70,7 @@ class SidebarBesGrupTest extends TestCase
         $this->assertSame([
             '',
             '1. Firma ve Yasal Kimlik',
-            '2. Zorunlu Plan ve Dokümanlar',
+            '2. Plan ve Dokümanlar',
             '3. Saha Denetim ve DÖF',
             '4. Eğitim ve Sağlık',
             '5. Tebliğ ve Raporlama',
@@ -112,7 +112,7 @@ class SidebarBesGrupTest extends TestCase
 
         $adminHtml = $this->get('/admin')->assertOk()->getContent();
         $this->assertStringContainsString('İşveren Tebliğ Kutusu', $adminHtml);
-        $this->assertStringContainsString('QR Ramak Kala Bildirimleri', $adminHtml);
+        $this->assertStringContainsString('QR Ramak Kala', $adminHtml);
         $this->assertStringContainsString('fi-color-danger', $adminHtml);
     }
 
@@ -153,7 +153,7 @@ class SidebarBesGrupTest extends TestCase
 
         $this->assertContains('3. Saha Denetim ve DÖF', $gorunenGruplar);
         $this->assertNotContains('1. Firma ve Yasal Kimlik', $gorunenGruplar);
-        $this->assertNotContains('2. Zorunlu Plan ve Dokümanlar', $gorunenGruplar);
+        $this->assertNotContains('2. Plan ve Dokümanlar', $gorunenGruplar);
         $this->assertNotContains('4. Eğitim ve Sağlık', $gorunenGruplar);
 
         $tumEtiketler = collect(Filament::getNavigation())

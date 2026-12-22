@@ -66,7 +66,7 @@ class RiskSihirbazi extends Page
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedSparkles;
 
-    protected static string|UnitEnum|null $navigationGroup = '2. Zorunlu Plan ve Dokümanlar';
+    protected static string|UnitEnum|null $navigationGroup = '2. Plan ve Dokümanlar';
 
     protected static ?int $navigationSort = 1;
 

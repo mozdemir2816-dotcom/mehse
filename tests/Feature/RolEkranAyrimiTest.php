@@ -283,7 +283,7 @@ class RolEkranAyrimiTest extends TestCase
         }
 
         $html = $this->get('/isyeri')->assertOk()->getContent();
-        foreach (['Kullanıcı Yönetimi', 'QR Ramak Kala Bildirimleri', 'OSGB Cari & Tahsilat', 'Pazarlama & Talepler', 'Sistem Ayarları'] as $uzmanOgesi) {
+        foreach (['Kullanıcı Yönetimi', 'QR Ramak Kala', 'OSGB Cari & Tahsilat', 'Pazarlama & Talepler', 'Sistem Ayarları'] as $uzmanOgesi) {
             $this->assertStringNotContainsString($uzmanOgesi, $html);
         }
     }

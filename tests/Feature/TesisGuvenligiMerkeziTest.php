@@ -34,7 +34,7 @@ class TesisGuvenligiMerkeziTest extends TestCase
         $menu = collect(Filament::getNavigation());
         $this->assertNull($menu->first(fn ($g) => $g->getLabel() === 'Saha Dışı Kayıtlar'));
         $etiketler = $menu->flatMap(fn ($g) => $g->getItems())->map(fn ($i) => $i->getLabel());
-        foreach (['KKD & Zimmet Takibi', 'Ekipman Periyodik Kontrolleri', 'Dış Paydaş'] as $giris) {   // 08.12.2026 (7719bb20) 6331 5 gruplu menü
+        foreach (['KKD & Zimmet Takibi', 'Periyodik Kontroller', 'Dış Paydaş'] as $giris) {   // 22.12.2026 kısaltılmış 6331 5 gruplu menü
             $this->assertCount(1, $etiketler->filter(fn ($e) => $e === $giris), $giris);
         }
 
