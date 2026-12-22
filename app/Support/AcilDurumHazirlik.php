@@ -229,30 +229,41 @@ class AcilDurumHazirlik
         $sonrakiTatbikat = $sonTatbikat ? $sonTatbikat->copy()->addMonths($periyotAy) : null;
         $tatbikatGecerli = $sonTatbikat !== null && $sonTatbikat->gte($bugun->copy()->subMonths($periyotAy));
 
+        $firmaEditUrl = $firma ? \App\Filament\Resources\Firmas\FirmaResource::getUrl('edit', ['record' => $firma]) : null;
+        $ekipUrl = $firma ? \App\Filament\Pages\AcilDurumEkipleri::getUrl(['firma' => $firma->id]) : null;
+        $krokiUrl = $firma ? \App\Filament\Pages\AcilDurumKrokisi::getUrl(['firma' => $firma->id]) : null;
+        $tatbikatUrl = $firma ? \App\Filament\Pages\TatbikatTutanagi::getUrl(['firma' => $firma->id]) : null;
+
         $k = [
             ['Künye: unvan, adres ve işveren adı', $kunyeEksik === [],
-                $kunyeEksik ? 'Firma kaydında eksik: '.implode(', ', $kunyeEksik) : 'Tamam'],
+                $kunyeEksik ? 'Firma kaydında eksik: '.implode(', ', $kunyeEksik) : 'Tamam', 1, $firmaEditUrl],
             ['Künye: plan ve gözden geçirme tarihi', $plan->rapor_tarihi && $plan->gecerlilik_tarihi?->gte($bugun),
-                $plan->gecerlilik_tarihi ? 'Gözden geçirme '.$plan->gecerlilik_tarihi->format('d.m.Y').($plan->gecerlilik_tarihi->lt($bugun) ? ' — süresi geçti' : '') : 'Plan tarihi girilmemiş'],
-            ['Senaryolar (acil durum konuları)', count($plan->konular ?? []) > 0, count($plan->konular ?? []).' senaryo seçili'],
-            ['Önleyici ve sınırlandırıcı tedbirler', filled($u['onleyici_tedbirler']), filled($u['onleyici_tedbirler']) ? 'Yazıldı' : 'Tedbirler yazılmamış'],
-            ['Acil durum ekipmanı ve KKD listesi', filled($u['ekipman_kkd']), filled($u['ekipman_kkd']) ? 'Yazıldı' : 'Liste yok'],
+                $plan->gecerlilik_tarihi ? 'Gözden geçirme '.$plan->gecerlilik_tarihi->format('d.m.Y').($plan->gecerlilik_tarihi->lt($bugun) ? ' — süresi geçti' : '') : 'Plan tarihi girilmemiş', 1, null],
+            ['Senaryolar (acil durum konuları)', count($plan->konular ?? []) > 0, count($plan->konular ?? []).' senaryo seçili', 1, null],
+            ['Önleyici ve sınırlandırıcı tedbirler', filled($u['onleyici_tedbirler']), filled($u['onleyici_tedbirler']) ? 'Yazıldı' : 'Tedbirler yazılmamış', 3, null],
+            ['Acil durum ekipmanı ve KKD listesi', filled($u['ekipman_kkd']), filled($u['ekipman_kkd']) ? 'Yazıldı' : 'Liste yok', 3, null],
             ['Özel risk alanları / enerji kesme noktaları', $yerYazili($u['ozel_risk_alanlari'], $u['ozel_risk_notu']) && ($yerYazili($u['enerji_kesme'], $u['enerji_kesme_notu']) || filled($u['elektrik_salteri'])),
                 'Özel risk: '.static::UC_DURUM[$u['ozel_risk_alanlari']].($u['ozel_risk_alanlari'] === 'var' && blank($u['ozel_risk_notu']) ? ' (yeri yazılmamış)' : '')
-                .' · Enerji / vana: '.(filled($u['elektrik_salteri']) ? 'şalter yeri yazıldı' : static::UC_DURUM[$u['enerji_kesme']]).($u['enerji_kesme'] === 'var' && blank($u['enerji_kesme_notu']) ? ' (yeri yazılmamış)' : '')],
-            ['Destek ekipleri (söndürme, kurtarma, koruma, ilk yardım)', $bosEkip === [], $bosEkip === [] ? 'Tüm ekiplerde kişi var' : 'Boş ekip: '.implode(', ', $bosEkip)],
-            ['Müdahale, haberleşme ve tahliye yöntemi', filled($u['mudahale_yontemi']), filled($u['mudahale_yontemi']) ? 'Yazıldı' : 'Yöntem yazılmamış'],
-            ['Toplanma alanı', filled($plan->toplanma_yeri), $plan->toplanma_yeri ?: 'Toplanma yeri girilmemiş'],
-            ['Acil iletişim listesi', $iletisim->count() >= 2, $iletisim->count().' irtibat (112 dışında işyerine uygun yerel irtibat ekleyin)'],
-            ['Tahliye krokisi', $krokiVar, $krokiAciklama],
-            ['Krokiler görünür yerlere asıldı', (bool) $u['kroki_asildi'], $u['kroki_asildi'] ? 'Saha doğrulandı' : 'Doğrulanmadı'],
+                .' · Enerji / vana: '.(filled($u['elektrik_salteri']) ? 'şalter yeri yazıldı' : static::UC_DURUM[$u['enerji_kesme']]).($u['enerji_kesme'] === 'var' && blank($u['enerji_kesme_notu']) ? ' (yeri yazılmamış)' : ''), 3, null],
+            ['Destek ekipleri (söndürme, kurtarma, koruma, ilk yardım)', $bosEkip === [], $bosEkip === [] ? 'Tüm ekiplerde kişi var' : 'Boş ekip: '.implode(', ', $bosEkip), 2, $ekipUrl],
+            ['Müdahale, haberleşme ve tahliye yöntemi', filled($u['mudahale_yontemi']), filled($u['mudahale_yontemi']) ? 'Yazıldı' : 'Yöntem yazılmamış', 3, null],
+            ['Toplanma alanı', filled($plan->toplanma_yeri), $plan->toplanma_yeri ?: 'Toplanma yeri girilmemiş', 2, null],
+            ['Acil iletişim listesi', $iletisim->count() >= 2, $iletisim->count().' irtibat (112 dışında işyerine uygun yerel irtibat ekleyin)', 3, null],
+            ['Tahliye krokisi', $krokiVar, $krokiAciklama, 4, $krokiUrl],
+            ['Krokiler görünür yerlere asıldı', (bool) $u['kroki_asildi'], $u['kroki_asildi'] ? 'Saha doğrulandı' : 'Doğrulanmadı', 4, '#yayin-onay-tatbikat'],
             [$periyotBaslik, $tatbikatGecerli,
-                $sonTatbikat ? 'Son tatbikat '.$sonTatbikat->format('d.m.Y').' · Sonraki '.$sonrakiTatbikat->format('d.m.Y').' ('.$tatbikatKaynak.')' : 'Tatbikat kaydı yok'],
-            ['Çalışan bilgilendirmesi', (bool) $u['calisan_bilgilendirildi'], $u['calisan_bilgilendirildi'] ? 'Tamamlandı (yeni ve geçici çalışanlar dahil)' : 'Tamamlanmadı'],
-            ['Yayın / işveren onayı', $u['onay_durumu'] === 'imzalandi', static::ONAY[$u['onay_durumu']]],
+                $sonTatbikat ? 'Son tatbikat '.$sonTatbikat->format('d.m.Y').' · Sonraki '.$sonrakiTatbikat->format('d.m.Y').' ('.$tatbikatKaynak.')' : 'Tatbikat kaydı yok', 4, $tatbikatUrl],
+            ['Çalışan bilgilendirmesi', (bool) $u['calisan_bilgilendirildi'], $u['calisan_bilgilendirildi'] ? 'Tamamlandı (yeni ve geçici çalışanlar dahil)' : 'Tamamlanmadı', 4, '#yayin-onay-tatbikat'],
+            ['Yayın / işveren onayı', $u['onay_durumu'] === 'imzalandi', static::ONAY[$u['onay_durumu']], 4, '#yayin-onay-tatbikat'],
         ];
 
-        $kontroller = collect($k)->map(fn ($r) => ['baslik' => $r[0], 'tamam' => (bool) $r[1], 'aciklama' => $r[2]])->all();
+        $kontroller = collect($k)->map(fn ($r) => [
+            'baslik' => $r[0],
+            'tamam' => (bool) $r[1],
+            'aciklama' => $r[2],
+            'hedef_adim' => $r[3],
+            'hedef_url' => $r[4],
+        ])->all();
         $tamam = collect($kontroller)->where('tamam', true)->count();
         $gozden = $plan->gecerlilik_tarihi?->lt($bugun) ?? false;
 

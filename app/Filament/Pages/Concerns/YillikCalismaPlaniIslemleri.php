@@ -28,6 +28,8 @@ trait YillikCalismaPlaniIslemleri
 
     public function ayDurumDegistir(string $alan, int $index, int $ayIndex): void
     {
+        abort_if($this->hekimMi(), 403);
+
         $p = $this->plan();
         $satirlar = $p?->{$alan} ?? [];
 
@@ -50,8 +52,7 @@ trait YillikCalismaPlaniIslemleri
         $siraIndex = array_search($mevcut, self::DURUM_SIRASI, true);
         $yeni = self::DURUM_SIRASI[($siraIndex + 1) % count(self::DURUM_SIRASI)];
 
-        $satirlar[$index]['aylar'][$ayIndex] = $yeni;
-        $satirlar[$index]['elle_aylar'][$ayIndex] = true;
+        YillikPlanModel::elleDurumYaz($satirlar[$index], $ayIndex, $yeni);
         $p->update([$alan => $satirlar]);
         unset($this->plan, $this->calismaAnalizi, $this->egitimAnalizi);
     }
@@ -59,6 +60,8 @@ trait YillikCalismaPlaniIslemleri
     /** Çalışma planı tablosundaki P (Planlandı) / G (Gerçekleşti) hücresine tıklama. */
     public function ayHucresiDegistir(string $alan, int $index, int $ayIndex, string $hucre): void
     {
+        abort_if($this->hekimMi(), 403);
+
         $p = $this->plan();
         $satirlar = $p?->{$alan} ?? [];
 
@@ -76,8 +79,7 @@ trait YillikCalismaPlaniIslemleri
             return;
         }
 
-        $satirlar[$index]['aylar'][$ayIndex] = YillikPlanModel::hucreDurumu($satirlar[$index]['aylar'][$ayIndex] ?? 'bos', $hucre);
-        $satirlar[$index]['elle_aylar'][$ayIndex] = true;
+        YillikPlanModel::elleDurumYaz($satirlar[$index], $ayIndex, YillikPlanModel::hucreDurumu($satirlar[$index]['aylar'][$ayIndex] ?? 'bos', $hucre));
         $p->update([$alan => $satirlar]);
         unset($this->plan, $this->calismaAnalizi, $this->egitimAnalizi);
     }
@@ -195,6 +197,8 @@ trait YillikCalismaPlaniIslemleri
 
     public function faaliyetDuzenleAc(int $index): void
     {
+        abort_if($this->hekimMi(), 403);
+
         $f = ($this->plan()?->faaliyetler ?? [])[$index] ?? null;
         if (! $f) {
             return;
@@ -216,6 +220,8 @@ trait YillikCalismaPlaniIslemleri
 
     public function faaliyetDuzenleKaydet(): void
     {
+        abort_if($this->hekimMi(), 403);
+
         $p = $this->plan();
         $i = $this->duzenlenenSatirIndex;
         $faaliyetler = $p?->faaliyetler ?? [];
@@ -242,6 +248,8 @@ trait YillikCalismaPlaniIslemleri
     /** Satırı yukarı (-1) veya aşağı (+1) taşır. */
     public function faaliyetTasi(int $index, int $yon): void
     {
+        abort_if($this->hekimMi(), 403);
+
         $p = $this->plan();
         $faaliyetler = array_values($p?->faaliyetler ?? []);
         $hedef = $index + $yon;
@@ -258,6 +266,8 @@ trait YillikCalismaPlaniIslemleri
     /** Tek tıkla bir faaliyetin 12 ayını (Her Ay / 3 Ayda 1 / 6 Ayda 1 / Yıllık / Temizle) dağıtır; mevcut G'leri korur. */
     public function faaliyetPeriyotUygula(int $index, string $periyot): void
     {
+        abort_if($this->hekimMi(), 403);
+
         $p = $this->plan();
         $faaliyetler = $p?->faaliyetler ?? [];
 
@@ -298,6 +308,8 @@ trait YillikCalismaPlaniIslemleri
     /** Seçili ay sütunundaki tüm Planlandı (P) hücrelerini tek tıkla Gerçekleşti (G) yapar. */
     public function ayiTopluGerceklestir(int $ay): void
     {
+        abort_if($this->hekimMi(), 403);
+
         $p = $this->plan();
         if (! $p || $ay < 0 || $ay > 11 || $ay < $this->kilitAyIndeksi()) {
             return;
@@ -326,6 +338,8 @@ trait YillikCalismaPlaniIslemleri
 
     public function faaliyetEkle(): void
     {
+        abort_if($this->hekimMi(), 403);
+
         $p = $this->plan();
 
         if (! $p || blank($this->yeniFaaliyet)) {
@@ -349,6 +363,8 @@ trait YillikCalismaPlaniIslemleri
 
     public function faaliyetSil(int $index): void
     {
+        abort_if($this->hekimMi(), 403);
+
         $p = $this->plan();
         $faaliyetler = $p?->faaliyetler ?? [];
 

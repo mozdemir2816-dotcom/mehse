@@ -101,21 +101,32 @@ trait RiskSihirbaziIceAktarim
             return $this->buyukSablonuDogrudanUygula($sablon, $maddeler);
         }
 
-        foreach ($maddeler as $madde) {
-            $kimlik = static::maddeKimligi($madde);
-            $zaten = collect($this->secilenler)->contains(fn ($m) => static::maddeKimligi($m) === $kimlik);
+        abort_if(Filament::auth()->user()?->hekimMi(), 403);
 
-            if (! $zaten) {
-                $this->secilenler[] = $madde;
+        $eklenen = 0;
+        $atlanan = 0;
+        foreach ($maddeler as $madde) {
+            if (RiskMaddeMukerrer::mevcutMu($this->secilenler, $madde)) {
+                $atlanan++;
+
+                continue;
             }
+
+            $this->secilenler[] = $madde;
+            $eklenen++;
         }
 
         $this->yontem = $sablon->yontem;
         $sablon->kullanildi();
 
+        $ozet = $eklenen.' madde eklendi · toplam '.count($this->secilenler).' madde';
+        if ($atlanan > 0) {
+            $ozet .= " ({$atlanan} mükerrer atlandı)";
+        }
+
         Notification::make()
             ->title($sablon->ad.' uygulandı')
-            ->body(count($this->secilenler).' madde')
+            ->body($ozet)
             ->success()->send();
 
         if (count($this->secilenler) > 0) {
@@ -133,6 +144,8 @@ trait RiskSihirbaziIceAktarim
      */
     private function buyukSablonuDogrudanUygula(RiskSablonu $sablon, array $maddeler)
     {
+        abort_if(Filament::auth()->user()?->hekimMi(), 403);
+
         if (! $this->firmaId) {
             Notification::make()
                 ->title('Önce 1. adımdan bir firma seçin')

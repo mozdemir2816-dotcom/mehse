@@ -57,7 +57,7 @@
     <tr><td class="e">Azami Toplam Kullanıcı Yükü</td><td>
         @if ($ky['esas'])
             <b>{{ $sayi($ky['esas']) }} kişi</b>
-            <span style="font-size:8px;color:#555">— @if ($ky['hesaplanan'])BYKHY Ek-5/A: {{ $sayi($alan) }} m² ÷ {{ $sayi($ky['katsayi']) }} m²/kişi = {{ $sayi($ky['hesaplanan']) }} kişi; @endif @if ($ky['calisan'])fiili çalışan: {{ $ky['calisan'] }}; @endif @if ($ky['girilen'])beyan edilen: {{ $sayi($ky['girilen']) }}; @endif büyük olan esas alınmıştır (Md.32).</span>
+            <span style="font-size:8px;color:#555">— @if ($ky['hesaplanan'])BYKHY Ek-5/A: {{ $sayi($alan) }} m² &divide; {{ $sayi($ky['katsayi']) }} m²/kişi = {{ $sayi($ky['hesaplanan']) }} kişi; @endif @if ($ky['calisan'])fiili çalışan: {{ $ky['calisan'] }}; @endif @if ($ky['girilen'])beyan edilen: {{ $sayi($ky['girilen']) }}; @endif büyük olan esas alınmıştır (Md. 32).</span>
         @else
             —
         @endif
@@ -81,9 +81,9 @@
 </div>
 @if ($ysc)
     <div style="margin:4px 0 6px;font-size:9px">
-        <strong>ASGARİ TAŞINABİLİR SÖNDÜRÜCÜ İHTİYACI (BYKHY Md.99/2):&nbsp;</strong>
-        {{ $sayi($ysc['alan']) }} m² ÷ {{ $ysc['birim'] }} m² = <b>en az {{ $ysc['adet'] }} adet 6 kg KKT</b>; ulaşma mesafesi en fazla 25 m.
-        @if ($ysc['uzman_m2']) <b>Uzman önerisi:</b> her {{ $ysc['uzman_m2'] }} m²'ye 1 adet → <b>{{ $ysc['uzman_adet'] }} adet</b>. @endif
+        <strong>ASGARİ TAŞINABİLİR SÖNDÜRÜCÜ İHTİYACI (BYKHY Md. 99/2):</strong>
+        {{ $sayi($ysc['alan']) }} m² &divide; {{ $ysc['birim'] }} m² = <b>en az {{ $ysc['adet'] }} adet 6 kg KKT</b>; ulaşma mesafesi en fazla 25 m.
+        @if ($ysc['uzman_m2']) <b>Uzman önerisi:</b> her {{ $ysc['uzman_m2'] }} m²'ye 1 adet &mdash; <b>{{ $ysc['uzman_adet'] }} adet</b>. @endif
         @if ($ysc['tekerlekli']) Ayrıca tekerlekli tip: {{ implode(', ', $ysc['tekerlekli']) }}. @endif
     </div>
 @endif

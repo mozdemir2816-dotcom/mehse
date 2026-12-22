@@ -322,6 +322,63 @@ class KimyasalSicili extends Page
             });
     }
 
+    /** Tablodaki "EKSİK" rozetinin yanından tek tıkla SDS/GBF dosyası yükleme modalı. */
+    public function sdsYukleAction(): Action
+    {
+        return Action::make('sdsYukle')
+            ->label('SDS Yükle')
+            ->modalHeading(fn (array $arguments) => 'SDS / GBF Yükle — '.$this->urun($arguments['id'])->urun_adi)
+            ->modalDescription('Ürünün güncel Malzeme Güvenlik Bilgi Formunu (PDF / Word / Excel) yükleyin.')
+            ->modalSubmitActionLabel('SDS Yükle')
+            ->fillForm(fn (array $arguments): array => [
+                'sds_tarihi' => $this->urun($arguments['id'])->sds_tarihi?->toDateString() ?? now()->toDateString(),
+            ])
+            ->schema([
+                FileUpload::make('sds')
+                    ->label('Malzeme Güvenlik Bilgi Formu (SDS / GBF)')
+                    ->disk('public')
+                    ->directory(fn () => 'sds/'.($this->firmaId ?? 0))
+                    ->storeFileNamesIn('sds_ozgun_ad')
+                    ->acceptedFileTypes([
+                        'application/pdf',
+                        'application/msword',
+                        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                        'application/vnd.ms-excel',
+                        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                    ])
+                    ->maxSize(15360)
+                    ->required(),
+                DatePicker::make('sds_tarihi')
+                    ->label('SDS düzenlenme / revizyon tarihi')
+                    ->default(now()),
+            ])
+            ->action(function (array $data, array $arguments): void {
+                $u = $this->urun($arguments['id']);
+                $yol = $data['sds'];
+
+                if ($u->sds_dosya_yolu && $u->sds_dosya_yolu !== $yol && Storage::disk('public')->exists($u->sds_dosya_yolu)) {
+                    Storage::disk('public')->delete($u->sds_dosya_yolu);
+                }
+
+                $sdsTarihi = $data['sds_tarihi'] ?? null;
+                $guncelle = [
+                    'sds_dosya_yolu' => $yol,
+                    'sds_dosya_adi' => basename((string) ($data['sds_ozgun_ad'] ?? basename($yol))),
+                ];
+                if (filled($sdsTarihi)) {
+                    $guncelle['sds_tarihi'] = $sdsTarihi;
+                    if (! $u->sonraki_gozden_gecirme) {
+                        $guncelle['sonraki_gozden_gecirme'] = \Illuminate\Support\Carbon::parse($sdsTarihi)->addYear()->toDateString();
+                    }
+                }
+
+                $u->update($guncelle);
+                unset($this->urunler, $this->gosterilenUrunler, $this->ozet);
+
+                Notification::make()->title('SDS / GBF dosyası yüklendi')->body($u->urun_adi)->success()->send();
+            });
+    }
+
     private function urun(int $id): KimyasalUrun
     {
         return $this->firma?->kimyasalUrunler()->findOrFail($id) ?? abort(404);

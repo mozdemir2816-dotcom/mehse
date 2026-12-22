@@ -349,8 +349,9 @@ class TopluTespitDofUretici
         $dompdf->render();
         $dompdf->getCanvas()->page_script(function (int $pageNumber, int $pageCount, $canvas, $fontMetrics) use ($veri): void {
             $font = $fontMetrics->getFont('DejaVu Sans', 'normal');
-            $canvas->text(26, 574, 'MEHSE İSG · '.$veri['rapor_no'].' · 6331 Sayılı İSG Kanunu Kapsamında Toplu İletim Raporu', $font, 7.2, [0.35, 0.4, 0.48]);
-            $canvas->text(755, 574, "Sayfa {$pageNumber} / {$pageCount}", $font, 7.5, [0.25, 0.3, 0.38]);
+            $y = $canvas->get_height() - 20;
+            $canvas->text(26, $y, 'MEHSE İSG · '.$veri['rapor_no'].' · 6331 Sayılı İSG Kanunu Kapsamında Toplu İletim Raporu', $font, 7.2, [0.35, 0.4, 0.48]);
+            $canvas->text($canvas->get_width() - 78, $y, "Sayfa {$pageNumber}/{$pageCount}", $font, 7.5, [0.25, 0.3, 0.38]);
         });
 
         return $dompdf->output();

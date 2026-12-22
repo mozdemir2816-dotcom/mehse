@@ -30,8 +30,11 @@ class CanliKonumTakibi
                 $enlem = isset($konum['enlem']) && is_numeric($konum['enlem']) ? (float) $konum['enlem'] : null;
                 $boylam = isset($konum['boylam']) && is_numeric($konum['boylam']) ? (float) $konum['boylam'] : null;
 
+                $sonZaman = $konum['guncelleme_ts'] ?? null;
+
                 return [
                     'id' => $u->id,
+                    'uzun_acik' => is_numeric($sonZaman) && now()->timestamp - (int) $sonZaman > 86400,
                     'name' => $u->name,
                     'unvan' => $u->unvanEtiketi(),
                     'enlem' => $enlem,

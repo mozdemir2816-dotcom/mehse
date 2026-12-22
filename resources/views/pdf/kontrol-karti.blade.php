@@ -205,13 +205,15 @@
             </table>
         </div>
     @endforeach
+
+    @if ($uygunsuzlar->contains(fn ($m) => KontrolKarti::skor($m) !== null))
+        <p style="margin-top:10px;font-size:7px;color:#555">
+            Fine-Kinney: Risk = Olasılık (O) × Frekans (F) × Şiddet (Ş). Yeni değerler, önerilen ek önlem uygulandıktan sonra beklenen durumu gösterir.
+        </p>
+    @endif
 @else
     <p style="margin-top:10px;color:#00704A;font-weight:bold">Uygunsuz madde işaretlenmedi.</p>
 @endif
-
-<p style="margin-top:10px;font-size:7px;color:#555">
-    Fine-Kinney: Risk = Olasılık (O) × Frekans (F) × Şiddet (Ş). Yeni değerler, önerilen ek önlem uygulandıktan sonra beklenen durumu gösterir.
-</p>
 
 </body>
 </html>

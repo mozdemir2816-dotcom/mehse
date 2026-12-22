@@ -128,7 +128,7 @@ trait YillikPlanEylemleri
                 ->label('Sektör & Mevzuat Planı Üret')
                 ->icon('heroicon-o-sparkles')
                 ->color('primary')
-                ->visible(fn () => $this->plan() !== null && $this->sekme === 'calisma')
+                ->visible(fn () => ! $this->hekimMi() && $this->plan() !== null && $this->sekme === 'calisma')
                 ->modalHeading('Sektöre ve Tehlike Sınıfına Göre Akıllı Çalışma Planı Üret')
                 ->modalDescription('İşyerinin NACE/sektörüne ve tehlike sınıfına (Çok Tehlikeli / Tehlikeli / Az Tehlikeli / 50+ Kurul / Maden) uygun Q1–Q4 dengeli 12 aylık plan oluşturulur. Mevcut "Gerçekleşti (G)" işaretleri ve sözleşme başlangıç kilidi korunur.')
                 ->modalSubmitActionLabel('Planı Oluştur')
@@ -140,6 +140,7 @@ trait YillikPlanEylemleri
                         ->required(),
                 ])
                 ->action(function (array $data): void {
+                    abort_if($this->hekimMi(), 403);
                     $plan = $this->plan();
                     if (! $plan || ! $this->firma) {
                         return;
@@ -152,7 +153,7 @@ trait YillikPlanEylemleri
 
                     Notification::make()
                         ->title((YillikCalismaSektorSablonu::SEKTORLER[$sektor] ?? 'Sektör').' şablonu uygulandı')
-                        ->body(count($yeni).' faaliyet, tehlike sınıfına göre Q1–Q4 dengeli planlandı ve 14 modülden G kayıtları işlendi.')
+                        ->body(count($yeni).' faaliyet, tehlike sınıfına göre Q1–Q4 dengeli planlandı ve modüllerden G kayıtları işlendi.')
                         ->success()
                         ->send();
                 }),
@@ -161,7 +162,7 @@ trait YillikPlanEylemleri
                 ->label("Eğitim Katılım'dan Güncelle")
                 ->icon('heroicon-o-arrow-down-on-square-stack')
                 ->color('success')
-                ->visible(fn () => $this->plan() !== null && $this->sekme === 'egitim')
+                ->visible(fn () => ! $this->hekimMi() && $this->plan() !== null && $this->sekme === 'egitim')
                 ->modalHeading("Eğitim Katılım'dan 4 Bölümü Güncelle")
                 ->modalDescription("Eğitim Katılım'da kayıtlı 4 bölümden (Genel, Sağlık, Teknik, İşe ve İşyerine Özgü Riskler) seçtiklerinizi doğrudan Yıllık Eğitim Planı'na aktarın. Eşleşen konulardaki mevcut Planlandı (P) / Gerçekleşti (G) ayları ile 5. Bölüm (Diğer Eğitimler) korunur.")
                 ->modalSubmitActionLabel('Güncelle')
@@ -196,6 +197,7 @@ trait YillikPlanEylemleri
                         ->required(),
                 ])
                 ->action(function (array $data): void {
+                    abort_if($this->hekimMi(), 403);
                     $sonuc = $this->egitimKatilimdan4BolumGuncelle(
                         (string) ($data['kaynak_id'] ?? 'varsayilan'),
                         (array) ($data['bolumler'] ?? ['genel', 'saglik', 'teknik', 'ise_ozgu']),
@@ -249,11 +251,12 @@ trait YillikPlanEylemleri
                 ->icon('heroicon-o-sparkles')
                 ->color('primary')
                 ->outlined()
-                ->visible(fn () => $this->plan() !== null && $this->sekme === 'egitim')
+                ->visible(fn () => ! $this->hekimMi() && $this->plan() !== null && $this->sekme === 'egitim')
                 ->requiresConfirmation()
-                ->modalHeading('Tehlike Sınıfına Göre 12 Aylık Plan Otomatik Doldurulsun mu?')
-                ->modalDescription('Boş kalan plan satırları işyerinin tehlike sınıfına (Çok Tehlikeli / Tehlikeli / Az Tehlikeli) göre 12 aya dengeli şekilde Planlandı (P) olarak dağıtılır.')
+                ->modalHeading('Boş Plan Satırları Otomatik Doldurulsun mu?')
+                ->modalDescription('Yalnız boş satırları doldurur; satır başına en fazla 4 P ekler. Mevcut işaretli satırlara ve sözleşme başlangıcından önceki aylara dokunulmaz.')
                 ->action(function (): void {
+                    abort_if($this->hekimMi(), 403);
                     $plan = $this->plan();
                     if (! $plan) {
                         return;
@@ -286,7 +289,7 @@ trait YillikPlanEylemleri
 
                     $plan->forceFill([$alan => $satirlar])->save();
                     unset($this->plan);
-                    Notification::make()->title("{$guncellenen} boş satır için 12 aylık otomatik plan üretildi")->success()->send();
+                    Notification::make()->title("{$guncellenen} boş satır için otomatik plan üretildi (satır başına en fazla 4 P)")->success()->send();
                 }),
 
             Action::make('plandanDegerlendirmeSenkron')
@@ -294,8 +297,9 @@ trait YillikPlanEylemleri
                 ->icon('heroicon-o-arrow-path')
                 ->color('success')
                 ->outlined()
-                ->visible(fn () => $this->plan() !== null && $this->sekme === 'degerlendirme')
+                ->visible(fn () => ! $this->hekimMi() && $this->plan() !== null && $this->sekme === 'degerlendirme')
                 ->action(function (): void {
+                    abort_if($this->hekimMi(), 403);
                     $plan = $this->plan();
                     if (! $plan) {
                         return;
@@ -342,22 +346,23 @@ trait YillikPlanEylemleri
                 ->label('Planı Kaydet')
                 ->icon('heroicon-o-check')
                 ->color('gray')
-                ->visible(fn () => $this->plan() !== null)
+                ->visible(fn () => ! $this->hekimMi() && $this->plan() !== null)
                 ->action(fn () => $this->planiKaydet()),
 
             Action::make('gerceklesmeleriIsle')
-                ->label('14 Modülden G İşle')
+                ->label('Tüm Modüllerden G İşle')
                 ->icon('heroicon-o-check-badge')
                 ->color('info')
                 ->outlined()
-                ->tooltip('RD, ADEP, Tatbikat, Periyodik Kontrol, Sağlık Muayenesi, Ortam Ölçümü, Kimyasal, Saha Denetimi, DÖF, Kurul, Olay, KKD, Atama ve Eğitim kayıtlarından gerçekleşen ayları otomatik G yapar')
-                ->visible(fn () => $this->plan() !== null && $this->sekme === 'calisma')
+                ->tooltip('RD, ADEP, Tatbikat, Periyodik Kontrol, Sağlık Muayenesi, Ortam Ölçümü, Kimyasal, PKD, Saha Denetimi, Kontrol Kartı, DÖF, Kurul, Olay, KKD, Toolbox, Taşeron, Atama ve Eğitim kayıtlarından gerçekleşen ayları otomatik G yapar')
+                ->visible(fn () => ! $this->hekimMi() && $this->plan() !== null && $this->sekme === 'calisma')
                 ->action(function () {
+                    abort_if($this->hekimMi(), 403);
                     $sayi = YillikPlanGerceklesme::isle($this->plan());
                     unset($this->plan, $this->calismaAnalizi);
 
                     Notification::make()
-                        ->title($sayi ? $sayi.' plan hücresi 14 modülden "Gerçekleşti" işaretlendi' : 'İşlenecek yeni kayıt bulunamadı')
+                        ->title($sayi ? $sayi.' plan hücresi modüllerden "Gerçekleşti" işaretlendi' : 'İşlenecek yeni kayıt bulunamadı')
                         ->success()->send();
                 }),
 
@@ -366,12 +371,13 @@ trait YillikPlanEylemleri
                 ->icon('heroicon-o-academic-cap')
                 ->color('gray')
                 ->tooltip('Bu yıl Eğitim Katılım ile kaydedilen temel İSG eğitimlerinin konularını, eğitim ayına "Gerçekleşti" olarak işler')
-                ->visible(fn () => $this->plan() !== null && $this->sekme === 'egitim')
+                ->visible(fn () => ! $this->hekimMi() && $this->plan() !== null && $this->sekme === 'egitim')
                 ->requiresConfirmation()
                 ->modalHeading('Verilen eğitimler plana işlensin mi?')
                 ->modalDescription('Bu yıl kaydedilmiş temel İSG eğitimlerinde işlenen konular, eğitimin yapıldığı aya "Gerçekleşti" olarak işaretlenir. Diğer hücrelere dokunulmaz.')
                 ->modalSubmitActionLabel('İşle')
                 ->action(function () {
+                    abort_if($this->hekimMi(), 403);
                     $sayi = EgitimKonulari::kayitlariPlanaIsle($this->plan());
                     unset($this->plan);
 
@@ -434,7 +440,7 @@ trait YillikPlanEylemleri
                     ->label('WhatsApp ile Gönder')
                     ->icon('heroicon-o-chat-bubble-left-right')
                     ->color('success')
-                    ->visible(fn () => $this->firma && IsverenWhatsApp::telefon($this->firma) !== null)
+                    ->visible(fn () => ! $this->hekimMi() && $this->firma && IsverenWhatsApp::telefon($this->firma) !== null)
                     ->action(function (): void {
                         $ycp = $this->plan()->calismaAnalizi();
                         $yep = $this->plan()->egitimAnalizi();
@@ -546,7 +552,7 @@ trait YillikPlanEylemleri
                     ->label('WhatsApp ile Gönder')
                     ->icon('heroicon-o-chat-bubble-left-right')
                     ->color('success')
-                    ->visible(fn () => $this->firma && IsverenWhatsApp::telefon($this->firma) !== null)
+                    ->visible(fn () => ! $this->hekimMi() && $this->firma && IsverenWhatsApp::telefon($this->firma) !== null)
                     ->action(function (): void {
                         $analiz = $this->plan()->calismaAnalizi();
                         $mesaj = "Sayın {$this->firma->unvan} Yetkilisi,\n\n"
@@ -652,7 +658,7 @@ trait YillikPlanEylemleri
                     ->label('WhatsApp ile Gönder')
                     ->icon('heroicon-o-chat-bubble-left-right')
                     ->color('success')
-                    ->visible(fn () => $this->firma && IsverenWhatsApp::telefon($this->firma) !== null)
+                    ->visible(fn () => ! $this->hekimMi() && $this->firma && IsverenWhatsApp::telefon($this->firma) !== null)
                     ->action(function (): void {
                         $analiz = $this->plan()->egitimAnalizi();
                         $ozet = YillikEgitimPlanlayici::ozet($this->plan()->egitimler ?? [], $this->firma);
@@ -745,6 +751,7 @@ trait YillikPlanEylemleri
                             ->required(),
                     ])
                     ->action(function (array $data): void {
+                        abort_if($this->hekimMi(), 403);
                         $kaynak = $this->plan();
                         if (! $kaynak) {
                             return;
@@ -780,6 +787,7 @@ trait YillikPlanEylemleri
                         .' satırları ve planlanan ayları '.$this->yil.' yılına kopyalanır (geçen yılın "Gerçekleşti" işaretleri yeni yılda "Planlandı" olarak aktarılır).')
                     ->modalSubmitActionLabel('Kopyala')
                     ->action(function (): void {
+                        abort_if($this->hekimMi(), 403);
                         $hedef = $this->plan();
                         if (! $hedef || ! $this->firma) {
                             return;
@@ -839,6 +847,7 @@ trait YillikPlanEylemleri
                         .' Sözleşme başlangıcından önceki aylar boş bırakılır.')
                     ->modalSubmitActionLabel('Uygula')
                     ->action(function (): void {
+                        abort_if($this->hekimMi(), 403);
                         $p = $this->plan();
                         if (! $p || ! $this->firma) {
                             return;
@@ -855,7 +864,7 @@ trait YillikPlanEylemleri
                     ->label('Excel’den Yükle')->tooltip('Çalışma Planı Excel’den Yükle')
                     ->icon('heroicon-o-arrow-up-tray')
                     ->color('gray')
-                    ->visible(fn () => $this->plan() !== null && $this->sekme === 'calisma')
+                    ->visible(fn () => ! $this->hekimMi() && $this->plan() !== null && $this->sekme === 'calisma')
                     ->modalDescription('Kendi Yıllık Çalışma Planı Excel’inizi yükleyin. Satırlar isimle eşleştirilir: mevcut satır varsa ayları güncellenir, yoksa eklenir. Atanmış uzman öncesindeki aylar işaretlenmez.')
                     ->modalSubmitActionLabel('Yükle')
                     ->schema([static::dosyaAlani()])
@@ -865,7 +874,7 @@ trait YillikPlanEylemleri
                     ->label('Eğitim Planı Excel’den Yükle')
                     ->icon('heroicon-o-arrow-up-tray')
                     ->color('gray')
-                    ->visible(fn () => $this->plan() !== null && $this->sekme === 'egitim')
+                    ->visible(fn () => ! $this->hekimMi() && $this->plan() !== null && $this->sekme === 'egitim')
                     ->modalDescription('Kendi Yıllık Eğitim Planı Excel’inizi yükleyin (12 ay × 4 hafta düzeni desteklenir, ay bazına indirilir). Satırlar isimle eşleştirilir.')
                     ->modalSubmitActionLabel('Yükle')
                     ->schema([static::dosyaAlani()])
@@ -875,13 +884,13 @@ trait YillikPlanEylemleri
                 ->icon('heroicon-o-ellipsis-horizontal-circle')
                 ->color('gray')
                 ->button()
-                ->visible(fn () => $this->plan() !== null),
+                ->visible(fn () => ! $this->hekimMi() && $this->plan() !== null),
 
             Action::make('degerlendirmeSistemdenDoldur')
                 ->label('Sistemden Yenile')
                 ->icon('heroicon-o-sparkles')
                 ->color('primary')
-                ->visible(fn () => $this->plan() !== null && $this->sekme === 'degerlendirme')
+                ->visible(fn () => ! $this->hekimMi() && $this->plan() !== null && $this->sekme === 'degerlendirme')
                 ->modalHeading('Değerlendirmeyi sistem kayıtlarından yenile')
                 ->modalDescription(fn () => 'Dönem: '.($this->firma ? YillikDegerlendirmeVerisi::donemMetni($this->firma, $this->yil) : '—')
                     .' (atandığınız tarih → yıl sonu). Risk değerlendirmesi, muayeneler, sağlık gözetimi, eğitimler, acil durum, tatbikat, ekipman kontrolleri, saha denetimi, DÖF, olaylar, KKD, kimyasallar, kurul ve görevlendirme kayıtlarından Tarih / Dönem ve Sonuç alanları yazılır. Kaydı olmayan satırlar şablon metniyle kalır.')
@@ -890,6 +899,7 @@ trait YillikPlanEylemleri
                 ])
                 ->modalSubmitActionLabel('Yenile')
                 ->action(function (array $data): void {
+                    abort_if($this->hekimMi(), 403);
                     $p = $this->plan();
 
                     if (! $p) {
@@ -926,6 +936,8 @@ trait YillikPlanEylemleri
     /** @param  'faaliyetler'|'egitimler'  $tip */
     private function exceliIsle(string $dosya, string $tip): void
     {
+        abort_if($this->hekimMi(), 403);
+
         $p = $this->plan();
 
         if (! $p) {

@@ -1420,8 +1420,8 @@ Formda yazdığınız gibi görünür; Çalışanlar sayfasından düzeltebilirs
             IseOzguSenkron::firmaGrubuKaydet($this->firma, $this->sektorAnahtari);
         }
 
-        // Formdaki işe özgü konular yıllık eğitim planının 4. bölümüne yazılır (önce), sonra işlenenler "tamamlandı" işaretlenir.
-        IseOzguSenkron::formdanPlana($kayit);
+        // Formdaki işe özgü konular yıllık eğitim planının 4. bölümüne koruyucu birleştirmeyle (merge) eklenir.
+        $ozguSonuc = IseOzguSenkron::formdanPlanaDetayli($kayit);
 
         // Aynı başlıkta otomatik açılmış PLANLI kayıt varsa, bu kayıtla eğitimi alınan kişiler oradan çıkarılır (mükerrer kalmasın).
         EgitimPlanlayici::uzlastir($this->firma, $this->baslikAnahtari);
@@ -1431,8 +1431,18 @@ Formda yazdığınız gibi görünür; Çalışanlar sayfasından düzeltebilirs
             Notification::make()->title($eklenen.' konu "'.$kayit->is_kolu.'" iş koluyla kütüphaneye kaydedildi')->success()->send();
         }
 
-        // İşlenen temel/işe özgü konular yıllık eğitim planında o aya "tamamlandı" işlenir.
-        EgitimKonulari::planiIsle($kayit);
+        // İşlenen temel / işe özgü / özel eğitim konuları yıllık eğitim planında o aya "tamamlandı" (G) işlenir.
+        $planSonuc = EgitimKonulari::planiIsleDetayli($kayit);
+
+        $toplamEklenenKonu = $ozguSonuc['eklenen'] + $planSonuc['eklenen_konu'];
+        $toplamIsaretlenenHucre = $planSonuc['isaretlenen_hucre'];
+
+        if ($toplamEklenenKonu > 0 || $toplamIsaretlenenHucre > 0) {
+            Notification::make()
+                ->title("Yıllık Eğitim Planı'na {$toplamEklenenKonu} konu eklendi, {$toplamIsaretlenenHucre} hücre G işaretlendi")
+                ->success()
+                ->send();
+        }
 
         if ($uyari = $this->sureYasalUyarisi) {
             Notification::make()->title('Yasal asgari süre uyarısı (kayıt oluşturuldu)')->body($uyari)->warning()->send();

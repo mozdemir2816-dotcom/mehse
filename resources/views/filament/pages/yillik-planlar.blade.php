@@ -33,6 +33,13 @@
     @endphp
     @include('filament.pages.partials.eksik-firmalar', ['kriterAnahtari' => $yillikKriter])
 
+    @if ($this->hekimMi())
+        <div role="status" style="border:1px solid rgb(37 99 235 / .38);background:rgb(37 99 235 / .06);border-radius:.75rem;padding:.7rem 1rem;font-size:.82rem;color:#1e3a8a">
+            🩺 <strong>İşyeri Hekimi (Salt-Okunur Erişim):</strong>
+            Atandığınız firmaların Yıllık Çalışma Planı, Yıllık Eğitim Planı ve Yıllık Değerlendirme Raporu kayıtlarını inceleyebilir, PDF / Excel / Word çıktılarını indirebilirsiniz. Plan düzenleme, ekleme, silme ve G işleme kapalıdır.
+        </div>
+    @endif
+
     @if ($p && $kilit > 0 && $kilit < 12)
         @php
             $tamAylar = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];

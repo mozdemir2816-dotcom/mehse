@@ -61,6 +61,7 @@ class FirmaDevirServisi
             'Firma Devri',
             'guncelledi',
             $firma->unvan.' — '.($eski?->name ?? 'sahipsiz').' → '.$yeni->name.($iguTemizlendi ? ' (eski İGU ataması kaldırıldı)' : ''),
+            firmaId: $firma->id,
         );
 
         return ['eski' => $eski, 'yeni' => $yeni, 'igu_temizlendi' => $iguTemizlendi];

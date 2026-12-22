@@ -182,7 +182,9 @@ class FirmaIsgDosyasi
         $kayit->load('firma');
 
         return match ($tur) {
-            'risk' => RiskDegerlendirmesiUretici::pdf($kayit),
+            'risk' => $kayit->hastaneMi()
+                ? HastaneRiskPdfUretici::pdf($kayit)
+                : RiskDegerlendirmesiUretici::pdf($kayit),
             'adep' => AcilDurumPlaniUretici::pdf($kayit),
             'katilim' => EgitimKatilimUretici::pdf($kayit),
             'sertifika' => SertifikaUretici::pdf($kayit),
@@ -195,8 +197,16 @@ class FirmaIsgDosyasi
     /** Teftiş Paketi: ana 4 belge + ek 6331 denetim belgeleri ve SHA-256 doğrulama manifesti tek ZIP'te. */
     public static function teftisPaketi(Firma $firma): ?StreamedResponse
     {
+        $yururluktekiRiskId = RiskDegerlendirmesi::query()
+            ->where('firma_id', $firma->id)
+            ->where('durum', '!=', 'arsiv')
+            ->where(fn ($w) => $w->where('durum', 'yayinlandi')->orWhereNotNull('kilitli_at'))
+            ->orderByDesc('rapor_tarihi')
+            ->orderByDesc('id')
+            ->value('id');
+
         $secimler = [
-            '1-risk-degerlendirmesi.pdf' => 'risk:'.RiskDegerlendirmesi::where('firma_id', $firma->id)->latest('rapor_tarihi')->latest('id')->value('id'),
+            '1-risk-degerlendirmesi.pdf' => 'risk:'.$yururluktekiRiskId,
             '2-adep-plani.pdf' => 'adep:'.AcilDurumPlani::where('firma_id', $firma->id)->latest('id')->value('id'),
             '3-ekipler-tebellug-listesi.pdf' => 'tebellug',
             '4-egitim-katilim-tutanagi.pdf' => 'katilim:'.EgitimKatilimModel::where('firma_id', $firma->id)->where('baslik_anahtari', 'genel')->latest('belge_tarihi')->latest('id')->value('id'),

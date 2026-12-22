@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Models\Firma;
 use App\Models\IseOzguEgitimKonusu;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 
 /**
  * İşe özgü eğitim konuları kütüphanesi — yıllık eğitim planının 4. bölümü
@@ -209,9 +210,41 @@ class IseOzguEgitimKutuphanesi
             : $tumu->filter(fn ($k) => $k['is_kalemleri'] === [] && static::naceEslesirMi($k['nace'], $firma->nace_kodu));
     }
 
+    /** 4. bölüm (İşe ve İşyerine Özgü Riskler) konusu için stabil tekil anahtar üretir. */
+    public static function konuAnahtari(string $ad, ?string $kutuphaneAnahtari = null): string
+    {
+        if (filled($kutuphaneAnahtari)) {
+            return trim((string) $kutuphaneAnahtari);
+        }
+
+        $norm = EgitimKonulari::normalize($ad);
+        $slug = Str::slug($norm, '_');
+
+        return 'ozgu:'.($slug !== '' ? $slug : substr(md5($ad), 0, 12));
+    }
+
+    /** Verilen konu metnini kütüphanede arar; eşleşirse kütüphane anahtarını, yoksa stabil slug anahtarını döner. */
+    public static function anahtarBul(string $konu, ?int $userId = null): string
+    {
+        $norm = EgitimKonulari::normalize($konu);
+        if ($norm === '') {
+            return self::konuAnahtari($konu);
+        }
+
+        foreach (static::tumu($userId) as $anahtar => $k) {
+            if (EgitimKonulari::normalize((string) ($k['ad'] ?? '')) === $norm) {
+                return (string) $anahtar;
+            }
+        }
+
+        return self::konuAnahtari($konu);
+    }
+
     /** Yıllık eğitim planı satırı (4. bölüm; şablondaki gibi 2. hafta, tüm aylar P). */
     public static function planSatiri(array $konu, int $kilitAy = 0): array
     {
+        $anahtar = static::konuAnahtari((string) $konu['ad'], $konu['anahtar'] ?? null);
+
         $satir = [
             'konu' => $konu['ad'],
             'kategori' => 'ise_ozgu',
@@ -219,7 +252,8 @@ class IseOzguEgitimKutuphanesi
             'egitici' => $konu['egitici'] ?: self::VARSAYILAN_EGITICI,
             'hafta' => 2,
             'varsayilan_aylar' => range(0, 11),
-            'kutuphane_anahtari' => $konu['anahtar'],
+            'kutuphane_anahtari' => $konu['anahtar'] ?? null,
+            'konu_anahtari' => $anahtar,
         ];
 
         return \App\Models\YillikPlan::maddeAylarIle([$satir], $kilitAy)[0];

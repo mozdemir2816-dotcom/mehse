@@ -31,23 +31,41 @@ class AcilEkipDurumu
         $sira = array_flip(array_keys(config('isg.acil_durum.ekip_turleri')));
 
         return AcilEkip::query()->where('firma_id', $firma->id)
-            ->with(['uyeler' => fn ($q) => $q->orderByDesc('lider')->orderBy('uyelik')->orderBy('ad_soyad')])
+            ->with(['uyeler' => fn ($q) => $q->with(['calisan' => fn ($cq) => $cq->withTrashed()])->orderByDesc('lider')->orderBy('uyelik')->orderBy('ad_soyad')])
             ->get()
             ->each(fn (AcilEkip $e) => $e->setRelation('firma', $firma))
             ->sortBy(fn (AcilEkip $e) => [$sira[$e->tur] ?? 99, $e->id])
             ->values();
     }
 
-    /** @return array{asil: int, yedek: int, min: int, lider: ?string, durum: string, uyarilar: array<int, string>, dolmus: int, yaklasan: int} */
+    /** Üye, pasife alınmış veya silinmiş (işten ayrılmış) bir çalışana mı bağlı? */
+    public static function pasifUyeMi(AcilEkipUyesi $u): bool
+    {
+        if ($u->calisan_id === null) {
+            return false;
+        }
+
+        $calisan = $u->relationLoaded('calisan')
+            ? $u->calisan
+            : \App\Models\Calisan::withTrashed()->find($u->calisan_id);
+
+        return $calisan === null || ! $calisan->aktif || $calisan->trashed();
+    }
+
+    /** @return array{asil: int, yedek: int, min: int, lider: ?string, durum: string, uyarilar: array<int, string>, dolmus: int, yaklasan: int, pasif_sayisi: int, pasif_uyeler: array<int, string>} */
     public static function ekipDurumu(AcilEkip $ekip, int $calisan, int $destekToplam = 0): array
     {
         $uyeler = $ekip->uyeler;
-        $asil = $uyeler->where('uyelik', '!=', 'yedek')->count();
+        $pasifUyeler = $uyeler->filter(fn (AcilEkipUyesi $u) => static::pasifUyeMi($u))->values();
+        $aktifUyeler = $uyeler->reject(fn (AcilEkipUyesi $u) => static::pasifUyeMi($u))->values();
+
+        $pasifSayisi = $pasifUyeler->count();
+        $asil = $aktifUyeler->where('uyelik', '!=', 'yedek')->count();
         $min = $ekip->minimum($calisan);
-        $lider = $uyeler->firstWhere('lider', true);
-        $dolmus = $uyeler->filter(fn (AcilEkipUyesi $u) => $u->belgeDurumu() === 'dolmus')->count();
-        $yaklasan = $uyeler->filter(fn (AcilEkipUyesi $u) => $u->belgeDurumu() === 'yaklasan')->count();
-        $belgesiz = $uyeler->filter(fn (AcilEkipUyesi $u) => $u->belgeDurumu() === 'yok')->count();
+        $lider = $aktifUyeler->firstWhere('lider', true);
+        $dolmus = $aktifUyeler->filter(fn (AcilEkipUyesi $u) => $u->belgeDurumu() === 'dolmus')->count();
+        $yaklasan = $aktifUyeler->filter(fn (AcilEkipUyesi $u) => $u->belgeDurumu() === 'yaklasan')->count();
+        $belgesiz = $aktifUyeler->filter(fn (AcilEkipUyesi $u) => $u->belgeDurumu() === 'yok')->count();
 
         // İşyerlerinde Acil Durumlar Hk. Yönetmelik (01.10.2021/31615 RG) m.11/4:
         // 10'dan az çalışanı olan işyerlerinde söndürme, kurtarma ve koruma ekiplerinin tamamı
@@ -57,9 +75,16 @@ class AcilEkipDurumu
             && $destekToplam >= 1;
 
         $uyarilar = [];
-        if ($uyeler->isEmpty()) {
+        if ($pasifSayisi > 0) {
+            $pasifAdlar = $pasifUyeler->pluck('ad_soyad')->implode(', ');
+            $uyarilar[] = "{$pasifSayisi} pasif/işten ayrılmış çalışan ({$pasifAdlar}) asgari ekip sayısından düşüldü — yerine aktif personel atayın.";
+        }
+
+        if ($aktifUyeler->isEmpty()) {
             if (! $kucukIsyeriKapsaminda) {
-                $uyarilar[] = 'Bu ekibe henüz üye atanmamış — kontrol edilmesi önerilir.';
+                $uyarilar[] = $pasifSayisi > 0
+                    ? 'Bu ekipte aktif çalışan kalmadı — acilen aktif destek elemanı atayın.'
+                    : 'Bu ekibe henüz üye atanmamış — kontrol edilmesi önerilir.';
             }
         } else {
             if ($asil < $min && ! $kucukIsyeriKapsaminda) {
@@ -77,7 +102,7 @@ class AcilEkipDurumu
             if ($belgesiz) {
                 $uyarilar[] = "{$belgesiz} üyenin eğitim belgesi girilmemiş.";
             }
-            if ($uyeler->where('uyelik', 'yedek')->isEmpty()) {
+            if ($aktifUyeler->where('uyelik', 'yedek')->isEmpty()) {
                 $uyarilar[] = 'Yedek üye yok — izin / vardiya durumunda ekip eksik kalabilir.';
             }
         }
@@ -89,7 +114,18 @@ class AcilEkipDurumu
             default => 'tam',
         };
 
-        return ['asil' => $asil, 'yedek' => $uyeler->count() - $asil, 'min' => $kucukIsyeriKapsaminda ? 0 : $min, 'lider' => $lider?->ad_soyad, 'durum' => $durum, 'uyarilar' => $uyarilar, 'dolmus' => $dolmus, 'yaklasan' => $yaklasan];
+        return [
+            'asil' => $asil,
+            'yedek' => $aktifUyeler->count() - $asil,
+            'min' => $kucukIsyeriKapsaminda ? 0 : $min,
+            'lider' => $lider?->ad_soyad,
+            'durum' => $durum,
+            'uyarilar' => $uyarilar,
+            'dolmus' => $dolmus,
+            'yaklasan' => $yaklasan,
+            'pasif_sayisi' => $pasifSayisi,
+            'pasif_uyeler' => $pasifUyeler->pluck('ad_soyad')->all(),
+        ];
     }
 
     /** @return array<string, mixed> */
@@ -99,9 +135,18 @@ class AcilEkipDurumu
         $calisan = static::calisanSayisi($firma);
         $destekToplam = $ekipler
             ->whereIn('tur', ['sondurme', 'kurtarma', 'koruma'])
-            ->sum(fn (AcilEkip $e) => $e->uyeler->where('uyelik', '!=', 'yedek')->count());
+            ->sum(fn (AcilEkip $e) => $e->uyeler->reject(fn (AcilEkipUyesi $u) => static::pasifUyeMi($u))->where('uyelik', '!=', 'yedek')->count());
         $durumlar = $ekipler->mapWithKeys(fn (AcilEkip $e) => [$e->id => static::ekipDurumu($e, $calisan, $destekToplam)]);
-        $uyeler = $ekipler->flatMap->uyeler;
+        $uyeler = $ekipler->flatMap->uyeler->reject(fn (AcilEkipUyesi $u) => static::pasifUyeMi($u))->values();
+
+        $pasifUyeler = [];
+        foreach ($ekipler as $e) {
+            foreach ($e->uyeler as $u) {
+                if (static::pasifUyeMi($u)) {
+                    $pasifUyeler[] = ['ekip' => $e->ad, 'ekip_id' => $e->id, 'uye_id' => $u->id, 'ad_soyad' => $u->ad_soyad];
+                }
+            }
+        }
 
         $kucukIsyeriDestekTam = $calisan > 0 && $calisan < 10 && $destekToplam >= 1;
         $oneriler = [];
@@ -124,6 +169,7 @@ class AcilEkipDurumu
         if ($vardiyalar->count() >= 2) {
             foreach ($vardiyalar as $vardiya) {
                 $vIlkyardim = $ekipler->where('tur', 'ilk_yardim')->flatMap->uyeler
+                    ->reject(fn (AcilEkipUyesi $u) => static::pasifUyeMi($u))
                     ->filter(fn (AcilEkipUyesi $u) => in_array($u->vardiya, [$vardiya, 'tumu', 'Tümü', null, ''], true))
                     ->count();
                 if ($vIlkyardim === 0) {
@@ -141,6 +187,8 @@ class AcilEkipDurumu
             'kritik' => $durumlar->where('durum', 'kritik')->count(),
             'belge_dolan' => $durumlar->sum('dolmus'),
             'yaklasan' => $durumlar->sum('yaklasan'),
+            'pasif_sayisi' => count($pasifUyeler),
+            'pasif_uyeler' => $pasifUyeler,
             'durumlar' => $durumlar->all(),
             'oneriler' => $oneriler,
         ];
@@ -163,15 +211,16 @@ class AcilEkipDurumu
         $yedeksiz = 0;
 
         foreach ($ekipler as $e) {
-            if ($e->uyeler->isNotEmpty() && ! $e->uyeler->contains('lider', true)) {
-                $aday = $e->uyeler->firstWhere('uyelik', '!=', 'yedek') ?? $e->uyeler->first();
+            $aktif = $e->uyeler->reject(fn (AcilEkipUyesi $u) => static::pasifUyeMi($u));
+            if ($aktif->isNotEmpty() && ! $aktif->contains('lider', true)) {
+                $aday = $aktif->firstWhere('uyelik', '!=', 'yedek') ?? $aktif->first();
                 $aday->update(['lider' => true]);
                 $lider++;
             }
         }
 
         // Herhangi bir ekipte görevi olan çalışanlar (kayıt ya da ad ile) atanmaz.
-        $tumUyeler = $ekipler->flatMap->uyeler;
+        $tumUyeler = $ekipler->flatMap->uyeler->reject(fn (AcilEkipUyesi $u) => static::pasifUyeMi($u));
         $atanmisIdler = $tumUyeler->pluck('calisan_id')->filter()->all();
         $atanmisAdlar = $tumUyeler->map(fn ($u) => mb_strtolower(trim($u->ad_soyad)))->all();
         $bostakiler = $firma->calisanlar()->where('aktif', true)->orderBy('ad_soyad')->get()
@@ -179,7 +228,8 @@ class AcilEkipDurumu
             ->values();
 
         foreach ($ekipler as $e) {
-            if ($e->uyeler->contains('uyelik', 'yedek')) {
+            $aktif = $e->uyeler->reject(fn (AcilEkipUyesi $u) => static::pasifUyeMi($u));
+            if ($aktif->contains('uyelik', 'yedek')) {
                 continue;
             }
             $c = $bostakiler->shift();
@@ -222,7 +272,7 @@ class AcilEkipDurumu
     }
 
     /**
-     * Acil Durum Planı ekip anahtarına göre üye adları (yalnız üyesi olan
+     * Acil Durum Planı ekip anahtarına göre üye adları (yalnız aktif üyesi olan
      * ekipler) — plan PDF'i ve hazırlık kontrolü bunu kullanır.
      *
      * @return array<string, array<int, string>>
@@ -233,8 +283,9 @@ class AcilEkipDurumu
 
         foreach (static::ekipler($firma) as $e) {
             $anahtar = $e->turBilgisi()['plan'] ?? null;
-            if ($anahtar && $e->uyeler->isNotEmpty()) {
-                $liste[$anahtar] = array_values(array_unique([...($liste[$anahtar] ?? []), ...$e->uyeler->pluck('ad_soyad')->all()]));
+            $aktif = $e->uyeler->reject(fn (AcilEkipUyesi $u) => static::pasifUyeMi($u));
+            if ($anahtar && $aktif->isNotEmpty()) {
+                $liste[$anahtar] = array_values(array_unique([...($liste[$anahtar] ?? []), ...$aktif->pluck('ad_soyad')->all()]));
             }
         }
 
@@ -261,7 +312,7 @@ class AcilEkipDurumu
         };
         $zorunlu = $calisan > 0 ? max(1, (int) ceil($calisan / $oran)) : 0;
 
-        $ilkyardimUyeleri = $ekipler->where('tur', 'ilk_yardim')->flatMap->uyeler;
+        $ilkyardimUyeleri = $ekipler->where('tur', 'ilk_yardim')->flatMap->uyeler->reject(fn (AcilEkipUyesi $u) => static::pasifUyeMi($u));
         $asilUyeler = $ilkyardimUyeleri->where('uyelik', '!=', 'yedek');
         $mevcutAsil = $asilUyeler->count();
         $gecerliBelgeli = $asilUyeler->filter(fn (AcilEkipUyesi $u) => in_array($u->belgeDurumu(), ['gecerli', 'yaklasan'], true))->count();

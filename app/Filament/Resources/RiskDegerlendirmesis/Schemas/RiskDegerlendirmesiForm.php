@@ -48,8 +48,8 @@ class RiskDegerlendirmesiForm
                             };
                         }),
                     Select::make('igu_id')->label('Hazırlayan İş Güvenliği Uzmanı')
-                        ->options(fn () => IsgProfesyoneli::query()
-                            ->where('user_id', Filament::auth()->id())->where('tip', 'igu')
+                        ->options(fn () => \App\Filament\Resources\IsgProfesyonelis\IsgProfesyoneliResource::getEloquentQuery()
+                            ->where('tip', 'igu')
                             ->pluck('ad_soyad', 'id'))
                         ->native(false)->searchable()->preload()
                         ->helperText('Boş bırakılırsa firmanın atanmış İGU\'su kullanılır.'),

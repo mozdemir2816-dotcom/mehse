@@ -364,7 +364,7 @@
         </tr>
     @endforeach
 </table>
-<p class="kucuk" style="margin-top:4pt">1 → 5: 1 düşük, 5 yüksek değerlendirmeyi ifade eder. Puanlar {{ $unvan }} saha risk değerlendirmesine göre doldurulur; başka işyerinin puanları kullanılmaz. Bu tablo risk değerlendirmesinin yerine geçmez. Uygulanmayan durum gerekçesiyle işaretlenir.</p>
+<p class="kucuk" style="margin-top:4pt">1-5: 1 düşük, 5 yüksek değerlendirmeyi ifade eder. Puanlar {{ $unvan }} saha risk değerlendirmesine göre doldurulur; başka işyerinin puanları kullanılmaz. Bu tablo risk değerlendirmesinin yerine geçmez. Uygulanmayan durum gerekçesiyle işaretlenir.</p>
 
 {{-- EK-1 SENARYOLAR --}}
 @foreach ($d['senaryolar'] as $i => $s)

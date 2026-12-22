@@ -254,25 +254,39 @@ class IsyeriHekimiKvkkTest extends TestCase
         $nav = collect(Filament::getNavigation());
         $gruplar = $nav->map(fn ($g) => $g->getLabel())->filter()->values()->all();
         $this->assertContains('1. Firma ve Yasal Kimlik', $gruplar);
+        $this->assertContains('2. Plan ve Dokümanlar', $gruplar);
         $this->assertContains('4. Eğitim ve Sağlık', $gruplar);
         $this->assertContains('5. Tebliğ ve Raporlama', $gruplar);
         $this->assertContains('Sistem', $gruplar);
-        $this->assertNotContains('2. Plan ve Dokümanlar', $gruplar);
         $this->assertNotContains('3. Saha Denetim ve DÖF', $gruplar);
+
+        // 2. Plan ve Dokümanlar grubunda hekim salt-okunur Risk Değerlendirmesi, ADEP, Acil Durum Ekipleri ve Yıllık Planlar'ı görür
+        $planOgeleri = $nav->first(fn ($g) => $g->getLabel() === '2. Plan ve Dokümanlar')
+            ->getItems()->map(fn ($i) => $i->getLabel())->values()->all();
+        $this->assertSame(['Risk Değerlendirmesi', 'ADEP (Acil Durum Planı)', 'Acil Durum Ekipleri', 'Yıllık Planlar'], $planOgeleri);
+        $this->get('/admin/risk-degerlendirme')->assertOk();
+        $this->get('/admin/risk-degerlendirmelerim')->assertOk();
+        $this->get('/admin/acil-durum-plani')->assertOk();
+        $this->get('/admin/acil-durum-ekipleri')->assertOk();
+        $this->get('/admin/yillik-calisma-plani')->assertOk();
+        $this->get('/admin/yillik-egitim-plani')->assertOk();
+        $this->get('/admin/yillik-degerlendirme-raporu')->assertOk();
 
         $sistemOgeleri = $nav->first(fn ($g) => $g->getLabel() === 'Sistem')
             ->getItems()->map(fn ($i) => $i->getLabel())->values()->all();
         $this->assertSame(['Profil & Kaşe/İmza'], $sistemOgeleri);
         $this->get('/admin/profilim')->assertOk();
 
-        // Yasaklı URL'ler doğrudan yazılırsa 403 Forbidden (Grup 1 listeleri salt-okunur açık, oluşturma/düzenleme 403)
+        // Yasaklı URL'ler doğrudan yazılırsa 403 Forbidden (Grup 1, Risk, ADEP ve Ekipler salt-okunur açık; yazma ve diğerleri 403)
         foreach ([
             '/admin/hizli-saha-bulgusu',
             '/admin/dof',
             '/admin/periyodik-kontrol',
             '/admin/qr-bildirim-noktalari',
-            '/admin/risk-degerlendirme',
-            '/admin/acil-durum-plani',
+            '/admin/risk-degerlendirmelerim/create',
+            '/admin/risk-degerlendirmelerim/excel-yukle',
+            '/admin/acil-durum-krokisi',
+            '/admin/tatbikat',
             '/admin/firmalar/create',
             '/admin/firmalar/'.$firma->id.'/edit',
             '/admin/isg-profesyonelleri/create',

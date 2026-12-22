@@ -28,7 +28,7 @@
     table.matris { width: 100%; border-collapse: collapse; font-size: 7.6px; line-height: 1.24; table-layout: fixed; }
     table.matris th, table.matris td { border: 1px solid #94a3b8; padding: 3.2px 2.8px; vertical-align: middle; word-wrap: break-word; }
     table.matris thead th { background: #1e3a8a; color: #fff; text-align: center; font-weight: bold; font-size: 7.1px; padding: 3.5px 1.8px; }
-    table.matris thead tr.alt-baslik th { background: #e2e8f0; color: #0f172a; font-size: 6.4px; padding: 1.8px 0; }
+    table.matris thead tr.alt-baslik th { background: #e2e8f0; color: #0f172a; font-size: 5.9px; padding: 1.8px 0; width: 1.275%; white-space: nowrap; overflow: hidden; }
     table.matris tr { page-break-inside: avoid; }
     table.matris tr.kat-baslik td { background: #eff6ff; color: #1e3a8a; font-weight: bold; font-size: 7.8px; text-align: left; padding: 3.8px 6px; }
     table.matris td.no { text-align: center; font-weight: bold; color: #475569; }
@@ -37,7 +37,7 @@
     table.matris td.y-uzaktan { background: #dbeafe; color: #1d4ed8; }
     table.matris td.y-yuz_yuze { background: #dcfce7; color: #15803d; }
     table.matris td.y-karma { background: #ede9fe; color: #6d28d9; }
-    table.matris td.pg { text-align: center; font-weight: bold; font-size: 6.8px; padding: 1.5px 0; }
+    table.matris td.pg { text-align: center; font-weight: bold; font-size: 6.3px; padding: 1.5px 0; width: 1.275%; white-space: nowrap; overflow: hidden; }
     table.matris td.p-dolu { background: #fef3c7; color: #92400e; }
     table.matris td.g-dolu { background: #dcfce7; color: #166534; }
     table.matris td.g-gecik { background: #fee2e2; color: #b91c1c; }
@@ -100,7 +100,7 @@
         $hucrePadY = round(min(11.0, max(2.0, ($boslukPx * 0.88) / ($satirAdet * 2))), 2);
         $katPadY = round(min(7.5, max(3.5, $hucrePadY * 0.82)), 2);
         $kucukFontPx = round($matrisFontPx - 0.5, 2);
-        $pgFontPx = round($matrisFontPx - 0.8, 2);
+        $pgFontPx = round($matrisFontPx - 1.3, 2);
         $katFontPx = round($matrisFontPx + 0.4, 2);
     @endphp
     <div class="sayfa-kapsa {{ $sayfaIdx > 0 ? 'sayfa-kir' : '' }}">
@@ -193,8 +193,8 @@
                 </tr>
                 <tr class="alt-baslik">
                     @foreach (range(0, 11) as $_)
-                        <th style="color:#92400e">P</th>
-                        <th style="color:#166534">G</th>
+                        <th style="width:1.275%;white-space:nowrap;overflow:hidden;color:#92400e">P</th>
+                        <th style="width:1.275%;white-space:nowrap;overflow:hidden;color:#166534">G</th>
                     @endforeach
                 </tr>
             </thead>
@@ -238,8 +238,8 @@
                                     $gVar = $d === 'tamamlandi';
                                     $gecikti = $d === 'planlandi' && $ai < $sinir;
                                 @endphp
-                                <td class="pg {{ $pVar ? 'p-dolu' : '' }}" style="font-size:{{ $pgFontPx }}px;padding:{{ $hucrePadY }}px 0">{{ $pVar ? 'P' : '' }}</td>
-                                <td class="pg {{ $gVar ? 'g-dolu' : ($gecikti ? 'g-gecik' : '') }}" style="font-size:{{ $pgFontPx }}px;padding:{{ $hucrePadY }}px 0">{{ $gVar ? 'G' : ($gecikti ? '!' : '') }}</td>
+                                <td class="pg {{ $pVar ? 'p-dolu' : '' }}" style="width:1.275%;white-space:nowrap;overflow:hidden;font-size:{{ $pgFontPx }}px;padding:{{ $hucrePadY }}px 0">{{ $pVar ? 'P' : '' }}</td>
+                                <td class="pg {{ $gVar ? 'g-dolu' : ($gecikti ? 'g-gecik' : '') }}" style="width:1.275%;white-space:nowrap;overflow:hidden;font-size:{{ $pgFontPx }}px;padding:{{ $hucrePadY }}px 0">{{ $gVar ? 'G' : ($gecikti ? '!' : '') }}</td>
                             @endforeach
                             <td class="durum" style="color:{{ $durumRenk }};font-size:{{ $kucukFontPx }}px;padding:{{ $hucrePadY }}px 2px">{{ $durumMetin }}</td>
                         </tr>
@@ -288,7 +288,7 @@
 
             <div class="hash-alt">
                 @if ($mehseSembol)
-                    <img src="{{ $mehseSembol }}" alt="MEHSE" style="height:10px;vertical-align:middle;margin-right:3px">
+                    <img src="{{ $mehseSembol }}" alt="MEHSE" style="height:10px;vertical-align:middle;margin-right:6px">&nbsp;·&nbsp;
                 @endif
                 {{ $belgeNo }} · Sayfa {{ $sayfaNo }}/{{ $sayfaAdet }} · SHA-256: {{ strtoupper($belgeHash) }}
             </div>

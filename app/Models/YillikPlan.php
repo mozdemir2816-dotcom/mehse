@@ -257,9 +257,45 @@ class YillikPlan extends Model
             return;
         }
 
-        $satirlar[$index]['aylar'][$ay] = static::hucreDurumu($satirlar[$index]['aylar'][$ay] ?? 'bos', 'G');
-        $satirlar[$index]['elle_aylar'][$ay] = true;
+        static::elleDurumYaz($satirlar[$index], $ay, static::hucreDurumu($satirlar[$index]['aylar'][$ay] ?? 'bos', 'G'));
         $this->update([$alan => $satirlar]);
+    }
+
+    /**
+     * Elle yapılan hücre değişikliği. G elle kaldırıldıysa ayrıca not edilir: elle_aylar elle P
+     * koyunca da açıldığı için, otomasyonun G'yi geri koymaması gereken ayları o ayırt edemez.
+     *
+     * @param  array<string, mixed>  $satir
+     */
+    public static function elleDurumYaz(array &$satir, int $ay, string $yeni): void
+    {
+        if (($satir['aylar'][$ay] ?? 'bos') === 'tamamlandi' && $yeni !== 'tamamlandi') {
+            $satir['g_kaldirildi'][$ay] = true;
+        } elseif ($yeni === 'tamamlandi') {
+            unset($satir['g_kaldirildi'][$ay]);
+        }
+
+        $satir['aylar'][$ay] = $yeni;
+        $satir['elle_aylar'][$ay] = true;
+    }
+
+    /** Tamamlanan saha ziyareti: saha gözetimi faaliyetinin o ayı "gerçekleşti" olur (yalnız işaretler, geri almaz). */
+    public function sahaGozetimiGerceklesti(int $ay): void
+    {
+        $satirlar = $this->faaliyetler ?? [];
+        $degisti = false;
+
+        foreach ($satirlar as $i => $f) {
+            if ($ay >= 0 && $ay <= 11 && str_contains((string) ($f['faaliyet'] ?? ''), 'Saha gözetimi') && ($f['aylar'][$ay] ?? 'bos') !== 'tamamlandi' && empty($f['g_kaldirildi'][$ay])) {
+                $satirlar[$i]['aylar'][$ay] = 'tamamlandi';
+                $satirlar[$i]['elle_aylar'][$ay] = true;
+                $degisti = true;
+            }
+        }
+
+        if ($degisti) {
+            $this->update(['faaliyetler' => $satirlar]);
+        }
     }
 
     /** Belge numarası (ör. YCP-2026-0014). */

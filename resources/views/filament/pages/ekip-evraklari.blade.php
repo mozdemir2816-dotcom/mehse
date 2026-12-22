@@ -34,12 +34,21 @@
         @else
             <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:.75rem">
                 @foreach ($this->riskDegerlendirmeleri as $rd)
+                    @php $kapsam = $this->rdKapsamEtiketi($rd); @endphp
                     <div style="{{ $kart }};display:flex;flex-direction:column;gap:.6rem;justify-content:space-between">
                         <div>
-                            <div style="font-weight:700;font-size:.9rem;color:var(--mt-metin-koyu, #0f172a)">{{ $rd->firma_unvan ?? $rd->firma?->unvan ?? '—' }}</div>
+                            <div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:.35rem">
+                                <span style="font-weight:700;font-size:.9rem;color:var(--mt-metin-koyu, #0f172a)">{{ $rd->firma_unvan ?? $rd->firma?->unvan ?? '—' }}</span>
+                                @if ($kapsam)
+                                    <span style="font-size:.76rem;font-weight:600;color:var(--mt-vurgu-koyu, #1e40af);background:rgb(37 99 235 / .08);border:1px solid rgb(37 99 235 / .22);padding:.08rem .45rem;border-radius:.35rem">
+                                        {{ $kapsam }}
+                                    </span>
+                                @endif
+                            </div>
                             <div style="font-size:.78rem;color:var(--mt-metin-soluk, #64748b);margin-top:.2rem">
                                 Hazırlayan: <strong style="color:var(--mt-metin-koyu, #334155)">{{ $rd->firma?->user?->name ?? '—' }}</strong>
                                 · {{ $rd->rapor_tarihi?->format('d.m.Y') }}
+                                @if (filled($rd->belge_no)) · {{ $rd->belge_no }}@endif
                             </div>
                             <div style="margin-top:.5rem;display:flex;flex-wrap:wrap;gap:.3rem">
                                 <span style="{{ $rozet }}background:var(--mt-yuzey-2, #f1f5f9);color:var(--mt-metin, #475569)">{{ $rd->yontemEtiketi() }}</span>
@@ -64,8 +73,16 @@
         @else
             <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:.75rem">
                 @foreach ($this->acilDurumPlanlari as $p)
+                    @php $adepKapsam = $this->adepKapsamEtiketi($p); @endphp
                     <div style="{{ $kart }}">
-                        <div style="font-weight:700;font-size:.9rem;color:var(--mt-metin-koyu, #0f172a)">{{ $p->firma?->unvan ?? '—' }}</div>
+                        <div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:.35rem">
+                            <span style="font-weight:700;font-size:.9rem;color:var(--mt-metin-koyu, #0f172a)">{{ $p->firma?->unvan ?? '—' }}</span>
+                            @if ($adepKapsam)
+                                <span style="font-size:.76rem;font-weight:600;color:var(--mt-vurgu-koyu, #1e40af);background:rgb(37 99 235 / .08);border:1px solid rgb(37 99 235 / .22);padding:.08rem .45rem;border-radius:.35rem">
+                                    {{ $adepKapsam }}
+                                </span>
+                            @endif
+                        </div>
                         <div style="font-size:.78rem;color:var(--mt-metin-soluk, #64748b);margin-top:.2rem">
                             Hazırlayan: <strong style="color:var(--mt-metin-koyu, #334155)">{{ $p->firma?->user?->name ?? '—' }}</strong>
                             · {{ $p->updated_at?->format('d.m.Y') }}

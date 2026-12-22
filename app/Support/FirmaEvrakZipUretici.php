@@ -28,8 +28,9 @@ class FirmaEvrakZipUretici
     /** @return array<string, string> "ModelSınıfı:id" => "Tip — dd.mm.Y HH:mm" (checkbox seçenekleri) */
     public static function secenekler(Firma $firma): array
     {
-        return static::firmaSatirlari($firma)
-            ->mapWithKeys(fn (array $s) => [static::anahtar($s) => $s['tip'].' — '.$s['tarih']->format('d.m.Y H:i')])
+        return static::elleSecilebilirSatirlar($firma)
+            ->mapWithKeys(fn (array $s) => [static::anahtar($s) => $s['tip'].' — '.$s['tarih']->format('d.m.Y H:i')
+                .($s['kayit'] instanceof \App\Models\RiskDegerlendirmesi && ! static::yururluktekiRiskMi($s['kayit']) ? ' · TASLAK' : '')])
             ->all();
     }
 
@@ -90,8 +91,9 @@ class FirmaEvrakZipUretici
             \App\Models\MeslekHastaligiBildirimi::class,
         ];
 
-        $satirlar = static::firmaSatirlari($firma)
-            ->reject(fn (array $s) => in_array(get_class($s['kayit']), $saglikSiniflari, true));
+        $satirlar = static::firmaSatirlari($firma, yalnizYururluktekiRisk: true)
+            ->reject(fn (array $s) => in_array(get_class($s['kayit']), $saglikSiniflari, true))
+            ->reject(fn (array $s) => $s['kayit'] instanceof \App\Models\RiskDegerlendirmesi && ! static::yururluktekiRiskMi($s['kayit']));
 
         $anahtarlar = $satirlar->map(fn (array $s) => static::anahtar($s))->values()->all();
         $dosyalar = $anahtarlar !== [] ? static::icerikler($firma, $anahtarlar) : [];
@@ -154,8 +156,10 @@ class FirmaEvrakZipUretici
 
         $anahtarlar = $secilenAnahtarlar;
         if ($denetimDosyasi || empty($anahtarlar)) {
-            $anahtarlar = static::firmaSatirlari($firma, $isteyen)
-                ->when($denetimDosyasi, fn (Collection $c) => $c->reject(fn (array $s) => in_array(get_class($s['kayit']), self::SAGLIK_SINIFLARI, true)))
+            $anahtarlar = static::firmaSatirlari($firma, $isteyen, yalnizYururluktekiRisk: $denetimDosyasi)
+                ->when($denetimDosyasi, fn (Collection $c) => $c
+                    ->reject(fn (array $s) => in_array(get_class($s['kayit']), self::SAGLIK_SINIFLARI, true))
+                    ->reject(fn (array $s) => $s['kayit'] instanceof \App\Models\RiskDegerlendirmesi && ! static::yururluktekiRiskMi($s['kayit'])))
                 ->map(fn (array $s) => static::anahtar($s))
                 ->values()
                 ->all();
@@ -349,7 +353,7 @@ class FirmaEvrakZipUretici
      */
     public static function icerikler(Firma $firma, array $secilenAnahtarlar, ?\App\Models\User $isteyen = null): array
     {
-        $secilenler = static::firmaSatirlari($firma, $isteyen)
+        $secilenler = static::elleSecilebilirSatirlar($firma, $isteyen)
             ->filter(fn (array $s) => in_array(static::anahtar($s), $secilenAnahtarlar, true));
 
         $cikti = [];
@@ -365,12 +369,25 @@ class FirmaEvrakZipUretici
             // (tehlike_sinifi vb.) ihtiyaç duyar, bu yüzden burada tazelenir.
             $s['kayit']->load('firma');
 
-            /** @var StreamedResponse $yanit */
-            $yanit = $uretici::{$metod}($s['kayit']);
+            // 200+ maddeli büyük risk raporlarında senkron timeout'u önlemek için disk önbelleğini kullan;
+            // hastane şablonlu raporlarda her zaman HastaneRiskPdfUretici çalıştır.
+            if ($s['kayit'] instanceof \App\Models\RiskDegerlendirmesi) {
+                $rd = $s['kayit'];
+                if ($rd->hastaneMi()) {
+                    $icerik = static::streamToString(HastaneRiskPdfUretici::pdf($rd));
+                } elseif ($rd->pdfHazirMi()) {
+                    $icerik = (string) \Illuminate\Support\Facades\Storage::disk('local')->get($rd->pdfDosyasi());
+                } else {
+                    $icerik = static::streamToString($uretici::{$metod}($rd));
+                }
+            } else {
+                /** @var StreamedResponse $yanit */
+                $yanit = $uretici::{$metod}($s['kayit']);
 
-            ob_start();
-            $yanit->sendContent();
-            $icerik = ob_get_clean();
+                ob_start();
+                $yanit->sendContent();
+                $icerik = ob_get_clean();
+            }
 
             $temelAd = Str::slug($s['tip'].'-'.$s['tarih']->format('Y-m-d-His'));
             $ad = $temelAd.'.pdf';
@@ -387,10 +404,10 @@ class FirmaEvrakZipUretici
     }
 
     /** @return Collection<int, array> */
-    private static function firmaSatirlari(Firma $firma, ?\App\Models\User $isteyen = null): Collection
+    private static function firmaSatirlari(Firma $firma, ?\App\Models\User $isteyen = null, bool $yalnizYururluktekiRisk = true): Collection
     {
         // [H2] Doğrudan firma_id bazlı limitsiz sorgu — 100+ kayıtlı portföylerde belge kaybını önler.
-        $satirlar = collect(RaporKayitlari::firmaIcin($firma));
+        $satirlar = collect(RaporKayitlari::firmaIcin($firma, $yalnizYururluktekiRisk));
 
         // [G2] KVKK m.6 & 6331 m.15/5 (varsayılan-reddet):
         // İşveren (IsyeriHesabi), çalışan (Calisan) ve hekim/DSP olmayan kullanıcılar tıbbi belgelere erişemez.
@@ -399,6 +416,21 @@ class FirmaEvrakZipUretici
         }
 
         return $satirlar;
+    }
+
+    /**
+     * Uzmanın elle seçip indirdiği evraklar: taslak risk değerlendirmesi dahil, arşivlenen hariç.
+     * İşveren listesi, tek PDF ve teftiş/denetim yolları bunu kullanmaz; onlar yalnız yürürlüktekini görür.
+     */
+    private static function elleSecilebilirSatirlar(Firma $firma, ?\App\Models\User $isteyen = null): Collection
+    {
+        return static::firmaSatirlari($firma, $isteyen, yalnizYururluktekiRisk: false)
+            ->reject(fn (array $s) => $s['kayit'] instanceof \App\Models\RiskDegerlendirmesi && $s['kayit']->durum === 'arsiv');
+    }
+
+    private static function yururluktekiRiskMi(\App\Models\RiskDegerlendirmesi $rd): bool
+    {
+        return $rd->durum !== 'arsiv' && ($rd->durum === 'yayinlandi' || $rd->kilitliMi());
     }
 
     public static function tibbiVeriYetkiliMi(?\App\Models\User $isteyen = null): bool

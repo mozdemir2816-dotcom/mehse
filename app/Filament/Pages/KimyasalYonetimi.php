@@ -81,13 +81,29 @@ class KimyasalYonetimi extends Page
     #[Computed]
     public function risk(): array
     {
-        $kayitlar = KimyasalRiskDegerlendirmesi::query()->whereIn('firma_id', $this->kapsam())->get();
+        $kapsam = $this->kapsam();
+        $kayitlar = KimyasalRiskDegerlendirmesi::query()->whereIn('firma_id', $kapsam)->get()->keyBy('firma_id');
+        $urunler = KimyasalUrun::query()->whereIn('firma_id', $kapsam)->where('aktif', true)->get(['id', 'firma_id', 'urun_adi']);
+
+        $bekleyen = 0;
+        foreach ($urunler->groupBy('firma_id') as $fid => $firmaUrunleri) {
+            $satirlar = collect($kayitlar->get($fid)?->satirlar ?? []);
+            $mevcutIdler = $satirlar->pluck('kimyasal_urun_id')->filter()->map(fn ($id) => (int) $id)->all();
+            $mevcutAdlar = $satirlar->pluck('kimyasal_adi')->map(fn ($ad) => mb_strtolower(trim((string) $ad), 'UTF-8'))->all();
+
+            foreach ($firmaUrunleri as $u) {
+                if (! in_array((int) $u->id, $mevcutIdler, true) && ! in_array(mb_strtolower(trim((string) $u->urun_adi), 'UTF-8'), $mevcutAdlar, true)) {
+                    $bekleyen++;
+                }
+            }
+        }
 
         return [
             'firma' => $kayitlar->filter->doluMu()->count(),
             'satir' => $kayitlar->sum(fn ($k) => $k->ozet()['toplam']),
             'yuksek' => $kayitlar->sum(fn ($k) => $k->ozet()['yaklasim3_4']),
             'cmr' => $kayitlar->sum(fn ($k) => $k->ozet()['cmr']),
+            'bekleyen' => $bekleyen,
         ];
     }
 

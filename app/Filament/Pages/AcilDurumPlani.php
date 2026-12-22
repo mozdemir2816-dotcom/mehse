@@ -123,6 +123,11 @@ class AcilDurumPlani extends Page
 
     public bool $iletisimAramali = false;
 
+    public function hekimMi(): bool
+    {
+        return (bool) (Filament::auth()->user()?->hekimMi() ?? false);
+    }
+
     /** Firmalar listesinden "Acil Durum Planı" satır aksiyonuyla ?firma= ile gelinir. */
     public function mount(): void
     {
@@ -146,6 +151,12 @@ class AcilDurumPlani extends Page
     /** Adımın altındaki "Kaydet ve İleri". */
     public function kaydetVeIlerle(): void
     {
+        if ($this->hekimMi()) {
+            $this->adimaGit(min(4, $this->adim + 1));
+
+            return;
+        }
+
         $this->kaydet();
         $this->adimaGit(min(4, $this->adim + 1));
     }
@@ -175,6 +186,10 @@ class AcilDurumPlani extends Page
 
     public function iletisimOtomatikGerekli(): bool
     {
+        if ($this->hekimMi()) {
+            return false;
+        }
+
         $plan = $this->plan();
 
         return $plan !== null
@@ -351,6 +366,8 @@ class AcilDurumPlani extends Page
 
     public function konuToggle(string $anahtar): void
     {
+        abort_if($this->hekimMi(), 403);
+
         if (in_array($anahtar, AcilDurumKonuSecici::zorunlu(), true)) {
             Notification::make()->title('Bu senaryo her planda bulunur')->body('Yangın, iş kazası / ilkyardım ve elektrik çarpması kaldırılamaz.')->warning()->send();
 
@@ -364,6 +381,8 @@ class AcilDurumPlani extends Page
 
     public function tumKonular(bool $sec): void
     {
+        abort_if($this->hekimMi(), 403);
+
         $this->konular = $sec
             ? collect(config('isg.acil_durum.konular'))->pluck('anahtar')->all()
             : AcilDurumKonuSecici::zorunlu();
@@ -375,6 +394,8 @@ class AcilDurumPlani extends Page
      */
     public function riskAnalizindenBelirle(): void
     {
+        abort_if($this->hekimMi(), 403);
+
         if (! $this->firma) {
             return;
         }
@@ -404,6 +425,8 @@ class AcilDurumPlani extends Page
     /** EK-3 KKD faaliyet sütunu aç / kapat (boşsa otomatik listeden başlar). */
     public function kkdFaaliyetToggle(string $faaliyet): void
     {
+        abort_if($this->hekimMi(), 403);
+
         $mevcut = $this->kkdFaaliyetleri();
         $this->uygulama['kkd_faaliyetler'] = in_array($faaliyet, $mevcut, true)
             ? array_values(array_diff($mevcut, [$faaliyet]))
@@ -421,6 +444,8 @@ class AcilDurumPlani extends Page
 
     public function ozelSenaryoUret(): void
     {
+        abort_if($this->hekimMi(), 403);
+
         $sonuc = GeminiAcilSenaryoUretici::uret($this->ozelBaslik, AcilDurumSektor::liste()[$this->uygulama['sektor'] ?? ''] ?? null);
 
         if ($sonuc['hata']) {
@@ -439,6 +464,8 @@ class AcilDurumPlani extends Page
     /** Önizlemedeki (düzeltilmiş) senaryo plana kalıcı eklenir; istenirse kullanıcının kütüphanesine de. */
     public function ozelSenaryoOnayla(): void
     {
+        abort_if($this->hekimMi(), 403);
+
         $plan = $this->plan();
         $s = $this->ozelOnizleme ? GeminiAcilSenaryoUretici::normalize($this->ozelOnizleme) : null;
 
@@ -464,6 +491,8 @@ class AcilDurumPlani extends Page
 
     public function ozelSenaryoSil(int $i): void
     {
+        abort_if($this->hekimMi(), 403);
+
         $liste = $this->uygulama['ozel_senaryolar'] ?? [];
         unset($liste[$i]);
         $this->ozelSenaryolariKaydet(array_values($liste));
@@ -472,6 +501,8 @@ class AcilDurumPlani extends Page
     /** Kütüphanedeki senaryoyu bu plana yeni anahtarla ekler. */
     public function kutuphanedenEkle(int $i): void
     {
+        abort_if($this->hekimMi(), 403);
+
         $s = $this->ozelKutuphanesi()[$i] ?? null;
         $mevcut = collect($this->uygulama['ozel_senaryolar'] ?? [])->pluck('ad')->map(fn ($a) => mb_strtolower($a));
 
@@ -509,6 +540,8 @@ class AcilDurumPlani extends Page
      */
     public function iletisimBul(): void
     {
+        abort_if($this->hekimMi(), 403);
+
         $sonuc = GeminiAcilIletisimBulucu::bul($this->firmaAdresi());
 
         if ($sonuc['hata']) {
@@ -558,6 +591,8 @@ class AcilDurumPlani extends Page
     /** Onaylanan kurumlar: hastane plan alanlarına, diğerleri acil iletişim listesine (EK-2) yazılır ve kaydedilir. */
     public function iletisimOnerileriniEkle(): void
     {
+        abort_if($this->hekimMi(), 403);
+
         $secilen = collect($this->iletisimOnerileri)->filter(fn ($r) => ($r['sec'] ?? false) && filled($r['ad'] ?? null));
 
         if ($secilen->isEmpty()) {
@@ -607,6 +642,8 @@ class AcilDurumPlani extends Page
     /** Çalışanlar listesinden koordinatör / vekil seçimi: adı ve (varsa) telefonu yazar. */
     public function koordinatorSec(string $rol, int|string|null $calisanId): void
     {
+        abort_if($this->hekimMi(), 403);
+
         $c = $this->calisanSecenekleri->firstWhere('id', (int) $calisanId);
         if (! $c || ! in_array($rol, ['koordinator', 'koordinator_vekil'], true)) {
             return;
@@ -620,6 +657,8 @@ class AcilDurumPlani extends Page
 
     public function kaydet(): void
     {
+        abort_if($this->hekimMi(), 403);
+
         $plan = $this->plan();
 
         if (! $plan) {
@@ -661,6 +700,8 @@ class AcilDurumPlani extends Page
     /** Ekrandaki risk puanları ve çevresel riskleri tüm firmalar için varsayılan yapar. */
     public function puanlariVarsayilanYap(): void
     {
+        abort_if($this->hekimMi(), 403);
+
         AcilDurumHazirlik::sablonaKaydet(Filament::auth()->user(), $this->uygulama);
 
         Notification::make()->title('Varsayılan risk puanları güncellendi')->body('Puanı girilmemiş firmalarda bu değerler gelecek; puanı kayıtlı planlar değişmez.')->success()->send();
@@ -668,6 +709,8 @@ class AcilDurumPlani extends Page
 
     public function ornekMetin(string $alan): void
     {
+        abort_if($this->hekimMi(), 403);
+
         $metin = config('isg.acil_durum.ornek_metinler.'.$alan);
 
         if (is_string($metin)) {
@@ -677,13 +720,81 @@ class AcilDurumPlani extends Page
 
     public function iletisimEkle(): void
     {
+        abort_if($this->hekimMi(), 403);
+
         $this->uygulama['iletisim'][] = ['ad' => '', 'telefon' => '', 'aciklama' => ''];
     }
 
     public function iletisimSil(int $i): void
     {
+        abort_if($this->hekimMi(), 403);
+
         unset($this->uygulama['iletisim'][$i]);
         $this->uygulama['iletisim'] = array_values($this->uygulama['iletisim']);
+    }
+
+    /** ADEP'i resmi İşveren Tebliğ Kutusu'na SHA-256 + IP/zaman damgalı olarak gönderir. */
+    public function tebligGonder(): void
+    {
+        abort_if($this->hekimMi(), 403);
+
+        $kullanici = Filament::auth()->user();
+        if (! $this->firma || ! $kullanici instanceof \App\Models\User) {
+            Notification::make()->title('Önce firma seçin')->danger()->send();
+
+            return;
+        }
+
+        $this->kaydet();
+        $plan = $this->plan()?->fresh('firma');
+        if (! $plan) {
+            return;
+        }
+
+        $hazirlik = AcilDurumHazirlik::kontrol($plan);
+        $dokumanNo = $plan->dokuman_no ?: ('AD-'.$plan->id);
+        $revNo = filled($plan->revizyon_no) ? 'Rev. '.$plan->revizyon_no : 'Rev. 00';
+        $eksikler = collect($hazirlik['kontroller'])->where('tamam', false)->pluck('baslik')->values();
+
+        $satirlar = [
+            '6331 Sayılı İş Sağlığı ve Güvenliği Kanunu m.11 ve İşyerlerinde Acil Durumlar Hakkında Yönetmelik gereğince hazırlanan Acil Durum Eylem Planı (ADEP) işverenliğinizin bilgisine, onayına ve gereğine resmi olarak tebliğ edilmiştir.',
+            '',
+            'Doküman No      : '.$dokumanNo.' ('.$revNo.')',
+            'Firma           : '.($this->firma->unvan ?: '—'),
+            'Plan Tarihi     : '.($plan->rapor_tarihi?->format('d.m.Y') ?: '—'),
+            'Geçerlilik      : '.($plan->gecerlilik_tarihi?->format('d.m.Y') ?: '—'),
+            'Hazırlık Oranı  : %'.$hazirlik['yuzde'].' ('.(AcilDurumHazirlik::DURUM_ETIKET[$hazirlik['durum']] ?? $hazirlik['durum']).')',
+            'Senaryo Sayısı  : '.count($plan->konular ?? []),
+            'Belge SHA-256   : '.strtoupper(substr($plan->belgeHash(), 0, 16)),
+        ];
+
+        if ($eksikler->isNotEmpty()) {
+            $satirlar[] = '';
+            $satirlar[] = 'TAMAMLANMASI GEREKEN HAZIRLIK MADDELERİ ('.$eksikler->count().' adet):';
+            foreach ($eksikler as $i => $baslik) {
+                $satirlar[] = ($i + 1).'. '.$baslik;
+            }
+        }
+
+        $satirlar[] = '';
+        $satirlar[] = 'İşbu tebliğ sistem tarafından SHA-256 içerik özeti ve IP/zaman damgasıyla mühürlenmiştir. Acil durum planının onaylanması, krokilerin görünür yerlere asılması ve çalışanlara duyurulması gerekmektedir.';
+
+        $teblig = \Illuminate\Support\Facades\DB::transaction(function () use ($kullanici, $dokumanNo, $revNo, $satirlar) {
+            $taslak = \App\Support\TebligServisi::taslakOlustur($this->firma, $kullanici, [
+                'category' => 'GENEL',
+                'title' => "Acil Durum Eylem Planı (ADEP) Tebliği ({$dokumanNo} · {$revNo})",
+                'content' => implode("\n", $satirlar),
+                'due_date' => now()->addDays(15)->toDateString(),
+            ], request());
+
+            return \App\Support\TebligServisi::gonder($taslak, $kullanici, request());
+        });
+
+        Notification::make()
+            ->title('ADEP işveren Tebliğ Kutusu\'na gönderildi ('.$teblig->teblig_no.')')
+            ->body('SHA-256 içerik özeti ve IP/zaman damgası kaydedildi.')
+            ->success()
+            ->send();
     }
 
     /** Seçili planın hazırlık kontrolü (kayıtlı veriden). */
@@ -748,7 +859,9 @@ class AcilDurumPlani extends Page
                     ImzaSecenegi::alan(),
                 ])
                 ->action(function (array $data) {
-                    $this->kaydet();
+                    if (! $this->hekimMi()) {
+                        $this->kaydet();
+                    }
 
                     // Word: PDF ile aynı içerik ve düzen (Kapsamlı ADEP), seçili şablondan bağımsız.
                     return ($data['bicim'] ?? 'pdf') === 'word'
@@ -763,7 +876,9 @@ class AcilDurumPlani extends Page
                     ->color('info')
                     ->schema([ImzaSecenegi::alan()])
                     ->action(function (array $data) {
-                        $this->kaydet();
+                        if (! $this->hekimMi()) {
+                            $this->kaydet();
+                        }
 
                         return AcilDurumWordUretici::docx($this->plan(), $this->sablonId, ImzaSecenegi::secili($data));
                     }),
@@ -776,11 +891,24 @@ class AcilDurumPlani extends Page
                     ->schema([ImzaSecenegi::alan()])
                     ->action(fn () => AcilDurumKapakUretici::pptx($this->plan(), $this->sablonId)),
 
+                Action::make('tebligGonder')
+                    ->label("İşveren Tebliğ Kutusu'na Gönder")
+                    ->icon('heroicon-o-paper-airplane')
+                    ->color('warning')
+                    ->visible(fn () => ! $this->hekimMi())
+                    ->requiresConfirmation()
+                    ->modalHeading("ADEP'i İşveren Tebliğ Kutusu'na Gönder")
+                    ->modalDescription('Acil Durum Eylem Planı SHA-256 içerik özeti ve IP/zaman damgasıyla resmi olarak işverenin Tebliğ Kutusu\'na gönderilir.')
+                    ->modalSubmitActionLabel('Resmi Tebliğ Gönder')
+                    ->action(fn () => $this->tebligGonder()),
+
                 Action::make('whatsapp')
                     ->label('WhatsApp ile İşverene Gönder')
                     ->icon('heroicon-o-chat-bubble-left-right')
                     ->color('success')
+                    ->visible(fn () => ! $this->hekimMi())
                     ->action(function (): void {
+                        abort_if($this->hekimMi(), 403);
                         $this->kaydet();
                         $plan = $this->plan();
                         $this->whatsappAc(\App\Support\IsverenWhatsApp::url($this->firma, \App\Support\IsverenWhatsApp::adepMesaji($plan)), 'Acil Durum Eylem Planı');
@@ -790,12 +918,14 @@ class AcilDurumPlani extends Page
                     ->label('Kroki Planı Hazırla')
                     ->icon('heroicon-o-map')
                     ->color('gray')
+                    ->visible(fn () => ! $this->hekimMi())
                     ->url(fn () => AcilDurumKrokisi::getUrl(['firma' => $this->firma->id])),
 
                 Action::make('tahliyePlani')
                     ->label('Tahliye Planı Görseli Yükle')
                     ->icon('heroicon-o-photo')
                     ->color('gray')
+                    ->visible(fn () => ! $this->hekimMi())
                     ->modalDescription('İşyerinin kat/bölüm krokisi üzerine kaçış yolları, toplanma yeri ve acil durum ekipmanlarının işaretlendiği tahliye planı — İşyerlerinde Acil Durumlar Hakkında Yönetmelik gereği zorunludur.')
                     ->fillForm(fn (): array => ['tahliye_plani_gorseli' => $this->plan()?->tahliye_plani_gorseli])
                     ->schema([
@@ -805,6 +935,7 @@ class AcilDurumPlani extends Page
                             ->disk('public')->directory('acil-durum-tahliye')->maxSize(4096),
                     ])
                     ->action(function (array $data): void {
+                        abort_if($this->hekimMi(), 403);
                         $this->plan()?->forceFill($data)->save();
                         Notification::make()->title('Tahliye planı görseli kaydedildi')->success()->send();
                     }),

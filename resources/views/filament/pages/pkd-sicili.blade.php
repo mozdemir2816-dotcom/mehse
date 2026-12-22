@@ -44,6 +44,35 @@
         @endforeach
     </div>
 
+    @if ($this->parlayiciKimyasalUyarilari !== [])
+        <div role="alert" style="border:1px solid rgb(234 88 12 / .45);background:rgb(234 88 12 / .07);border-radius:.75rem;padding:.85rem 1rem">
+            <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.65rem;margin-bottom:.45rem">
+                <div style="font-weight:700;font-size:.88rem;color:rgb(154 52 18)">
+                    🔥 Envanterde Yanıcı / Patlayıcı (GHS01–GHS03) Kimyasal Tespit Edildi
+                </div>
+                <x-filament::button size="xs" color="warning" icon="heroicon-o-plus" wire:click="mountAction('yeniPkd')">
+                    Yeni PKD Kaydı Oluştur
+                </x-filament::button>
+            </div>
+            <p style="font-size:.8rem;color:rgb(124 45 18);margin:0 0 .45rem">
+                Çalışanların Patlayıcı Ortamların Tehlikelerinden Korunması Hakkında Yönetmelik gereği yanıcı/parlayıcı veya patlayıcı kimyasal bulunan işyerlerinde Patlamadan Korunma Dokümanı (PKD) hazırlanmalı ve güncel tutulmalıdır.
+            </p>
+            <ul style="margin:0;padding-left:1.15rem;font-size:.8rem;color:rgb(124 45 18);display:flex;flex-direction:column;gap:.25rem">
+                @foreach ($this->parlayiciKimyasalUyarilari as $u)
+                    <li>
+                        <strong>{{ $u['firma_unvan'] }}:</strong>
+                        {{ implode(', ', array_slice($u['urunler'], 0, 5)) }}@if (count($u['urunler']) > 5) ve +{{ count($u['urunler']) - 5 }} ürün @endif
+                        @if ($u['pkd_var'])
+                            <span style="margin-left:.35rem;font-size:.73rem;font-weight:600;color:rgb(21 128 61)">(Aktif PKD mevcut — kapsamı doğrulayın)</span>
+                        @else
+                            <span style="margin-left:.35rem;font-size:.73rem;font-weight:700;color:var(--mt-tehlike-koyu, #b91c1c)">(Henüz PKD kaydı yok)</span>
+                        @endif
+                    </li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
+
     <x-filament::section icon="heroicon-o-fire" icon-color="warning">
         <x-slot name="heading">Patlamadan Korunma Dokümanı Sicili ({{ $this->kayitlar->count() }})</x-slot>
 

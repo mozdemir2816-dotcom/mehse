@@ -100,6 +100,9 @@ class AcilDurumPlani extends Model
                 $anahtar = $ekip->turBilgisi()['plan'] ?? null;
 
                 foreach ($anahtar ? $ekip->uyeler : [] as $u) {
+                    if (AcilEkipDurumu::pasifUyeMi($u)) {
+                        continue;
+                    }
                     $kayitli[$anahtar][] = [
                         'ad' => $u->ad_soyad, 'gorev' => $u->gorev, 'bolum' => $u->bolum, 'telefon' => $u->telefon,
                         'yedek' => $u->uyelik === 'yedek', 'lider' => (bool) $u->lider, 'vardiya' => $u->vardiya,

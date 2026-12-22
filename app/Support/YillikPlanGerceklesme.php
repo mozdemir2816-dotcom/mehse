@@ -6,24 +6,33 @@ use App\Models\AcilDurumPlani;
 use App\Models\AtamaYazisi;
 use App\Models\DofRaporu;
 use App\Models\EgitimKatilim;
+use App\Models\IsbasiEgitimTutanagi;
 use App\Models\IsEkipmani;
+use App\Models\IsIzinFormu;
 use App\Models\KimyasalUrun;
 use App\Models\KkdZimmet;
+use App\Models\KontrolKarti;
 use App\Models\KurulToplantisi;
 use App\Models\MuayeneFormu;
 use App\Models\OlayKaydi;
 use App\Models\OrtamOlcumu;
+use App\Models\PkdKaydi;
 use App\Models\RiskDegerlendirmesi;
 use App\Models\SaglikGozetimi;
 use App\Models\SahaDenetimi;
+use App\Models\Taseron;
+use App\Models\TaseronBelgesi;
 use App\Models\TatbikatTutanagi;
+use App\Models\ToolboxKonusmasi;
 use App\Models\YillikPlan;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 /**
- * Yıllık Çalışma Planı "G" (Gerçekleşti) otomasyonu — 14 MEHSE modülünden canlı senkron.
+ * Yıllık Çalışma Planı "G" (Gerçekleşti) otomasyonu — MEHSE modüllerinden canlı senkron.
  * Sistemde kaydı olan faaliyetlerin gerçekleşme aylarını ilgili plan satırında yeşile (G) çevirir.
  * Yalnız ekler (mevcut G'yi geri almaz); plansız ayda yapılan kayıt da G olarak işlenir.
  */
@@ -50,7 +59,8 @@ class YillikPlanGerceklesme
                 $q->where(function ($w) use ($anahtarlar): void {
                     foreach ($anahtarlar as $k) {
                         $w->orWhere('kategori', 'like', '%'.$k.'%')
-                            ->orWhere('ekipman_adi', 'like', '%'.$k.'%');
+                            ->orWhere('ekipman_adi', 'like', '%'.$k.'%')
+                            ->orWhere('tip', 'like', '%'.$k.'%');
                     }
                 });
             }
@@ -77,21 +87,99 @@ class YillikPlanGerceklesme
             // 6. KKD Zimmet
             'kkd' => [['zimmetle teslimi'], fn (YillikPlan $p) => $aylar(KkdZimmet::query()->where('firma_id', $p->firma_id)
                 ->whereYear('teslim_tarihi', $p->yil)->pluck('teslim_tarihi'))],
+            // 6b. Satır 21 — KKD kullanımının saha denetimi -> Saha Denetimi modülü
+            'kkd_denetim' => [['kkd kullaniminin saha denetimi', 'kkd denetimi'], fn (YillikPlan $p) => $aylar(SahaDenetimi::query()->where('firma_id', $p->firma_id)
+                ->whereYear('denetim_tarihi', $p->yil)->pluck('denetim_tarihi'))],
             // 7. Temel İSG Eğitim Katılımı
             'egitim' => [['temel isg egitimlerinin'], fn (YillikPlan $p) => $aylar(EgitimKatilim::query()->where('firma_id', $p->firma_id)
                 ->whereYear('belge_tarihi', $p->yil)->pluck('belge_tarihi'))],
-            // 8. Risk Değerlendirmesi (YENİ)
+            // 7b. Satır 8 — Toolbox / kısa saha eğitimleri -> Yalnız ilgili firmanın ToolBox, toolbox eğitim veya işbaşı tutanakları
+            'toolbox' => [['toolbox', 'kisa saha egitim'], function (YillikPlan $p) use ($aylar): array {
+                $tarihler = collect();
+
+                if (Schema::hasTable('toolbox_konusmalari') && Schema::hasColumn('toolbox_konusmalari', 'firma_id')) {
+                    $tarihler = $tarihler->merge(
+                        ToolboxKonusmasi::query()
+                            ->where('firma_id', $p->firma_id)
+                            ->whereYear('created_at', $p->yil)
+                            ->pluck('created_at')
+                    );
+                }
+
+                $tarihler = $tarihler->merge(
+                    EgitimKatilim::query()
+                        ->where('firma_id', $p->firma_id)
+                        ->whereNotNull('baslik_anahtari')
+                        ->where('baslik_anahtari', 'like', '%toolbox%')
+                        ->whereNotNull('belge_tarihi')
+                        ->whereYear('belge_tarihi', $p->yil)
+                        ->pluck('belge_tarihi')
+                );
+
+                if (Schema::hasTable('isbasi_egitim_tutanaklari')) {
+                    $isbasiTarihler = IsbasiEgitimTutanagi::query()
+                        ->where('firma_id', $p->firma_id)
+                        ->get(['egitim_tarihi', 'belge_tarihi'])
+                        ->map(fn (IsbasiEgitimTutanagi $t) => $t->egitim_tarihi ?? $t->belge_tarihi)
+                        ->filter(fn ($t) => $t && (int) $t->format('Y') === $p->yil);
+
+                    $tarihler = $tarihler->merge($isbasiTarihler);
+                }
+
+                return $aylar($tarihler);
+            }],
+            // 8. Risk Değerlendirmesi
             'risk' => [['risk degerlendirmesinin gozden'], fn (YillikPlan $p) => $aylar(RiskDegerlendirmesi::query()->where('firma_id', $p->firma_id)
                 ->whereNotNull('rapor_tarihi')->whereYear('rapor_tarihi', $p->yil)->pluck('rapor_tarihi'))],
-            // 9. Acil Durum Planı (YENİ)
+            // 9. Acil Durum Planı
             'adep' => [['acil durum planinin gozden'], fn (YillikPlan $p) => $aylar(AcilDurumPlani::query()->where('firma_id', $p->firma_id)
                 ->whereNotNull('rapor_tarihi')->whereYear('rapor_tarihi', $p->yil)->pluck('rapor_tarihi'))],
-            // 10. Periyodik İş Ekipmanı Kontrolleri — Kaldırma / Basınçlı Kap / Yangın / Elektrik (YENİ)
-            'kaldirma' => [['kaldirma ve iletme'], fn (YillikPlan $p) => $ekipmanAylari($p, ['kaldirma', 'vinc', 'forklift', 'transpalet', 'asansor']) ?: $ekipmanAylari($p)],
+            // 9b. Satır 12 — Acil çıkış yolları, kapıları, yönlendirme levhaları ve acil aydınlatma -> Kontrol Kartı
+            'acil_cikis_kontrol' => [['acil cikis yollari', 'acil aydinlatma'], function (YillikPlan $p) use ($aylar): array {
+                if (! Schema::hasTable('kontrol_kartlari')) {
+                    return [];
+                }
+
+                $anahtarlar = ['acil', 'cikis', 'tahliye', 'levha', 'isaret', 'aydinlatma', 'kapi'];
+                $tarihler = KontrolKarti::query()
+                    ->where('firma_id', $p->firma_id)
+                    ->get(['sablon', 'alan_adi', 'konum', 'maddeler', 'kontrol_tarihi', 'belge_tarihi'])
+                    ->filter(function (KontrolKarti $k) use ($p, $anahtarlar): bool {
+                        $tarih = $k->kontrol_tarihi ?? $k->belge_tarihi;
+                        if (! $tarih || (int) $tarih->format('Y') !== $p->yil) {
+                            return false;
+                        }
+
+                        $maddeMetni = collect($k->maddeler ?? [])
+                            ->map(fn ($m) => (string) (($m['baslik'] ?? '').' '.($m['kontrol'] ?? '')))
+                            ->implode(' ');
+                        $metin = static::sade(implode(' ', [
+                            (string) $k->sablon,
+                            (string) $k->alan_adi,
+                            (string) $k->konum,
+                            $maddeMetni,
+                        ]));
+
+                        foreach ($anahtarlar as $a) {
+                            if (str_contains($metin, $a)) {
+                                return true;
+                            }
+                        }
+
+                        return false;
+                    })
+                    ->map(fn (KontrolKarti $k) => $k->kontrol_tarihi ?? $k->belge_tarihi);
+
+                return $aylar($tarihler);
+            }],
+            // 10. Periyodik İş Ekipmanı Kontrolleri — Kaldırma / Basınçlı Kap / Yangın / Algılama-Alarm / Elektrik
+            'kaldirma' => [['kaldirma ve iletme'], fn (YillikPlan $p) => $ekipmanAylari($p, ['kaldirma', 'vinc', 'forklift', 'transpalet', 'asansor'])],
             'basincli' => [['basincli kap'], fn (YillikPlan $p) => $ekipmanAylari($p, ['basincli', 'kompresor', 'kazan', 'hidrofor'])],
             'yangin_ekipman' => [['yangin sonduruculer'], fn (YillikPlan $p) => $ekipmanAylari($p, ['yangin', 'hidrant', 'sprinkler'])],
+            // Satır 14 — Yangın algılama, ihbar, duman/ısı sensörü ve alarm sistemleri -> Periyodik Kontrol
+            'yangin_algilama' => [['yangin algilama', 'alarm sistemlerinin'], fn (YillikPlan $p) => $ekipmanAylari($p, ['algilama', 'alarm', 'ihbar', 'duman', 'dedektor', 'sensor'])],
             'elektrik_pk' => [['topraklama ve yildirimdan'], fn (YillikPlan $p) => $ekipmanAylari($p, ['elektrik', 'topraklama', 'paratoner'])],
-            // 11. Sağlık Muayeneleri — MuayeneFormu + SaglikGozetimi (YENİ)
+            // 11. Sağlık Muayeneleri — MuayeneFormu + SaglikGozetimi
             'saglik' => [['periyodik saglik muayeneleri', 'ise giris saglik muayeneleri'], function (YillikPlan $p) use ($aylar): array {
                 $tarihler = MuayeneFormu::query()
                     ->where('firma_id', $p->firma_id)
@@ -110,7 +198,7 @@ class YillikPlanGerceklesme
 
                 return $aylar($tarihler->merge($gozetimTarihleri));
             }],
-            // 12. Ortam Ölçümleri (YENİ)
+            // 12. Ortam Ölçümleri
             'ortam_olcum' => [['ortam olcumleri', 'olcum ihtiyacinin'], function (YillikPlan $p) use ($aylar): array {
                 $tarihler = collect();
                 foreach (OrtamOlcumu::query()->where('firma_id', $p->firma_id)->get(['olcumler']) as $oo) {
@@ -123,12 +211,65 @@ class YillikPlanGerceklesme
 
                 return $aylar($tarihler);
             }],
-            // 13. Kimyasal Envanter & GBF/SDS (YENİ)
+            // 13. Kimyasal Envanter & GBF/SDS
             'kimyasal' => [['kimyasal envanter'], fn (YillikPlan $p) => $aylar(KimyasalUrun::query()->where('firma_id', $p->firma_id)
                 ->whereNotNull('sds_tarihi')->whereYear('sds_tarihi', $p->yil)->pluck('sds_tarihi'))],
-            // 14. Görevlendirme / Atama Yazıları — Çalışan Temsilcisi & Acil Durum Ekipleri (YENİ)
+            // 13b. Satır 24 — Patlamadan Korunma Dokümanı (PKD) -> Patlamadan Korunma modülü
+            'pkd' => [['patlamadan korunma', 'patlayici ortam'], fn (YillikPlan $p) => Schema::hasTable('pkd_kayitlari')
+                ? $aylar(PkdKaydi::query()
+                    ->where('firma_id', $p->firma_id)
+                    ->where('durum', '!=', 'arsiv')
+                    ->whereNotNull('dokuman_tarihi')
+                    ->whereYear('dokuman_tarihi', $p->yil)
+                    ->pluck('dokuman_tarihi'))
+                : []],
+            // 14. Görevlendirme / Atama Yazıları — Çalışan Temsilcisi & Acil Durum Ekipleri
             'atama' => [['calisan temsilcisi ve destek', 'acil durum ekipleri ve gorevlendirmelerin'], fn (YillikPlan $p) => $aylar(AtamaYazisi::query()->where('firma_id', $p->firma_id)
                 ->whereNotNull('tarih')->whereYear('tarih', $p->yil)->pluck('tarih'))],
+            // 15. Satır 33 — Alt işveren / taşeron kontrolü -> Taşeron Yönetimi modülü
+            'taseron' => [['alt isveren', 'taseron'], function (YillikPlan $p) use ($aylar): array {
+                if (! Schema::hasTable('taseronlar')) {
+                    return [];
+                }
+
+                $taseronIdleri = Taseron::query()->where('firma_id', $p->firma_id)->pluck('id');
+                if ($taseronIdleri->isEmpty()) {
+                    return [];
+                }
+
+                $tarihler = Taseron::query()
+                    ->whereIn('id', $taseronIdleri)
+                    ->whereNotNull('sozlesme_baslangic')
+                    ->whereYear('sozlesme_baslangic', $p->yil)
+                    ->pluck('sozlesme_baslangic');
+
+                if (Schema::hasTable('taseron_belgeleri')) {
+                    $tarihler = $tarihler->merge(
+                        TaseronBelgesi::query()
+                            ->whereIn('taseron_id', $taseronIdleri)
+                            ->whereYear('created_at', $p->yil)
+                            ->pluck('created_at')
+                    );
+                }
+
+                if (Schema::hasTable('taseron_is_izinleri') && Schema::hasTable('is_izin_formlari')) {
+                    $izinIdleri = DB::table('taseron_is_izinleri')
+                        ->whereIn('taseron_id', $taseronIdleri)
+                        ->pluck('is_izin_formu_id');
+
+                    if ($izinIdleri->isNotEmpty()) {
+                        $tarihler = $tarihler->merge(
+                            IsIzinFormu::query()
+                                ->whereIn('id', $izinIdleri)
+                                ->whereNotNull('baslangic')
+                                ->whereYear('baslangic', $p->yil)
+                                ->pluck('baslangic')
+                        );
+                    }
+                }
+
+                return $aylar($tarihler);
+            }],
         ];
     }
 

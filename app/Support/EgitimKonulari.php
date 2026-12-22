@@ -34,6 +34,85 @@ class EgitimKonulari
         'Parlama, patlama, yangın ve yangından korunma' => ['T3', 'T4'],
     ];
 
+    /**
+     * Özel eğitim başlıklarının (config isg.egitim.ozel_basliklar) Yıllık Eğitim Planı
+     * 5. bölüm ("Diğer Eğitimler") mevcut şablon satırlarıyla eşleşme anahtarları.
+     * Her özel başlık planda `O:<anahtar>` stabil plan_kodu ile tutulur.
+     */
+    public const OZEL_ESLEME = [
+        'sondurme_ekibi' => ['sondurme ekibi egitimi', 'sondurme ekibi'],
+        'kurtarma_ekibi' => ['kurtarma ekibi egitimi', 'kurtarma ekibi'],
+        'ilkyardim_ekibi' => ['ilkyardimci ekibi egitimi', 'ilk yardim ekibi', 'ilkyardim ekibi'],
+        'koruma_ekibi' => ['koruma ekibi', 'koruma ekibi egitimi'],
+        'yuksekte_calisma' => ['yuksekte calisma', 'yukseklerde calisma'],
+        'yangin_sondurme' => ['yangin sondurme ve ilk mudahale', 'sondurme ekibi egitimi'],
+        'ise_baslama' => ['yeni isbasi', 'ise baslama'],
+    ];
+
+    /** Özel eğitim başlığı için stabil plan kodu: `O:<anahtar>`. */
+    public static function ozelPlanKodu(string $baslikAnahtari): string
+    {
+        return 'O:'.trim($baslikAnahtari);
+    }
+
+    /** 5. bölüm ("diger") satırı verilen özel eğitim başlığıyla eşleşiyor mu? */
+    public static function ozelSatirEslesirMi(array $satir, string $baslikAnahtari): bool
+    {
+        if (($satir['kategori'] ?? null) !== 'diger') {
+            return false;
+        }
+
+        $planKodu = self::ozelPlanKodu($baslikAnahtari);
+        if (($satir['kod'] ?? null) === $planKodu) {
+            return true;
+        }
+
+        $satirNorm = self::normalize((string) ($satir['konu'] ?? ''));
+        if ($satirNorm === '') {
+            return false;
+        }
+
+        $configAd = (string) (config('isg.egitim.ozel_basliklar.'.$baslikAnahtari.'.ad') ?? '');
+        if ($configAd !== '' && self::normalize($configAd) === $satirNorm) {
+            return true;
+        }
+
+        foreach (self::OZEL_ESLEME[$baslikAnahtari] ?? [] as $es) {
+            $esNorm = self::normalize($es);
+            if ($esNorm !== '' && ($satirNorm === $esNorm || str_starts_with($satirNorm, $esNorm))) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** 5. bölüm satırına eşleşen özel başlık kodu varsa `O:<anahtar>` döner. */
+    public static function ozelKodBul(?string $konu): ?string
+    {
+        $norm = self::normalize($konu);
+        if ($norm === '') {
+            return null;
+        }
+
+        foreach (config('isg.egitim.ozel_basliklar', []) as $anahtar => $ozel) {
+            if (self::normalize((string) ($ozel['ad'] ?? '')) === $norm) {
+                return self::ozelPlanKodu((string) $anahtar);
+            }
+        }
+
+        foreach (self::OZEL_ESLEME as $anahtar => $yazimlar) {
+            foreach ($yazimlar as $y) {
+                $yNorm = self::normalize($y);
+                if ($yNorm !== '' && ($norm === $yNorm || str_starts_with($norm, $yNorm))) {
+                    return self::ozelPlanKodu($anahtar);
+                }
+            }
+        }
+
+        return null;
+    }
+
     /** @return array<string, array{kod: string, madde: string, kategori: string}> kod => konu (sıralı) */
     public static function tumu(): array
     {
@@ -122,6 +201,13 @@ class EgitimKonulari
             $kodlar = array_values(array_filter($kodlar, fn ($k) => isset($ana[$k])));
 
             if (! $kodlar) {
+                if (($s['kategori'] ?? null) === 'diger' && blank($s['kod'] ?? null)) {
+                    if ($ozelKod = self::ozelKodBul($s['konu'] ?? null)) {
+                        $s['kod'] = $ozelKod;
+                    }
+                } elseif (($s['kategori'] ?? null) === 'ise_ozgu' && blank($s['konu_anahtari'] ?? null) && filled($s['konu'] ?? null)) {
+                    $s['konu_anahtari'] = IseOzguEgitimKutuphanesi::konuAnahtari((string) $s['konu'], $s['kutuphane_anahtari'] ?? null);
+                }
                 $digerleri[$i] = $s;
                 $sira[] = ['satir', $i];
 
@@ -223,53 +309,88 @@ class EgitimKonulari
     }
 
     /**
-     * Temel İSG eğitimi kaydındaki işlenen (dahil) konuları, firmanın o yılki
-     * planında eğitim ayına "tamamlandı" işler: temel konular koddan, işe özgü
-     * konular metinden eşleşir. Plan yoksa açılmaz. İşaretlenen hücre sayısı döner.
+     * Eğitim Katılım kaydındaki işlenen konuları, firmanın o yılki planında eğitim ayına
+     * "tamamlandı" (G) işler:
+     *  - 'genel' kayıtlar: 1–3. bölüm koddan, 4. bölüm stabil `konu_anahtari` / metinden eşlenir
+     *    (RG 02.04.2026: yalnız uzaktan oturumda 4. bölüm asla G yapılmaz). Plan yoksa açılmaz.
+     *  - Özel eğitimler (`baslik_anahtari !== 'genel'`): 5. bölümde (`diger`, `yuz_yuze`) `O:<anahtar>`
+     *    satırı varsa ilgili ayı G yapar, yoksa yeni satır ekleyip G işaretler (plan yoksa açar).
+     *  - Tarih boş bırakılan matbu formlar (`belge_tarihi === null`) asla G tetiklemez.
      */
     public static function planiIsle(EgitimKatilim $kayit): int
     {
-        if ($kayit->baslik_anahtari !== 'genel' || ! $kayit->belge_tarihi || ! $kayit->firma) {
-            return 0;
-        }
-
-        $plan = YillikPlan::query()->where('firma_id', $kayit->firma_id)->where('yil', (int) $kayit->belge_tarihi->year)->first();
-
-        if (! $plan) {
-            return 0;
-        }
-
-        $plan = YillikPlan::firmaYilIcin($kayit->firma, (int) $kayit->belge_tarihi->year);
-        [$satirlar, $sayi] = self::isaretle($plan->egitimler ?? [], $kayit);
-
-        if ($sayi) {
-            $plan->update(['egitimler' => $satirlar]);
-        }
-
-        return $sayi;
+        return self::planiIsleDetayli($kayit)['isaretlenen_hucre'];
     }
 
     /**
-     * Firmanın plan yılındaki TÜM temel İSG eğitimi kayıtlarını plana işler
-     * (geçmiş kayıtlar — 25.10.2026 kullanıcı kararı). Tekrar çalıştırmak
-     * güvenlidir; yalnız "tamamlandı" olmayan hücreler işaretlenir. Değişiklik
-     * varsa planı kaydeder; işaretlenen hücre sayısı döner.
+     * @return array{eklenen_konu: int, isaretlenen_hucre: int}
+     */
+    public static function planiIsleDetayli(EgitimKatilim $kayit, bool $elleKoru = true): array
+    {
+        if (! $kayit->belge_tarihi || ! $kayit->firma) {
+            return ['eklenen_konu' => 0, 'isaretlenen_hucre' => 0];
+        }
+
+        $yil = (int) $kayit->belge_tarihi->year;
+        $ozelMi = filled($kayit->baslik_anahtari) && $kayit->baslik_anahtari !== 'genel';
+
+        if ($ozelMi) {
+            $plan = YillikPlan::firmaYilIcin($kayit->firma, $yil);
+            [$satirlar, $eklenen, $sayi] = self::ozelKaydiIsaretle($plan->egitimler ?? [], $kayit, $elleKoru);
+
+            if ($eklenen > 0 || $sayi > 0) {
+                $plan->update(['egitimler' => $satirlar]);
+            }
+
+            return ['eklenen_konu' => $eklenen, 'isaretlenen_hucre' => $sayi];
+        }
+
+        if ($kayit->baslik_anahtari !== 'genel') {
+            return ['eklenen_konu' => 0, 'isaretlenen_hucre' => 0];
+        }
+
+        $plan = YillikPlan::query()->where('firma_id', $kayit->firma_id)->where('yil', $yil)->first();
+
+        if (! $plan) {
+            return ['eklenen_konu' => 0, 'isaretlenen_hucre' => 0];
+        }
+
+        $plan = YillikPlan::firmaYilIcin($kayit->firma, $yil);
+        [$satirlar, $sayi] = self::isaretle($plan->egitimler ?? [], $kayit, $elleKoru);
+
+        if ($sayi > 0) {
+            $plan->update(['egitimler' => $satirlar]);
+        }
+
+        return ['eklenen_konu' => 0, 'isaretlenen_hucre' => $sayi];
+    }
+
+    /**
+     * Firmanın plan yılındaki TÜM (temel + özel) Eğitim Katılım kayıtlarını ve tamamlanan
+     * LMS atamalarını plana işler. Tekrar çalıştırmak güvenlidir.
      */
     public static function kayitlariPlanaIsle(YillikPlan $plan, bool $elleKoru = true): int
     {
         $satirlar = $plan->egitimler ?? [];
         $toplam = 0;
+        $eklenenKonu = 0;
 
         $kayitlar = EgitimKatilim::query()
             ->where('firma_id', $plan->firma_id)
-            ->where('baslik_anahtari', 'genel')
+            ->whereNotNull('belge_tarihi')
             ->whereYear('belge_tarihi', $plan->yil)
             ->orderBy('belge_tarihi')
             ->get();
 
         foreach ($kayitlar as $kayit) {
-            [$satirlar, $sayi] = self::isaretle($satirlar, $kayit, $elleKoru);
-            $toplam += $sayi;
+            if ($kayit->baslik_anahtari === 'genel') {
+                [$satirlar, $sayi] = self::isaretle($satirlar, $kayit, $elleKoru);
+                $toplam += $sayi;
+            } elseif (filled($kayit->baslik_anahtari)) {
+                [$satirlar, $eklenen, $sayi] = self::ozelKaydiIsaretle($satirlar, $kayit, $elleKoru);
+                $eklenenKonu += $eklenen;
+                $toplam += $sayi;
+            }
         }
 
         // Tamamlanmış uzaktan eğitim (LMS) atamaları, ilgili ayın online temel konularını G (tamamlandı) işler.
@@ -311,11 +432,81 @@ class EgitimKonulari
             }
         }
 
-        if ($toplam) {
+        if ($toplam > 0 || $eklenenKonu > 0) {
             $plan->update(['egitimler' => $satirlar]);
         }
 
         return $toplam;
+    }
+
+    /**
+     * Özel eğitim başlığını (`baslik_anahtari !== 'genel'`) YEP 5. bölümde (`diger`) eşleştirir;
+     * yoksa `O:<anahtar>` kodu ve `yuz_yuze` yöntemiyle yeni satır ekleyip ilgili ayı G işaretler.
+     *
+     * @param  array<int, array<string, mixed>>  $satirlar
+     * @return array{0: array<int, array<string, mixed>>, 1: int, 2: int} [satirlar, eklenen_konu, isaretlenen_hucre]
+     */
+    private static function ozelKaydiIsaretle(array $satirlar, EgitimKatilim $kayit, bool $elleKoru = true): array
+    {
+        $baslik = trim((string) $kayit->baslik_anahtari);
+        if ($baslik === '' || $baslik === 'genel' || ! $kayit->belge_tarihi) {
+            return [$satirlar, 0, 0];
+        }
+
+        $planKodu = self::ozelPlanKodu($baslik);
+        $ay = (int) $kayit->belge_tarihi->month - 1;
+        $eslesenIdx = null;
+
+        foreach ($satirlar as $i => $s) {
+            if (self::ozelSatirEslesirMi($s, $baslik)) {
+                $eslesenIdx = $i;
+                break;
+            }
+        }
+
+        if ($eslesenIdx !== null) {
+            $degisti = false;
+            if (blank($satirlar[$eslesenIdx]['kod'] ?? null)) {
+                $satirlar[$eslesenIdx]['kod'] = $planKodu;
+                $degisti = true;
+            }
+            if ($elleKoru && ! empty($satirlar[$eslesenIdx]['elle_aylar'][$ay])) {
+                return [$satirlar, 0, 0];
+            }
+            if (($satirlar[$eslesenIdx]['aylar'][$ay] ?? 'bos') !== 'tamamlandi') {
+                $satirlar[$eslesenIdx]['aylar'][$ay] = 'tamamlandi';
+
+                return [$satirlar, 0, 1];
+            }
+
+            return [$satirlar, 0, $degisti ? 0 : 0];
+        }
+
+        // 5. bölümde eşleşen satır yok → RG 02.04.2026 uyumlu yüz yüze yeni satır ekle ve G işaretle.
+        $ad = $kayit->basliklarEtiketi();
+        $toplamDk = EgitimIcerikOlusturucu::toplamDakika($kayit->konu_secimleri ?? []);
+        $sureSaat = $toplamDk > 0 ? round($toplamDk / 60, 2) : null;
+        $aylar = array_fill(0, 12, 'bos');
+        $aylar[$ay] = 'tamamlandi';
+
+        $satirlar[] = [
+            'kod' => $planKodu,
+            'konu' => $ad,
+            'kategori' => 'diger',
+            'yontem' => 'yuz_yuze',
+            'egitim_yeri' => YillikEgitimPlanlayici::varsayilanEgitimYeri('yuz_yuze', 'diger'),
+            'egitici' => $kayit->isg_uzmani_adi ?: IseOzguEgitimKutuphanesi::VARSAYILAN_EGITICI,
+            'hedef' => $ad.' kapsamında çalışanların bilgi ve uygulama yeterliliğini sağlamak',
+            'hedef_kitle' => filled($kayit->is_kolu) ? $kayit->is_kolu : 'İlgili Çalışanlar',
+            'hafta' => 2,
+            'sure_saat' => $sureSaat,
+            'online_saat' => 0.0,
+            'yuz_yuze_saat' => $sureSaat ?? 0.0,
+            'aylar' => $aylar,
+            'aciklama' => 'Eğitim Katılım kaydından ('.($kayit->belge_no ?: 'kayıt').') otomatik eklendi.',
+        ];
+
+        return [$satirlar, 1, 1];
     }
 
     /**
@@ -326,7 +517,8 @@ class EgitimKonulari
     {
         $icerik = $kayit->konu_secimleri ?? [];
         $kodlar = [];
-        $ozgu = [];
+        $ozguNorm = [];
+        $ozguAnahtar = [];
 
         foreach (array_keys(self::BLOKLAR) as $blok) {
             foreach ($icerik[$blok] ?? [] as $m) {
@@ -336,9 +528,20 @@ class EgitimKonulari
             }
         }
 
-        foreach ($icerik['isyerine_ozgu']['maddeler'] ?? [] as $m) {
-            if ($m['dahil'] ?? true) {
-                $ozgu[self::normalize($m['madde'] ?? '')] = true;
+        // RG 02.04.2026 Md.12/3: yalnız uzaktan (online) oturumda Tehlikeli/Çok Tehlikeli 4. bölüm ASLA G yapılmaz.
+        $uzaktanDortYasak = $kayit->egitim_sekli === 'uzaktan'
+            && YillikEgitimPlanlayici::zorunluYuzYuzeMi(['kategori' => 'ise_ozgu'], $kayit->firma);
+
+        if (! $uzaktanDortYasak) {
+            $userId = $kayit->firma?->user_id;
+            foreach ($icerik['isyerine_ozgu']['maddeler'] ?? [] as $m) {
+                if ($m['dahil'] ?? true) {
+                    $metin = trim((string) ($m['madde'] ?? ''));
+                    if ($metin !== '') {
+                        $ozguNorm[self::normalize($metin)] = true;
+                        $ozguAnahtar[IseOzguEgitimKutuphanesi::anahtarBul($metin, $userId)] = true;
+                    }
+                }
             }
         }
 
@@ -350,9 +553,20 @@ class EgitimKonulari
                 continue;
             }
 
-            $eslesti = isset($s['kod'])
-                ? isset($kodlar[$s['kod']])
-                : (($s['kategori'] ?? null) === 'ise_ozgu' && isset($ozgu[self::normalize($s['konu'] ?? '')]));
+            $kat = $s['kategori'] ?? null;
+
+            if ($kat === 'ise_ozgu') {
+                if ($uzaktanDortYasak) {
+                    continue;
+                }
+                $satirAnahtar = $s['konu_anahtari'] ?? $s['kutuphane_anahtari'] ?? null;
+                $eslesti = ($satirAnahtar && isset($ozguAnahtar[$satirAnahtar]))
+                    || isset($ozguNorm[self::normalize((string) ($s['konu'] ?? ''))]);
+            } elseif (isset($s['kod'])) {
+                $eslesti = isset($kodlar[$s['kod']]);
+            } else {
+                $eslesti = false;
+            }
 
             if ($eslesti && ($s['aylar'][$ay] ?? 'bos') !== 'tamamlandi') {
                 $satirlar[$i]['aylar'][$ay] = 'tamamlandi';

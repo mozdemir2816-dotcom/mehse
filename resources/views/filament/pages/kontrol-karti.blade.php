@@ -19,7 +19,10 @@
               --kk-zemin:#fff; --kk-cizgi:rgb(34 39 43 / .14); --kk-soluk:rgb(34 39 43 / .62); --kk-yuzey:#F4F5F7; }
         .dark .kk { --kk-zemin:rgb(24 24 27); --kk-cizgi:rgb(255 255 255 / .12); --kk-soluk:rgb(255 255 255 / .62); --kk-yuzey:rgb(255 255 255 / .04);
               --kk-kirmizi:#E5486A; --kk-yesil:#3DBB8A; --kk-mavi:#5B9EE6; --kk-gri:var(--mt-metin-silik, #9CA3AF); }
-        .kk-izgara { display:grid; gap:.75rem; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); }
+        .kk-izgara { display:grid; gap:.75rem; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); }
+        .kk-sablon-kutu { min-width:0; }
+        .kk-sablon-kutu select.kk-alan { min-width:280px; }
+        @media (min-width:768px) { .kk-sablon-kutu { grid-column:span 2; } }
         .kk-etiket { display:block; font-weight:600; font-size:.82rem; margin-bottom:.25rem; }
         .kk-alan { width:100%; padding:.5rem .6rem; border-radius:.45rem; border:1px solid var(--kk-cizgi); background:transparent; font-size:.85rem; min-height:2.4rem; }
         .kk-alan:focus-visible, .kk-dugme:focus-visible, .kk-isaret:focus-visible { outline:2px solid var(--kk-mavi); outline-offset:2px; }
@@ -86,7 +89,7 @@
                         @endforeach
                     </select>
                 </div>
-                <div>
+                <div class="kk-sablon-kutu">
                     <label class="kk-etiket" for="kk-sablon">Kontrol listesi</label>
                     <select id="kk-sablon" class="kk-alan" wire:model.live="sablon" aria-describedby="kk-sablon-not">
                         @foreach ($this->sablonlar as $a => $ad)

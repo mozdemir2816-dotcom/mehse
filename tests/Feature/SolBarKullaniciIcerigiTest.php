@@ -162,7 +162,8 @@ class SolBarKullaniciIcerigiTest extends TestCase
             ->call('rolSablonuUygula', 'hekim')
             ->assertSet('sayfaSecim.muayene-formu', true)
             ->assertSet('sayfaSecim.saglik-gozetimi', true)
-            ->assertSet('sayfaSecim.risk-sihirbazi', false)
+            ->assertSet('sayfaSecim.risk-sihirbazi', true) // hekime salt okunur açık
+            ->assertSet('sayfaSecim.kkd-takip', false)
             ->set('sayfaArama', 'muayene')
             ->assertSee('Muayene Formu')
             ->set('firmaArama', 'çelik')

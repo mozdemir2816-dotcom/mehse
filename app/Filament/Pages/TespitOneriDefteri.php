@@ -545,8 +545,8 @@ class TespitOneriDefteri extends Page
                             'title' => 'Tespit ve Öneri Defteri Bildirimi ('.now()->format('d.m.Y').')',
                             'content' => "6331 sayılı İş Sağlığı ve Güvenliği Kanunu gereği işyerinde tespit edilen aşağıdaki hususların giderilmesi önemle tebliğ olunur:\n\n".$satirlar,
                             'due_date' => $hayatiVar ? now()->addDay()->toDateString() : now()->addDays(15)->toDateString(),
-                        ]);
-                        $teblig = \App\Support\TebligServisi::gonder($taslak, $kullanici);
+                        ], request());
+                        $teblig = \App\Support\TebligServisi::gonder($taslak, $kullanici, request());
 
                         Notification::make()
                             ->title('Resmî işveren tebliği gönderildi')

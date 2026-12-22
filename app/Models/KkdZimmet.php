@@ -48,6 +48,20 @@ class KkdZimmet extends Model
         return $this->belongsTo(KkdStokKarti::class, 'kkd_stok_karti_id');
     }
 
+    /** Pasif (ayrılmış) çalışanların üzerinde hâlâ teslimde görünen KKD'ler. @return array<string, int> ad => kalem sayısı */
+    public static function pasifCalisandakiler(Firma $firma): array
+    {
+        return static::query()
+            ->where('firma_id', $firma->id)
+            ->where('durum', 'teslim_edildi')
+            ->whereHas('calisan', fn ($q) => $q->where('aktif', false))
+            ->with('calisan:id,ad_soyad')
+            ->get()
+            ->groupBy(fn (KkdZimmet $z) => $z->calisan->ad_soyad)
+            ->map->count()
+            ->all();
+    }
+
     public function aktifMi(): bool
     {
         return $this->durum === 'teslim_edildi';

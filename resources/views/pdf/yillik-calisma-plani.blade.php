@@ -28,12 +28,12 @@
     table.matris { width: 100%; border-collapse: collapse; font-size: 7.2px; line-height: 1.22; table-layout: fixed; }
     table.matris th, table.matris td { border: 1px solid #94a3b8; padding: 2.5px 2.5px; vertical-align: middle; word-wrap: break-word; }
     table.matris thead th { background: #1e3a8a; color: #fff; text-align: center; font-weight: bold; font-size: 7px; padding: 3.5px 1.8px; }
-    table.matris thead tr.alt-baslik th { background: #e2e8f0; color: #0f172a; font-size: 6.3px; padding: 1.8px 0; }
+    table.matris thead tr.alt-baslik th { background: #e2e8f0; color: #0f172a; font-size: 5.8px; padding: 1.8px 0; width: 1.275%; white-space: nowrap; overflow: hidden; }
     table.matris tr { page-break-inside: avoid; }
     table.matris td.no { text-align: center; font-weight: bold; color: #475569; }
     table.matris td.konu { font-weight: bold; color: #1e3a8a; }
     table.matris td.faaliyet { text-align: left; }
-    table.matris td.pg { text-align: center; font-weight: bold; padding: 1.5px 0; }
+    table.matris td.pg { text-align: center; font-weight: bold; padding: 1.5px 0; width: 1.275%; white-space: nowrap; overflow: hidden; }
     table.matris td.p-dolu { background: #fef3c7; color: #92400e; }
     table.matris td.g-dolu { background: #dcfce7; color: #166534; }
     table.matris td.g-gecik { background: #fee2e2; color: #b91c1c; }
@@ -96,7 +96,7 @@
         };
         $konuFontPx = round($matrisFontPx - 0.45, 2);
         $mevzuatFontPx = round($matrisFontPx - 0.6, 2);
-        $pgFontPx = round($matrisFontPx - 0.55, 2);
+        $pgFontPx = round($matrisFontPx - 1.05, 2);
         $durumFontPx = round($matrisFontPx - 0.35, 2);
         $satirYukPx = $matrisFontPx * 1.35;
         $kullanilabilirMm = 199 - ($sayfaIdx === 0 ? 41.0 : 27.5) - ($sonSayfa ? 34.5 : 23.0) - 3.0;
@@ -180,8 +180,8 @@
                 </tr>
                 <tr class="alt-baslik">
                     @foreach (range(0, 11) as $_)
-                        <th style="color:#92400e">P</th>
-                        <th style="color:#166534">G</th>
+                        <th style="width:1.275%;white-space:nowrap;overflow:hidden;color:#92400e">P</th>
+                        <th style="width:1.275%;white-space:nowrap;overflow:hidden;color:#166534">G</th>
                     @endforeach
                 </tr>
             </thead>
@@ -213,8 +213,8 @@
                                 $gVar = $d === 'tamamlandi';
                                 $gecikti = $d === 'planlandi' && $ai < $sinir;
                             @endphp
-                            <td class="pg {{ $pVar ? 'p-dolu' : '' }}" style="font-size:{{ $pgFontPx }}px;padding:{{ $hucrePadY }}px 0">{{ $pVar ? 'P' : '' }}</td>
-                            <td class="pg {{ $gVar ? 'g-dolu' : ($gecikti ? 'g-gecik' : '') }}" style="font-size:{{ $pgFontPx }}px;padding:{{ $hucrePadY }}px 0">{{ $gVar ? 'G' : ($gecikti ? '!' : '') }}</td>
+                            <td class="pg {{ $pVar ? 'p-dolu' : '' }}" style="width:1.275%;white-space:nowrap;overflow:hidden;font-size:{{ $pgFontPx }}px;padding:{{ $hucrePadY }}px 0">{{ $pVar ? 'P' : '' }}</td>
+                            <td class="pg {{ $gVar ? 'g-dolu' : ($gecikti ? 'g-gecik' : '') }}" style="width:1.275%;white-space:nowrap;overflow:hidden;font-size:{{ $pgFontPx }}px;padding:{{ $hucrePadY }}px 0">{{ $gVar ? 'G' : ($gecikti ? '!' : '') }}</td>
                         @endforeach
                         <td class="mevzuat" style="font-size:{{ $mevzuatFontPx }}px;padding:{{ $hucrePadY }}px 3.5px">
                             {{ $f['yasal_gereklilik'] ?? '' }}@if (filled($f['kayit_notu'] ?? null)) · <strong>Not:</strong> {{ $f['kayit_notu'] }}@endif
@@ -268,7 +268,7 @@
 
             <div class="hash-alt">
                 @if ($mehseSembol)
-                    <img src="{{ $mehseSembol }}" alt="MEHSE" style="height:10px;vertical-align:middle;margin-right:3px">
+                    <img src="{{ $mehseSembol }}" alt="MEHSE" style="height:10px;vertical-align:middle;margin-right:6px">&nbsp;·&nbsp;
                 @endif
                 {{ $belgeNo }} · Sayfa {{ $sayfaNo }}/{{ $sayfaAdet }} · SHA-256: {{ strtoupper($belgeHash) }}
             </div>

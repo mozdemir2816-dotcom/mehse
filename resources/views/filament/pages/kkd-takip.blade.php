@@ -93,6 +93,7 @@
                 </select>
             </div>
 
+            @include('filament.pages.partials.pasif-zimmet-uyari', ['pasifZimmetliler' => \App\Models\KkdZimmet::pasifCalisandakiler($this->firma)])
             @if ($this->zimmetler->isNotEmpty())
                 <div style="overflow-x:auto">
                     <table style="width:100%;border-collapse:collapse;font-size:.8rem;min-width:900px">

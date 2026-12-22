@@ -23,7 +23,12 @@
     table.m td.is { text-align: left; font-weight: bold; width: 138px; }
     table.m td { text-align: center; }
     .grp { background: #f4f4f4; font-weight: bold; text-align: left; font-size: 7.6px; }
-    .yasal { margin: 0 0 8px; font-size: 6.8px; color: #555; }
+    .yasal { margin: 0 0 8px; font-size: 7.8px; color: #333; }
+    .sim { font-weight: bold; font-size: 10px; }
+    .yasal .sim { font-size: 11px; }
+    .sim-zorunlu { color: #15803d; } .sim-duruma_gore, .sim-kosullu { color: #b45309; }
+    .sim-onerilen { color: #15803d; } .sim-gerekmez, .sim-uygulanamaz { color: #475569; }
+    h1 { margin-top: 4px; }
     .imza { width: 100%; border-collapse: collapse; font-size: 7.8px; page-break-inside: avoid; }
     .imza td { border-top: 1px solid #111; padding-top: 4px; padding-bottom: 14px; text-align: center; width: 33%; }
 </style>
@@ -75,7 +80,7 @@
     // DejaVu Sans'ta eksiksiz basılan glifler (✔ ve ⊘ DomPDF'te boş kutu çıkabilir).
     $pdfSembol = [
         'zorunlu' => '✓',
-        'duruma_gore' => '!',
+        'duruma_gore' => '▲',
         'gerekmez' => '–',
         'uygulanamaz' => '×',
     ];
@@ -111,7 +116,7 @@
                         $bg = $pastelRenk[$durum] ?? '#f8fafc';
                     @endphp
                     <td style="background:{{ $bg }}">
-                        <span style="font-weight:bold;color:{{ $meta['renk'] ?? '#111' }}">{{ $sembol }}</span>
+                        <span class="sim sim-{{ $durum }}">{{ $sembol }}</span>
                         @if ($not)
                             <br><span style="font-size:7px;font-weight:bold;letter-spacing:0.2px">{{ $not }}</span>
                         @endif
@@ -127,7 +132,7 @@
 <div class="alt-blok">
     <p class="yasal">
         @foreach ($durumlar as $dAnahtar => $meta)
-            <strong style="color:{{ $meta['renk'] ?? '#111' }}">{{ $pdfSembol[$dAnahtar] ?? $meta['sembol'] }}</strong> = {{ $meta['etiket'] }};
+            <span class="sim sim-{{ $dAnahtar }}">{{ $pdfSembol[$dAnahtar] ?? $meta['sembol'] }}</span> = {{ $meta['etiket'] }};&nbsp;&nbsp;
         @endforeach
         KKD'ler ilgili uyumlaştırılmış standarda (EN) uygun, CE işaretli olmalı; çalışanlara zimmetle
         teslim edilmeli ve kullanımı denetlenmelidir. Bu matris risk değerlendirmesinin ekidir.

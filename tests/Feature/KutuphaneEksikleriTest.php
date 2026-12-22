@@ -103,8 +103,11 @@ class KutuphaneEksikleriTest extends TestCase
             ->set('yontem', 'matris_5x5')
             ->set('yontemSecim', 'manuel')
             ->set('adim', 3)
-            ->assertSee('Kütüphanede eksik tanım var (2)')
+            ->assertSee('Kütüphanede eksik tanım var (1)')
             ->assertSee('99.99.99 NACE kodu kütüphanede bulunamadı')
+            ->assertDontSee("'Plazma Kesim' kütüphanede tanımlı değil")
+            ->set('aiEkipmanAdi', 'Plazma Kesim')
+            ->assertSee('Kütüphanede eksik tanım var (2)')
             ->assertSee("'Plazma Kesim' kütüphanede tanımlı değil");
     }
 }

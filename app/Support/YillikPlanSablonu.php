@@ -147,12 +147,26 @@ class YillikPlanSablonu
 
     /**
      * Eğitim planı Excel'inin alt bilgileri (katılanlar, toplam süre, bölüm
-     * süreleri ve bölüm açıklamaları) — şablondaki metinler.
+     * süreleri ve bölüm açıklamaları). Firma verilirse güncel YillikEgitimPlanlayici
+     * dağılımından (RG 02.04.2026) dinamik üretilir; verilmezse güncel şablon döner.
      *
      * @return array{katilanlar: string, toplam_sure: string, bolum_sureleri: array<string, string>, bolum_aciklamalari: array<string, string>}
      */
-    public static function egitimBilgileri(): array
+    public static function egitimBilgileri(?Firma $firma = null, array $egitimler = []): array
     {
-        return config('yillik_plan_sablonu.egitim_bilgileri');
+        $temel = config('yillik_plan_sablonu.egitim_bilgileri');
+
+        if (! $firma) {
+            return $temel;
+        }
+
+        $dinamik = YillikEgitimPlanlayici::excelBolumBilgileri($egitimler, $firma);
+
+        return [
+            'katilanlar' => $temel['katilanlar'] ?? 'TÜM PERSONEL',
+            'toplam_sure' => $dinamik['toplam_sure'],
+            'bolum_sureleri' => $dinamik['bolum_sureleri'],
+            'bolum_aciklamalari' => $dinamik['bolum_aciklamalari'],
+        ];
     }
 }

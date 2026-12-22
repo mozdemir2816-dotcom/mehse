@@ -133,6 +133,7 @@ class KkdTakipUretici
         $form->setRelation('firma', $zimmet->firma);
 
         $pdf = Pdf::loadView('pdf.kkd-zimmet-formu', ['form' => $form, 'firma' => $zimmet->firma])->setPaper('a4');
+        KkdZimmetFormuUretici::sayfaNumarasiBas($pdf);
 
         return response()->streamDownload(
             fn () => print ($pdf->output()),

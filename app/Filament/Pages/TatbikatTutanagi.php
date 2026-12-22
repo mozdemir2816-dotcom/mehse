@@ -630,6 +630,37 @@ class TatbikatTutanagi extends Page
         $this->otomatikMetniYenile();
     }
 
+    public function updatedBaslamaSaati(): void
+    {
+        $this->sureyiHesapla();
+    }
+
+    public function updatedBitisSaati(): void
+    {
+        $this->sureyiHesapla();
+    }
+
+    /** Başlama ve bitiş saati girildiğinde toplam/gerçekleşen tahliye süresini (dk) otomatik hesaplar. */
+    private function sureyiHesapla(): void
+    {
+        if (! preg_match('/^(\d{1,2}):(\d{2})/', (string) $this->baslamaSaati, $b)
+            || ! preg_match('/^(\d{1,2}):(\d{2})/', (string) $this->bitisSaati, $s)) {
+            return;
+        }
+
+        $baslangicDk = ((int) $b[1] * 60) + (int) $b[2];
+        $bitisDk = ((int) $s[1] * 60) + (int) $s[2];
+        $fark = $bitisDk - $baslangicDk;
+
+        if ($fark < 0) {
+            $fark += 24 * 60;
+        }
+
+        if ($fark > 0) {
+            $this->tahliyeDk = $fark;
+        }
+    }
+
     private function otomatikMetniYenile(): void
     {
         $sablon = TatbikatTutanagiModel::senaryoSablonu($this->secilenSenaryolar);
@@ -644,6 +675,50 @@ class TatbikatTutanagi extends Page
     | Ekipler
     |--------------------------------------------------------------------------
     */
+
+    /** "4. Görev Alan Ekipler": Acil Durum Ekipleri modülündeki tüm aktif ekip üyelerini tek tıkla aktarır. */
+    public function ekipleriOtomatikGetir(): void
+    {
+        if (! $this->firma) {
+            Notification::make()->title('Önce firma seçin')->warning()->send();
+
+            return;
+        }
+
+        $ekipler = \App\Support\AcilEkipDurumu::ekipler($this->firma);
+        $mevcutAnahtarlar = collect($this->ekipler)
+            ->map(fn ($e) => mb_strtolower(trim((string) ($e['ad_soyad'] ?? ''))).'|'.mb_strtolower(trim((string) ($e['ekip'] ?? ''))))
+            ->all();
+
+        $eklenen = 0;
+        foreach ($ekipler as $ekip) {
+            $ekipAdi = TatbikatTutanagiModel::ekipEtiketi($ekip->tur) ?: $ekip->ad;
+            foreach ($ekip->uyeler as $uye) {
+                if (\App\Support\AcilEkipDurumu::pasifUyeMi($uye)) {
+                    continue;
+                }
+                $ad = trim((string) $uye->ad_soyad);
+                if ($ad === '') {
+                    continue;
+                }
+                $anahtar = mb_strtolower($ad).'|'.mb_strtolower(trim($ekipAdi));
+                if (in_array($anahtar, $mevcutAnahtarlar, true)) {
+                    continue;
+                }
+                $this->ekipler[] = ['ad_soyad' => $ad, 'ekip' => $ekipAdi];
+                $mevcutAnahtarlar[] = $anahtar;
+                $eklenen++;
+            }
+        }
+
+        if ($eklenen > 0) {
+            Notification::make()->success()->title("{$eklenen} ekip üyesi Acil Durum Ekipleri'nden aktarıldı")->send();
+        } else {
+            Notification::make()->info()->title('Aktarılacak yeni aktif ekip üyesi bulunamadı')
+                ->body('Tüm aktif destek elemanları listede zaten mevcut veya Acil Durum Ekipleri boş.')
+                ->send();
+        }
+    }
 
     public function ekipHizliEkle(int $calisanId, string $ekipTipi): void
     {
@@ -881,6 +956,10 @@ class TatbikatTutanagi extends Page
             return null;
         }
 
+        if ($this->tahliyeDk === null && filled($this->baslamaSaati) && filled($this->bitisSaati)) {
+            $this->sureyiHesapla();
+        }
+
         if ($this->durum !== 'planlandi') {
             $this->tutarlilikUygula();
         }
@@ -936,17 +1015,15 @@ class TatbikatTutanagi extends Page
         // Canlı kapalı döngü senkronizasyonu: yapılmış tatbikat Yıllık Çalışma Planı ve ADEP'e işlenir.
         if ($t->yapildiMi() && $t->tatbikat_tarihi) {
             $yil = (int) $t->tatbikat_tarihi->format('Y');
-            if ($yillikPlan = YillikPlanModel::where('firma_id', $this->firma->id)->where('yil', $yil)->first()) {
-                YillikPlanGerceklesme::isle($yillikPlan);
-            }
+            $yillikPlan = YillikPlanModel::firmaYilIcin($this->firma, $yil);
+            YillikPlanGerceklesme::isle($yillikPlan);
 
-            if ($adep = AcilDurumPlaniModel::where('firma_id', $this->firma->id)->first()) {
-                $uyg = $adep->uygulama ?? [];
-                $uyg['son_tatbikat'] = $t->tatbikat_tarihi->toDateString();
-                $uyg['sonraki_tatbikat'] = $t->sonrakiTatbikatTarihi()?->toDateString();
-                $uyg['tutanak_ref'] = $t->belgeNo();
-                $adep->forceFill(['uygulama' => $uyg])->save();
-            }
+            $adep = AcilDurumPlaniModel::firmaIcin($this->firma);
+            $uyg = $adep->uygulama ?? [];
+            $uyg['son_tatbikat'] = $t->tatbikat_tarihi->toDateString();
+            $uyg['sonraki_tatbikat'] = $t->sonrakiTatbikatTarihi()?->toDateString();
+            $uyg['tutanak_ref'] = $t->belgeNo();
+            $adep->forceFill(['uygulama' => $uyg])->save();
         }
 
         $this->duzenlenenId = $t->id;

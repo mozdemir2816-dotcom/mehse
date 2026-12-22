@@ -21,6 +21,8 @@ trait YillikEgitimPlaniIslemleri
 {
     public function egitimEkle(): void
     {
+        abort_if($this->hekimMi(), 403);
+
         $p = $this->plan();
 
         if (! $p || blank($this->yeniEgitimKonu)) {
@@ -169,6 +171,8 @@ trait YillikEgitimPlaniIslemleri
     /** İSGNET tarzı satır içi doğrudan yöntem seçimi (Online / Yüz Yüze / Karma — mevzuat kilidiyle). */
     public function egitimYontemSec(int $index, string $yontem): void
     {
+        abort_if($this->hekimMi(), 403);
+
         $p = $this->plan();
         $egitimler = $p?->egitimler ?? [];
 
@@ -221,6 +225,8 @@ trait YillikEgitimPlaniIslemleri
     /** İSGNET tarzı satır bazlı Eğitim Yeri güncellemesi. */
     public function egitimYeriGuncelle(int $index, string $yer): void
     {
+        abort_if($this->hekimMi(), 403);
+
         $p = $this->plan();
         $egitimler = $p?->egitimler ?? [];
 
@@ -237,6 +243,8 @@ trait YillikEgitimPlaniIslemleri
     /** Mevzuatça izin verilen tüm satırları tek tıkla Online / Yüz Yüze / Karma yapar. */
     public function egitimTopluYontemUygula(string $yontem): void
     {
+        abort_if($this->hekimMi(), 403);
+
         $p = $this->plan();
         if (! $p || ! array_key_exists($yontem, YillikEgitimPlanlayici::YONTEMLER)) {
             return;
@@ -287,6 +295,8 @@ trait YillikEgitimPlaniIslemleri
     /** İSGNET Yıllık Eğitim Planı standart satırları: İşe Başlama Eğitimi (2 Saat, yüz yüze) + RG 02.04.2026 Bağımlılık/Teknoloji. */
     public function iseBaslamaEgitimiEkle(): void
     {
+        abort_if($this->hekimMi(), 403);
+
         $p = $this->plan();
         if (! $p) {
             return;
@@ -368,6 +378,8 @@ trait YillikEgitimPlaniIslemleri
 
     public function egitimDuzenleAc(int $index): void
     {
+        abort_if($this->hekimMi(), 403);
+
         $e = ($this->plan()?->egitimler ?? [])[$index] ?? null;
         if (! $e) {
             return;
@@ -397,6 +409,8 @@ trait YillikEgitimPlaniIslemleri
 
     public function egitimDuzenleKaydet(): void
     {
+        abort_if($this->hekimMi(), 403);
+
         $p = $this->plan();
         $idx = $this->duzenlenenEgitimIndex;
         $egitimler = $p?->egitimler ?? [];
@@ -446,6 +460,8 @@ trait YillikEgitimPlaniIslemleri
 
     public function egitimTasi(int $index, int $yon): void
     {
+        abort_if($this->hekimMi(), 403);
+
         $p = $this->plan();
         $egitimler = $p?->egitimler ?? [];
         $hedef = $index + $yon;
@@ -461,6 +477,8 @@ trait YillikEgitimPlaniIslemleri
 
     public function egitimPeriyotUygula(int $index, string $periyot): void
     {
+        abort_if($this->hekimMi(), 403);
+
         $p = $this->plan();
         $egitimler = $p?->egitimler ?? [];
 
@@ -500,6 +518,8 @@ trait YillikEgitimPlaniIslemleri
 
     public function egitimAyiTopluGerceklestir(int $ay): void
     {
+        abort_if($this->hekimMi(), 403);
+
         $p = $this->plan();
         if (! $p || $ay < 0 || $ay > 11 || $ay < $this->kilitAyIndeksi()) {
             return;
@@ -529,6 +549,8 @@ trait YillikEgitimPlaniIslemleri
     /** Seçili moda göre tüm satırların Online / Yüz Yüze yöntemini ve yasal saatlerini otomatik dağıtır. */
     public function egitimModuUygula(?string $mod = null): void
     {
+        abort_if($this->hekimMi(), 403);
+
         $p = $this->plan();
         if (! $p) {
             return;
@@ -562,6 +584,8 @@ trait YillikEgitimPlaniIslemleri
     /** Tek bir eğitim satırının yöntemini Online ↔ Yüz Yüze ↔ Karma olarak değiştirir (mevzuat kilidiyle). */
     public function egitimYontemDegistir(int $index): void
     {
+        abort_if($this->hekimMi(), 403);
+
         $p = $this->plan();
         $egitimler = $p?->egitimler ?? [];
 
@@ -611,6 +635,8 @@ trait YillikEgitimPlaniIslemleri
 
     public function egitimSil(int $index): void
     {
+        abort_if($this->hekimMi(), 403);
+
         $p = $this->plan();
         $egitimler = $p?->egitimler ?? [];
 
@@ -778,6 +804,8 @@ trait YillikEgitimPlaniIslemleri
      */
     public function egitimKatilimdan4BolumGuncelle(string $kaynak, array $bolumler, string $islem = 'guncelle'): array
     {
+        abort_if($this->hekimMi(), 403);
+
         $plan = $this->plan();
         if (! $plan || ! $this->firma) {
             return ['ok' => false, 'mesaj' => 'Aktif firma veya yıllık plan bulunamadı.', 'eklenen' => 0, 'korunan' => 0, 'guncellenen_bolumler' => [], 'bos_bolumler' => [], 'toplam' => 0];

@@ -26,6 +26,21 @@ class ZiyaretProgrami extends Model
     /** Carbon dayOfWeekIso sırasıyla (Pazartesi=1). */
     public const HAFTA_GUNLERI = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'];
 
+    /** Bir ayda yeni "tamamlandı" ziyaret oluşunca Yıllık Çalışma Planı'nın saha gözetimi satırına G işlenir (22.12.2026). */
+    protected static function booted(): void
+    {
+        static::saved(function (self $p): void {
+            $sayi = fn ($ay) => collect(static::ayGirdileri($ay))->where('durum', 'tamamlandi')->count();
+            $eski = $p->getOriginal('ziyaretler') ?? [];
+
+            foreach ($p->ziyaretler ?? [] as $ay => $girdiler) {
+                if ($sayi($girdiler) > $sayi($eski[$ay] ?? null)) {
+                    YillikPlan::query()->where('firma_id', $p->firma_id)->where('yil', $p->yil)->first()?->sahaGozetimiGerceklesti((int) $ay);
+                }
+            }
+        });
+    }
+
     public function firma(): BelongsTo
     {
         return $this->belongsTo(Firma::class);

@@ -70,6 +70,11 @@ class AcilDurumEkipleri extends Page
 
     public bool $silinenlerAcik = false;
 
+    public function hekimMi(): bool
+    {
+        return (bool) Filament::auth()->user()?->hekimMi();
+    }
+
     public function mount(): void
     {
         $id = request()->integer('firma') ?: \App\Support\KomutaFirma::baslangic($this->firmalar);
@@ -198,6 +203,8 @@ class AcilDurumEkipleri extends Page
     /** Eğitimi olmayan ekip üyelerini ekibin eğitim katılım formuna hazır aktarır. */
     public function ekipEgitimFormunaGit(int $ekipId)
     {
+        abort_if($this->hekimMi(), 403);
+
         $aktarim = EkipAtamaEgitim::acilEgitimAktarimi($this->ekip($ekipId)->load('uyeler.calisan:id,tc'));
 
         if (! $aktarim) {
@@ -254,11 +261,13 @@ class AcilDurumEkipleri extends Page
     {
         return Action::make('yeniEkip')
             ->label('Yeni Ekip')
+            ->visible(fn () => ! $this->hekimMi())
             ->modalHeading('Yeni Acil Durum Ekibi')
             ->modalWidth(Width::Large)
             ->modalSubmitActionLabel('Kaydet')
             ->schema(fn () => $this->ekipSemasi())
             ->action(function (array $data): void {
+                abort_if($this->hekimMi(), 403);
                 AcilEkip::create([...$data, 'firma_id' => $this->firma->id]);
                 $this->yenile();
                 Notification::make()->success()->title('Ekip eklendi')->send();
@@ -268,12 +277,14 @@ class AcilDurumEkipleri extends Page
     public function ekipDuzenleAction(): Action
     {
         return Action::make('ekipDuzenle')
+            ->visible(fn () => ! $this->hekimMi())
             ->modalHeading('Ekibi Düzenle')
             ->modalWidth(Width::Large)
             ->modalSubmitActionLabel('Kaydet')
             ->fillForm(fn (array $arguments) => $this->ekip($arguments['id'])->only(['tur', 'ad', 'min_uye', 'notlar']))
             ->schema(fn () => $this->ekipSemasi())
             ->action(function (array $data, array $arguments): void {
+                abort_if($this->hekimMi(), 403);
                 $this->ekip($arguments['id'])->update($data);
                 $this->yenile();
                 Notification::make()->success()->title('Ekip güncellendi')->send();
@@ -282,6 +293,8 @@ class AcilDurumEkipleri extends Page
 
     public function temelEkipler(): void
     {
+        abort_if($this->hekimMi(), 403);
+
         $n = $this->firma ? AcilEkipDurumu::temelEkipleriOlustur($this->firma) : 0;
         $this->yenile();
 
@@ -290,6 +303,8 @@ class AcilDurumEkipleri extends Page
 
     public function ekipSil(int $id): void
     {
+        abort_if($this->hekimMi(), 403);
+
         $this->ekip($id)->delete();
         $this->yenile();
         $this->atamaVeEgitimiGuncelle();
@@ -341,6 +356,8 @@ class AcilDurumEkipleri extends Page
 
     private function uyeKaydet(array $data, ?AcilEkipUyesi $uye = null): bool
     {
+        abort_if($this->hekimMi(), 403);
+
         $ekip = $this->ekip((int) $data['acil_ekip_id']);
         $data['calisan_id'] = $data['calisan_id'] ?? null;
 
@@ -393,12 +410,14 @@ class AcilDurumEkipleri extends Page
     {
         return Action::make('uyeEkle')
             ->label('Destek Elemanı Ekle')
+            ->visible(fn () => ! $this->hekimMi())
             ->modalHeading('Destek Elemanı Ekle')
             ->modalWidth(Width::ThreeExtraLarge)
             ->modalSubmitActionLabel('Kaydet')
             ->fillForm(fn (array $arguments) => ['acil_ekip_id' => $arguments['ekip'] ?? $this->ekipler->first()?->id, 'uyelik' => 'asil'])
             ->schema(fn () => $this->uyeSemasi())
             ->action(function (array $data): void {
+                abort_if($this->hekimMi(), 403);
                 if ($this->uyeKaydet($data)) {
                     Notification::make()->success()->title('Destek elemanı eklendi')->send();
                 }
@@ -408,6 +427,7 @@ class AcilDurumEkipleri extends Page
     public function uyeDuzenleAction(): Action
     {
         return Action::make('uyeDuzenle')
+            ->visible(fn () => ! $this->hekimMi())
             ->modalHeading('Destek Elemanını Düzenle')
             ->modalWidth(Width::ThreeExtraLarge)
             ->modalSubmitActionLabel('Kaydet')
@@ -419,6 +439,7 @@ class AcilDurumEkipleri extends Page
             })
             ->schema(fn () => $this->uyeSemasi())
             ->action(function (array $data, array $arguments): void {
+                abort_if($this->hekimMi(), 403);
                 if ($this->uyeKaydet($data, $this->uye($arguments['id']))) {
                     Notification::make()->success()->title('Destek elemanı güncellendi')->send();
                 }
@@ -427,6 +448,8 @@ class AcilDurumEkipleri extends Page
 
     public function uyeSil(int $id): void
     {
+        abort_if($this->hekimMi(), 403);
+
         $uye = $this->uye($id);
         $ad = $uye->ad_soyad;
         $uye->delete();
@@ -438,6 +461,8 @@ class AcilDurumEkipleri extends Page
 
     public function geriAl(string $tur, int $id): void
     {
+        abort_if($this->hekimMi(), 403);
+
         $sinif = $tur === 'ekip' ? AcilEkip::class : AcilEkipUyesi::class;
         $kayit = $sinif::onlyTrashed()->find($id);
 
@@ -497,6 +522,8 @@ class AcilDurumEkipleri extends Page
     /** "⚡ Otomatik Dağıt & Lider Ata" (02.11.2026). */
     public function otomatikDagit(): void
     {
+        abort_if($this->hekimMi(), 403);
+
         if (! $this->firma) {
             return;
         }
@@ -556,6 +583,8 @@ class AcilDurumEkipleri extends Page
     /** Kartlardaki "👑 Lider Yap". */
     public function liderYap(int $uyeId): void
     {
+        abort_if($this->hekimMi(), 403);
+
         $uye = AcilEkipUyesi::query()->whereIn('acil_ekip_id', $this->ekipler->pluck('id'))->findOrFail($uyeId);
         AcilEkipDurumu::liderYap($uye);
         $this->yenile();

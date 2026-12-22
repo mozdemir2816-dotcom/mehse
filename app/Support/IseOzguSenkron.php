@@ -21,97 +21,137 @@ class IseOzguSenkron
 {
     public static function formdanPlana(EgitimKatilim $kayit): bool
     {
+        return self::formdanPlanaDetayli($kayit)['degisti'];
+    }
+
+    /**
+     * Formdaki işe özgü (4. bölüm) konuları, firmanın o yılki Yıllık Eğitim Planı'nın 4. bölümüyle
+     * koruyucu birleştirme (merge) yapar: mevcut 4. bölüm satırları ve geçmiş G ayları ASLA silinmez;
+     * yeni konular stabil `konu_anahtari` ile eklenir ve RG 02.04.2026 saatleri dengelenir.
+     *
+     * @return array{degisti: bool, eklenen: int}
+     */
+    public static function formdanPlanaDetayli(EgitimKatilim $kayit): array
+    {
         $icerik = $kayit->konu_secimleri ?? [];
         $firma = $kayit->firma;
 
         if ($kayit->baslik_anahtari !== 'genel' || ($icerik['tip'] ?? 'genel') !== 'genel' || ! $firma || ! $kayit->belge_tarihi) {
-            return false;
+            return ['degisti' => false, 'eklenen' => 0];
         }
 
-        // Yalnız online (uzaktan) oturumda Tehlikeli/Çok Tehlikeli 4. bölüm hariçtir — planın 4. bölümünü ezme.
+        // RG 02.04.2026 Md.12/3: yalnız online (uzaktan) oturumda Tehlikeli/Çok Tehlikeli 4. bölüm hariçtir — dokunma.
         if ($kayit->egitim_sekli === 'uzaktan' && YillikEgitimPlanlayici::zorunluYuzYuzeMi(['kategori' => 'ise_ozgu'], $firma)) {
-            return false;
+            return ['degisti' => false, 'eklenen' => 0];
         }
 
-        $konular = collect($icerik['isyerine_ozgu']['maddeler'] ?? [])
+        $gelenKonular = collect($icerik['isyerine_ozgu']['maddeler'] ?? [])
             ->filter(fn ($m) => ($m['dahil'] ?? true) && filled(trim((string) ($m['madde'] ?? ''))))
             ->map(fn ($m) => trim((string) $m['madde']))
-            ->unique(fn (string $k) => mb_strtolower($k))
+            ->unique(fn (string $k) => EgitimKonulari::normalize($k))
             ->values();
 
-        // Formda hiç işe özgü konu yoksa planı boşaltma — kullanıcı büyük olasılıkla bu bölümü doldurmadı.
-        if ($konular->isEmpty()) {
-            return false;
+        // Formda hiç işe özgü konu yoksa planı boşaltma — kullanıcı bu bölümü doldurmadı.
+        if ($gelenKonular->isEmpty()) {
+            return ['degisti' => false, 'eklenen' => 0];
         }
 
         $yil = (int) $kayit->belge_tarihi->year;
         $plan = YillikPlan::firmaYilIcin($firma, $yil);
-
         $isKolu = filled($kayit->is_kolu) ? trim((string) $kayit->is_kolu) : null;
-        $yeniGelenAnahtarlar = $konular->map(fn (string $k) => mb_strtolower($k))->flip();
+        $kilit = $firma->planKilitAyIndeksi($yil);
 
-        // Çalışan grubu / iş kolu formu (ör. Kalıp Ekibi / Sıva Ekibi): plan firma geneli olduğundan bu grubun
-        // konuları plana EKLENİR, diğer grupların konuları korunur.
-        if ($isKolu !== null) {
-            $konular = collect($plan->egitimler ?? [])->where('kategori', 'ise_ozgu')->pluck('konu')
-                ->map(fn ($k) => trim((string) $k))->filter()->merge($konular)
-                ->unique(fn (string $k) => mb_strtolower($k))->values();
+        $tumu = IseOzguEgitimKutuphanesi::tumu($firma->user_id);
+        $kutuphaneAdIndeks = $tumu->mapWithKeys(fn ($k, $a) => [EgitimKonulari::normalize((string) ($k['ad'] ?? '')) => (string) $a]);
+
+        // Koruyucu birleştirme (merge): mevcut 4. bölüm satırlarının tamamı ve geçmiş G ayları korunur.
+        $satirlar = [];
+        $anahtarIndeks = [];
+        $adIndeks = [];
+
+        foreach (collect($plan->egitimler ?? [])->where('kategori', 'ise_ozgu')->values() as $mevcut) {
+            $konuMetni = trim((string) ($mevcut['konu'] ?? ''));
+            if ($konuMetni === '') {
+                continue;
+            }
+            $norm = EgitimKonulari::normalize($konuMetni);
+            $kutuphaneAnahtar = $mevcut['kutuphane_anahtari'] ?? ($kutuphaneAdIndeks[$norm] ?? null);
+            $konuAnahtari = filled($mevcut['konu_anahtari'] ?? null)
+                ? (string) $mevcut['konu_anahtari']
+                : IseOzguEgitimKutuphanesi::konuAnahtari($konuMetni, $kutuphaneAnahtar);
+
+            $mevcut['konu_anahtari'] = $konuAnahtari;
+            if ($kutuphaneAnahtar && blank($mevcut['kutuphane_anahtari'] ?? null)) {
+                $mevcut['kutuphane_anahtari'] = $kutuphaneAnahtar;
+            }
+            if (blank($mevcut['hedef'] ?? null)) {
+                $mevcut['hedef'] = IsKalemiKutuphanesi::hedefOlustur($konuMetni);
+            }
+
+            $idx = count($satirlar);
+            $satirlar[] = $mevcut;
+            $anahtarIndeks[$konuAnahtari] = $idx;
+            if ($norm !== '') {
+                $adIndeks[$norm] = $idx;
+            }
         }
 
-        $kilit = $firma->planKilitAyIndeksi($yil);
-        $mevcutlar = collect($plan->egitimler ?? [])->where('kategori', 'ise_ozgu')
-            ->keyBy(fn ($e) => mb_strtolower(trim((string) ($e['konu'] ?? ''))));
-        $tumu = IseOzguEgitimKutuphanesi::tumu($firma->user_id);
-        $kutuphane = $tumu->mapWithKeys(fn ($k, $a) => [mb_strtolower(trim($k['ad'])) => $a]);
+        $eklenen = 0;
 
-        $satirlar = $konular->map(function (string $konu) use ($mevcutlar, $kutuphane, $tumu, $kilit, $isKolu, $yeniGelenAnahtarlar): array {
-            $anahtar = mb_strtolower($konu);
-            $buGruptanMi = $isKolu !== null && $yeniGelenAnahtarlar->has($anahtar);
+        foreach ($gelenKonular as $konu) {
+            $norm = EgitimKonulari::normalize($konu);
+            $kutuphaneAnahtar = $kutuphaneAdIndeks[$norm] ?? null;
+            $konuAnahtari = IseOzguEgitimKutuphanesi::konuAnahtari($konu, $kutuphaneAnahtar);
 
-            if ($mevcutlar->has($anahtar)) {
-                $satir = $mevcutlar[$anahtar];
-                if ($buGruptanMi && blank($satir['hedef_kitle'] ?? null)) {
-                    $satir['hedef_kitle'] = $isKolu;
-                }
-                if (blank($satir['hedef'] ?? null)) {
-                    $satir['hedef'] = IsKalemiKutuphanesi::hedefOlustur($konu);
+            $mevcutIdx = $anahtarIndeks[$konuAnahtari] ?? ($norm !== '' ? ($adIndeks[$norm] ?? null) : null);
+
+            if ($mevcutIdx !== null) {
+                if ($isKolu !== null && blank($satirlar[$mevcutIdx]['hedef_kitle'] ?? null)) {
+                    $satirlar[$mevcutIdx]['hedef_kitle'] = $isKolu;
                 }
 
-                return $satir;
+                continue;
             }
 
-            if ($kutuphane->has($anahtar)) {
-                $satir = IseOzguEgitimKutuphanesi::planSatiri($tumu[$kutuphane[$anahtar]], $kilit);
-                if ($buGruptanMi) {
-                    $satir['hedef_kitle'] = $isKolu;
+            if ($kutuphaneAnahtar && $tumu->has($kutuphaneAnahtar)) {
+                $yeniSatir = IseOzguEgitimKutuphanesi::planSatiri($tumu[$kutuphaneAnahtar], $kilit);
+                if ($isKolu !== null) {
+                    $yeniSatir['hedef_kitle'] = $isKolu;
                 }
-
-                return $satir;
+            } else {
+                $yeniSatir = YillikPlan::maddeAylarIle([[
+                    'konu' => $konu,
+                    'kategori' => 'ise_ozgu',
+                    'konu_anahtari' => $konuAnahtari,
+                    'hedef' => IsKalemiKutuphanesi::hedefOlustur($konu),
+                    'hedef_kitle' => $isKolu,
+                    'egitici' => IseOzguEgitimKutuphanesi::VARSAYILAN_EGITICI,
+                    'hafta' => 2,
+                    'varsayilan_aylar' => range(0, 11),
+                ]], $kilit)[0];
             }
 
-            return YillikPlan::maddeAylarIle([[
-                'konu' => $konu,
-                'kategori' => 'ise_ozgu',
-                'hedef' => IsKalemiKutuphanesi::hedefOlustur($konu),
-                'hedef_kitle' => $buGruptanMi ? $isKolu : null,
-                'egitici' => IseOzguEgitimKutuphanesi::VARSAYILAN_EGITICI,
-                'hafta' => 2,
-                'varsayilan_aylar' => range(0, 11),
-            ]], $kilit)[0];
-        })->all();
+            $idx = count($satirlar);
+            $satirlar[] = $yeniSatir;
+            $anahtarIndeks[$konuAnahtari] = $idx;
+            if ($norm !== '') {
+                $adIndeks[$norm] = $idx;
+            }
+            $eklenen++;
+        }
 
         $aktifMod = YillikEgitimPlanlayici::moduTespitEt($plan->egitimler ?? [], $firma);
         $yeni = YillikPlanSablonu::iseOzguYerlestir($plan->egitimler ?? [], $satirlar);
-        $yeni = YillikEgitimPlanlayici::satirlaraUygula($yeni, $firma, $aktifMod);
+        $yeni = YillikEgitimPlanlayici::satirlaraUygula($yeni, $firma, $aktifMod, true);
 
         // Gevşek karşılaştırma bilerek: JSON'dan dönen anahtar sırası / 2 ile 2.0 farkı değişiklik sayılmaz.
         if ($yeni == ($plan->egitimler ?? [])) {
-            return false;
+            return ['degisti' => false, 'eklenen' => 0];
         }
 
         $plan->update(['egitimler' => $yeni]);
 
-        return true;
+        return ['degisti' => true, 'eklenen' => $eklenen];
     }
 
     /** NACE'si gerçek işiyle tutmayan firma için elle kaydedilmiş eğitim sektörü (yoksa null). */

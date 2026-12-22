@@ -23,6 +23,13 @@
 
     @include('filament.pages.partials.eksik-firmalar', ['kriterAnahtari' => 'acil_durum_plani'])
 
+    @if ($this->hekimMi())
+        <div role="status" style="border:1px solid rgb(37 99 235 / .38);background:rgb(37 99 235 / .06);border-radius:.75rem;padding:.7rem 1rem;font-size:.84rem;margin-bottom:.75rem">
+            <strong>İşyeri Hekimi (Salt-Okunur Erişim):</strong>
+            Atandığınız firmaların Acil Durum Eylem Planlarını (ADEP) inceleyebilir, PDF / Word çıktısını indirebilirsiniz. Plan düzenleme, kaydetme ve tebliğ gönderimi kapalıdır.
+        </div>
+    @endif
+
     @if ($this->firma && ($kpi = $this->ustKpi))
         @php
             $tPer = $kpi['tatbikat'];
@@ -540,28 +547,55 @@
             <x-slot name="heading">Çıktı ve Gönderim</x-slot>
             <div style="display:flex;gap:.5rem;flex-wrap:wrap">
                 <x-filament::button color="danger" icon="heroicon-o-document-arrow-down" wire:click="mountAction('pdf')">Plan Çıktısı (PDF / Word)</x-filament::button>
-                <x-filament::button color="success" icon="heroicon-o-chat-bubble-left-right" wire:click="mountAction('whatsapp')">WhatsApp ile İşverene Gönder</x-filament::button>
+                @unless ($this->hekimMi())
+                    <x-filament::button color="warning" icon="heroicon-o-paper-airplane" wire:click="mountAction('tebligGonder')">İşveren Tebliğ Kutusu'na Gönder</x-filament::button>
+                    <x-filament::button color="success" icon="heroicon-o-chat-bubble-left-right" wire:click="mountAction('whatsapp')">WhatsApp ile İşverene Gönder</x-filament::button>
+                @endunless
                 <x-filament::button color="gray" icon="heroicon-o-document" wire:click="mountAction('word')">Word (seçili şablon)</x-filament::button>
-                <x-filament::button color="gray" icon="heroicon-o-map" tag="a" :href="\App\Filament\Pages\AcilDurumKrokisi::getUrl(['firma' => $this->firmaId])">Kroki Planı</x-filament::button>
+                @unless ($this->hekimMi())
+                    <x-filament::button color="gray" icon="heroicon-o-map" tag="a" :href="\App\Filament\Pages\AcilDurumKrokisi::getUrl(['firma' => $this->firmaId])">Kroki Planı</x-filament::button>
+                @endunless
             </div>
         </x-filament::section>
 
         @if ($h)
             <x-filament::section icon="heroicon-o-check-badge" icon-color="danger">
                 <x-slot name="heading">Hazırlık kontrolü — %{{ $h['yuzde'] }} · {{ \App\Support\AcilDurumHazirlik::DURUM_ETIKET[$h['durum']] }}</x-slot>
-                <x-slot name="description">Kaydedilmiş verilere göre; değişikliklerden sonra Kaydet'e basın.</x-slot>
+                <x-slot name="description">Eksik maddelere tıklayarak doğrudan ilgili adıma veya sayfaya gidebilirsiniz.</x-slot>
                 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:.4rem">
                     @foreach ($h['kontroller'] as $k)
-                        <div style="display:flex;gap:.5rem;align-items:flex-start;padding:.45rem .6rem;border-radius:.45rem;border:1px solid {{ $k['tamam'] ? 'rgb(21 128 61 / .35)' : 'rgb(217 119 6 / .45)' }};background:{{ $k['tamam'] ? 'rgb(21 128 61 / .05)' : 'rgb(217 119 6 / .06)' }}">
-                            <span style="font-weight:800;color:{{ $k['tamam'] ? 'rgb(21 128 61)' : 'rgb(180 83 9)' }}">{{ $k['tamam'] ? '✓' : '!' }}</span>
-                            <span><span style="font-size:.8rem;font-weight:600">{{ $k['baslik'] }}</span><br><span class="mehse-soluk">{{ $k['aciklama'] }}</span></span>
-                        </div>
+                        @php
+                            $kStil = 'display:flex;gap:.5rem;align-items:flex-start;justify-content:space-between;width:100%;text-align:left;padding:.45rem .6rem;border-radius:.45rem;text-decoration:none;color:inherit;cursor:pointer;border:1px solid '.($k['tamam'] ? 'rgb(21 128 61 / .35)' : 'rgb(217 119 6 / .45)').';background:'.($k['tamam'] ? 'rgb(21 128 61 / .05)' : 'rgb(217 119 6 / .06)');
+                            $hedefUrl = $k['hedef_url'] ?? null;
+                            $hedefAdim = (int) ($k['hedef_adim'] ?? 4);
+                        @endphp
+                        @if ($hedefUrl && ! $this->hekimMi())
+                            <a href="{{ $hedefUrl }}" style="{{ $kStil }}">
+                                <span style="display:flex;gap:.5rem;align-items:flex-start">
+                                    <span style="font-weight:800;color:{{ $k['tamam'] ? 'rgb(21 128 61)' : 'rgb(180 83 9)' }}">{{ $k['tamam'] ? '✓' : '!' }}</span>
+                                    <span><span style="font-size:.8rem;font-weight:600">{{ $k['baslik'] }}</span><br><span class="mehse-soluk">{{ $k['aciklama'] }}</span></span>
+                                </span>
+                                @unless ($k['tamam'])
+                                    <span style="font-size:.7rem;font-weight:700;color:rgb(180 83 9);white-space:nowrap;flex-shrink:0">Tamamla →</span>
+                                @endunless
+                            </a>
+                        @else
+                            <button type="button" wire:click="adimaGit({{ $hedefAdim }})" style="{{ $kStil }}">
+                                <span style="display:flex;gap:.5rem;align-items:flex-start">
+                                    <span style="font-weight:800;color:{{ $k['tamam'] ? 'rgb(21 128 61)' : 'rgb(180 83 9)' }}">{{ $k['tamam'] ? '✓' : '!' }}</span>
+                                    <span><span style="font-size:.8rem;font-weight:600">{{ $k['baslik'] }}</span><br><span class="mehse-soluk">{{ $k['aciklama'] }}</span></span>
+                                </span>
+                                @unless ($k['tamam'])
+                                    <span style="font-size:.7rem;font-weight:700;color:rgb(180 83 9);white-space:nowrap;flex-shrink:0">Adım {{ $hedefAdim }} →</span>
+                                @endunless
+                            </button>
+                        @endif
                     @endforeach
                 </div>
             </x-filament::section>
         @endif
 
-        <x-filament::section icon="heroicon-o-clipboard-document-check" icon-color="danger">
+        <x-filament::section id="yayin-onay-tatbikat" icon="heroicon-o-clipboard-document-check" icon-color="danger">
             <x-slot name="heading">Yayın, Onay ve Tatbikat</x-slot>
             <x-slot name="description">Tatbikat modülünde "tamamlandı" kaydı varsa sistem onu öncelikli kaynak kabul eder.</x-slot>
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:.6rem">
@@ -648,9 +682,15 @@
                 @endif
             </div>
             <div style="display:flex;gap:.5rem">
-                <x-filament::button color="gray" icon="heroicon-o-check" wire:click="kaydet">Kaydet</x-filament::button>
+                @unless ($this->hekimMi())
+                    <x-filament::button color="gray" icon="heroicon-o-check" wire:click="kaydet">Kaydet</x-filament::button>
+                @endunless
                 @if ($adim < 4)
-                    <x-filament::button icon="heroicon-o-chevron-right" icon-position="after" wire:click="kaydetVeIlerle">Kaydet ve İleri: {{ $adimlar[$adim + 1] }}</x-filament::button>
+                    @if ($this->hekimMi())
+                        <x-filament::button icon="heroicon-o-chevron-right" icon-position="after" wire:click="adimaGit({{ $adim + 1 }})">İleri: {{ $adimlar[$adim + 1] }}</x-filament::button>
+                    @else
+                        <x-filament::button icon="heroicon-o-chevron-right" icon-position="after" wire:click="kaydetVeIlerle">Kaydet ve İleri: {{ $adimlar[$adim + 1] }}</x-filament::button>
+                    @endif
                 @endif
             </div>
         </div>

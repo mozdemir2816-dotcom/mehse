@@ -30,6 +30,34 @@
     </x-filament::section>
 
     @if ($this->firma)
+        @if ($this->degerlendirmeBekleyenler->isNotEmpty())
+            <div role="alert" style="border:1px solid rgb(217 119 6 / .45);background:rgb(217 119 6 / .08);border-radius:.75rem;padding:.75rem 1rem;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.75rem">
+                <div style="font-size:.84rem;color:var(--mt-uyari-koyu, #92400e)">
+                    <strong>{{ $this->degerlendirmeBekleyenler->count() }} ürün değerlendirme bekliyor:</strong>
+                    Kimyasal Sicili envanterindeki
+                    {{ $this->degerlendirmeBekleyenler->take(4)->pluck('urun_adi')->implode(', ') }}@if ($this->degerlendirmeBekleyenler->count() > 4) ve +{{ $this->degerlendirmeBekleyenler->count() - 4 }} ürün @endif
+                    henüz Kimyasal Risk Değerlendirmesine eklenmedi.
+                </div>
+                <x-filament::button size="xs" color="warning" icon="heroicon-o-bolt" wire:click="tumEnvanteriAktar" wire:loading.attr="disabled">
+                    Bekleyenleri Aktar ({{ $this->degerlendirmeBekleyenler->count() }})
+                </x-filament::button>
+            </div>
+        @endif
+
+        @if ($this->sdsEksikUrunler->isNotEmpty())
+            <div role="alert" style="border:1px solid rgb(220 38 38 / .4);background:rgb(220 38 38 / .06);border-radius:.75rem;padding:.75rem 1rem;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.75rem">
+                <div style="font-size:.84rem;color:var(--mt-tehlike-koyu, #b91c1c)">
+                    <strong>{{ $this->sdsEksikUrunler->count() }} ürünün SDS / GBF belgesi eksik:</strong>
+                    {{ $this->sdsEksikUrunler->take(4)->pluck('urun_adi')->implode(', ') }}@if ($this->sdsEksikUrunler->count() > 4) ve +{{ $this->sdsEksikUrunler->count() - 4 }} ürün @endif
+                    — tehlike grubu ve kontrol yaklaşımını doğrulamak için SDS/GBF yükleyin.
+                </div>
+                <x-filament::button tag="a" size="xs" color="danger" icon="heroicon-o-arrow-up-tray"
+                    :href="\App\Filament\Pages\KimyasalSicili::getUrl(['firma' => $this->firmaId])">
+                    Kimyasal Siciline Git / SDS Yükle
+                </x-filament::button>
+            </div>
+        @endif
+
         <x-filament::section icon="heroicon-o-plus-circle" icon-color="gray">
             <x-slot name="heading">Kimyasal Ekle</x-slot>
 

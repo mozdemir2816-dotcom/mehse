@@ -209,7 +209,7 @@ class RiskSihirbaziTest extends TestCase
             ->call('ileri')                        // 5 -> 6
             ->assertSet('adim', 6)
             ->call('kaydet')
-            ->assertRedirect();
+            ->assertNoRedirect();
 
         $rd = RiskDegerlendirmesi::firstOrFail();
         $this->assertSame($firma->id, $rd->firma_id);

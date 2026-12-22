@@ -21,6 +21,11 @@ class ToolboxKonusmasi extends Model
         return $this->belongsTo(User::class);
     }
 
+    public function firma(): BelongsTo
+    {
+        return $this->belongsTo(Firma::class);
+    }
+
     public function boyutEtiketi(): string
     {
         if ($this->boyut <= 0) {

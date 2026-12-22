@@ -95,6 +95,8 @@ trait YillikPlanDegerlendirmeVeAi
     /** YDR sayfasındaki "Verilerimi Getir" hızlı yenileme butonu (elle düzenlemeleri korur). */
     public function degerlendirmeSistemdenHizliYenile(): void
     {
+        abort_if($this->hekimMi(), 403);
+
         $p = $this->plan();
         if (! $p || ! $this->firma) {
             return;
@@ -115,6 +117,8 @@ trait YillikPlanDegerlendirmeVeAi
 
     public function degerlendirmeGuncelle(int $index, string $alan, string $deger): void
     {
+        abort_if($this->hekimMi(), 403);
+
         $p = $this->plan();
         $degerlendirmeler = $p?->degerlendirmeler ?? [];
 
@@ -133,6 +137,8 @@ trait YillikPlanDegerlendirmeVeAi
     /** Elle düzenlenen satırı tekrar sistem kayıtlarından doldurur. */
     public function degerlendirmeOtomatigeDondur(int $index): void
     {
+        abort_if($this->hekimMi(), 403);
+
         $p = $this->plan();
         $satirlar = $p?->degerlendirmeler ?? [];
 
@@ -150,6 +156,8 @@ trait YillikPlanDegerlendirmeVeAi
 
     public function degerlendirmeEkle(): void
     {
+        abort_if($this->hekimMi(), 403);
+
         $p = $this->plan();
 
         if (! $p || blank($this->yeniDegerlendirmeCalisma)) {
@@ -172,6 +180,8 @@ trait YillikPlanDegerlendirmeVeAi
 
     public function degerlendirmeSil(int $index): void
     {
+        abort_if($this->hekimMi(), 403);
+
         $p = $this->plan();
         $degerlendirmeler = $p?->degerlendirmeler ?? [];
 
@@ -193,6 +203,8 @@ trait YillikPlanDegerlendirmeVeAi
 
     public function varsayilanaSifirla(): void
     {
+        abort_if($this->hekimMi(), 403);
+
         $p = $this->plan();
 
         if (! $p) {
@@ -240,6 +252,7 @@ trait YillikPlanDegerlendirmeVeAi
         return Action::make('iseOzguSec')
             ->label('İşe Özgü Konuları Seç')
             ->icon('heroicon-o-queue-list')
+            ->visible(fn () => ! $this->hekimMi())
             ->modalHeading('İşe ve İşyerine Özgü Riskler — konu seçimi')
             ->modalDescription(fn () => $this->firma
                 ? 'Firmanın '.(filled($this->firma->is_kalemleri) ? 'iş kalemlerine' : 'NACE koduna ('.($this->firma->nace_kodu ?: 'girilmemiş').')').' göre önerilenler ★ ile işaretli. Seçilen konular planın 4. bölümüne ve oradan Eğitim Katılım formunun işyerine özgü bölümüne girer.'
@@ -280,6 +293,8 @@ trait YillikPlanDegerlendirmeVeAi
      */
     public function iseOzguUygula(array $secilenler): void
     {
+        abort_if($this->hekimMi(), 403);
+
         $p = $this->plan();
 
         if (! $p || ! $this->firma) {
@@ -329,6 +344,8 @@ trait YillikPlanDegerlendirmeVeAi
      */
     public function firmaEgitimGrubunuUygula(bool $konulariYukle = false): void
     {
+        abort_if($this->hekimMi(), 403);
+
         $p = $this->plan();
         if (! $p || ! $this->firma) {
             return;
@@ -389,6 +406,8 @@ trait YillikPlanDegerlendirmeVeAi
     /** Bu firmanın 4. bölüm ("İşe ve İşyerine Özgü Riskler") konularını aynı iş grubundaki tüm firmalara tek tıkla eşitler. */
     public function dorduncuBolumuGrubaEsitle(): void
     {
+        abort_if($this->hekimMi(), 403);
+
         if (! $this->firma) {
             return;
         }
@@ -417,6 +436,7 @@ trait YillikPlanDegerlendirmeVeAi
     {
         return Action::make('aiIseOzguUret')
             ->label('✨ AI ile 4. Bölüm Üret')
+            ->visible(fn () => ! $this->hekimMi())
             ->modalHeading('✨ Yapay Zekâ (API) ile Bu Firmanın 4. Bölümünü Planla')
             ->modalDescription('Firmanın sektörüne/NACE koduna ve ekibine özel 4. Bölüm konularını üretir; toplam eğitim süresine göre satır saatlerini sıfırdan yeniden dağıtır. Eğitim Katılım, Boş Form ve Sertifikalar doğrudan bu plandan beslenir.')
             ->modalSubmitActionLabel('Üret ve Plana Uygula')
@@ -459,6 +479,7 @@ trait YillikPlanDegerlendirmeVeAi
                     ->default(false),
             ])
             ->action(function (array $data): void {
+                abort_if($this->hekimMi(), 403);
                 $p = $this->plan();
                 if (! $p || ! $this->firma) {
                     return;
@@ -569,6 +590,7 @@ trait YillikPlanDegerlendirmeVeAi
     {
         return Action::make('aiTopluFirmaPlanla')
             ->label('✨ AI ile Tüm Firmaları Planla')
+            ->visible(fn () => ! $this->hekimMi())
             ->modalHeading('✨ AI ile Firmaların Yıllık Eğitim Planlarını Toplu Planla')
             ->modalDescription('Her firmanın NACE / Gerçek İş Grubuna göre 4. Bölüm konularını AI ile üretir, Karma (Online + Yüz Yüze) saatlerini dağıtır. Aynı iş grubundaki firmalar tek API çağrısıyla birebir aynı 4. bölümü alır; Eğitim Katılım, Boş Form ve Sertifikalar doğrudan bu planlardan beslenir.')
             ->modalSubmitActionLabel('Toplu Planlamayı Başlat')
@@ -603,6 +625,7 @@ trait YillikPlanDegerlendirmeVeAi
                 ]),
             ])
             ->action(function (array $data): void {
+                abort_if($this->hekimMi(), 403);
                 $userId = (int) Filament::auth()->id();
                 $sorgu = Firma::query()->calismaPortfoyu($userId)->where('aktif', true)->orderBy('unvan');
                 if (($data['kapsam'] ?? 'tumu') === 'secili') {
@@ -713,6 +736,7 @@ trait YillikPlanDegerlendirmeVeAi
     public function kutuphaneyeKaydetAction(): Action
     {
         return Action::make('kutuphaneyeKaydet')
+            ->visible(fn () => ! $this->hekimMi())
             ->modalHeading('Konuyu kütüphaneye kaydet')
             ->modalDescription('Kaydedilen konu, NACE kodu veya iş kalemi eşleşen diğer firmaların planına otomatik önerilir.')
             ->modalSubmitActionLabel('Kaydet')
@@ -730,6 +754,7 @@ trait YillikPlanDegerlendirmeVeAi
             })
             ->schema(fn () => IseOzguEgitimKonulari::konuSemasi())
             ->action(function (array $data, array $arguments): void {
+                abort_if($this->hekimMi(), 403);
                 $k = IseOzguEgitimKonusu::create([
                     'user_id' => Filament::auth()->id(),
                     'ad' => $data['ad'], 'hedef' => $data['hedef'] ?? null, 'egitici' => $data['egitici'] ?? null,

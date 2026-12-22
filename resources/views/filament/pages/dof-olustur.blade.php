@@ -13,7 +13,7 @@
     @php $ozet = $this->takipOzeti; @endphp
     <x-filament::section icon="heroicon-o-clock" icon-color="warning" collapsible :collapsed="$ozet['acik_madde'] === 0">
         <x-slot name="heading">
-            DÖF Takip (Tüm Firmalar)
+            DÖF Takip ({{ ($this->firma && ! $takipTumFirmalar) ? 'Aktif Firma: '.$this->firma->unvan : 'Tüm Firmalar' }})
             <span style="font-weight:500;font-size:.78rem;color:rgb(100 116 139);margin-left:.35rem">
                 — {{ $ozet['toplam_dof'] }} DÖF · {{ $ozet['acik_madde'] }} açık · %{{ $ozet['kapatma_orani'] }} kapatma
             </span>
@@ -63,7 +63,7 @@
             </button>
         </div>
 
-        <div style="display:flex;gap:.75rem;flex-wrap:wrap;margin-bottom:.75rem">
+        <div style="display:flex;gap:.75rem;flex-wrap:wrap;align-items:center;margin-bottom:.75rem">
             <input type="text" wire:model.live.debounce.300ms="takipArama" placeholder="Madde, firma veya belge no ara..."
                 style="flex:1;min-width:200px;padding:.5rem .75rem;border-radius:.5rem;border:1px solid rgb(107 114 128 / .35);background:transparent;font-size:.82rem">
             <select wire:model.live="takipOncelikFiltre"
@@ -73,6 +73,12 @@
                     <option value="{{ $anahtar }}">{{ $ad }}</option>
                 @endforeach
             </select>
+            @if ($this->firma)
+                <label style="display:inline-flex;align-items:center;gap:.4rem;padding:.45rem .7rem;border-radius:.5rem;border:1px solid rgb(107 114 128 / .35);font-size:.8rem;font-weight:600;cursor:pointer;white-space:nowrap">
+                    <input type="checkbox" wire:model.live="takipTumFirmalar" style="width:.95rem;height:.95rem">
+                    <span>Tüm Firmalar</span>
+                </label>
+            @endif
         </div>
 
         @if ($takipSekme === 'acik')

@@ -106,20 +106,24 @@
                     <span style="font-family:monospace;font-size:.68rem;color:var(--mt-metin-soluk, #64748b)" title="SHA-256 Belge Bütünlük Özeti">SHA-256: {{ $yepHashKisa }}</span>
                 </div>
                 <div style="display:flex;flex-wrap:wrap;align-items:center;gap:.35rem">
-                    <x-filament::button size="xs" color="success" icon="heroicon-o-arrow-down-on-square-stack" wire:click="mountAction('egitimKatilimdanGuncelle')">
-                        Eğitim Katılım'dan 4 Bölümü Güncelle
-                    </x-filament::button>
-                    @if (\App\Filament\Pages\UzaktanEgitimAtama::canAccess())
-                        <x-filament::button size="xs" color="info" icon="heroicon-o-computer-desktop" tag="a" :href="\App\Filament\Pages\UzaktanEgitimAtama::getUrl(['firma' => $this->firmaId])">
-                            Online Eğitim Ata →
+                    @unless ($this->hekimMi())
+                        <x-filament::button size="xs" color="success" icon="heroicon-o-arrow-down-on-square-stack" wire:click="mountAction('egitimKatilimdanGuncelle')">
+                            Eğitim Katılım'dan 4 Bölümü Güncelle
                         </x-filament::button>
-                    @endif
+                        @if (\App\Filament\Pages\UzaktanEgitimAtama::canAccess())
+                            <x-filament::button size="xs" color="info" icon="heroicon-o-computer-desktop" tag="a" :href="\App\Filament\Pages\UzaktanEgitimAtama::getUrl(['firma' => $this->firmaId])">
+                                Online Eğitim Ata →
+                            </x-filament::button>
+                        @endif
+                    @endunless
                     <button type="button" wire:click="$toggle('egitimAnalitikAcik')" class="yep-pill {{ $egitimAnalitikAcik ? 'aktif' : '' }}">
                         📊 {{ $egitimAnalitikAcik ? 'Grafikleri Gizle' : 'Grafikleri Göster' }}
                     </button>
-                    <button type="button" wire:click="$toggle('egitimAyarPanelAcik')" class="yep-pill {{ $egitimAyarPanelAcik ? 'aktif' : '' }}">
-                        ⚙️ {{ $egitimAyarPanelAcik ? 'Mod & İş Kalemlerini Gizle' : 'RG Modu & İş Kalemleri ('.count($seciliIsKalemleri).')' }}
-                    </button>
+                    @unless ($this->hekimMi())
+                        <button type="button" wire:click="$toggle('egitimAyarPanelAcik')" class="yep-pill {{ $egitimAyarPanelAcik ? 'aktif' : '' }}">
+                            ⚙️ {{ $egitimAyarPanelAcik ? 'Mod & İş Kalemlerini Gizle' : 'RG Modu & İş Kalemleri ('.count($seciliIsKalemleri).')' }}
+                        </button>
+                    @endunless
                 </div>
             </div>
 
@@ -193,7 +197,7 @@
             @endif
 
             {{-- 4) DARALTILABİLİR RG 02.04.2026 MODU, 4. BÖLÜM GRUP & İŞ KALEMLERİ PANELİ --}}
-            @if ($egitimAyarPanelAcik || ! empty($egitimOzet['uyarilar']))
+            @if (! $this->hekimMi() && ($egitimAyarPanelAcik || ! empty($egitimOzet['uyarilar'])))
                 <div style="border:1px solid {{ $egitimOzet['uyumlu'] ? 'rgb(34 197 94 / .35)' : 'rgb(239 68 68 / .45)' }};background:{{ $egitimOzet['uyumlu'] ? 'rgb(34 197 94 / .04)' : 'rgb(239 68 68 / .06)' }};border-radius:.85rem;padding:.85rem 1rem;margin-bottom:.85rem">
                     <div style="display:flex;flex-wrap:wrap;align-items:center;gap:.5rem">
                         <select wire:model="egitimPlanModu" class="mehse-girdi-kompakt" style="max-width:440px;font-size:.78rem">
@@ -329,29 +333,31 @@
                     </div>
                 </div>
 
-                {{-- İSGNET Standart Satır + Toplu Online/Yüz Yüze + Bu Ayı G Yap Şeridi --}}
-                <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.4rem;margin-bottom:.65rem;padding:.45rem .65rem;border-radius:.6rem;background:rgb(248 250 252);border:1px solid rgb(148 163 184 / .24)">
-                    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:.35rem">
-                        <x-filament::button size="xs" color="info" icon="heroicon-o-plus-circle" wire:click="iseBaslamaEgitimiEkle"
-                            title="İşe Başlama Eğitimi (2 saat, zorunlu yüz yüze — Md.7) ve RG 02.04.2026 Bağımlılık/Teknoloji konusunu plana ekler">
-                            + İşe Başlama (2s) &amp; Teknoloji Bağımlılığı
-                        </x-filament::button>
-                        <x-filament::button size="xs" color="primary" outlined wire:click="egitimTopluYontemUygula('uzaktan')"
-                            title="Mevzuatça izin verilen tüm konuları tek tıkla Online (LMS) yapar; 4. ve 5. bölüm kilitli kalır">
-                            💻 Uygunları Online Yap
-                        </x-filament::button>
-                        <x-filament::button size="xs" color="warning" outlined wire:click="egitimTopluYontemUygula('yuz_yuze')">
-                            🏫 Tümünü Yüz Yüze Yap
-                        </x-filament::button>
+                @unless ($this->hekimMi())
+                    {{-- İSGNET Standart Satır + Toplu Online/Yüz Yüze + Bu Ayı G Yap Şeridi --}}
+                    <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.4rem;margin-bottom:.65rem;padding:.45rem .65rem;border-radius:.6rem;background:rgb(248 250 252);border:1px solid rgb(148 163 184 / .24)">
+                        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:.35rem">
+                            <x-filament::button size="xs" color="info" icon="heroicon-o-plus-circle" wire:click="iseBaslamaEgitimiEkle"
+                                title="İşe Başlama Eğitimi (2 saat, zorunlu yüz yüze — Md.7) ve RG 02.04.2026 Bağımlılık/Teknoloji konusunu plana ekler">
+                                + İşe Başlama (2s) &amp; Teknoloji Bağımlılığı
+                            </x-filament::button>
+                            <x-filament::button size="xs" color="primary" outlined wire:click="egitimTopluYontemUygula('uzaktan')"
+                                title="Mevzuatça izin verilen tüm konuları tek tıkla Online (LMS) yapar; 4. ve 5. bölüm kilitli kalır">
+                                💻 Uygunları Online Yap
+                            </x-filament::button>
+                            <x-filament::button size="xs" color="warning" outlined wire:click="egitimTopluYontemUygula('yuz_yuze')">
+                                🏫 Tümünü Yüz Yüze Yap
+                            </x-filament::button>
+                        </div>
+                        @if ($buAyIndeks >= $kilit && $yil === (int) now()->format('Y'))
+                            <x-filament::button size="xs" color="success" outlined icon="heroicon-o-check-circle"
+                                wire:click="egitimAyiTopluGerceklestir({{ $buAyIndeks }})"
+                                wire:confirm="{{ \App\Filament\Pages\YillikPlanlar::AYLAR[$buAyIndeks] }} ayındaki tüm planlı (P) eğitimler Gerçekleşti (G) işaretlensin mi?">
+                                {{ \App\Filament\Pages\YillikPlanlar::AYLAR[$buAyIndeks] }} Ayını Toplu G Yap
+                            </x-filament::button>
+                        @endif
                     </div>
-                    @if ($buAyIndeks >= $kilit && $yil === (int) now()->format('Y'))
-                        <x-filament::button size="xs" color="success" outlined icon="heroicon-o-check-circle"
-                            wire:click="egitimAyiTopluGerceklestir({{ $buAyIndeks }})"
-                            wire:confirm="{{ \App\Filament\Pages\YillikPlanlar::AYLAR[$buAyIndeks] }} ayındaki tüm planlı (P) eğitimler Gerçekleşti (G) işaretlensin mi?">
-                            {{ \App\Filament\Pages\YillikPlanlar::AYLAR[$buAyIndeks] }} Ayını Toplu G Yap
-                        </x-filament::button>
-                    @endif
-                </div>
+                @endunless
 
                 {{-- 12 Aylık Eğitim Matrisi --}}
                 <div style="overflow-x:auto;max-height:70vh;overflow-y:auto;border-radius:.6rem;border:1px solid rgb(148 163 184 / .28)">
@@ -369,7 +375,9 @@
                                         {{ $ay }}
                                     </th>
                                 @endforeach
-                                <th style="{{ $th }};width:4.8rem">İşlem</th>
+                                @unless ($this->hekimMi())
+                                    <th style="{{ $th }};width:4.8rem">İşlem</th>
+                                @endunless
                             </tr>
                         </thead>
                         <tbody>
@@ -403,16 +411,25 @@
                                                 <span style="font-size:.6rem;font-weight:700;padding:.04rem .36rem;border-radius:9999px;background:rgb(217 119 6 / .12);color:var(--mt-uyari, #b45309)">✎ Elle</span>
                                             @endif
                                         </div>
-                                        <button type="button" wire:click="egitimDuzenleAc({{ $ei }})" title="Satırı düzenlemek için tıklayın"
-                                            style="display:block;width:100%;text-align:left;background:none;border:none;padding:0;font-weight:700;color:var(--mt-metin-koyu, #0f172a);line-height:1.28;cursor:pointer">
-                                            {{ $e['konu'] ?? '' }}
-                                        </button>
+                                        @if ($this->hekimMi())
+                                            <div style="font-weight:700;color:var(--mt-metin-koyu, #0f172a);line-height:1.28">{{ $e['konu'] ?? '' }}</div>
+                                        @else
+                                            <button type="button" wire:click="egitimDuzenleAc({{ $ei }})" title="Satırı düzenlemek için tıklayın"
+                                                style="display:block;width:100%;text-align:left;background:none;border:none;padding:0;font-weight:700;color:var(--mt-metin-koyu, #0f172a);line-height:1.28;cursor:pointer">
+                                                {{ $e['konu'] ?? '' }}
+                                            </button>
+                                        @endif
                                         @if (filled($satirHedef))
                                             <div style="font-size:.66rem;color:var(--mt-metin-soluk, #64748b);margin-top:.1rem;line-height:1.25">{{ \Illuminate\Support\Str::limit($satirHedef, 125) }}</div>
                                         @endif
                                     </td>
                                     <td style="{{ $td }};text-align:center;white-space:nowrap">
-                                        @if ($zorunluYy)
+                                        @if ($this->hekimMi())
+                                            @php $ys = $yontemStil[$yontem] ?? $yontemStil['yuz_yuze']; @endphp
+                                            <span style="padding:.18rem .52rem;border-radius:9999px;font-size:.68rem;font-weight:700;border:1px solid {{ $ys['kenar'] }};background:{{ $ys['bg'] }};color:{{ $ys['renk'] }}">
+                                                {{ $ys['ikon'] }} {{ $ys['etiket'] }}
+                                            </span>
+                                        @elseif ($zorunluYy)
                                             <button type="button" wire:click="egitimYontemDegistir({{ $ei }})"
                                                 title="RG 02.04.2026 Md.12/3 & Md.7 gereği yüz yüze zorunlu"
                                                 style="padding:.18rem .52rem;border-radius:9999px;font-size:.68rem;font-weight:700;border:1px solid rgb(217 119 6 / .4);background:rgb(217 119 6 / .12);color:var(--mt-uyari, #b45309);cursor:not-allowed">
@@ -436,21 +453,26 @@
                                         @endif
                                     </td>
                                     <td style="{{ $td }}">
-                                        <select x-on:change="$wire.egitimYeriGuncelle({{ $ei }}, $event.target.value)"
-                                            style="width:100%;font-size:.69rem;padding:.18rem .28rem;border-radius:.38rem;border:1px solid rgb(148 163 184 / .35);background:transparent;color:var(--mt-metin-koyu, #334155)">
-                                            @foreach (\App\Support\YillikEgitimPlanlayici::EGITIM_YERLERI as $yerKod => $yerAd)
-                                                <option value="{{ $yerKod }}" @selected($egitimYeri === $yerKod)>{{ $yerAd }}</option>
-                                            @endforeach
-                                            @if (! array_key_exists($egitimYeri, \App\Support\YillikEgitimPlanlayici::EGITIM_YERLERI))
-                                                <option value="{{ $egitimYeri }}" selected>{{ $egitimYeri }}</option>
-                                            @endif
-                                        </select>
+                                        @if ($this->hekimMi())
+                                            <span style="font-size:.69rem;color:var(--mt-metin-koyu, #334155)">{{ $egitimYeri }}</span>
+                                        @else
+                                            <select x-on:change="$wire.egitimYeriGuncelle({{ $ei }}, $event.target.value)"
+                                                style="width:100%;font-size:.69rem;padding:.18rem .28rem;border-radius:.38rem;border:1px solid rgb(148 163 184 / .35);background:transparent;color:var(--mt-metin-koyu, #334155)">
+                                                @foreach (\App\Support\YillikEgitimPlanlayici::EGITIM_YERLERI as $yerKod => $yerAd)
+                                                    <option value="{{ $yerKod }}" @selected($egitimYeri === $yerKod)>{{ $yerAd }}</option>
+                                                @endforeach
+                                                @if (! array_key_exists($egitimYeri, \App\Support\YillikEgitimPlanlayici::EGITIM_YERLERI))
+                                                    <option value="{{ $egitimYeri }}" selected>{{ $egitimYeri }}</option>
+                                                @endif
+                                            </select>
+                                        @endif
                                     </td>
                                     <td style="{{ $td }};text-align:center;color:var(--mt-metin-koyu, #334155);font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums">{{ $sureMetin }}</td>
                                     <td style="{{ $td }};color:var(--mt-metin, #475569);font-size:.7rem">{{ $e['egitici'] ?? '—' }}</td>
                                     @foreach (($e['aylar'] ?? array_fill(0, 12, 'bos')) as $ai => $durum)
                                         @php
                                             $kilitli = $ai < $kilit;
+                                            $devreDisi = $kilitli || $this->hekimMi();
                                             $gecikti = $durum === 'planlandi' && $ai < $sinirAy;
                                             $hucreBg = $kilitli ? 'rgb(148 163 184 / .12)' : ($durum === 'tamamlandi' ? '#10b981' : ($gecikti ? '#ef4444' : ($durum === 'planlandi' ? '#f59e0b' : 'rgb(248 250 252)')));
                                             $hucreRenk = $kilitli ? '#94a3b8' : ($durum === 'bos' ? '#cbd5e1' : '#ffffff');
@@ -458,26 +480,28 @@
                                             $hucreMetin = $kilitli ? '·' : ($durum === 'tamamlandi' ? '✓' : ($gecikti ? '●' : ($durum === 'planlandi' ? 'P' : '')));
                                         @endphp
                                         <td style="{{ $cizgi }};padding:.18rem;text-align:center;vertical-align:middle;{{ $ai === $buAyIndeks ? 'background:rgb(239 246 255 / .5);' : '' }}">
-                                            <button type="button" @disabled($kilitli)
-                                                @unless ($kilitli) wire:click="ayDurumDegistir('egitimler', {{ $ei }}, {{ $ai }})" @endunless
-                                                title="{{ $kilitli ? 'Uzman atanmadan önce — seçilemez' : (\App\Filament\Pages\YillikPlanlar::AYLAR[$ai].': '.($gecikti ? 'Geciken (P)' : ($etiketler[$durum] ?? $durum)).' — değiştirmek için tıklayın') }}"
+                                            <button type="button" @disabled($devreDisi)
+                                                @unless ($devreDisi) wire:click="ayDurumDegistir('egitimler', {{ $ei }}, {{ $ai }})" @endunless
+                                                title="{{ $kilitli ? 'Uzman atanmadan önce — seçilemez' : ($this->hekimMi() ? \App\Filament\Pages\YillikPlanlar::AYLAR[$ai].': '.($gecikti ? 'Geciken (P)' : ($etiketler[$durum] ?? $durum)) : \App\Filament\Pages\YillikPlanlar::AYLAR[$ai].': '.($gecikti ? 'Geciken (P)' : ($etiketler[$durum] ?? $durum)).' — değiştirmek için tıklayın') }}"
                                                 class="yep-cell"
-                                                style="background:{{ $hucreBg }};color:{{ $hucreRenk }};border-color:{{ $hucreKenar }};cursor:{{ $kilitli ? 'not-allowed' : 'pointer' }}">
+                                                style="background:{{ $hucreBg }};color:{{ $hucreRenk }};border-color:{{ $hucreKenar }};cursor:{{ $devreDisi ? 'default' : 'pointer' }}">
                                                 {{ $hucreMetin }}
                                             </button>
                                         </td>
                                     @endforeach
-                                    <td style="{{ $td }};text-align:center;white-space:nowrap">
-                                        <button type="button" wire:click="egitimDuzenleAc({{ $ei }})" title="Satırı düzenle" style="background:none;border:none;cursor:pointer;color:var(--mt-vurgu, #2563eb);font-size:.78rem;padding:0 2px">✎</button>
-                                        <button type="button" wire:click="egitimTasi({{ $ei }}, -1)" title="Yukarı taşı" style="background:none;border:none;cursor:pointer;color:var(--mt-metin-soluk, #64748b);font-size:.72rem;padding:0 1px">↑</button>
-                                        <button type="button" wire:click="egitimTasi({{ $ei }}, 1)" title="Aşağı taşı" style="background:none;border:none;cursor:pointer;color:var(--mt-metin-soluk, #64748b);font-size:.72rem;padding:0 1px">↓</button>
-                                        @if (($e['kategori'] ?? null) === 'ise_ozgu' && blank($e['kutuphane_anahtari'] ?? null))
-                                            <button type="button" wire:click="mountAction('kutuphaneyeKaydet', { index: {{ $ei }} })" title="Kütüphaneye kaydet" style="color:var(--mt-uyari, #b45309);cursor:pointer;background:none;border:none;padding:0 2px">★</button>
-                                        @endif
-                                        <button type="button" wire:click="egitimSil({{ $ei }})" class="mehse-sil-dugme" title="Satırı sil">✕</button>
-                                    </td>
+                                    @unless ($this->hekimMi())
+                                        <td style="{{ $td }};text-align:center;white-space:nowrap">
+                                            <button type="button" wire:click="egitimDuzenleAc({{ $ei }})" title="Satırı düzenle" style="background:none;border:none;cursor:pointer;color:var(--mt-vurgu, #2563eb);font-size:.78rem;padding:0 2px">✎</button>
+                                            <button type="button" wire:click="egitimTasi({{ $ei }}, -1)" title="Yukarı taşı" style="background:none;border:none;cursor:pointer;color:var(--mt-metin-soluk, #64748b);font-size:.72rem;padding:0 1px">↑</button>
+                                            <button type="button" wire:click="egitimTasi({{ $ei }}, 1)" title="Aşağı taşı" style="background:none;border:none;cursor:pointer;color:var(--mt-metin-soluk, #64748b);font-size:.72rem;padding:0 1px">↓</button>
+                                            @if (($e['kategori'] ?? null) === 'ise_ozgu' && blank($e['kutuphane_anahtari'] ?? null))
+                                                <button type="button" wire:click="mountAction('kutuphaneyeKaydet', { index: {{ $ei }} })" title="Kütüphaneye kaydet" style="color:var(--mt-uyari, #b45309);cursor:pointer;background:none;border:none;padding:0 2px">★</button>
+                                            @endif
+                                            <button type="button" wire:click="egitimSil({{ $ei }})" class="mehse-sil-dugme" title="Satırı sil">✕</button>
+                                        </td>
+                                    @endunless
                                 </tr>
-                                @if ($duzenlemede)
+                                @if (! $this->hekimMi() && $duzenlemede)
                                     <tr wire:key="egitim-duzenle-{{ $ei }}" style="background:rgb(239 246 255 / .8)">
                                         <td colspan="19" style="{{ $cizgi }};padding:.7rem .85rem">
                                             <div style="font-size:.74rem;font-weight:800;color:var(--mt-vurgu-koyu, #1e3a8a);margin-bottom:.45rem">✎ {{ $ei + 1 }}. Eğitim Satırını Düzenle</div>
@@ -557,34 +581,38 @@
                     @endforeach
                 </datalist>
 
-                {{-- Yeni Eğitim Satırı Ekleme Formu --}}
-                <div style="margin-top:.85rem;display:grid;grid-template-columns:1fr 1.6fr .9fr 1fr .65fr .9fr .9fr auto;gap:.45rem">
-                    <select wire:model="yeniEgitimKategori" title="Eğitim planındaki bölüm" class="mehse-girdi-kompakt">
-                        @foreach ($egitimKategorileri as $anahtar => $ad)
-                            <option value="{{ $anahtar }}">{{ $ad }}</option>
-                        @endforeach
-                    </select>
-                    <input type="text" wire:model="yeniEgitimKonu" placeholder="Eğitim konusu" class="mehse-girdi-kompakt">
-                    <select wire:model="yeniEgitimYontem" title="Eğitim şekli" class="mehse-girdi-kompakt">
-                        @foreach (\App\Support\YillikEgitimPlanlayici::YONTEMLER as $yKod => $yAd)
-                            <option value="{{ $yKod }}">{{ $yAd }}</option>
-                        @endforeach
-                    </select>
-                    <input type="text" wire:model="yeniEgitimYeri" list="yep-yer-onerileri" placeholder="Eğitim yeri (otomatik)" class="mehse-girdi-kompakt">
-                    <input type="number" step="0.5" wire:model="yeniEgitimSure" placeholder="Saat" class="mehse-girdi-kompakt">
-                    <input type="text" wire:model="yeniEgitimEgitici" placeholder="Eğitici" class="mehse-girdi-kompakt">
-                    <input type="text" wire:model="yeniEgitimHedefKitle" placeholder="Katılımcılar" class="mehse-girdi-kompakt">
-                    <x-filament::button size="sm" wire:click="egitimEkle">+ Ekle</x-filament::button>
-                </div>
+                @unless ($this->hekimMi())
+                    {{-- Yeni Eğitim Satırı Ekleme Formu --}}
+                    <div style="margin-top:.85rem;display:grid;grid-template-columns:1fr 1.6fr .9fr 1fr .65fr .9fr .9fr auto;gap:.45rem">
+                        <select wire:model="yeniEgitimKategori" title="Eğitim planındaki bölüm" class="mehse-girdi-kompakt">
+                            @foreach ($egitimKategorileri as $anahtar => $ad)
+                                <option value="{{ $anahtar }}">{{ $ad }}</option>
+                            @endforeach
+                        </select>
+                        <input type="text" wire:model="yeniEgitimKonu" placeholder="Eğitim konusu" class="mehse-girdi-kompakt">
+                        <select wire:model="yeniEgitimYontem" title="Eğitim şekli" class="mehse-girdi-kompakt">
+                            @foreach (\App\Support\YillikEgitimPlanlayici::YONTEMLER as $yKod => $yAd)
+                                <option value="{{ $yKod }}">{{ $yAd }}</option>
+                            @endforeach
+                        </select>
+                        <input type="text" wire:model="yeniEgitimYeri" list="yep-yer-onerileri" placeholder="Eğitim yeri (otomatik)" class="mehse-girdi-kompakt">
+                        <input type="number" step="0.5" wire:model="yeniEgitimSure" placeholder="Saat" class="mehse-girdi-kompakt">
+                        <input type="text" wire:model="yeniEgitimEgitici" placeholder="Eğitici" class="mehse-girdi-kompakt">
+                        <input type="text" wire:model="yeniEgitimHedefKitle" placeholder="Katılımcılar" class="mehse-girdi-kompakt">
+                        <x-filament::button size="sm" wire:click="egitimEkle">+ Ekle</x-filament::button>
+                    </div>
+                @endunless
 
                 {{-- Alt Aksiyon & Çoklu Çıktı Şeridi --}}
                 <div style="margin-top:.85rem;padding-top:.75rem;border-top:1px dashed rgb(148 163 184 / .35);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.5rem">
                     <div style="display:flex;gap:.38rem;flex-wrap:wrap;align-items:center">
-                        <x-filament::button size="xs" color="primary" icon="heroicon-o-queue-list" wire:click="mountAction('iseOzguSec')">İşe Özgü Konuları Seç</x-filament::button>
-                        <x-filament::button size="xs" color="info" icon="heroicon-o-sparkles" wire:click="mountAction('aiIseOzguUret')">✨ AI ile 4. Bölümü Planla</x-filament::button>
-                        <x-filament::button size="xs" color="success" icon="heroicon-o-building-office-2" wire:click="mountAction('aiTopluFirmaPlanla')">✨ AI Tüm Firmalar</x-filament::button>
-                        <x-filament::button size="xs" color="gray" tag="a" :href="\App\Filament\Pages\IseOzguEgitimKonulari::getUrl(['firmaId' => $this->firmaId])">Konu Kütüphanesi</x-filament::button>
-                        <x-filament::button size="xs" color="gray" wire:click="varsayilanaSifirla">Varsayılana Sıfırla</x-filament::button>
+                        @unless ($this->hekimMi())
+                            <x-filament::button size="xs" color="primary" icon="heroicon-o-queue-list" wire:click="mountAction('iseOzguSec')">İşe Özgü Konuları Seç</x-filament::button>
+                            <x-filament::button size="xs" color="info" icon="heroicon-o-sparkles" wire:click="mountAction('aiIseOzguUret')">✨ AI ile 4. Bölümü Planla</x-filament::button>
+                            <x-filament::button size="xs" color="success" icon="heroicon-o-building-office-2" wire:click="mountAction('aiTopluFirmaPlanla')">✨ AI Tüm Firmalar</x-filament::button>
+                            <x-filament::button size="xs" color="gray" tag="a" :href="\App\Filament\Pages\IseOzguEgitimKonulari::getUrl(['firmaId' => $this->firmaId])">Konu Kütüphanesi</x-filament::button>
+                            <x-filament::button size="xs" color="gray" wire:click="varsayilanaSifirla">Varsayılana Sıfırla</x-filament::button>
+                        @endunless
                     </div>
                     <div style="display:flex;gap:.4rem;flex-wrap:wrap">
                         <x-filament::button size="sm" color="primary" icon="heroicon-o-document-arrow-down" wire:click="mountAction('egitimPdf')">PDF İndir</x-filament::button>

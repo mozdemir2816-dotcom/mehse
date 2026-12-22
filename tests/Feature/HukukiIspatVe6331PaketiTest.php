@@ -83,6 +83,7 @@ class HukukiIspatVe6331PaketiTest extends TestCase
         $this->firma->update(['sozlesme_bitis' => now()->subDays(5)->toDateString()]);
         RiskDegerlendirmesi::create([
             'firma_id' => $this->firma->id,
+            'durum' => 'yayinlandi', // taslak risk işveren listesine girmez
             'rapor_tarihi' => now()->subYears(2)->addDays(15)->toDateString(),
             'gecerlilik_tarihi' => now()->addDays(15)->toDateString(),
         ]);

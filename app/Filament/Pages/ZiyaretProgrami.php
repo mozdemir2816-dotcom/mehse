@@ -423,6 +423,18 @@ class ZiyaretProgrami extends Page
             ->get();
     }
 
+    /** Unutulan canlı konum paylaşımını kapatır (yalnız sahip); son konum ve zaman kayıtta kalır. */
+    public function konumOturumunuKapat(int $userId): void
+    {
+        if (! Filament::auth()->user()?->sahipMi() || ! ($uye = User::query()->find($userId))) {
+            return;
+        }
+
+        $konum = (array) (($uye->ayarlar ?? [])['canli_konum'] ?? []);
+        KullaniciAyarlari::kaydet($uye, ['canli_konum' => ['aktif' => false] + $konum]);
+        Notification::make()->title($uye->name.' — konum paylaşımı kapatıldı')->success()->send();
+    }
+
     public function kanitGirisYap(): void
     {
         $fId = $this->kanitFirmaId ?: $this->firmaId;

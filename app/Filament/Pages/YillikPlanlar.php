@@ -55,6 +55,11 @@ abstract class YillikPlanlar extends Page
         return $user && $user->aktif && $user->sayfaErisimiVarMi('yillik-planlar');
     }
 
+    public function hekimMi(): bool
+    {
+        return (bool) Filament::auth()->user()?->hekimMi();
+    }
+
     public const AYLAR = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
 
     public const DURUM_SIRASI = ['bos', 'planlandi', 'tamamlandi'];
@@ -200,7 +205,7 @@ abstract class YillikPlanlar extends Page
     /** Çalışma planında sistem kayıtları, eğitim planında katılım + LMS tamamlanmaları G olarak işlenir. */
     protected function gerceklesmeleriIsle(): void
     {
-        if (! ($p = $this->plan())) {
+        if ($this->hekimMi() || ! ($p = $this->plan())) {
             return;
         }
 
@@ -235,7 +240,7 @@ abstract class YillikPlanlar extends Page
      */
     protected function degerlendirmeyiOtomatikGuncelle(): void
     {
-        if ($this->sekme !== 'degerlendirme' || ! ($p = $this->plan())) {
+        if ($this->hekimMi() || $this->sekme !== 'degerlendirme' || ! ($p = $this->plan())) {
             return;
         }
 
@@ -311,6 +316,8 @@ abstract class YillikPlanlar extends Page
      */
     public function planiKaydet(): void
     {
+        abort_if($this->hekimMi(), 403);
+
         $p = $this->plan();
 
         if (! $p) {

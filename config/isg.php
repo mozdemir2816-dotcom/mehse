@@ -167,13 +167,6 @@ return [
         ],
     ],
 
-    // Acil durum planı yenileme süresi (yıl) — İşyerlerinde Acil Durumlar Yön.
-    'acil_durum_gecerlilik_yili' => [
-        'az_tehlikeli' => 6,
-        'tehlikeli' => 4,
-        'cok_tehlikeli' => 2,
-    ],
-
     // Temel İSG eğitimi yenileme periyodu (yıl) — Çalışanların İSG Eğitimleri Yön.
     'egitim_yenileme_yili' => [
         'az_tehlikeli' => 3,

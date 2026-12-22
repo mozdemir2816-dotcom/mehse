@@ -12,12 +12,14 @@ use App\Support\GeminiRiskPuanTamamlayici;
 use App\Support\NaceGrubu;
 use App\Support\RiskKutuphanesi;
 use App\Support\RiskSkorlama;
+use App\Support\RiskTebligServisi;
 use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Facades\Filament;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -43,9 +45,14 @@ class MaddelerRelationManager extends RelationManager
 
     protected static ?string $title = 'Risk Maddeleri';
 
+    private function hekimMi(): bool
+    {
+        return (bool) (Filament::auth()->user()?->hekimMi() ?? false);
+    }
+
     public function isReadOnly(): bool
     {
-        return (bool) ($this->getOwnerRecord()?->kilitliMi());
+        return (bool) ($this->getOwnerRecord()?->kilitliMi()) || $this->hekimMi();
     }
 
     protected function yontem(): string
@@ -209,8 +216,10 @@ class MaddelerRelationManager extends RelationManager
         return $table
             ->columns([
                 TextColumn::make('sira')->label('#')->sortable()->width(48),
-                TextColumn::make('bolum')->label('Bölüm')->searchable()->placeholder('—')->toggleable(),
-                TextColumn::make('tehlike')->label('Tehlike')->searchable()->wrap()->limit(80),
+                TextColumn::make('bolum')->label('Bölüm')->searchable()->placeholder('—')->toggleable()->extraCellAttributes(['style' => 'min-width: 9rem; white-space: normal;']),
+                TextColumn::make('tehlike')->label('Tehlike')->searchable()->wrap()
+                    ->extraHeaderAttributes(['style' => 'min-width: 24rem;'])
+                    ->extraCellAttributes(['style' => 'min-width: 24rem; white-space: normal;']),
                 TextColumn::make('hazop.kilavuz')->label('Kılavuz')->placeholder('—')
                     ->visible(fn (): bool => $this->yontem() === 'hazop'),
                 TextColumn::make('hazop.sonuc')->label('Olası sonuçlar')->wrap()->limit(60)->placeholder('—')
@@ -260,7 +269,7 @@ class MaddelerRelationManager extends RelationManager
                     ->stickyModalHeader()->stickyModalFooter(),
                 Action::make('kutuphanedenAktar')
                     ->label('Kütüphaneden Toplu Ekle')->icon('heroicon-o-book-open')->color('gray')
-                    ->visible(fn () => ! $this->getOwnerRecord()->kilitliMi())
+                    ->visible(fn () => ! $this->hekimMi() && ! $this->getOwnerRecord()->kilitliMi())
                     ->modalDescription('Birden fazla tehlike seçip tek seferde ekleyebilirsiniz (ör. yeni makine/ekipman geldiğinde ilgili tüm maddeler). Puan/önlem AI önerisi burada çalışmaz — eklendikten sonra "Eksik Puan/Önlemleri AI ile Tamamla" ile toplu tamamlayabilirsiniz.')
                     ->schema([
                         // 01.11.2026: ekipman/klasör seçince tüm maddeleri gelir (yeni makine geldiğinde tek tek seçmeye gerek yok).
@@ -338,16 +347,18 @@ class MaddelerRelationManager extends RelationManager
                 // Eski değerlendirmeyi koruyup yeni ekipman/madde geldiğinde Excel'den üstüne ekler.
                 Action::make('excelleEkle')
                     ->label("Excel'den Toplu Ekle")->icon('heroicon-o-arrow-up-tray')->color('gray')
-                    ->visible(fn () => ! $this->getOwnerRecord()->kilitliMi())
+                    ->visible(fn () => ! $this->hekimMi() && ! $this->getOwnerRecord()->kilitliMi())
                     ->url(fn () => ExcelYukle::getUrl(['degerlendirme' => $this->getOwnerRecord()->id])),
                 Action::make('yukseklerdenDofAc')
                     ->label('Yüksek Risklerden DÖF Aç')
                     ->icon('heroicon-o-clipboard-document-check')
                     ->color('warning')
+                    ->visible(fn () => ! $this->hekimMi())
                     ->requiresConfirmation()
                     ->modalHeading('Yüksek / Çok Yüksek Risklerden Kapalı Devre DÖF Oluştur')
                     ->modalDescription('Bu değerlendirmedeki açık Yüksek ve Çok Yüksek risk maddeleri için (daha önce DÖF açılmamışsa) otomatik Saha Bulgusu / DÖF kaydı oluşturulur. DÖF kapatıldığında risk maddesi de otomatik "Kapandı" olarak güncellenir.')
                     ->action(function (): void {
+                        abort_if($this->hekimMi(), 403);
                         $rd = $this->getOwnerRecord();
                         $mevcutIdler = \App\Models\SahaBulgusu::query()
                             ->where('firma_id', $rd->firma_id)
@@ -374,6 +385,47 @@ class MaddelerRelationManager extends RelationManager
                             ->color($olusturulan ? 'success' : 'info')
                             ->send();
                     }),
+                Action::make('yuksekleriTebligEt')
+                    ->label('Yüksek Riskleri İşverene Tebliğ Et')
+                    ->icon('heroicon-o-paper-airplane')
+                    ->color('danger')
+                    ->visible(fn () => ! $this->hekimMi() && $this->getOwnerRecord()->firma !== null)
+                    ->requiresConfirmation()
+                    ->modalHeading('Yüksek / Çok Yüksek Riskleri İşverene Tebliğ Et')
+                    ->modalDescription('Bu değerlendirmedeki açık Yüksek ve Çok Yüksek risk maddeleri (SHA-256 içerik özeti ve IP/zaman damgasıyla) işverenin resmi Tebliğ Kutusu\'na gönderilir.')
+                    ->modalSubmitActionLabel('Resmi Tebliğ Gönder')
+                    ->action(function (): void {
+                        abort_if($this->hekimMi(), 403);
+                        $kullanici = auth()->user();
+                        if (! $kullanici instanceof \App\Models\User) {
+                            return;
+                        }
+
+                        $rd = $this->getOwnerRecord();
+                        $yuksekler = $rd->maddeler()
+                            ->where('durum', '!=', 'kapali')
+                            ->orderByDesc('puan')
+                            ->get()
+                            ->filter(fn (RiskMaddesi $m) => in_array($m->duzeyKisa(), ['ÇY', 'YK', 'KR'], true))
+                            ->values();
+
+                        if ($yuksekler->isEmpty()) {
+                            Notification::make()
+                                ->title('Tebliğ edilecek açık yüksek/çok yüksek risk maddesi bulunmuyor')
+                                ->warning()
+                                ->send();
+
+                            return;
+                        }
+
+                        $teblig = RiskTebligServisi::gonder($rd, $kullanici, $yuksekler, request());
+
+                        Notification::make()
+                            ->title($yuksekler->count().' yüksek risk işverene tebliğ edildi ('.$teblig->teblig_no.')')
+                            ->body('SHA-256 doğrulama özeti ve IP logu kaydedildi.')
+                            ->success()
+                            ->send();
+                    }),
                 Action::make('bosOnerileriDoldur')
                     ->label('Boş Önerileri AI ile Doldur')
                     ->icon('heroicon-o-sparkles')
@@ -381,7 +433,7 @@ class MaddelerRelationManager extends RelationManager
                     // Arka planda çalıştığı için kalan sayı rozetle izlenir (tablo da kendiliğinden yenilenir).
                     ->badge(fn () => $this->bosOneriSayisi() ?: null)
                     ->tooltip(fn () => $this->bosOneriSayisi() ? $this->bosOneriSayisi().' maddenin önerisi hâlâ boş' : 'Tüm önerileri dolu')
-                    ->visible(fn () => ! $this->getOwnerRecord()->kilitliMi() && GeminiRiskPuanTamamlayici::aktifMi())
+                    ->visible(fn () => ! $this->hekimMi() && ! $this->getOwnerRecord()->kilitliMi() && GeminiRiskPuanTamamlayici::aktifMi())
                     ->requiresConfirmation()
                     ->modalDescription(fn () => 'Bu rapordaki önerisi (düzeltici/önleyici faaliyet) boş '.RiskOneriTamamla::bosOneriSorgusu()->where('risk_degerlendirmesi_id', $this->getOwnerRecord()->id)->count().' madde sıraya alınır; arka planda dakikada 25 madde yapay zekâ ile doldurulur. Dolu önerilere dokunulmaz. Sayfayı birkaç dakika sonra yenileyin.')
                     ->action(function (): void {
@@ -405,7 +457,7 @@ class MaddelerRelationManager extends RelationManager
                     ->icon('heroicon-o-sparkles')
                     ->color('gray')
                     ->badge(fn () => $this->eksikPuanSayisi() ?: null)
-                    ->visible(fn () => ! $this->getOwnerRecord()->kilitliMi() && GeminiRiskPuanTamamlayici::aktifMi() && in_array($this->getOwnerRecord()->yontem, ['fine_kinney', 'matris_5x5'], true))
+                    ->visible(fn () => ! $this->hekimMi() && ! $this->getOwnerRecord()->kilitliMi() && GeminiRiskPuanTamamlayici::aktifMi() && in_array($this->getOwnerRecord()->yontem, ['fine_kinney', 'matris_5x5'], true))
                     ->requiresConfirmation()
                     ->modalDescription(fn () => 'Eksik alanı olan '.$this->eksikPuanSayisi().' madde yapay zekâ ile tamamlanır: risk tanımı, mevcut önlem, öneri (düzeltici/önleyici faaliyet), mevzuat dayanağı, rol bazlı sorumlu, Olasılık / '.($this->ucEksenli() ? 'Frekans / ' : '').'Şiddet ve önlem sonrası puanlar. Termin risk düzeyine göre (Derhal / 1 Ay / 3 Ay / Sürekli-Rutin) atanır. Yalnız BOŞ alanlar dolar, yazdıklarınıza dokunulmaz. Dolan alanlar Risk Kütüphanesindeki karşılığına da kaydedilir — bir sonraki analizde dolu gelir. İlk '.RiskPuanTamamla::PARTI.' madde hemen, kalanı arka planda dakikada '.RiskPuanTamamla::PARTI.' madde işlenir.')
                     ->action(function (): void {
@@ -444,12 +496,35 @@ class MaddelerRelationManager extends RelationManager
                     }),
             ])
             ->recordActions([
+                Action::make('tebligEt')
+                    ->label('Tebliğ Et')
+                    ->icon('heroicon-o-paper-airplane')
+                    ->color('danger')
+                    ->visible(fn (RiskMaddesi $record) => ! $this->hekimMi() && $this->getOwnerRecord()->firma !== null && in_array($record->duzeyKisa(), ['ÇY', 'YK', 'KR'], true))
+                    ->requiresConfirmation()
+                    ->modalHeading('Risk Maddesini İşverene Tebliğ Et')
+                    ->modalDescription('Bu risk maddesi SHA-256 içerik özeti ve zaman damgasıyla işverenin resmi Tebliğ Kutusu\'na gönderilir.')
+                    ->action(function (RiskMaddesi $record): void {
+                        abort_if($this->hekimMi(), 403);
+                        $kullanici = auth()->user();
+                        if (! $kullanici instanceof \App\Models\User) {
+                            return;
+                        }
+
+                        $teblig = RiskTebligServisi::gonder($this->getOwnerRecord(), $kullanici, collect([$record]), request());
+
+                        Notification::make()
+                            ->title('Madde işverene tebliğ edildi ('.$teblig->teblig_no.')')
+                            ->success()
+                            ->send();
+                    }),
                 Action::make('dofOlustur')
                     ->label('DÖF Aç')
                     ->icon('heroicon-o-clipboard-document-check')
                     ->color('warning')
-                    ->visible(fn (RiskMaddesi $record) => $record->durum !== 'kapali')
+                    ->visible(fn (RiskMaddesi $record) => ! $this->hekimMi() && $record->durum !== 'kapali')
                     ->action(function (RiskMaddesi $record): void {
+                        abort_if($this->hekimMi(), 403);
                         $var = \App\Models\SahaBulgusu::query()
                             ->where('firma_id', $record->riskDegerlendirmesi?->firma_id)
                             ->where('kaynak_tablo', 'risk_maddeleri')

@@ -39,7 +39,7 @@ class FirmaIsgDosyasiTest extends TestCase
         $baska = Firma::factory()->for(User::factory()->create())->create();
         $this->actingAs($uzman);
 
-        $risk = RiskDegerlendirmesi::create(['firma_id' => $firma->id, 'yontem' => 'fine_kinney', 'rapor_tarihi' => now()->subYears(5), 'gecerlilik_tarihi' => now()->subYear()]);
+        $risk = RiskDegerlendirmesi::create(['firma_id' => $firma->id, 'yontem' => 'fine_kinney', 'durum' => 'yayinlandi', 'rapor_tarihi' => now()->subYears(5), 'gecerlilik_tarihi' => now()->subYear()]);
 
         $g = FirmaIsgDosyasi::gruplar($firma);
         $this->assertSame('Yenileme Gerekli', $g['risk']['satirlar'][0]['etiket']);

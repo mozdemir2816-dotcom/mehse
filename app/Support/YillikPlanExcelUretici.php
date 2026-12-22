@@ -255,24 +255,12 @@ class YillikPlanExcelUretici
         return $gereken - $sablonSayisi;
     }
 
-    /** @return array{0: string, 1: array<string, string>} toplam süre + bölüm süreleri (tehlike sınıfına göre) */
-    private static function egitimSureleri(Firma $firma, array $bilgi): array
+    /** @return array{0: string, 1: array<string, string>} toplam süre + bölüm süreleri (dinamik RG 02.04.2026 dağılımından) */
+    private static function egitimSureleri(Firma $firma, array $bilgi = []): array
     {
-        // Şablon metinleri çok tehlikeli (16 saat) içindir; diğer sınıflarda
-        // toplam süre (8/12 saat) dört bölüme eşit bölünür.
-        if ($firma->tehlike_sinifi === 'cok_tehlikeli' || blank($firma->tehlike_sinifi)) {
-            return [$bilgi['toplam_sure'] ?? '16 SAAT', $bilgi['bolum_sureleri']];
-        }
+        $dinamik = YillikEgitimPlanlayici::excelBolumBilgileri([], $firma);
 
-        $toplam = $firma->tehlike_sinifi === 'tehlikeli' ? 12 : 8;
-        $bolum = $toplam / 4;
-
-        return ["{$toplam} SAAT", [
-            'genel' => "GENEL KONULAR: {$bolum} SAAT / 1 SAAT",
-            'saglik' => "SAĞLIK KONULARI: {$bolum} SAAT / 1 SAAT",
-            'teknik' => "TEKNİK KONULAR: {$bolum} SAAT / 1 SAAT",
-            'ise_ozgu' => "İŞE ÖZGÜ RİSKLER: {$bolum} SAAT / {$bolum} SAAT",
-        ]];
+        return [$dinamik['toplam_sure'], $dinamik['bolum_sureleri']];
     }
 
     /**

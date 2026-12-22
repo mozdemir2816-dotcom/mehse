@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Models\AcilDurumPlani;
 use App\Models\AcilEkip;
 use App\Models\AtamaYazisi;
+use App\Models\DenetimKaydi;
 use App\Models\DofRaporu;
 use App\Models\EgitimAtamasi;
 use App\Models\EgitimKatilim;
@@ -12,6 +13,7 @@ use App\Models\Firma;
 use App\Models\IsbasiEgitimTutanagi;
 use App\Models\IsEkipmani;
 use App\Models\IsEkipmaniKontrolu;
+use App\Models\IsgKatipSozlesmesi;
 use App\Models\IsKazasiRaporu;
 use App\Models\KimyasalUrun;
 use App\Models\KkdZimmet;
@@ -49,15 +51,74 @@ use Throwable;
  */
 class YillikDegerlendirmeVerisi
 {
+    /**
+     * Etkin başlangıç tarihi: firma sözleşme başlangıcı, mevcut uzmanın aktif İSG-KATİP
+     * sözleşme başlangıcı veya Firma Devri sonrası yeni uzmanın devralma tarihinden en günceli.
+     */
+    public static function etkinBaslangicTarihi(Firma $firma): ?Carbon
+    {
+        $adaylar = [];
+
+        if ($firma->sozlesme_baslangic) {
+            $adaylar[] = $firma->sozlesme_baslangic->copy()->startOfDay();
+        }
+
+        if ($firma->user_id && Schema::hasTable('isg_katip_sozlesmeleri')) {
+            $katipBas = IsgKatipSozlesmesi::query()
+                ->where('firma_id', $firma->id)
+                ->where('user_id', $firma->user_id)
+                ->aktif()
+                ->whereNotNull('baslangic_tarihi')
+                ->orderByDesc('baslangic_tarihi')
+                ->value('baslangic_tarihi');
+
+            if ($katipBas) {
+                $adaylar[] = Carbon::parse($katipBas)->startOfDay();
+            }
+        }
+
+        if (Schema::hasTable('denetim_kayitlari')) {
+            $devirTarihi = DenetimKaydi::query()
+                ->where('modul', 'Firma Devri')
+                ->where('firma_id', $firma->id)
+                ->orderByDesc('created_at')
+                ->value('created_at');
+
+            if ($devirTarihi) {
+                $adaylar[] = Carbon::parse($devirTarihi)->startOfDay();
+            }
+        }
+
+        if ($adaylar === []) {
+            return null;
+        }
+
+        return collect($adaylar)->sortDesc()->first();
+    }
+
+    /** Etkin başlangıç tarihi seçilen rapor yılından sonraysa bu yıl için geçerli dönem oluşmamıştır. */
+    public static function donemGecersizMi(Firma $firma, int $yil): bool
+    {
+        $atama = static::etkinBaslangicTarihi($firma);
+
+        return $atama !== null && $atama->year > $yil;
+    }
+
     /** @return array{0: Carbon, 1: Carbon} */
     public static function donem(Firma $firma, int $yil): array
     {
         $bas = Carbon::create($yil, 1, 1)->startOfDay();
         $son = Carbon::create($yil, 12, 31)->endOfDay();
-        $atama = $firma->sozlesme_baslangic;
+        $atama = static::etkinBaslangicTarihi($firma);
 
-        if ($atama && $atama->year === $yil) {
-            $bas = $atama->copy()->startOfDay();
+        if ($atama) {
+            if ($atama->year > $yil) {
+                // Başlangıç rapor yılından sonra: boş aralık döndür (bas > son -> hiçbir kayıt eşleşmez).
+                return [$atama->copy()->startOfDay(), $son];
+            }
+            if ($atama->year === $yil) {
+                $bas = $atama->copy()->startOfDay();
+            }
         }
 
         return [$bas, $son];
@@ -65,9 +126,26 @@ class YillikDegerlendirmeVerisi
 
     public static function donemMetni(Firma $firma, int $yil): string
     {
+        $atama = static::etkinBaslangicTarihi($firma);
+
+        if ($atama && $atama->year > $yil) {
+            return 'Dönem dışı (başlangıç: '.$atama->format('d.m.Y').')';
+        }
+
         [$b, $s] = static::donem($firma, $yil);
 
         return $b->format('d.m.Y').'–'.$s->format('d.m.Y');
+    }
+
+    public static function donemUyarisi(Firma $firma, int $yil): ?string
+    {
+        $atama = static::etkinBaslangicTarihi($firma);
+
+        if (! $atama || $atama->year <= $yil) {
+            return null;
+        }
+
+        return 'Firmanın sözleşme / atama başlangıç tarihi ('.$atama->format('d.m.Y').') '.$yil.' rapor yılından sonradır; bu yıl için değerlendirme dönemi oluşmamıştır.';
     }
 
     /** Şablonun 36 satırı + 6 genel sonuç satırı (boş plan için). */
@@ -130,6 +208,10 @@ class YillikDegerlendirmeVerisi
      */
     public static function hesapla(Firma $firma, int $yil): array
     {
+        if (static::donemGecersizMi($firma, $yil)) {
+            return [];
+        }
+
         [$bas, $son] = static::donem($firma, $yil);
         $sonuc = [];
 
@@ -178,6 +260,7 @@ class YillikDegerlendirmeVerisi
             'calisan_ozeti' => $calisanOzeti,
             'nace' => trim(($firma->nace_kodu ?: '').' '.(NaceKodu::bul((string) $firma->nace_kodu)?->tanim ?? '')),
             'donem' => static::donemMetni($firma, $yil),
+            'donem_uyari' => static::donemUyarisi($firma, $yil),
         ];
     }
 

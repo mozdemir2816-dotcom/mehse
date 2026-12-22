@@ -209,7 +209,12 @@ class TatbikatTutanagi extends Model
 
         $liste = [];
         foreach (\App\Support\AcilEkipDurumu::ekipler($firma) as $ekip) {
-            $liste[$ekip->tur] = array_values(array_unique([...($liste[$ekip->tur] ?? []), ...$ekip->uyeler->pluck('ad_soyad')->filter()->all()]));
+            $aktifAdlar = $ekip->uyeler
+                ->reject(fn ($u) => \App\Support\AcilEkipDurumu::pasifUyeMi($u))
+                ->pluck('ad_soyad')
+                ->filter()
+                ->all();
+            $liste[$ekip->tur] = array_values(array_unique([...($liste[$ekip->tur] ?? []), ...$aktifAdlar]));
         }
 
         return $liste;

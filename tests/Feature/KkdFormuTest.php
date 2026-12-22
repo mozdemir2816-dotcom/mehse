@@ -161,7 +161,7 @@ class KkdFormuTest extends TestCase
         $this->assertStringContainsString('KULLANMA DÖNEMİ', $html);
         $this->assertStringContainsString('4857 sayılı Kanun 25. maddesi', $html);
         $this->assertStringContainsString('TESLİM ALAN', $html);
-        $this->assertStringContainsString('TESLİM VEREN', $html);
+        $this->assertStringContainsString('TESLİM EDEN', $html);
         $this->assertStringContainsString('Ali Veli', $html);
         $this->assertStringContainsString('Mehmet Özdemir', $html);
         $this->assertStringContainsString('TS EN 397', $html);

@@ -69,6 +69,12 @@
             </div>
 
             {{-- 2) BELGE KÜNYESİ & HIZLI "VERİLERİMİ GETİR" ŞERİDİ --}}
+            @if (! empty($ydKunye['donem_uyari']))
+                <div role="alert" style="border:1px solid rgb(239 68 68 / .45);border-left:4px solid #dc2626;background:rgb(254 242 242);border-radius:.65rem;padding:.65rem .95rem;margin-bottom:.85rem;font-size:.8rem;color:#991b1b">
+                    ⚠ <strong>Dönem Uyarısı:</strong> {{ $ydKunye['donem_uyari'] }}
+                </div>
+            @endif
+
             <div class="ydr-card" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.55rem;font-size:.74rem">
                 <div style="display:flex;flex-wrap:wrap;align-items:center;gap:.45rem">
                     <span style="font-weight:800;color:var(--mt-vurgu-koyu, #1e3a8a);background:rgb(37 99 235 / .1);padding:.18rem .55rem;border-radius:9999px">📋 {{ $ydrBelgeNo }}</span>
@@ -79,14 +85,16 @@
                     @endif
                     <span style="font-family:monospace;font-size:.68rem;color:var(--mt-metin-soluk, #64748b)">SHA-256: {{ $ydrHashKisa }}</span>
                 </div>
-                <div style="display:flex;flex-wrap:wrap;gap:.38rem">
-                    <x-filament::button size="xs" color="primary" icon="heroicon-o-sparkles" wire:click="degerlendirmeSistemdenHizliYenile">
-                        Verilerimi Getir (Sistemden Yenile)
-                    </x-filament::button>
-                    <x-filament::button size="xs" color="info" outlined icon="heroicon-o-arrow-path" wire:click="mountAction('yillikPlanSenkronizeEt')">
-                        Plan ↔ Gerçekleşen İşle
-                    </x-filament::button>
-                </div>
+                @unless ($this->hekimMi())
+                    <div style="display:flex;flex-wrap:wrap;gap:.38rem">
+                        <x-filament::button size="xs" color="primary" icon="heroicon-o-sparkles" wire:click="degerlendirmeSistemdenHizliYenile">
+                            Verilerimi Getir (Sistemden Yenile)
+                        </x-filament::button>
+                        <x-filament::button size="xs" color="info" outlined icon="heroicon-o-arrow-path" wire:click="mountAction('plandanDegerlendirmeSenkron')">
+                            Plan ↔ Gerçekleşen İşle
+                        </x-filament::button>
+                    </div>
+                @endunless
             </div>
 
             {{-- 3) YDR ANA TABLO --}}
@@ -123,18 +131,20 @@
                                 <th style="{{ $ydTh }};width:10rem">Yapan / Ünvan</th>
                                 <th style="{{ $ydTh }};width:11.5rem">Yöntem / Kanıt</th>
                                 <th style="{{ $ydTh }}">Sonuç ve yorum</th>
-                                <th style="{{ $ydTh }};width:3.5rem;text-align:center">İşlem</th>
+                                @unless ($this->hekimMi())
+                                    <th style="{{ $ydTh }};width:3.5rem;text-align:center">İşlem</th>
+                                @endunless
                             </tr>
                         </thead>
                         <tbody>
-                            @php $no = 0; @endphp
+                            @php $no = 0; $saltOkunur = $this->hekimMi(); @endphp
                             @forelse ($filtreliYd as $di => $d)
                                 @php $no++; @endphp
                                 <tr class="ydr-row" wire:key="yd-{{ $ydRevizyon }}-{{ $di }}" style="vertical-align:top">
                                     <td style="padding:.4rem .4rem;text-align:center;color:var(--mt-metin-soluk, #64748b);font-weight:700;border-bottom:1px solid rgb(148 163 184 / .18)">{{ $no }}</td>
-                                    <td style="padding:.22rem;border-bottom:1px solid rgb(148 163 184 / .18)"><input type="text" value="{{ $d['tarih'] ?? '' }}" placeholder="… / … / …" x-on:change="$wire.degerlendirmeGuncelle({{ $di }}, 'tarih', $event.target.value)" style="{{ $ydGirdi }}"></td>
+                                    <td style="padding:.22rem;border-bottom:1px solid rgb(148 163 184 / .18)"><input type="text" value="{{ $d['tarih'] ?? '' }}" placeholder="… / … / …" @disabled($saltOkunur) @unless ($saltOkunur) x-on:change="$wire.degerlendirmeGuncelle({{ $di }}, 'tarih', $event.target.value)" @endunless style="{{ $ydGirdi }}"></td>
                                     <td style="padding:.22rem;border-bottom:1px solid rgb(148 163 184 / .18)">
-                                        <textarea rows="2" x-on:change="$wire.degerlendirmeGuncelle({{ $di }}, 'calisma', $event.target.value)" style="{{ $ydGirdi }};font-weight:700">{{ $d['calisma'] ?? '' }}</textarea>
+                                        <textarea rows="2" @disabled($saltOkunur) @unless ($saltOkunur) x-on:change="$wire.degerlendirmeGuncelle({{ $di }}, 'calisma', $event.target.value)" @endunless style="{{ $ydGirdi }};font-weight:700">{{ $d['calisma'] ?? '' }}</textarea>
                                         <div style="margin-top:.16rem;padding-left:.1rem">
                                             @if ($d['otomatik'] ?? false)
                                                 <span style="font-size:.64rem;padding:.06rem .42rem;border-radius:9999px;background:rgb(22 163 74 / .12);color:var(--mt-basari, #15803d);font-weight:700">● Sistemden</span>
@@ -145,15 +155,17 @@
                                             @endif
                                         </div>
                                     </td>
-                                    <td style="padding:.22rem;border-bottom:1px solid rgb(148 163 184 / .18)"><textarea rows="2" x-on:change="$wire.degerlendirmeGuncelle({{ $di }}, 'yapan_kisi', $event.target.value)" style="{{ $ydGirdi }}">{{ $d['yapan_kisi'] ?? '' }}</textarea></td>
-                                    <td style="padding:.22rem;border-bottom:1px solid rgb(148 163 184 / .18)"><textarea rows="2" x-on:change="$wire.degerlendirmeGuncelle({{ $di }}, 'yontem', $event.target.value)" style="{{ $ydGirdi }}">{{ $d['yontem'] ?? '' }}</textarea></td>
-                                    <td style="padding:.22rem;border-bottom:1px solid rgb(148 163 184 / .18)"><textarea rows="3" x-on:change="$wire.degerlendirmeGuncelle({{ $di }}, 'sonuc', $event.target.value)" style="{{ $ydGirdi }}">{{ $d['sonuc'] ?? '' }}</textarea></td>
-                                    <td style="padding:.38rem .25rem;text-align:center;white-space:nowrap;border-bottom:1px solid rgb(148 163 184 / .18)">
-                                        @if (($d['elle'] ?? false) && ! str_starts_with((string) ($d['anahtar'] ?? ''), 'ek_'))
-                                            <button type="button" wire:click="degerlendirmeOtomatigeDondur({{ $di }})" title="Sistem kaydına dön" style="color:rgb(15 118 110);cursor:pointer;background:none;border:none;font-size:.85rem">↺</button>
-                                        @endif
-                                        <button type="button" wire:click="degerlendirmeSil({{ $di }})" wire:confirm="Satır silinsin mi?" class="mehse-sil-dugme">✕</button>
-                                    </td>
+                                    <td style="padding:.22rem;border-bottom:1px solid rgb(148 163 184 / .18)"><textarea rows="2" @disabled($saltOkunur) @unless ($saltOkunur) x-on:change="$wire.degerlendirmeGuncelle({{ $di }}, 'yapan_kisi', $event.target.value)" @endunless style="{{ $ydGirdi }}">{{ $d['yapan_kisi'] ?? '' }}</textarea></td>
+                                    <td style="padding:.22rem;border-bottom:1px solid rgb(148 163 184 / .18)"><textarea rows="2" @disabled($saltOkunur) @unless ($saltOkunur) x-on:change="$wire.degerlendirmeGuncelle({{ $di }}, 'yontem', $event.target.value)" @endunless style="{{ $ydGirdi }}">{{ $d['yontem'] ?? '' }}</textarea></td>
+                                    <td style="padding:.22rem;border-bottom:1px solid rgb(148 163 184 / .18)"><textarea rows="3" @disabled($saltOkunur) @unless ($saltOkunur) x-on:change="$wire.degerlendirmeGuncelle({{ $di }}, 'sonuc', $event.target.value)" @endunless style="{{ $ydGirdi }}">{{ $d['sonuc'] ?? '' }}</textarea></td>
+                                    @unless ($saltOkunur)
+                                        <td style="padding:.38rem .25rem;text-align:center;white-space:nowrap;border-bottom:1px solid rgb(148 163 184 / .18)">
+                                            @if (($d['elle'] ?? false) && ! str_starts_with((string) ($d['anahtar'] ?? ''), 'ek_'))
+                                                <button type="button" wire:click="degerlendirmeOtomatigeDondur({{ $di }})" title="Sistem kaydına dön" style="color:rgb(15 118 110);cursor:pointer;background:none;border:none;font-size:.85rem">↺</button>
+                                            @endif
+                                            <button type="button" wire:click="degerlendirmeSil({{ $di }})" wire:confirm="Satır silinsin mi?" class="mehse-sil-dugme">✕</button>
+                                        </td>
+                                    @endunless
                                 </tr>
                             @empty
                                 <tr>
@@ -164,10 +176,12 @@
                     </table>
                 </div>
 
-                <div style="margin-top:.85rem;display:grid;grid-template-columns:1fr auto;gap:.5rem">
-                    <input type="text" wire:model="yeniDegerlendirmeCalisma" placeholder="Ek çalışma ekle (şablon dışı)" class="mehse-girdi-kompakt">
-                    <x-filament::button size="sm" wire:click="degerlendirmeEkle">+ Çalışma Ekle</x-filament::button>
-                </div>
+                @unless ($this->hekimMi())
+                    <div style="margin-top:.85rem;display:grid;grid-template-columns:1fr auto;gap:.5rem">
+                        <input type="text" wire:model="yeniDegerlendirmeCalisma" placeholder="Ek çalışma ekle (şablon dışı)" class="mehse-girdi-kompakt">
+                        <x-filament::button size="sm" wire:click="degerlendirmeEkle">+ Çalışma Ekle</x-filament::button>
+                    </div>
+                @endunless
 
                 @if ($ydSatirlar->where('tur', 'genel')->isNotEmpty())
                     <div style="margin-top:1.1rem;padding:.75rem .9rem;border-radius:.7rem;background:rgb(248 250 252);border:1px solid rgb(148 163 184 / .28)">
@@ -177,7 +191,7 @@
                                 @continue(($d['tur'] ?? 'calisma') !== 'genel')
                                 <tr wire:key="ydg-{{ $ydRevizyon }}-{{ $di }}" style="border-bottom:1px solid rgb(148 163 184 / .18);vertical-align:top">
                                     <td style="padding:.22rem;width:16rem;color:var(--mt-metin-koyu, #0f172a)">
-                                        <input type="text" value="{{ $d['calisma'] ?? '' }}" x-on:change="$wire.degerlendirmeGuncelle({{ $di }}, 'calisma', $event.target.value)" style="{{ $ydGirdi }};font-weight:700">
+                                        <input type="text" value="{{ $d['calisma'] ?? '' }}" @disabled($this->hekimMi()) @unless ($this->hekimMi()) x-on:change="$wire.degerlendirmeGuncelle({{ $di }}, 'calisma', $event.target.value)" @endunless style="{{ $ydGirdi }};font-weight:700">
                                         <div style="margin-top:.14rem;padding-left:.1rem">
                                             @if ($d['otomatik'] ?? false)
                                                 <span style="font-size:.64rem;color:var(--mt-basari, #15803d);font-weight:600">● sistemden</span>
@@ -186,13 +200,15 @@
                                             @endif
                                         </div>
                                     </td>
-                                    <td style="padding:.22rem"><textarea rows="2" x-on:change="$wire.degerlendirmeGuncelle({{ $di }}, 'sonuc', $event.target.value)" style="{{ $ydGirdi }}">{{ $d['sonuc'] ?? '' }}</textarea></td>
-                                    <td style="padding:.35rem .2rem;width:3rem;text-align:center;white-space:nowrap">
-                                        @if ($d['elle'] ?? false)
-                                            <button type="button" wire:click="degerlendirmeOtomatigeDondur({{ $di }})" title="Sistem kaydına dön" style="color:rgb(15 118 110);cursor:pointer;background:none;border:none;font-size:.85rem">↺</button>
-                                        @endif
-                                        <button type="button" wire:click="degerlendirmeSil({{ $di }})" wire:confirm="Satır silinsin mi?" class="mehse-sil-dugme">✕</button>
-                                    </td>
+                                    <td style="padding:.22rem"><textarea rows="2" @disabled($this->hekimMi()) @unless ($this->hekimMi()) x-on:change="$wire.degerlendirmeGuncelle({{ $di }}, 'sonuc', $event.target.value)" @endunless style="{{ $ydGirdi }}">{{ $d['sonuc'] ?? '' }}</textarea></td>
+                                    @unless ($this->hekimMi())
+                                        <td style="padding:.35rem .2rem;width:3rem;text-align:center;white-space:nowrap">
+                                            @if ($d['elle'] ?? false)
+                                                <button type="button" wire:click="degerlendirmeOtomatigeDondur({{ $di }})" title="Sistem kaydına dön" style="color:rgb(15 118 110);cursor:pointer;background:none;border:none;font-size:.85rem">↺</button>
+                                            @endif
+                                            <button type="button" wire:click="degerlendirmeSil({{ $di }})" wire:confirm="Satır silinsin mi?" class="mehse-sil-dugme">✕</button>
+                                        </td>
+                                    @endunless
                                 </tr>
                             @endforeach
                         </table>
@@ -200,7 +216,11 @@
                 @endif
 
                 <div style="margin-top:.85rem;padding-top:.75rem;border-top:1px dashed rgb(148 163 184 / .35);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.5rem">
-                    <x-filament::button size="xs" color="gray" outlined wire:click="varsayilanaSifirla" wire:confirm="Değerlendirme şablona sıfırlanıp sistem kayıtlarından yeniden doldurulsun mu? Elle yazdıklarınız silinir.">Şablona Sıfırla</x-filament::button>
+                    <div>
+                        @unless ($this->hekimMi())
+                            <x-filament::button size="xs" color="gray" outlined wire:click="varsayilanaSifirla" wire:confirm="Değerlendirme şablona sıfırlanıp sistem kayıtlarından yeniden doldurulsun mu? Elle yazdıklarınız silinir.">Şablona Sıfırla</x-filament::button>
+                        @endunless
+                    </div>
                     <div style="display:flex;gap:.4rem;flex-wrap:wrap">
                         <x-filament::button size="sm" color="primary" icon="heroicon-o-document-arrow-down" wire:click="mountAction('pdf')">PDF İndir</x-filament::button>
                         <x-filament::button size="sm" color="gray" outlined icon="heroicon-o-table-cells" wire:click="mountAction('degerlendirmeExcel')">Excel İndir</x-filament::button>

@@ -50,29 +50,36 @@
             @endif
 
             {{-- 3B editör: yalıtılmış iframe (kendi CSS/JS'i). Çizim ve PNG postMessage ile gelir, kaydet3b'ye gider. --}}
+            <script>
+                window.kroki3bKopru = window.kroki3bKopru || function (baslangicVeri) {
+                    return {
+                        kaydediliyor: false,
+                        degisti: false,
+                        gonder() {
+                            if (! this.$refs.cerceve || ! this.$refs.cerceve.contentWindow) { return; }
+                            this.$refs.cerceve.contentWindow.postMessage({
+                                tip: 'yukle',
+                                ...baslangicVeri,
+                                tema: document.documentElement.classList.contains('dark') ? 'dark' : 'light',
+                            }, '*');
+                        },
+                        mesaj(e) {
+                            if (! this.$refs.cerceve || e.source !== this.$refs.cerceve.contentWindow) { return; }
+                            const m = e.data || {};
+                            if (m.tip === 'hazir') { this.gonder(); }
+                            else if (m.tip === 'degisti') { this.degisti = true; }
+                            else if (m.tip === 'kaydet') {
+                                this.kaydediliyor = true;
+                                this.$wire.kaydet3b(m.veri, m.png)
+                                    .then(() => { this.degisti = false; return m.pdf ? this.$wire.pdfIndir() : null; })
+                                    .finally(() => { this.kaydediliyor = false; });
+                            }
+                        },
+                    };
+                };
+            </script>
             <div wire:ignore wire:key="kroki3b-{{ $this->firma->id }}"
-                x-data="{
-                    kaydediliyor: false, degisti: false,
-                    gonder() {
-                        this.$refs.cerceve.contentWindow.postMessage({
-                            tip: 'yukle', ...@js($this->kroki3bVerisi()),
-                            tema: document.documentElement.classList.contains('dark') ? 'dark' : 'light',
-                        }, '*');
-                    },
-                    mesaj(e) {
-                        if (e.source !== this.$refs.cerceve.contentWindow) { return; }
-                        const m = e.data || {};
-                        if (m.tip === 'hazir') { this.gonder(); }
-                        else if (m.tip === 'degisti') { this.degisti = true; }
-                        else if (m.tip === 'kaydet') {
-                            this.kaydediliyor = true;
-                            // m.pdf: editördeki "PDF İndir" — önce kaydet, sonra kaydedilen görüntüden PDF indir.
-                            this.$wire.kaydet3b(m.veri, m.png)
-                                .then(() => { this.degisti = false; return m.pdf ? this.$wire.pdfIndir() : null; })
-                                .finally(() => { this.kaydediliyor = false; });
-                        }
-                    },
-                }"
+                x-data="window.kroki3bKopru(@js($this->kroki3bVerisi()))"
                 x-on:message.window="mesaj($event)">
                 <div style="font-size:.75rem;color:rgb(107 114 128);margin-bottom:.3rem">
                     Çizimi bitirince editördeki <strong>Mevzuat &amp; Çıktı → Krokiyi Kaydet</strong> (veya <strong>PDF İndir</strong>) düğmesine basın.

@@ -97,6 +97,28 @@ class KimyasalRiskDegerlendirmesi extends Page
         return $this->firma?->kimyasalUrunler()->where('aktif', true)->orderBy('urun_adi')->get() ?? collect();
     }
 
+    /** Envanterde (Kimyasal Sicili) olup henüz değerlendirme satırlarına eklenmemiş aktif ürünler. */
+    #[Computed]
+    public function degerlendirmeBekleyenler(): Collection
+    {
+        if ($this->envanter->isEmpty()) {
+            return collect();
+        }
+
+        $mevcutIdler = collect($this->satirlar)->pluck('kimyasal_urun_id')->filter()->map(fn ($id) => (int) $id)->all();
+        $mevcutAdlar = collect($this->satirlar)->pluck('kimyasal_adi')->map(fn ($ad) => mb_strtolower(trim((string) $ad), 'UTF-8'))->all();
+
+        return $this->envanter->reject(fn ($u) => in_array((int) $u->id, $mevcutIdler, true)
+            || in_array(mb_strtolower(trim((string) $u->urun_adi), 'UTF-8'), $mevcutAdlar, true))->values();
+    }
+
+    /** Envanterde (Kimyasal Sicili) SDS / GBF dosyası eksik olan aktif ürünler. */
+    #[Computed]
+    public function sdsEksikUrunler(): Collection
+    {
+        return $this->envanter->reject->sdsVarMi()->values();
+    }
+
     #[Computed]
     public function gruplar(): array
     {
@@ -124,7 +146,7 @@ class KimyasalRiskDegerlendirmesi extends Page
     public function updatedFirmaId(): void
     {
         KomutaFirma::sec($this->firmaId);
-        unset($this->firma, $this->kayit, $this->envanter);
+        unset($this->firma, $this->kayit, $this->envanter, $this->degerlendirmeBekleyenler, $this->sdsEksikUrunler);
 
         $kayit = $this->kayit();
         $this->satirlar = $kayit?->satirlar ?? [];
@@ -179,6 +201,7 @@ class KimyasalRiskDegerlendirmesi extends Page
             'cmr' => in_array('ghs08', $ghs, true),
             'ucuculuk' => in_array($urun->fiziksel_hal, ['gaz', 'aerosol', 'toz'], true) ? 'yuksek' : 'orta',
         ]);
+        unset($this->degerlendirmeBekleyenler);
     }
 
     /** Seçili firmanın Kimyasal Sicili envanterindeki henüz eklenmemiş tüm aktif kimyasalları tek tıkla aktarır. */
@@ -216,6 +239,8 @@ class KimyasalRiskDegerlendirmesi extends Page
             return;
         }
 
+        unset($this->degerlendirmeBekleyenler);
+
         Notification::make()
             ->title($eklenen.' kimyasal Kimyasal Sicilinden aktarıldı')
             ->body('Tehlike grubu ve uçuculuk değerlerini gözden geçirip sağ üstten "Kaydet"e basın.')
@@ -239,6 +264,7 @@ class KimyasalRiskDegerlendirmesi extends Page
     {
         unset($this->satirlar[$index]);
         $this->satirlar = array_values($this->satirlar);
+        unset($this->degerlendirmeBekleyenler);
         $this->kaydet(sessiz: true);
     }
 

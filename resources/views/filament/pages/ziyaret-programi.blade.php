@@ -16,6 +16,11 @@
                     <span style="display:inline-flex;align-items:center;gap:.35rem;padding:.2rem .55rem;border-radius:9999px;border:1px solid rgb(34 197 94 / .35);background:rgb(255 255 255 / .7)">
                         <strong>{{ $sk['name'] }}</strong>
                         @if ($sk['guncelleme'])<span style="color:rgb(95 87 112)">{{ $sk['guncelleme'] }}</span>@endif
+                        @if ($sk['uzun_acik'])
+                            <span style="color:var(--mt-uyari-koyu, #92400e);font-weight:700">⚠ 24 saatten uzun açık oturum</span>
+                            <button type="button" wire:click="konumOturumunuKapat({{ $sk['id'] }})" wire:confirm="{{ $sk['name'] }} için konum paylaşımı kapatılsın mı?"
+                                style="min-height:36px;padding:0 .8rem;border-radius:9999px;border:1px solid var(--mt-uyari-parlak, #f59e0b);background:rgb(245 158 11 / .15);font-weight:700;cursor:pointer">Kapat</button>
+                        @endif
                         @if ($sk['harita_url'])
                             <a href="{{ $sk['harita_url'] }}" target="_blank" rel="noopener noreferrer" style="color:var(--mt-vurgu, #0369a1);font-weight:700;text-decoration:underline">Harita ↗</a>
                         @endif

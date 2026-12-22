@@ -104,10 +104,17 @@ class EvrakDenetimPaketCTest extends TestCase
             'kkdler' => [['ad' => 'Baret', 'marka_model' => '3M G3000', 'standart' => 'EN 397', 'donem' => '2 yıl', 'miktar' => 1]],
         ]);
         $kkdHtml = view('pdf.kkd-zimmet-formu', ['form' => $kkd, 'firma' => $firma])->render();
-        $this->assertStringContainsString('1 / 2', $kkdHtml);
-        $this->assertStringContainsString('2 / 2', $kkdHtml);
         $this->assertStringContainsString('3M G3000', $kkdHtml);
         $this->assertStringContainsString('uygulamalı kullanım eğitimi', $kkdHtml);
+
+        // Sayfa sayacı 22.12.2026'dan beri şablonda değil, PDF üzerine gerçek sayfa sayısından basılır.
+        ob_start();
+        \App\Support\KkdZimmetFormuUretici::pdf($kkd)->sendContent();
+        $sayfalar = (new \Smalot\PdfParser\Parser)->parseContent(ob_get_clean())->getPages();
+        $this->assertGreaterThanOrEqual(2, count($sayfalar));
+        foreach ($sayfalar as $no => $sayfa) {
+            $this->assertStringContainsString('Sayfa '.($no + 1).' / '.count($sayfalar), $sayfa->getText());
+        }
 
         // KKD Matris: 8 haneli hex yok, EN standartı var
         $matris = KkdMatrisi::create(['firma_id' => $firma->id, 'satirlar' => [['is_kalemi' => 'Kaynak', 'baret' => 'zorunlu']]]);

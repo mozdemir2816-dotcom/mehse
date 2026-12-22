@@ -175,6 +175,7 @@ class Faz3DenetimMufettisPortalSchedulerTest extends TestCase
             'firma_id' => $this->firma->id,
             'yontem' => 'matris_5x5',
             'rapor_tarihi' => now(),
+            'durum' => 'yayinlandi',
         ]);
 
         EgitimKatilim::create([

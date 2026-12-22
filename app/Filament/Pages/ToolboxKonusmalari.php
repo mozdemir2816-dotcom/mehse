@@ -13,6 +13,7 @@ use Barryvdh\DomPDF\Facade\Pdf;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
@@ -123,6 +124,13 @@ class ToolboxKonusmalari extends Page
                 ->color('primary')
                 ->modalSubmitActionLabel('Yükle')
                 ->schema([
+                    Select::make('firma_id')
+                        ->label('İlgili İşyeri (opsiyonel)')
+                        ->options(fn () => Firma::query()->calismaPortfoyu()->orderBy('unvan')->pluck('unvan', 'id')->all())
+                        ->default(fn () => KomutaFirma::oturumdaki())
+                        ->searchable()
+                        ->nullable()
+                        ->helperText('İşyeri seçilirse Yıllık Çalışma Planı Toolbox (Satır 8) yalnız bu işyerinde G olarak işlenir.'),
                     TextInput::make('baslik')->label('Başlık')->required(),
                     FileUpload::make('dosya')
                         ->label('Dosya (Word, PDF veya Excel)')
@@ -142,8 +150,14 @@ class ToolboxKonusmalari extends Page
                 ->action(function (array $data): void {
                     $yol = $data['dosya'];
 
+                    // firma_id sütunu 22.12.2026 göçüyle geldi; canlıda göç kurulmadan kayıt hata vermesin.
+                    $firmaAlani = \Illuminate\Support\Facades\Schema::hasColumn('toolbox_konusmalari', 'firma_id')
+                        ? ['firma_id' => filled($data['firma_id'] ?? null) ? (int) $data['firma_id'] : null]
+                        : [];
+
                     ToolboxKonusmasi::create([
                         'user_id' => Filament::auth()->id(),
+                        ...$firmaAlani,
                         'baslik' => $data['baslik'],
                         'dosya_adi' => basename((string) ($data['dosya_adi_ozgun'] ?? basename($yol))),
                         'dosya_yolu' => $yol,

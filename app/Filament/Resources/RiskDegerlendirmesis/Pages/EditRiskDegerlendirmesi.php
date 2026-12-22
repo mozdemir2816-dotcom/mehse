@@ -12,13 +12,17 @@ use App\Support\HastaneRiskExcelUretici;
 use App\Support\HastaneRiskPdfUretici;
 use App\Support\RiskDegerlendirmesiOfisUretici;
 use App\Support\RiskDegerlendirmesiUretici;
+use App\Support\RiskTebligServisi;
 use App\Support\RiskYontemDonusturucu;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\DeleteAction;
+use Filament\Facades\Filament;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
+use Filament\Schemas\Schema;
+use Filament\Support\Enums\Width;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -29,6 +33,23 @@ class EditRiskDegerlendirmesi extends EditRecord
     use \App\Filament\Concerns\WhatsAppGonderir;
 
     protected static string $resource = RiskDegerlendirmesiResource::class;
+
+    protected Width|string|null $maxContentWidth = Width::Full;
+
+    private function hekimMi(): bool
+    {
+        return (bool) (Filament::auth()->user()?->hekimMi() ?? false);
+    }
+
+    public function form(Schema $schema): Schema
+    {
+        return parent::form($schema)->disabled(fn () => $this->hekimMi());
+    }
+
+    protected function getFormActions(): array
+    {
+        return $this->hekimMi() ? [] : parent::getFormActions();
+    }
 
     private ?bool $pdfBuyukCache = null;
 
@@ -57,7 +78,7 @@ class EditRiskDegerlendirmesi extends EditRecord
             ->label(fn () => 'Eksik Maddeler ('.$this->ekipmanEksikleri()['toplam'].')')
             ->icon('heroicon-o-wrench-screwdriver')
             ->color('danger')
-            ->visible(fn () => ! $this->record->kilitliMi() && $this->ekipmanEksikleri()['toplam'] > 0)
+            ->visible(fn () => ! $this->hekimMi() && ! $this->record->kilitliMi() && $this->ekipmanEksikleri()['toplam'] > 0)
             ->modalHeading('Eksik Maddeler — Revize Et')
             ->modalDescription('Firmaya tanımlı ekipmanların ve her firmada beklenen ortak eğitim / acil durum setinin kütüphanede olup bu değerlendirmede bulunmayan maddeleri. İşaretli olanlar eklenir; işaretini kaldırdıklarınız bu değerlendirme için "gerekmiyor" sayılır ve bir daha önerilmez. Değerlendirmede zaten olan maddeler (elle yazdıklarınız dahil) listelenmez.')
             ->modalSubmitActionLabel('Seçilenleri Ekle')
@@ -72,6 +93,7 @@ class EditRiskDegerlendirmesi extends EditRecord
                     ->columns(2))
                 ->all())
             ->action(function (array $data) {
+                abort_if($this->hekimMi(), 403);
                 if ($this->record->kilitliMi()) {
                     Notification::make()->title('Kilitli risk değerlendirmesi değiştirilemez')->danger()->send();
 
@@ -98,12 +120,12 @@ class EditRiskDegerlendirmesi extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
-            $this->ustKaydet()->visible(fn () => ! $this->record->kilitliMi()),
+            $this->ustKaydet()->visible(fn () => ! $this->hekimMi() && ! $this->record->kilitliMi()),
             Action::make('imzalaKilitle')
                 ->label('İmzala & Kilitle')
                 ->icon('heroicon-o-lock-closed')
                 ->color('success')
-                ->visible(fn () => ! $this->record->kilitliMi())
+                ->visible(fn () => ! $this->hekimMi() && ! $this->record->kilitliMi())
                 ->requiresConfirmation()
                 ->modalHeading('Risk Değerlendirmesini İmzala ve Kilitle')
                 ->modalDescription(function (): string {
@@ -122,6 +144,7 @@ class EditRiskDegerlendirmesi extends EditRecord
                 })
                 ->modalSubmitActionLabel('Onayla ve Kilitle')
                 ->action(function (): void {
+                    abort_if($this->hekimMi(), 403);
                     $this->record->kilitle(auth()->id());
                     Notification::make()
                         ->title('Risk değerlendirmesi kilitlendi (v'.($this->record->revizyon_no ?? 0).')')
@@ -131,11 +154,35 @@ class EditRiskDegerlendirmesi extends EditRecord
 
                     $this->redirect(RiskDegerlendirmesiResource::getUrl('edit', ['record' => $this->record]));
                 }),
+            Action::make('isvereneTebligEt')
+                ->label('İşverene Tebliğ Et')
+                ->icon('heroicon-o-paper-airplane')
+                ->color('warning')
+                ->visible(fn () => ! $this->hekimMi() && $this->record->firma !== null)
+                ->requiresConfirmation()
+                ->modalHeading('Risk Değerlendirmesini İşveren Tebliğ Kutusuna Gönder')
+                ->modalDescription('Bu değerlendirme (yüksek/kritik risk maddeleri ve SHA-256 belge özetiyle birlikte) işverenin resmi Tebliğ Kutusu\'na gönderilir; gönderim zamanı, IP ve SHA-256 özeti hukuki ispat kaydı olarak saklanır.')
+                ->modalSubmitActionLabel('Resmi Tebliğ Gönder')
+                ->action(function (): void {
+                    abort_if($this->hekimMi(), 403);
+                    $kullanici = auth()->user();
+                    if (! $kullanici instanceof \App\Models\User) {
+                        return;
+                    }
+
+                    $teblig = RiskTebligServisi::gonder($this->record, $kullanici, null, request());
+
+                    Notification::make()
+                        ->title('İşverene resmi tebliğ gönderildi ('.$teblig->teblig_no.')')
+                        ->body('SHA-256 özeti ve IP/zaman damgası kaydedildi; işveren Tebliğ Kutusu\'nda görüntüleyip tebellüğ edebilir.')
+                        ->success()
+                        ->send();
+                }),
             Action::make('yeniVersiyonAc')
                 ->label(fn () => 'Yeni Versiyon Aç (v'.((int) ($this->record->revizyon_no ?? 0) + 1).')')
                 ->icon('heroicon-o-document-duplicate')
                 ->color('warning')
-                ->visible(fn () => $this->record->kilitliMi())
+                ->visible(fn () => ! $this->hekimMi() && $this->record->kilitliMi())
                 ->modalHeading('Kilitli Sürümden Yeni Versiyon Aç')
                 ->modalDescription('Mevcut kilitli sürüm arşivde aynen korunur; tüm maddeleriyle yeni bir taslak revizyon oluşturulur.')
                 ->schema([
@@ -146,6 +193,7 @@ class EditRiskDegerlendirmesi extends EditRecord
                 ])
                 ->modalSubmitActionLabel('Yeni Versiyonu Oluştur')
                 ->action(function (array $data): void {
+                    abort_if($this->hekimMi(), 403);
                     $yeni = $this->record->yeniVersiyonAc($data['neden'] ?? null);
                     Notification::make()
                         ->title('Yeni revizyon açıldı (v'.$yeni->revizyon_no.')')
@@ -232,15 +280,17 @@ class EditRiskDegerlendirmesi extends EditRecord
                     ->label('📲 WhatsApp ile İşverene Gönder')
                     ->icon('heroicon-o-chat-bubble-left-right')
                     ->color('success')
+                    ->visible(fn () => ! $this->hekimMi())
                     ->action(fn () => $this->whatsappAc(\App\Support\IsverenWhatsApp::url($this->record->firma, \App\Support\IsverenWhatsApp::riskMesaji($this->record)), 'Risk değerlendirmesi')),
                 Action::make('fineKinneyeDonustur')
                     ->label('Fine-Kinney\'e Dönüştür')
                     ->icon('heroicon-o-arrow-path')
                     ->color('gray')
-                    ->visible(fn () => $this->record->yontem === 'matris_5x5' && ! $this->record->hastaneMi())
+                    ->visible(fn () => ! $this->hekimMi() && $this->record->yontem === 'matris_5x5' && ! $this->record->hastaneMi())
                     ->requiresConfirmation()
                     ->modalDescription('Bu değerlendirmenin Fine-Kinney yöntemiyle YENİ bir kopyası oluşturulur (bu kayıt değişmez). Frekans, mevcut Olasılık değerinden tahmini olarak türetilir — yeni kayıtta puanları gözden geçirin.')
                     ->action(function () {
+                        abort_if($this->hekimMi(), 403);
                         $yeni = RiskYontemDonusturucu::matristenFineKinneye($this->record);
 
                         Notification::make()
@@ -255,10 +305,11 @@ class EditRiskDegerlendirmesi extends EditRecord
                     ->label('Matris (5x5)\'e Dönüştür')
                     ->icon('heroicon-o-arrow-path')
                     ->color('gray')
-                    ->visible(fn () => $this->record->yontem === 'fine_kinney' && ! $this->record->hastaneMi())
+                    ->visible(fn () => ! $this->hekimMi() && $this->record->yontem === 'fine_kinney' && ! $this->record->hastaneMi())
                     ->requiresConfirmation()
                     ->modalDescription('Bu değerlendirmenin Matris (5x5) yöntemiyle YENİ bir kopyası oluşturulur (bu kayıt değişmez). Frekans ekseni Matris\'te olmadığından yok sayılır — yeni kayıtta puanları gözden geçirin.')
                     ->action(function () {
+                        abort_if($this->hekimMi(), 403);
                         $yeni = RiskYontemDonusturucu::fineKinneydenMatrise($this->record);
 
                         Notification::make()
@@ -274,7 +325,7 @@ class EditRiskDegerlendirmesi extends EditRecord
                 ->icon('heroicon-o-arrow-down-tray')
                 ->color('primary')
                 ->button(),
-            DeleteAction::make()->visible(fn () => ! $this->record->kilitliMi()),
+            DeleteAction::make()->visible(fn () => ! $this->hekimMi() && ! $this->record->kilitliMi()),
         ];
     }
 
@@ -314,6 +365,8 @@ class EditRiskDegerlendirmesi extends EditRecord
 
     protected function beforeSave(): void
     {
+        abort_if($this->hekimMi(), 403);
+
         if ($this->record->kilitliMi()) {
             Notification::make()
                 ->title('Kilitli sürüm değiştirilemez')

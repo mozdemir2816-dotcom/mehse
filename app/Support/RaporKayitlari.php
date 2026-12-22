@@ -66,9 +66,10 @@ class RaporKayitlari
      * [H2] Tek bir firmanın TÜM rapor kayıtlarını limitsiz (limit(100) olmadan) doğrudan firma_id ile çeker.
      * Denetim Klasörü ve İşveren Paneli belge kaybını önler.
      *
+     * @param  bool  $yalnizYururluktekiRisk  true ise RiskDegerlendirmesi kayıtlarından yalnızca yürürlükte (yayinlandi / kilitli) olanlar alınır; taslak ve arşiv dışlanır.
      * @return array<int, array{kayit: Model, kaynak: array, baslik: string, tip: string, firma: ?string, tarih: Carbon}>
      */
-    public static function firmaIcin(Firma $firma): array
+    public static function firmaIcin(Firma $firma, bool $yalnizYururluktekiRisk = true): array
     {
         $satirlar = collect();
 
@@ -76,8 +77,15 @@ class RaporKayitlari
             /** @var class-string<Model> $model */
             $model = $kaynak['model'];
 
-            $kayitlar = $model::query()
-                ->where('firma_id', $firma->id)
+            $sorgu = $model::query()
+                ->where('firma_id', $firma->id);
+
+            if ($yalnizYururluktekiRisk && $model === \App\Models\RiskDegerlendirmesi::class) {
+                $sorgu->where('durum', '!=', 'arsiv')
+                    ->where(fn ($w) => $w->where('durum', 'yayinlandi')->orWhereNotNull('kilitli_at'));
+            }
+
+            $kayitlar = $sorgu
                 ->latest()
                 ->get();
 

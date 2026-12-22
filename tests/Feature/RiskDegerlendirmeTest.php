@@ -283,7 +283,7 @@ class RiskDegerlendirmeTest extends TestCase
         $this->assertStringNotContainsString('Mevcut Önlem', $html);
         $this->assertStringNotContainsString('Bu metin artık tabloda görünmemeli', $html);
 
-        $this->assertStringContainsString('col-aciklama" style="width:9.5%">Açıklama</th>', $html);
+        $this->assertStringContainsString('col-aciklama" style="width:8%">Açıklama</th>', $html);
         $this->assertStringContainsString('Firmaya özel not: X ekipmanı beklemede', $html);
 
         // Açıklama başlığı Son Düzey'den SONRA (en sağda) olmalı.
@@ -645,7 +645,7 @@ Mevzuat: Yapı İşlerinde İSG Yönetmeliği Ek-4", $m->fresh()->oneriVeMevzuat
             'hekim' => null, 'temsilci' => null, 'destekElemani' => null,
             'metodoloji' => config('isg.risk_matris_5x5'), 'prosedur' => RiskProsedur::aktifIcin($this->uzman->id, 'matris_5x5'),
         ])->render();
-        $this->assertStringContainsString('<span class="mevzuat">Mevzuat: Yapı İşlerinde İSG Yönetmeliği Ek-4</span>', $html);
+        $this->assertStringContainsString('<span class="mevzuat">Yapı İşlerinde İSG Yönetmeliği Ek-4</span>', $html);
 
         $tablo = collect(RiskDegerlendirmesiOfisUretici::excelKitabi($rd->fresh())->getSheet(2)->toArray())->flatten()->filter()->map(fn ($v) => (string) $v);
         $this->assertTrue($tablo->contains("Korkuluk yapılmalı

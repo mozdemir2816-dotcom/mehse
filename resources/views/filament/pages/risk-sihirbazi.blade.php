@@ -44,6 +44,19 @@
 
     @include('filament.pages.partials.eksik-firmalar', ['kriterAnahtari' => 'risk_degerlendirmesi'])
 
+    @if ($this->hekimMi())
+        <div role="status" class="rs-surface" style="border-color:rgb(37 99 235 / .38);background:rgb(37 99 235 / .06);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.75rem;margin-bottom:.75rem">
+            <div style="font-size:.85rem">
+                <strong>İşyeri Hekimi (Salt-Okunur Erişim):</strong>
+                Atandığınız firmaların risk değerlendirmelerini görüntüleyebilir ve PDF/Excel çıktısını indirebilirsiniz. Yeni kayıt oluşturma, düzenleme, kilitleme ve yapay zekâ üretimi kapalıdır.
+            </div>
+            <x-filament::button tag="a" size="sm" color="primary" icon="heroicon-o-folder-open"
+                :href="\App\Filament\Resources\RiskDegerlendirmesis\RiskDegerlendirmesiResource::getUrl('index')">
+                Kayıtlı Değerlendirmeleri Görüntüle
+            </x-filament::button>
+        </div>
+    @endif
+
     {{-- BİRLEŞİK ÜST BAŞLIK + 6 ADIMLI İLERLEME ÇUBUĞU --------------------- --}}
     <div class="rs-top-card">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex-wrap:wrap;margin-bottom:.45rem">
@@ -1437,6 +1450,47 @@
                     </x-filament::button>
                 </div>
             </details>
+            {{-- Kayıt Sonrası Doğrudan Aksiyon Paneli (PDF / Excel / Kilitle / Tebliğ) --}}
+            @if ($kaydedilen = $this->kaydedilenRd)
+                <div class="rs-surface" style="margin-top:1rem;border-color:rgb(22 163 74 / .45);background:rgb(22 163 74 / .06)">
+                    <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.75rem;margin-bottom:.75rem">
+                        <div>
+                            <div style="font-weight:800;font-size:.95rem;color:rgb(21 128 61)">
+                                ✓ Risk Değerlendirmesi Kaydedildi — {{ $kaydedilen->belge_no }} (v{{ $kaydedilen->revizyon_no ?: '00' }})
+                            </div>
+                            <div style="font-size:.8rem;color:rgb(71 85 105);margin-top:.15rem">
+                                {{ $kaydedilen->kilitliMi() ? 'İmzalı & Kilitli · Yürürlükte' : 'Taslak olarak kaydedildi' }} · {{ $kaydedilen->maddeler()->count() }} madde
+                            </div>
+                        </div>
+                        <x-filament::button tag="a" size="sm" color="gray" icon="heroicon-o-pencil-square"
+                            :href="\App\Filament\Resources\RiskDegerlendirmesis\RiskDegerlendirmesiResource::getUrl('edit', ['record' => $kaydedilen])">
+                            Düzenleme Ekranında Aç
+                        </x-filament::button>
+                    </div>
+                    <div style="display:flex;flex-wrap:wrap;gap:.55rem">
+                        <x-filament::button size="sm" color="primary" icon="heroicon-o-document-arrow-down" wire:click="kaydedilenPdfIndir">
+                            PDF İndir
+                        </x-filament::button>
+                        <x-filament::button size="sm" color="success" icon="heroicon-o-table-cells" wire:click="kaydedilenExcelIndir">
+                            Excel İndir
+                        </x-filament::button>
+                        @unless ($kaydedilen->kilitliMi())
+                            <x-filament::button size="sm" color="warning" icon="heroicon-o-lock-closed"
+                                wire:click="kaydedilenImzalaKilitle"
+                                wire:confirm="Risk değerlendirmesi yürürlüğe alınıp imzalanarak kilitlensin mi?">
+                                İmzala &amp; Kilitle
+                            </x-filament::button>
+                        @else
+                            <x-filament::badge color="success" icon="heroicon-m-lock-closed">İmzalı &amp; Kilitli</x-filament::badge>
+                        @endunless
+                        <x-filament::button size="sm" color="danger" icon="heroicon-o-paper-airplane"
+                            wire:click="kaydedilenTebligGonder"
+                            wire:confirm="Bu risk değerlendirmesi işverenin resmi Tebliğ Kutusu'na SHA-256 doğrulama özetiyle gönderilsin mi?">
+                            İşveren Tebliğ Kutusu'na Gönder
+                        </x-filament::button>
+                    </div>
+                </div>
+            @endif
         </x-filament::section>
     @endif
 
@@ -1450,10 +1504,12 @@
         <div style="font-size:.8rem;font-weight:600;color:rgb(100 116 139)">Adım {{ $adim }} / 6</div>
         <div>
             @if ($adim === 6)
-                <x-filament::button color="primary" size="lg" icon="heroicon-o-check-circle" wire:click="kaydet" :disabled="! $this->tumMaddelerPuanli()">
-                    Risk Değerlendirmesini Kaydet
-                </x-filament::button>
-            @elseif ($adim < 6 && ! ($adim === 3 && in_array($yontemSecim, ['ai', 'sablon', 'excel'], true)))
+                @unless ($this->hekimMi() || $kaydedilenRdId)
+                    <x-filament::button color="primary" size="lg" icon="heroicon-o-check-circle" wire:click="kaydet" :disabled="! $this->tumMaddelerPuanli()">
+                        Risk Değerlendirmesini Kaydet
+                    </x-filament::button>
+                @endunless
+            @elseif ($adim < 6 && ! ($adim === 3 && in_array($yontemSecim, ['ai', 'sablon', 'excel', 'pdf'], true)))
                 <x-filament::button icon="heroicon-o-chevron-right" icon-position="after"
                     wire:click="ileri" :disabled="! $this->adimGecerli($adim)">
                     {{ $ileriEtiket[$adim] ?? 'İleri' }}

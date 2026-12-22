@@ -37,7 +37,7 @@ class RamakKalaDofDonusturucu
 {
     public static function uzmanYetkiliMi(?User $uzman, int $companyId): bool
     {
-        if (! $uzman instanceof User || ! $uzman->aktif) {
+        if (! $uzman instanceof User || ! $uzman->aktif || $uzman->hekimMi()) {
             return false;
         }
 

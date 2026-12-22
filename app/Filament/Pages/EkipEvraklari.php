@@ -71,9 +71,62 @@ class EkipEvraklari extends Page
                     $q->where('user_id', $this->kullaniciId);
                 }
             })
-            ->with(['firma' => fn ($q) => $q->withoutGlobalScopes()->with('user')])
+            ->with([
+                'firma' => fn ($q) => $q->withoutGlobalScopes()->with('user'),
+                'maddeler:id,risk_degerlendirmesi_id,bolum',
+            ])
             ->latest('rapor_tarihi')
             ->get();
+    }
+
+    /**
+     * Paylaşılan risk değerlendirmesi kartında firma adının yanında gösterilecek
+     * Bölüm / Birim / Kapsam özeti (benzer başlıklı kartların kolay ayırt edilmesi için).
+     */
+    public function rdKapsamEtiketi(RiskDegerlendirmesi $rd): ?string
+    {
+        $parcalar = [];
+
+        if (filled($rd->proje_adi)) {
+            $parcalar[] = trim((string) $rd->proje_adi);
+        }
+
+        if (filled($rd->kapsam_notu)) {
+            $parcalar[] = \Illuminate\Support\Str::limit(trim((string) $rd->kapsam_notu), 75);
+        }
+
+        $bolumler = $rd->maddeler
+            ->pluck('bolum')
+            ->map(fn ($b) => trim((string) $b))
+            ->filter()
+            ->unique()
+            ->values();
+
+        if ($bolumler->isNotEmpty()) {
+            $ilkUc = $bolumler->take(3)->implode(', ');
+            $kalan = $bolumler->count() - 3;
+            $parcalar[] = 'Bölüm: '.$ilkUc.($kalan > 0 ? " (+{$kalan})" : '');
+        }
+
+        return $parcalar !== [] ? implode(' · ', $parcalar) : null;
+    }
+
+    /** Paylaşılan ADEP kartında firma adının yanında gösterilecek Birim / Kapsam özeti. */
+    public function adepKapsamEtiketi(AcilDurumPlani $p): ?string
+    {
+        $parcalar = [];
+
+        if (filled($p->birim ?? null)) {
+            $parcalar[] = trim((string) $p->birim);
+        }
+        if (filled($p->proje_adi ?? null)) {
+            $parcalar[] = trim((string) $p->proje_adi);
+        }
+        if (filled($p->firma?->nace_aciklama)) {
+            $parcalar[] = \Illuminate\Support\Str::limit(trim((string) $p->firma->nace_aciklama), 60);
+        }
+
+        return $parcalar !== [] ? implode(' · ', $parcalar) : null;
     }
 
     /** @return Collection<int, AcilDurumPlani> */

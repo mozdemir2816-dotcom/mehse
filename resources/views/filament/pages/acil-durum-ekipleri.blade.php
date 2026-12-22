@@ -15,16 +15,24 @@
     @include('filament.pages.partials.acil-slate-stil')
     <div style="font-size:.85rem;color:rgb(107 114 128);margin-top:-.75rem">Söndürme, kurtarma, koruma, ilk yardım, tahliye ve haberleşme ekipleri ile destek elemanı görevlendirmeleri.</div>
 
+    @if ($this->hekimMi())
+        <div style="padding:.65rem .9rem;border-radius:.6rem;background:rgb(37 99 235 / .08);border:1px solid rgb(37 99 235 / .3);font-size:.82rem;color:#1e3a8a">
+            🩺 <strong>Salt Okunur Görünüm (İşyeri Hekimi):</strong> Atandığınız işyerlerinin acil durum ekiplerini ve ilkyardımcı kontenjanını inceleyebilir, PDF/Excel çıktılarını indirebilirsiniz.
+        </div>
+    @endif
+
     @include('filament.pages.partials.eksik-firmalar', ['kriterAnahtari' => 'acil_durum_destek'])
 
     <div style="display:flex;flex-wrap:wrap;gap:.4rem">
         @if ($firma)
-            <x-filament::button size="sm" color="warning" icon="heroicon-o-bolt" wire:click="otomatikDagit" wire:loading.attr="disabled" wire:target="otomatikDagit" :disabled="$this->ekipler->isEmpty()"
-                tooltip="Lideri olmayan ekipte ilk asıl üyeyi lider yapar; yedeği olmayan ekibe görevi olmayan çalışanlardan 1 yedek atar">⚡ Otomatik Dağıt & Lider Ata</x-filament::button>
-            <x-filament::button size="sm" icon="heroicon-o-user-plus" wire:click="mountAction('uyeEkle')" :disabled="$this->ekipler->isEmpty()">Destek Elemanı Ekle</x-filament::button>
-            <x-filament::button size="sm" color="gray" icon="heroicon-o-plus" wire:click="mountAction('yeniEkip')">Yeni Ekip</x-filament::button>
-            <x-filament::button size="sm" color="gray" icon="heroicon-o-squares-plus" wire:click="temelEkipler">Temel Ekipleri Oluştur</x-filament::button>
-            <x-filament::button size="sm" color="gray" icon="heroicon-o-arrow-uturn-left" wire:click="$toggle('silinenlerAcik')">Silinenleri Geri Al</x-filament::button>
+            @unless ($this->hekimMi())
+                <x-filament::button size="sm" color="warning" icon="heroicon-o-bolt" wire:click="otomatikDagit" wire:loading.attr="disabled" wire:target="otomatikDagit" :disabled="$this->ekipler->isEmpty()"
+                    tooltip="Lideri olmayan ekipte ilk asıl üyeyi lider yapar; yedeği olmayan ekibe görevi olmayan çalışanlardan 1 yedek atar">⚡ Otomatik Dağıt & Lider Ata</x-filament::button>
+                <x-filament::button size="sm" icon="heroicon-o-user-plus" wire:click="mountAction('uyeEkle')" :disabled="$this->ekipler->isEmpty()">Destek Elemanı Ekle</x-filament::button>
+                <x-filament::button size="sm" color="gray" icon="heroicon-o-plus" wire:click="mountAction('yeniEkip')">Yeni Ekip</x-filament::button>
+                <x-filament::button size="sm" color="gray" icon="heroicon-o-squares-plus" wire:click="temelEkipler">Temel Ekipleri Oluştur</x-filament::button>
+                <x-filament::button size="sm" color="gray" icon="heroicon-o-arrow-uturn-left" wire:click="$toggle('silinenlerAcik')">Silinenleri Geri Al</x-filament::button>
+            @endunless
             <x-filament::button size="sm" color="gray" icon="heroicon-o-arrow-down-tray" wire:click="excel">Excel</x-filament::button>
             <x-filament::button size="sm" color="gray" icon="heroicon-o-document-arrow-down" wire:click="pdf">PDF</x-filament::button>
             <x-filament::button size="sm" color="gray" icon="heroicon-o-document-text" wire:click="tebellugPdf" :disabled="$this->ekipler->flatMap->uyeler->isEmpty()"
@@ -86,6 +94,22 @@
                     </div>
                 @endforeach
             </x-filament::section>
+        @endif
+
+        @if (($o['pasif_sayisi'] ?? 0) > 0)
+            <div style="border:1px solid rgb(220 38 38 / .5);border-left:4px solid rgb(220 38 38);border-radius:.6rem;padding:.65rem .95rem;background:rgb(254 242 242)">
+                <div style="font-weight:700;font-size:.85rem;color:#991b1b;margin-bottom:.25rem">
+                    ⛔ Pasif / İşten Ayrılmış Ekip Üyesi Uyarısı ({{ $o['pasif_sayisi'] }} kişi)
+                </div>
+                <div style="font-size:.78rem;color:#7f1d1d">
+                    Aşağıdaki çalışanlar pasife alındığı için yasal asgari ekip sayısından <strong>otomatik düşüldü</strong>. Yerlerine aktif çalışan atayıp bu kayıtları ekipten çıkarın:
+                </div>
+                <ul style="margin:.3rem 0 0;padding-left:1.1rem;font-size:.78rem;color:#7f1d1d;list-style:disc">
+                    @foreach ($o['pasif_uyeler'] as $pu)
+                        <li><strong>{{ $pu['ad_soyad'] }}</strong> — {{ $pu['ekip'] }}</li>
+                    @endforeach
+                </ul>
+            </div>
         @endif
 
         @if ($o['oneriler'])
@@ -159,7 +183,9 @@
                 <div style="text-align:center;padding:1rem">
                     <div style="font-weight:700">Bu işyerinde henüz acil durum ekibi yok</div>
                     <div style="font-size:.8rem;color:rgb(107 114 128);margin:.3rem 0 .8rem">Söndürme, kurtarma, koruma, ilk yardım, tahliye ve haberleşme ekiplerini tek tıkla oluşturun.</div>
-                    <x-filament::button size="sm" wire:click="temelEkipler">Temel Ekipleri Oluştur</x-filament::button>
+                    @unless ($this->hekimMi())
+                        <x-filament::button size="sm" wire:click="temelEkipler">Temel Ekipleri Oluştur</x-filament::button>
+                    @endunless
                 </div>
             </x-filament::section>
         @else
@@ -174,24 +200,31 @@
                             </div>
                             <span style="font-size:.75rem;font-weight:700;padding:.1rem .5rem;border-radius:9999px;color:{{ $durumRenk[$d['durum']] }};background:color-mix(in srgb, {{ $durumRenk[$d['durum']] }} 12%, transparent)">{{ $durumAd[$d['durum']] }}</span>
                         </div>
-                        <div style="font-size:.75rem">Asıl: <strong>{{ $d['asil'] }}</strong> · Yedek: <strong>{{ $d['yedek'] }}</strong> · Min: <strong>{{ $d['min'] }}</strong></div>
+                        <div style="font-size:.75rem">Asıl: <strong>{{ $d['asil'] }}</strong> · Yedek: <strong>{{ $d['yedek'] }}</strong> · Min: <strong>{{ $d['min'] }}</strong>@if (($d['pasif_sayisi'] ?? 0) > 0) · <span style="color:#dc2626;font-weight:700">{{ $d['pasif_sayisi'] }} pasif</span>@endif</div>
                         <div class="mehse-soluk">Lider: {{ $d['lider'] ?: '—' }}</div>
                         @if ($e->uyeler->isNotEmpty())
                             <div style="font-size:.75rem;line-height:1.5">
                                 @foreach ($e->uyeler as $u)
-                                    @php $yedek = $u->uyelik === 'yedek'; @endphp
-                                    <div wire:key="kart-uye-{{ $u->id }}" style="display:flex;align-items:center;gap:.3rem;padding:.1rem 0">
-                                        <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">@if ($u->lider)<span title="Ekip lideri">👑</span> @endif{{ $u->ad_soyad }}</span>
+                                    @php $yedek = $u->uyelik === 'yedek'; $pasif = \App\Support\AcilEkipDurumu::pasifUyeMi($u); @endphp
+                                    <div wire:key="kart-uye-{{ $u->id }}" style="display:flex;align-items:center;gap:.3rem;padding:.1rem 0;{{ $pasif ? 'opacity:.7;' : '' }}">
+                                        <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;{{ $pasif ? 'text-decoration:line-through;color:#991b1b;' : '' }}">@if ($u->lider)<span title="Ekip lideri">👑</span> @endif{{ $u->ad_soyad }}</span>
+                                        @if ($pasif)
+                                            <span style="flex:none;font-size:.66rem;font-weight:700;padding:0 .35rem;border-radius:9999px;color:#b91c1c;background:rgb(220 38 38 / .14)" title="Pasif çalışan — asgari ekip sayısından düşüldü">Pasif</span>
+                                        @endif
                                         <span style="flex:none;font-size:.68rem;font-weight:700;padding:0 .35rem;border-radius:9999px;{{ $yedek ? 'color:rgb(107 114 128);background:rgb(107 114 128 / .12)' : 'color:rgb(15 118 110);background:rgb(13 148 136 / .12)' }}">{{ $yedek ? 'Yedek' : 'Asıl' }}</span>
-                                        @unless ($u->lider)
-                                            <button type="button" wire:click="liderYap({{ $u->id }})" title="{{ $u->ad_soyad }} ekip lideri yapılsın" aria-label="{{ $u->ad_soyad }} lider yap"
-                                                style="flex:none;font-size:.68rem;padding:0 .3rem;border:1px solid rgb(107 114 128 / .3);border-radius:.3rem;background:none;cursor:pointer">👑 Lider Yap</button>
+                                        @unless ($this->hekimMi())
+                                            @unless ($u->lider || $pasif)
+                                                <button type="button" wire:click="liderYap({{ $u->id }})" title="{{ $u->ad_soyad }} ekip lideri yapılsın" aria-label="{{ $u->ad_soyad }} lider yap"
+                                                    style="flex:none;font-size:.68rem;padding:0 .3rem;border:1px solid rgb(107 114 128 / .3);border-radius:.3rem;background:none;cursor:pointer">👑 Lider Yap</button>
+                                            @endunless
                                         @endunless
                                         <span style="width:.5rem;height:.5rem;border-radius:9999px;flex:none;background:{{ $belgeRenk[$u->belgeDurumu()] }}" title="{{ AcilEkipUyesi::BELGE_DURUMLARI[$u->belgeDurumu()] }}"></span>
-                                        <button type="button" wire:click="mountAction('uyeDuzenle', { id: {{ $u->id }} })" title="{{ $u->ad_soyad }} düzenle" aria-label="{{ $u->ad_soyad }} düzenle"
-                                            style="flex:none;font-size:.75rem;padding:0 .25rem;border:1px solid rgb(107 114 128 / .3);border-radius:.3rem;background:none;cursor:pointer">✎</button>
-                                        <button type="button" wire:click="uyeSil({{ $u->id }})" wire:confirm="{{ $u->ad_soyad }} ekipten çıkarılsın mı? (Geri alınabilir)" title="{{ $u->ad_soyad }} ekipten çıkar" aria-label="{{ $u->ad_soyad }} sil"
-                                            style="flex:none;font-size:.75rem;padding:0 .25rem;border:1px solid rgb(220 38 38 / .4);color:rgb(185 28 28);border-radius:.3rem;background:none;cursor:pointer">✕</button>
+                                        @unless ($this->hekimMi())
+                                            <button type="button" wire:click="mountAction('uyeDuzenle', { id: {{ $u->id }} })" title="{{ $u->ad_soyad }} düzenle" aria-label="{{ $u->ad_soyad }} düzenle"
+                                                style="flex:none;font-size:.75rem;padding:0 .25rem;border:1px solid rgb(107 114 128 / .3);border-radius:.3rem;background:none;cursor:pointer">✎</button>
+                                            <button type="button" wire:click="uyeSil({{ $u->id }})" wire:confirm="{{ $u->ad_soyad }} ekipten çıkarılsın mı? (Geri alınabilir)" title="{{ $u->ad_soyad }} ekipten çıkar" aria-label="{{ $u->ad_soyad }} sil"
+                                                style="flex:none;font-size:.75rem;padding:0 .25rem;border:1px solid rgb(220 38 38 / .4);color:rgb(185 28 28);border-radius:.3rem;background:none;cursor:pointer">✕</button>
+                                        @endunless
                                     </div>
                                 @endforeach
                             </div>
@@ -205,11 +238,13 @@
                                 <x-filament::button size="xs" color="gray" wire:click="atamaWord({{ $e->id }})">Word</x-filament::button>
                             </div>
                         @endif
-                        <div style="display:flex;gap:.3rem;margin-top:auto;padding-top:.3rem">
-                            <x-filament::button size="xs" color="gray" icon="heroicon-o-user-plus" wire:click="mountAction('uyeEkle', { ekip: {{ $e->id }} })">Üye</x-filament::button>
-                            <x-filament::button size="xs" color="gray" icon="heroicon-o-pencil" wire:click="mountAction('ekipDuzenle', { id: {{ $e->id }} })">Düzenle</x-filament::button>
-                            <x-filament::button size="xs" color="danger" icon="heroicon-o-trash" wire:click="ekipSil({{ $e->id }})" wire:confirm="{{ $e->ad }} silinsin mi? (Geri alınabilir)">Sil</x-filament::button>
-                        </div>
+                        @unless ($this->hekimMi())
+                            <div style="display:flex;gap:.3rem;margin-top:auto;padding-top:.3rem">
+                                <x-filament::button size="xs" color="gray" icon="heroicon-o-user-plus" wire:click="mountAction('uyeEkle', { ekip: {{ $e->id }} })">Üye</x-filament::button>
+                                <x-filament::button size="xs" color="gray" icon="heroicon-o-pencil" wire:click="mountAction('ekipDuzenle', { id: {{ $e->id }} })">Düzenle</x-filament::button>
+                                <x-filament::button size="xs" color="danger" icon="heroicon-o-trash" wire:click="ekipSil({{ $e->id }})" wire:confirm="{{ $e->ad }} silinsin mi? (Geri alınabilir)">Sil</x-filament::button>
+                            </div>
+                        @endunless
                     </div>
                 @endforeach
             </div>
@@ -232,9 +267,13 @@
                         <thead><tr><th style="{{ $th }}">Ad Soyad</th><th style="{{ $th }}">Ekip</th><th style="{{ $th }}">Üyelik</th><th style="{{ $th }}">Görev</th><th style="{{ $th }}">Vardiya</th><th style="{{ $th }}">Belge</th><th style="{{ $th }}">Bitiş</th><th style="{{ $th }}"></th></tr></thead>
                         <tbody>
                             @forelse ($this->uyeler as $u)
-                                @php $bd = $u->belgeDurumu(); @endphp
-                                <tr wire:key="uye-{{ $u->id }}">
-                                    <td style="{{ $td }}"><strong>{{ $u->ad_soyad }}</strong>@if ($u->lider) <span style="color:rgb(15 118 110);font-size:.75rem">★ Lider</span>@endif</td>
+                                @php $bd = $u->belgeDurumu(); $pasif = \App\Support\AcilEkipDurumu::pasifUyeMi($u); @endphp
+                                <tr wire:key="uye-{{ $u->id }}" @if ($pasif) style="background:rgb(254 242 242 / .65)" @endif>
+                                    <td style="{{ $td }}">
+                                        <strong @if ($pasif) style="text-decoration:line-through;color:#991b1b" @endif>{{ $u->ad_soyad }}</strong>
+                                        @if ($pasif) <span style="font-size:.7rem;font-weight:700;padding:0 .35rem;border-radius:9999px;color:#b91c1c;background:rgb(220 38 38 / .14)">Pasif Çalışan</span>@endif
+                                        @if ($u->lider && ! $pasif) <span style="color:rgb(15 118 110);font-size:.75rem">★ Lider</span>@endif
+                                    </td>
                                     <td style="{{ $td }}">{{ $u->ekip?->ad }}</td>
                                     <td style="{{ $td }}">{{ $u->uyelikEtiketi() }}</td>
                                     <td style="{{ $td }}">{{ collect([$u->gorev, $u->bolum])->filter()->implode(' / ') ?: '—' }}</td>
@@ -243,8 +282,10 @@
                                     <td style="{{ $td }}">{{ $u->belgeBitisTarihi()?->format('d.m.Y') ?? '—' }}</td>
                                     <td style="{{ $td }};white-space:nowrap">
                                         <x-filament::button size="xs" color="gray" icon="heroicon-o-document-text" wire:click="tebellugPdf({{ $u->id }})" tooltip="Bu üyenin tebellüğ belgesi">Tebellüğ</x-filament::button>
-                                        <x-filament::button size="xs" color="gray" wire:click="mountAction('uyeDuzenle', { id: {{ $u->id }} })">Düzenle</x-filament::button>
-                                        <x-filament::button size="xs" color="danger" wire:click="uyeSil({{ $u->id }})" wire:confirm="{{ $u->ad_soyad }} ekipten çıkarılsın mı? (Geri alınabilir)">Sil</x-filament::button>
+                                        @unless ($this->hekimMi())
+                                            <x-filament::button size="xs" color="gray" wire:click="mountAction('uyeDuzenle', { id: {{ $u->id }} })">Düzenle</x-filament::button>
+                                            <x-filament::button size="xs" color="danger" wire:click="uyeSil({{ $u->id }})" wire:confirm="{{ $u->ad_soyad }} ekipten çıkarılsın mı? (Geri alınabilir)">Sil</x-filament::button>
+                                        @endunless
                                     </td>
                                 </tr>
                             @empty

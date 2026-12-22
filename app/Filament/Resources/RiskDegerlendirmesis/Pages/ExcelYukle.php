@@ -38,8 +38,15 @@ class ExcelYukle extends Page
     /** Doluysa yeni kayıt açılmaz: Excel bu değerlendirmenin sonuna eklenir (?degerlendirme=ID). */
     public ?int $degerlendirme_id = null;
 
+    public static function canAccess(array $parameters = []): bool
+    {
+        return parent::canAccess($parameters) && ! (\Filament\Facades\Filament::auth()->user()?->hekimMi() ?? false);
+    }
+
     public function mount(): void
     {
+        abort_if(\Filament\Facades\Filament::auth()->user()?->hekimMi(), 403);
+
         $id = (int) request()->query('degerlendirme');
 
         if ($id) {

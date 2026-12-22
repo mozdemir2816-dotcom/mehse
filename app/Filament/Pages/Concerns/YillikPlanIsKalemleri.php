@@ -46,6 +46,8 @@ trait YillikPlanIsKalemleri
     /** İşyerinde yapılan bir iş kalemini seç / kaldır. */
     public function isKalemiToggle(string $anahtar): void
     {
+        abort_if($this->hekimMi(), 403);
+
         $tumu = IsKalemiKutuphanesi::tumu();
         if (! $tumu->has($anahtar)) {
             return;
@@ -72,6 +74,8 @@ trait YillikPlanIsKalemleri
      */
     public function isKalemleriniPlanaUygula(): void
     {
+        abort_if($this->hekimMi(), 403);
+
         $p = $this->plan();
         if (! $p || ! $this->firma) {
             return;
@@ -147,6 +151,8 @@ trait YillikPlanIsKalemleri
     /** Firmayı "yalnız bu firmaya özel" yalıtımına alır veya tekrar sektör grubuna dahil eder. */
     public function firmaOzelDurumuDegistir(bool $ozel): void
     {
+        abort_if($this->hekimMi(), 403);
+
         if (! $this->firma) {
             return;
         }

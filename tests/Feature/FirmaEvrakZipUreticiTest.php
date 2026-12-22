@@ -46,6 +46,24 @@ class FirmaEvrakZipUreticiTest extends TestCase
         $this->assertTrue(collect($secenekler)->contains(fn ($v) => str_contains($v, 'DÖF Raporu')));
     }
 
+    public function test_taslak_risk_yalniz_elle_indirme_listesinde_gorunur(): void
+    {
+        $firma = Firma::factory()->for($this->uzman)->create();
+        $taslak = RiskDegerlendirmesi::create(['firma_id' => $firma->id, 'yontem' => 'matris_5x5', 'rapor_tarihi' => now()]);
+        $arsiv = RiskDegerlendirmesi::create(['firma_id' => $firma->id, 'yontem' => 'matris_5x5', 'rapor_tarihi' => now(), 'durum' => 'arsiv']);
+
+        $secenekler = FirmaEvrakZipUretici::secenekler($firma);
+        $anahtar = RiskDegerlendirmesi::class.':'.$taslak->id;
+
+        $this->assertSame([$anahtar], array_keys($secenekler));
+        $this->assertStringContainsString('TASLAK', $secenekler[$anahtar]);
+        $this->assertCount(1, FirmaEvrakZipUretici::icerikler($firma, [$anahtar, RiskDegerlendirmesi::class.':'.$arsiv->id]));
+
+        // İşveren listesi, tek PDF indirme ve teftiş yolu taslağı vermez.
+        $this->assertSame([], FirmaEvrakZipUretici::liste($firma));
+        $this->assertNull(FirmaEvrakZipUretici::pdf($firma, $anahtar));
+    }
+
     public function test_secenek_yoksa_bos_dizi_doner(): void
     {
         $firma = Firma::factory()->for($this->uzman)->create();

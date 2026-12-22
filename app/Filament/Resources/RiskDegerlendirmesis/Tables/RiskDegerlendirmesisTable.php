@@ -66,19 +66,22 @@ class RiskDegerlendirmesisTable
             ])
             ->defaultGroup('firma.unvan')
             ->recordActions([
-                EditAction::make(),
+                EditAction::make()
+                    ->label(fn () => \Filament\Facades\Filament::auth()->user()?->hekimMi() ? 'Görüntüle' : 'Düzenle')
+                    ->icon(fn () => \Filament\Facades\Filament::auth()->user()?->hekimMi() ? 'heroicon-o-eye' : 'heroicon-m-pencil-square'),
                 ActionGroup::make([
                     // 02.11.2026: işverene WhatsApp ile risk raporu (30 günlük imzalı PDF bağlantısı); cep telefonu yoksa gizli.
                     Action::make('whatsapp')->label('WhatsApp')->icon('heroicon-o-chat-bubble-left-right')->color('success')
-                        ->visible(fn (RiskDegerlendirmesi $record) => IsverenWhatsApp::telefon($record->firma) !== null)
+                        ->visible(fn (RiskDegerlendirmesi $record) => ! (\Filament\Facades\Filament::auth()->user()?->hekimMi() ?? false) && IsverenWhatsApp::telefon($record->firma) !== null)
                         ->action(fn (RiskDegerlendirmesi $record, $livewire) => $livewire->js('window.open('.json_encode(IsverenWhatsApp::url($record->firma, IsverenWhatsApp::riskMesaji($record))).', "_blank")')),
                     // 13.11.2026: firma/birim başına tek yürürlükteki değerlendirme; öncekiler arşive alınır.
                     Action::make('yururlugeAl')->label('Yürürlüğe al')->icon('heroicon-o-check-badge')->color('success')
-                        ->visible(fn (RiskDegerlendirmesi $record) => $record->durum !== 'yayinlandi')
+                        ->visible(fn (RiskDegerlendirmesi $record) => ! (\Filament\Facades\Filament::auth()->user()?->hekimMi() ?? false) && $record->durum !== 'yayinlandi')
                         ->requiresConfirmation()
                         ->modalHeading('Yürürlüğe al')
                         ->modalDescription('Bu değerlendirme firmanın geçerli risk değerlendirmesi olur; aynı firma / birim için yürürlükteki önceki değerlendirme arşive alınır.')
                         ->action(function (RiskDegerlendirmesi $record): void {
+                            abort_if(\Filament\Facades\Filament::auth()->user()?->hekimMi(), 403);
                             $record->yururlugeAl();
                             Notification::make()->title($record->belge_no.' yürürlüğe alındı')->success()->send();
                         }),
@@ -86,6 +89,7 @@ class RiskDegerlendirmesisTable
                         ->label('Yeni Revizyon Aç (Kopyala)')
                         ->icon('heroicon-o-document-duplicate')
                         ->color('warning')
+                        ->visible(fn () => ! (\Filament\Facades\Filament::auth()->user()?->hekimMi() ?? false))
                         ->modalHeading('Mevcut Maddeleri Kopyalayarak Yeni Revizyon Aç')
                         ->modalDescription('Bu değerlendirmedeki tüm risk maddeleri korunarak bir sonraki revizyon taslak olarak açılır; önceki sürüm aynen saklanır.')
                         ->schema([
@@ -95,6 +99,7 @@ class RiskDegerlendirmesisTable
                                 ->maxLength(200),
                         ])
                         ->action(function (RiskDegerlendirmesi $record, array $data): void {
+                            abort_if(\Filament\Facades\Filament::auth()->user()?->hekimMi(), 403);
                             $yeni = $record->yeniVersiyonAc($data['neden'] ?? null);
                             Notification::make()
                                 ->title($yeni->belge_no.' (v'.$yeni->revizyon_no.') açıldı')
@@ -103,13 +108,15 @@ class RiskDegerlendirmesisTable
                                 ->send();
                         }),
                     DeleteAction::make()
-                        ->visible(fn (RiskDegerlendirmesi $record) => ! $record->kilitliMi()),
-                ]),
+                        ->visible(fn (RiskDegerlendirmesi $record) => ! (\Filament\Facades\Filament::auth()->user()?->hekimMi() ?? false) && ! $record->kilitliMi()),
+                ])->visible(fn () => ! (\Filament\Facades\Filament::auth()->user()?->hekimMi() ?? false)),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
                     DeleteBulkAction::make()
+                        ->visible(fn () => ! (\Filament\Facades\Filament::auth()->user()?->hekimMi() ?? false))
                         ->action(function (\Illuminate\Database\Eloquent\Collection $records): void {
+                            abort_if(\Filament\Facades\Filament::auth()->user()?->hekimMi(), 403);
                             $records->reject(fn (RiskDegerlendirmesi $r) => $r->kilitliMi())->each->delete();
                         }),
                 ]),

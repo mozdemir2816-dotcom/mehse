@@ -153,6 +153,65 @@ class RiskMaddesi extends Model
     }
 
     /**
+     * PDF çıktısında OCR/yazım hatalarını ("rõlesi" → "rölesi", "uyan" → "uyarı") ve
+     * satır sonu taşmalarını temizler; veritabanındaki ham kaydı silmez/değiştirmez.
+     */
+    public static function pdfMetinTemizle(?string $metin): string
+    {
+        $s = trim((string) $metin);
+        if ($s === '') {
+            return '';
+        }
+
+        $s = str_replace(
+            ['rõlesi', 'Rõlesi', 'rôlesi', 'Rôlesi', 'rõle', 'Rõle'],
+            ['rölesi', 'Rölesi', 'rölesi', 'Rölesi', 'röle', 'Röle'],
+            $s,
+        );
+
+        // "uyan levhası / işareti / ikazı / sistemi / etiketi / lambası / sesi" → "uyarı ..."
+        $s = (string) preg_replace(
+            '/\buyan(?=\s+(?:levha|işaret|isaret|ikaz|sistem|etiket|lamba|ses|şerit|serit|band|bant|yazı|yazi|ışık|isik|siren))/iu',
+            'uyarı',
+            $s,
+        );
+        $s = (string) preg_replace('/\bUyan(?=\s+(?:levha|işaret|isaret|ikaz|sistem|etiket|lamba|ses|şerit|serit|band|bant|yazı|yazi|ışık|isik|siren))/u', 'Uyarı', $s);
+
+        return (string) preg_replace('/[ \t]{2,}/', ' ', $s);
+    }
+
+    /**
+     * Kazı/ekipman maddelerinde her satırın altına tekrar eden uzun "Makina Emniyeti Yön..."
+     * şablon notunu PDF hücresinde sadeleştirir ve OCR yazım hatalarını temizler.
+     */
+    public static function pdfKisaMevzuat(?string $mevzuat): string
+    {
+        $s = self::pdfMetinTemizle($mevzuat);
+        if ($s === '') {
+            return '';
+        }
+
+        $s = (string) preg_replace(
+            '/Makina\s+Emniyeti\s+Yönetmeliği(?:\s*\(2006\/42\/AT\))?\s*[:;,\-–]?\s*/iu',
+            'Makina Emn. Yön.: ',
+            $s,
+        );
+        $s = (string) preg_replace(
+            '/Makina\s+Emniyeti\s+Yön\.?\s*:\s*/iu',
+            'Makina Emn. Yön.: ',
+            $s,
+        );
+        $s = (string) preg_replace(
+            '/İş\s+Ekipmanlarının\s+Kullanımında\s+Sağlık\s+ve\s+Güvenlik\s+Şartları\s+Yönetmeliği/iu',
+            'İş Ekipmanları Yön.',
+            $s,
+        );
+        $s = (string) preg_replace('/^(Makina Emn\. Yön\.: ){2,}/u', 'Makina Emn. Yön.: ', $s);
+
+        return \Illuminate\Support\Str::limit(trim($s, " \t\n\r\0\x0B:;,-"), 110);
+    }
+
+    /**
      * Çıktıda (PDF / Excel / Word) gösterilen termin: elle yazılmışsa olduğu gibi; boş ya da sistemin
      * otomatik koyduğu bir değerse güncel risk düzeyine göre yeniden (eski kayıtlarda ÇY maddeye
      * "SÜREKLİ" basılıyordu — 02.11.2026).

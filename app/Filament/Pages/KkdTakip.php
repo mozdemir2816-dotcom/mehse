@@ -156,6 +156,19 @@ class KkdTakip extends Page
         unset($this->zimmetler);
     }
 
+    private function pasifCalisanEngeli(mixed $calisanId): bool
+    {
+        if (blank($calisanId) || ! $this->firma->calisanlar()->whereKey($calisanId)->where('aktif', false)->exists()) {
+            return false;
+        }
+
+        Notification::make()->title('Pasif çalışana KKD zimmetlenemez')
+            ->body('Üzerindeki KKD\'leri iade alın; yeni teslim için çalışanı yeniden aktif yapın.')
+            ->danger()->send();
+
+        return true;
+    }
+
     private function yenile(): void
     {
         unset($this->tumZimmetler, $this->zimmetler, $this->stokKartlari, $this->ozet);
@@ -368,6 +381,10 @@ class KkdTakip extends Page
             ])
             ->schema(fn () => $this->zimmetSemasi(false))
             ->action(function (array $data): void {
+                if ($this->pasifCalisanEngeli($data['calisan_id'] ?? null)) {
+                    return;
+                }
+
                 if (! empty($data['kkd_stok_karti_id'])) {
                     $kart = $this->firma->kkdStokKartlari()->find((int) $data['kkd_stok_karti_id']);
                     $vade = $kart?->vade();
@@ -732,6 +749,9 @@ class KkdTakip extends Page
         }
         $t = \App\Models\KkdTalebi::where('firma_id', $this->firma->id)->with('calisan')->find($id);
         if (! $t) {
+            return;
+        }
+        if ($durum === 'teslim_edildi' && $this->pasifCalisanEngeli($t->calisan_id)) {
             return;
         }
         $oncekiDurum = $t->durum;

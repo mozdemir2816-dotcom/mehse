@@ -27,6 +27,52 @@ class RiskMaddeMukerrer
         return implode('|', $parcalar);
     }
 
+    /**
+     * Şablon / Hızlı Kurulum tekilleştirme kimliği: tehlike + faaliyet (noktalama/boşluk/büyük-küçük harf farkı yok sayılarak).
+     * Aynı sektörde veya aynı makinede aynı tehlike+faaliyet çifti farklı bölüm adlarıyla da gelse tekilleştirilir.
+     */
+    public static function tehlikeFaaliyetKimlik(array $m): string
+    {
+        $norm = static function (string $s): string {
+            $k = mb_strtolower(strtr(trim($s), ['I' => 'ı', 'İ' => 'i']), 'UTF-8');
+            $k = preg_replace('/[^\p{L}\p{N}\s]+/u', ' ', $k) ?? $k;
+
+            return trim(preg_replace('/\s+/u', ' ', $k) ?? $k);
+        };
+
+        $tehlike = $norm((string) ($m['tehlike'] ?? ''));
+        $faaliyet = $norm((string) ($m['faaliyet'] ?? ''));
+
+        return $tehlike === '' ? '' : $tehlike.'|'.$faaliyet;
+    }
+
+    /**
+     * Aday madde mevcut listede (tehlike_id, tam kimlik veya tehlike+faaliyet benzerliğiyle) zaten var mı?
+     *
+     * @param  array<int|string, array<string, mixed>>  $liste
+     * @param  array<string, mixed>  $aday
+     */
+    public static function mevcutMu(array $liste, array $aday): bool
+    {
+        $adayTehlikeId = is_numeric($aday['tehlike_id'] ?? null) ? (int) $aday['tehlike_id'] : null;
+        $adayTam = static::kimlik($aday);
+        $adayTf = static::tehlikeFaaliyetKimlik($aday);
+
+        foreach ($liste as $m) {
+            if ($adayTehlikeId !== null && is_numeric($m['tehlike_id'] ?? null) && (int) $m['tehlike_id'] === $adayTehlikeId) {
+                return true;
+            }
+            if (static::kimlik($m) === $adayTam) {
+                return true;
+            }
+            if ($adayTf !== '' && static::tehlikeFaaliyetKimlik($m) === $adayTf) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /** Satırın doluluk puanı — hangisinin kalacağını belirler. */
     private static function doluluk(array $m): int
     {

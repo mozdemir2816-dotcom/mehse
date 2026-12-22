@@ -58,6 +58,11 @@
                 {!! $sayi($r['yuksek'], 'Yaklaşım 3-4', '#b45309') !!}
                 {!! $sayi($r['cmr'], 'CMR', '#dc2626') !!}
             </div>
+            @if (($r['bekleyen'] ?? 0) > 0)
+                <div style="font-size:.78rem;padding:.45rem .65rem;border-radius:.5rem;border:1px solid rgb(217 119 6 / .4);background:rgb(217 119 6 / .08);color:var(--mt-uyari-koyu, #92400e);font-weight:600">
+                    ⚠️ {{ $r['bekleyen'] }} ürün değerlendirme bekliyor
+                </div>
+            @endif
             <x-filament::button tag="a" :href="$this->adres(\App\Filament\Pages\KimyasalRiskDegerlendirmesi::class)" icon="heroicon-o-arrow-right" icon-position="after" color="gray" style="margin-top:auto">Risk Değerlendirmesini Aç</x-filament::button>
         </div>
 

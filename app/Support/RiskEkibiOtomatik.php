@@ -56,7 +56,19 @@ class RiskEkibiOtomatik
             $temsilci = [['ad_soyad' => $aday['ad_soyad'], 'gorev' => $aday['unvan'] ?? null]];
         }
 
+        $isverenAdi = trim((string) ($firma->isveren_vekili ?: $firma->isveren_ad));
+        $isveren = $isverenAdi !== '' ? [[
+            'ad_soyad' => $isverenAdi,
+            'tc' => null,
+            'gorev' => filled($firma->isveren_vekili) ? 'İşveren Vekili' : 'İşveren',
+            'bas_uye' => true,
+            'ekip_gorevi' => 'İşveren / İşveren Vekili',
+            'kase_gorseli' => $firma->isveren_kase_gorseli,
+            'imza_gorseli' => $firma->isveren_imza_gorseli,
+        ]] : [];
+
         return [
+            'İşveren / İşveren Vekili' => $isveren,
             'İş Güvenliği Uzmanı' => $profesyonel($firma->igu, 'İş Güvenliği Uzmanı'),
             'İşyeri Hekimi' => $profesyonel($firma->isyeriHekimi, 'İşyeri Hekimi'),
             'Çalışan Temsilcisi' => collect($temsilci)->filter(fn ($u) => filled($u['ad_soyad'] ?? null))

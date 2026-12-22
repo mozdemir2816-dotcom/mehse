@@ -44,6 +44,8 @@
     </x-filament::section>
 
     @if ($this->firma)
+        @include('filament.pages.partials.pasif-zimmet-uyari', ['pasifZimmetliler' => \App\Models\KkdZimmet::pasifCalisandakiler($this->firma)])
+
         {{-- 2. ÇALIŞAN SEÇİMİ --}}
         <x-filament::section icon="heroicon-o-user-group" icon-color="info">
             <x-slot name="heading">
@@ -51,7 +53,7 @@
                 <span style="font-weight:400;font-size:.8rem;color:rgb(107 114 128)">({{ count($secilenCalisanIdler) + count($manuelCalisanlar) }} çalışan)</span>
             </x-slot>
 
-            @if ($this->calisanlar->isNotEmpty())
+            @if ($this->calisanlar->where('aktif', true)->isNotEmpty())
                 <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.5rem;margin-bottom:.5rem">
                     <div style="display:flex;gap:.4rem;flex-wrap:wrap">
                         <x-filament::button size="xs" color="info" wire:click="tumCalisanlariSec">+ Tüm Çalışanları Seç</x-filament::button>
@@ -65,7 +67,7 @@
                     </label>
                 </div>
                 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:.35rem;margin-bottom:.75rem">
-                    @foreach ($this->calisanlar as $c)
+                    @foreach ($this->calisanlar->where('aktif', true) as $c)
                         @php $secili = in_array($c->id, $secilenCalisanIdler, true); @endphp
                         <button type="button" wire:click="calisanToggle({{ $c->id }})"
                             style="text-align:left;padding:.45rem .65rem;border-radius:.4rem;cursor:pointer;font-size:.8rem;
@@ -272,5 +274,8 @@
         .mehse-secim-cubugu-ozet .eksik { color: rgb(180 83 9); }
         /* Telefonda alttaki sabit menünün üstünde dursun (mobil.css .mehse-pwa-bant ile aynı pay). */
         @media (max-width: 1023px) { .mehse-secim-cubugu { bottom: calc(5rem + env(safe-area-inset-bottom, 0px)); } }
+        /* Yapışkan çubuk sayfanın son içeriğini örtmesin. */
+        .fi-page:has(.mehse-secim-cubugu) { padding-bottom: 6rem; }
+        @media (max-width: 1023px) { .fi-page:has(.mehse-secim-cubugu) { padding-bottom: calc(11rem + env(safe-area-inset-bottom, 0px)); } }
     </style>
 </x-filament-panels::page>

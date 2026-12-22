@@ -6,7 +6,7 @@
     /* Örnek "Şantiye Denetim ve Değerlendirme" çıktısının düzeni (11.10.2026):
        dikey A4, her sayfada koyu başlık bandı + turuncu çizgi, sağ altta sayfa no. */
     @page { margin: 66px 34px 44px 34px; }
-    * { font-family: DejaVu Serif, serif; }
+    * { font-family: DejaVu Sans, sans-serif; }
     body { margin: 0; color: #2b2724; font-size: 8px; }
 
     .ust { position: fixed; top: -66px; left: -34px; right: -34px; height: 38px;
@@ -59,8 +59,9 @@
     @endif
     <h1>{{ mb_strtoupper(str_replace('i', 'İ', config('isg.saha_denetimi.sablon_adi')), 'UTF-8') }}</h1>
     <div>{{ $denetim->belgeAdi() }}</div>
-@include('pdf.partials.belge-no', ['belgeNo' => \App\Support\BelgeNo::uret('SHD', $denetim->created_at ?? now(), $denetim->id), 'revizyon' => $denetim->revizyon])
 </div>
+
+@include('pdf.partials.belge-no', ['belgeNo' => \App\Support\BelgeNo::uret('SHD', $denetim->created_at ?? now(), $denetim->id), 'revizyon' => $denetim->revizyon, 'firma' => $firma])
 
 <table class="kunye">
     <tr>
@@ -134,7 +135,7 @@
                     ])->filter()->implode(' · ') }}</span>
                 @endif
                 @if (filled($c['fk_puan'] ?? null))
-                    <br><span style="font-size:7px;color:#444">Fine-Kinney: O {{ $c['fk_olasilik'] + 0 }} × F {{ $c['fk_frekans'] + 0 }} × Ş {{ $c['fk_siddet'] + 0 }} = <strong>{{ $c['fk_puan'] + 0 }}</strong> ({{ $c['fk_duzey'] }})</span>
+                    <br><span style="font-family:DejaVu Sans,sans-serif;font-size:7.2px;color:#334155">Fine-Kinney: O:{{ $c['fk_olasilik'] + 0 }} x F:{{ $c['fk_frekans'] + 0 }} x Ş:{{ $c['fk_siddet'] + 0 }} = <strong>{{ $c['fk_puan'] + 0 }}</strong> ({{ $c['fk_duzey'] }})</span>
                 @endif</td>
         </tr>
     @empty
@@ -198,6 +199,7 @@
     'revizyon' => $denetim->revizyon,
     'firma' => $firma,
     'dayanak' => '6331 Sayılı İSG Kanunu m.4 & m.10 · Risk Değerlendirmesi Yönetmeliği',
+    'sayfaNoGoster' => false,
 ])
 
 </div>

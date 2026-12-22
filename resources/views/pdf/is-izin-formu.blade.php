@@ -4,39 +4,47 @@
 <meta charset="utf-8">
 <style>
     * { font-family: DejaVu Sans, sans-serif; }
-    body { margin: 0; color: #111; font-size: 11px; }
-    .sayfa { padding: 20px 34px; }
-    .baslik { text-align: center; border-bottom: 3px double #111; padding-bottom: 10px; margin-bottom: 14px; }
-    .baslik h1 { font-size: 16px; margin: 0 0 4px; }
-    .kunye { width: 100%; border-collapse: collapse; font-size: 10px; margin-bottom: 12px; }
-    .kunye td { border: 1px solid #999; padding: 5px 8px; }
+    @page { margin: 18px 26px; }
+    body { margin: 0; color: #111; font-size: 8.5px; line-height: 1.2; }
+    .baslik { width: 100%; border-collapse: collapse; border-bottom: 3px double #111; margin-bottom: 5px; }
+    .baslik td { padding: 0 0 4px; vertical-align: middle; }
+    .onaysiz { border: 2px solid #b91c1c; background: #fee2e2; color: #991b1b; text-align: center; font-weight: bold; font-size: 12px; padding: 4px; margin-bottom: 5px; }
+    .baslik h1 { font-size: 13px; margin: 0 0 2px; }
+    .kunye { width: 100%; border-collapse: collapse; margin-bottom: 4px; }
+    .kunye td { border: 1px solid #999; padding: 2px 6px; }
     .kunye td.k { background: #f0f0f0; font-weight: bold; width: 22%; }
-    h2 { font-size: 12px; margin: 10px 0 5px; padding: 4px 8px; color: #fff; border-radius: 3px; }
-    .turler span { display: inline-block; background: #f59e0b; color: #fff; padding: 2px 8px; border-radius: 3px; font-size: 9.5px; margin: 0 4px 4px 0; }
-    table.liste { width: 100%; border-collapse: collapse; font-size: 9.5px; margin-bottom: 10px; }
-    table.liste td { border: 1px solid #999; padding: 4px 8px; }
-    .uyari { border: 1px solid #dc2626; background: #fdeaea; color: #991b1b; font-size: 9.5px; padding: 6px 8px; border-radius: 3px; margin-bottom: 4px; }
-    .onay { width: 100%; border-collapse: collapse; font-size: 9.5px; margin-top: 8px; }
-    .onay td, .onay th { border: 1px solid #999; padding: 5px 8px; text-align: left; }
+    h2 { font-size: 9px; margin: 4px 0 2px; padding: 2px 6px; color: #fff; border-radius: 3px; }
+    .turler span { display: inline-block; background: #f59e0b; color: #fff; padding: 1px 6px; border-radius: 3px; margin: 0 3px 2px 0; }
+    table.liste { width: 100%; border-collapse: collapse; margin-bottom: 3px; }
+    table.liste td { border: 1px solid #999; padding: 1.5px 6px; vertical-align: top; }
+    .uyari { border: 1px solid #dc2626; background: #fdeaea; color: #991b1b; padding: 2px 6px; border-radius: 3px; margin-bottom: 2px; }
+    .onay { width: 100%; border-collapse: collapse; }
+    .onay td, .onay th { border: 1px solid #999; padding: 2px 6px; text-align: left; }
     .onay th { background: #f0f0f0; }
-    .imza { margin-top: 26px; width: 100%; page-break-inside: avoid; }
-    .imza td { width: 50%; text-align: center; padding-top: 30px; border-top: 1px solid #111; font-size: 10px; }
-    .yasal { margin-top: 14px; font-size: 8.5px; color: #666; }
-    .damga { display: inline-block; padding: 3px 10px; border: 2px solid #111; border-radius: 4px; font-weight: bold; font-size: 11px; }
+    .imza { margin-top: 8px; width: 100%; page-break-inside: avoid; }
+    .imza td { text-align: center; vertical-align: top; padding: 3px 4px 26px; border: 1px solid #999; }
+    .yasal { margin: 4px 0 0; font-size: 7px; color: #555; }
+    .damga { display: inline-block; padding: 1px 8px; border: 2px solid #111; border-radius: 4px; font-weight: bold; font-size: 9px; }
 </style>
 </head>
 <body>
 <div class="sayfa">
 
     @include('pdf.partials.mehse-antet-serit')
-<div class="baslik">
-        <h1>İŞ İZİN FORMU (PERMIT TO WORK)</h1>
-        <div style="font-size:11px">{{ $firma?->unvan }} — İzin No: {{ $form->izin_no }}</div>
-        <div style="margin-top:6px">
-            <span class="damga">DURUM — {{ $form->durumEtiketi() }}</span>
-        </div>
-        <div style="margin-top:6px"><img src="{{ \App\Support\IsIzinFormuUretici::qrDataUri($form) }}" style="width:70px;height:70px"></div>
-    </div>
+    <table class="baslik">
+        <tr>
+            <td>
+                <h1>İŞ İZİN FORMU (PERMIT TO WORK)</h1>
+                <div>{{ $firma?->unvan }} — İzin No: {{ $form->izin_no }}</div>
+                <div style="margin-top:3px"><span class="damga">DURUM — {{ $form->durumEtiketi() }}</span></div>
+            </td>
+            <td style="width:62px;text-align:right"><img src="{{ \App\Support\IsIzinFormuUretici::qrDataUri($form) }}" style="width:58px;height:58px"></td>
+        </tr>
+    </table>
+
+    @if (! in_array($form->durum, ['onaylandi', 'is_tamamlandi', 'kapatildi'], true) || $form->kontrolAdlari('bekliyor', 'uygun_degil') !== [])
+        <div class="onaysiz">TASLAK — ONAYSIZ / ÇALIŞMAYA BAŞLANAMAZ</div>
+    @endif
 
     <table class="kunye">
         <tr>
@@ -79,8 +87,8 @@
 
     <h2 style="background:#10b981">GÜVENLİK ÖNLEMLERİ KONTROL LİSTESİ</h2>
     <table class="liste">
-        @forelse (($form->guvenlik_onlemleri ?? []) as $onlem)
-            <tr><td>☑ {{ $onlem }}</td></tr>
+        @forelse (array_chunk($form->guvenlik_onlemleri ?? [], 2) as $cift)
+            <tr><td style="width:50%">☑ {{ $cift[0] }}</td><td style="width:50%">{{ isset($cift[1]) ? '☑ '.$cift[1] : '' }}</td></tr>
         @empty
             <tr><td style="color:#888">İşaretlenen önlem yok.</td></tr>
         @endforelse
@@ -165,7 +173,7 @@
             <div class="uyari">⚠ {{ $u }}</div>
         @endforeach
         @if ($form->ozel_kosullar)
-            <p style="font-size:9.5px;margin:6px 0 0">{{ $form->ozel_kosullar }}</p>
+            <p style="margin:3px 0 0">{{ $form->ozel_kosullar }}</p>
         @endif
     @endif
 
@@ -205,7 +213,7 @@
                 <tr><td colspan="4">Kapatan: {{ $form->kapatan }}</td></tr>
             @endif
             @if ($form->kapanis_fotografi && is_file(storage_path('app/public/'.$form->kapanis_fotografi)))
-                <tr><td colspan="4">Saha kapanış kanıtı:<br><img src="{{ storage_path('app/public/'.$form->kapanis_fotografi) }}" style="max-width:60%;max-height:260px;margin-top:4px"></td></tr>
+                <tr><td colspan="4">Saha kapanış kanıtı:<br><img src="{{ storage_path('app/public/'.$form->kapanis_fotografi) }}" style="max-width:60%;max-height:130px;margin-top:2px"></td></tr>
             @endif
         </table>
     @endif

@@ -150,8 +150,15 @@ class YillikPlanMerkeziTest extends TestCase
         $this->assertTrue(\App\Support\IseOzguSenkron::formdanPlana($kayit->fresh()));
 
         $satirlar = collect(YillikPlan::firmaYilIcin($firma, 2026)->egitimler)->where('kategori', 'ise_ozgu')->values();
-        $this->assertSame(['Ameliyathane radyasyon güvenliği', 'Kesici delici alet yaralanmaları'], $satirlar->pluck('konu')->all());
-        $this->assertNotSame($once, $satirlar->pluck('konu')->all());
+        $konuAdlari = $satirlar->pluck('konu')->all();
+        // Koruyucu birleştirme (merge): mevcut 4. bölüm satırları silinmez, formdaki yeni konular eklenir, çıkarılan konu eklenmez.
+        foreach ($once as $eskiKonu) {
+            $this->assertContains($eskiKonu, $konuAdlari);
+        }
+        $this->assertContains('Ameliyathane radyasyon güvenliği', $konuAdlari);
+        $this->assertContains('Kesici delici alet yaralanmaları', $konuAdlari);
+        $this->assertNotContains('Çıkarılan konu', $konuAdlari);
+        $this->assertCount(count($once) + 2, $satirlar);
         $this->assertCount(12, $satirlar[0]['aylar']);
 
         // Aynı kayıt tekrar işlenince değişiklik yok; formda hiç işe özgü konu yoksa plan boşaltılmaz.
@@ -162,7 +169,7 @@ class YillikPlanMerkeziTest extends TestCase
             'konu_secimleri' => ['tip' => 'genel', 'isyerine_ozgu' => ['maddeler' => []]],
         ]);
         $this->assertFalse(\App\Support\IseOzguSenkron::formdanPlana($bos));
-        $this->assertCount(2, collect(YillikPlan::firmaYilIcin($firma, 2026)->egitimler)->where('kategori', 'ise_ozgu'));
+        $this->assertCount(count($once) + 2, collect(YillikPlan::firmaYilIcin($firma, 2026)->egitimler)->where('kategori', 'ise_ozgu'));
     }
 
     public function test_yeni_plan_4_bolumu_ayni_nace_kodlu_firmanin_planindan_gelir(): void

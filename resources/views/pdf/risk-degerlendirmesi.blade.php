@@ -66,7 +66,9 @@
     .duzey-kisa { color: #fff; font-size: 7.5px; font-weight: bold; white-space: nowrap; display: block; text-align: center; }
     .imza { margin-top: 50px; width: 100%; }
     .imza td { width: 50%; text-align: center; padding-top: 40px; border-top: 1px solid #111; font-size: 10px; }
-    table.onay { width: 100%; border-collapse: collapse; margin-top: 30px; table-layout: fixed; }
+    table.risk th.sayi { white-space: nowrap; }
+    .onay-blok { page-break-inside: avoid; break-inside: avoid; }
+    table.onay { width: 100%; border-collapse: collapse; margin-top: 20px; table-layout: fixed; page-break-inside: avoid; break-inside: avoid; }
     table.onay td { width: 33.33%; text-align: center; padding: 45px 6px 6px; border-top: 1px solid #111; font-size: 10px; vertical-align: bottom; }
     table.onay .rol { font-weight: bold; display: block; margin-bottom: 10px; font-size: 9.5px; }
     table.onay img { max-height: 30px; max-width: 90%; display: block; margin: 0 auto 2px; }
@@ -133,11 +135,11 @@
     // Sütun genişlikleri (%), yatay A4: üç eksenli yöntemde iki F sütunu (2×2,5) eklenir,
     // Tehlike ve Risk'ten düşülür. Tehlike ile Risk ayrı sütun (kullanıcı 14.10.2026).
     $kolonlar = array_filter([
-        2.5, 8, $ucEksen ? 11 : 13.5, $ucEksen ? 10 : 12.5, // No, Bölüm/Faaliyet, Tehlike, Risk
-        2.5, $ucEksen ? 2.5 : null, 2.5, 3.5, 3,           // O, F, Ş, Puan, Düzey
-        18, 7, 6,                                         // Öneri, Sorumlu, Termin (Öneri 20→18: düzey sütunları 2→3, 01.11.2026)
-        2.5, $ucEksen ? 2.5 : null, 2.5, 3.5, 3,           // Son O, F, Ş, Puan, Düzey
-        9.5,                                              // Açıklama
+        2.5, 7.5, $ucEksen ? 11 : 14, $ucEksen ? 10 : 13,   // No, Bölüm/Faaliyet, Tehlike, Risk
+        3, $ucEksen ? 3 : null, 3, 3.5, 3,                 // O, F, Ş, Puan, Düzey (başlık kırılmasın)
+        17, 7, 6,                                         // Öneri, Sorumlu, Termin
+        3, $ucEksen ? 3 : null, 3, 3.5, 3,                 // Son O, F, Ş, Puan, Düzey
+        8,                                                // Açıklama
     ]);
     $bantlar = collect($metodoloji['bantlar'] ?? [])->map(fn ($b) => $b + ['kisa' => \App\Support\RiskSkorlama::kisaltma($rd->yontem, $b['ad'])]);
     $ekipImzaBul = function (string $rol) use ($rd): ?string {
@@ -402,8 +404,8 @@
             <tr>
                 <td class="col-no">{{ ++$sira }}</td>
                 <td>{{ $m->bolum }}@if($m->faaliyet)<br><em>{{ $m->faaliyet }}</em>@endif</td>
-                <td>{{ $m->tehlike }}</td>
-                <td>{{ $m->risk }}</td>
+                <td>{{ \App\Models\RiskMaddesi::pdfMetinTemizle($m->tehlike) }}</td>
+                <td>{{ \App\Models\RiskMaddesi::pdfMetinTemizle($m->risk) }}</td>
                 <td class="sayi">{{ $sayi($m->olasilik) }}</td>
                 @if ($ucEksen)
                     <td class="sayi">{{ $sayi($m->frekans) }}</td>
@@ -411,7 +413,8 @@
                 <td class="sayi">{{ $sayi($m->siddet) }}</td>
                 <td class="sayi">{{ $sayi($m->puan) }}</td>
                 <td class="col-duzey" style="background:{{ $m->rengi() }}"><span class="duzey-kisa">{{ $m->duzeyKisa() }}</span></td>
-                <td class="col-oneri">{{ $m->oneri ?: '—' }}@if (filled($m->mevzuat))<br><span class="mevzuat">Mevzuat: {{ $m->mevzuat }}</span>@endif</td>
+                @php $temizOneri = \App\Models\RiskMaddesi::pdfMetinTemizle($m->oneri); $kisaMevzuat = \App\Models\RiskMaddesi::pdfKisaMevzuat($m->mevzuat); @endphp
+                <td class="col-oneri">{{ $temizOneri !== '' ? $temizOneri : '—' }}@if ($kisaMevzuat !== '')<br><span class="mevzuat">{{ $kisaMevzuat }}</span>@endif</td>
                 <td class="col-sorumlu">{{ $m->sorumluMetni() }}</td>
                 <td>{{ $m->terminMetni($rd->yontem) }}</td>
                 <td class="sayi">{{ $sayi($m->son_olasilik) }}</td>
@@ -532,6 +535,7 @@
         </table>
     @endif
 
+    <div class="onay-blok" style="page-break-inside:avoid;break-inside:avoid">
     <h2 style="margin-top:16px">ONAY</h2>
     <table class="onay">
         <tr>
@@ -563,6 +567,7 @@
             </td>
         </tr>
     </table>
+    </div>
 </div>
 @endif
 

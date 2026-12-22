@@ -61,6 +61,21 @@ class RiskDegerlendirmesiResource extends Resource
             ->whereHas('firma', fn (Builder $q) => $q->calismaPortfoyu());
     }
 
+    public static function canCreate(): bool
+    {
+        return ! (Filament::auth()->user()?->hekimMi() ?? false);
+    }
+
+    public static function canDelete(\Illuminate\Database\Eloquent\Model $record): bool
+    {
+        return ! (Filament::auth()->user()?->hekimMi() ?? false);
+    }
+
+    public static function canDeleteAny(): bool
+    {
+        return ! (Filament::auth()->user()?->hekimMi() ?? false);
+    }
+
     public static function getRelations(): array
     {
         return [

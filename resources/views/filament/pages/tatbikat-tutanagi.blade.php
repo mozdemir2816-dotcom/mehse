@@ -166,18 +166,23 @@
                 </div>
                 <div>
                     <label class="mehse-etiket">Başlama Saati</label>
-                    <input type="time" wire:model="baslamaSaati"
+                    <input type="time" wire:model.live="baslamaSaati"
                         class="mehse-girdi-kompakt mehse-tam">
                 </div>
                 <div>
                     <label class="mehse-etiket">Bitiş Saati</label>
-                    <input type="time" wire:model="bitisSaati"
+                    <input type="time" wire:model.live="bitisSaati"
                         class="mehse-girdi-kompakt mehse-tam">
                 </div>
                 <div>
-                    <label class="mehse-etiket">Gerçekleşen Tahliye Süresi (dk)</label>
-                    <input type="number" min="0" wire:model.live.debounce.500ms="tahliyeDk" placeholder="Kronometre — örn: 4"
+                    <label class="mehse-etiket">Toplam / Gerçekleşen Tahliye Süresi (dk)</label>
+                    <input type="number" min="0" wire:model.live.debounce.500ms="tahliyeDk" placeholder="Başlama–bitiş saatinden otomatik hesaplanır"
                         class="mehse-girdi-kompakt mehse-tam">
+                    @if ($baslamaSaati && $bitisSaati && $tahliyeDk)
+                        <div style="font-size:.72rem;margin-top:.2rem;color:rgb(107 114 128)">
+                            ⏱ {{ $baslamaSaati }} – {{ $bitisSaati }} arası otomatik hesaplandı ({{ $tahliyeDk }} dk)
+                        </div>
+                    @endif
                 </div>
                 <div>
                     <label class="mehse-etiket">Hedef (Planlanan) Tahliye Süresi (dk)</label>
@@ -243,6 +248,11 @@
         {{-- 4. GÖREV ALAN EKİPLER --}}
         <x-filament::section icon="heroicon-o-user-group" icon-color="danger">
             <x-slot name="heading">4. Görev Alan Ekipler ({{ count($ekipler) }})</x-slot>
+            <x-slot name="afterHeader">
+                <x-filament::button size="xs" color="warning" icon="heroicon-o-bolt" wire:click="ekipleriOtomatikGetir">
+                    Ekipleri Otomatik Getir
+                </x-filament::button>
+            </x-slot>
 
             @if ($this->calisanlar->isNotEmpty())
                 <div style="margin-bottom:.75rem;padding:.6rem .75rem;border-radius:.6rem;background:rgb(248 250 252);border:1px solid rgb(148 163 184 / .28)">

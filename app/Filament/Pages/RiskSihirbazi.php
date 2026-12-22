@@ -143,8 +143,16 @@ class RiskSihirbazi extends Page
     #[Url(as: 'ekipman')]
     public ?string $gelenEkipman = null;
 
+    /** Adım 6'da kayıt sonrası yönlendirmeden PDF / Excel / Kilitle / Tebliğ aksiyonlarını göstermek için. */
+    public ?int $kaydedilenRdId = null;
+
     /** Bu değerlendirmeyi hazırlayan İGU — boşsa firmanın atanmış İGU'su kullanılır. */
     public ?int $iguId = null;
+
+    public function hekimMi(): bool
+    {
+        return (bool) (Filament::auth()->user()?->hekimMi() ?? false);
+    }
 
     public ?string $raporTarihi = null;
 
@@ -226,7 +234,9 @@ class RiskSihirbazi extends Page
             return;
         }
 
-        $this->secilenler[] = [
+        abort_if($this->hekimMi(), 403);
+
+        $yeniMadde = [
             'anahtar' => 'kayitli-'.$m->id.'-'.substr(md5(uniqid('', true)), 0, 5),
             'kaynak' => 'kayitli',
             'tehlike_id' => $m->tehlike_id,
@@ -247,6 +257,10 @@ class RiskSihirbazi extends Page
             'son_frekans' => $this->fineKinney ? $m->son_frekans : null,
             'son_siddet' => $m->son_siddet,
         ];
+
+        if (! RiskMaddeMukerrer::mevcutMu($this->secilenler, $yeniMadde)) {
+            $this->secilenler[] = $yeniMadde;
+        }
     }
 
     public function kayitliTumunuEkle(): void
@@ -445,6 +459,8 @@ class RiskSihirbazi extends Page
         if (! $this->firmaId && ($firmaId = \App\Support\KomutaFirma::baslangic($this->firmalar))) {
             $this->firmaId = $firmaId;
             $this->updatedFirmaId();
+        } elseif ($this->firmaId) {
+            $this->iguId ??= $this->firma?->igu_id;
         }
 
         if (filled($this->gelenEkipman)) {
@@ -455,7 +471,7 @@ class RiskSihirbazi extends Page
     public function sifirla(): void
     {
         $this->reset([
-            'adim', 'firmaId', 'gelenEkipman', 'gecerlilikTarihi', 'yontem', 'yontemSecim',
+            'adim', 'firmaId', 'gelenEkipman', 'kaydedilenRdId', 'gecerlilikTarihi', 'yontem', 'yontemSecim',
             'acikKategoriler', 'secilenler', 'etkilenenDiger', 'varsayilanTermin',
             'aiAsama', 'aiSektor', 'aiSektorOtomatik', 'aiOrtakEklenen', 'aiOzelSonuc', 'hizliEkipmanSecim', 'aiEkipmanAdi', 'aiAltKategoriler', 'aiCevaplar', 'aiAtlananlar',
             'aiGecici', 'aiAdaylar', 'aiSecilenAdaylar', 'sablonAd', 'sablonSektor',
@@ -464,7 +480,7 @@ class RiskSihirbazi extends Page
         ]);
         $this->raporTarihi = now()->toDateString();
         $this->gecerlilikTarihiHesapla();
-        unset($this->firma, $this->fineKinney);
+        unset($this->firma, $this->fineKinney, $this->kaydedilenRd);
     }
 
     /*
@@ -506,7 +522,53 @@ class RiskSihirbazi extends Page
     #[Computed]
     public function kutuphaneEksikleri(): array
     {
-        return $this->firma ? KutuphaneEksikleri::firma($this->firma, $this->yontem) : [];
+        if (! $this->firma) {
+            return [];
+        }
+
+        // Kullanıcı başka bir sektör seçtiyse firmanın eski NACE/ekipman uyarıları sabit kırmızı uyarı olarak ekranda kalmaz.
+        $baskaSektorSecildi = filled($this->aiSektor) && ! $this->aiSektorOtomatik;
+        if ($baskaSektorSecildi) {
+            return [];
+        }
+
+        $sonuc = KutuphaneEksikleri::nace($this->firma, $this->yontem);
+
+        // Kütüphanede eksik ekipman uyarısı ("'cnc' kütüphanede tanımlı değil") yalnız ilgili ekipman
+        // arandıysa veya seçiliyse gösterilir.
+        $arananTerimler = collect([
+            trim((string) $this->aiEkipmanAdi),
+            trim((string) $this->kayitliArama),
+            trim((string) $this->gelenEkipman),
+            ...collect($this->hizliEkipmanSecim)->map(function ($k): string {
+                $ad = $this->hizliGruplar['ekipmanlar'][$k]['ad'] ?? (string) $k;
+
+                return str_starts_with((string) $k, 'kat_') ? $ad : $ad.' '.(string) $k;
+            })->all(),
+        ])
+            ->map(fn (string $v) => \App\Support\EkipmanKatalogu::norm($v))
+            ->filter(fn (string $v) => mb_strlen($v) >= 2)
+            ->unique()
+            ->values();
+
+        if ($arananTerimler->isNotEmpty()) {
+            foreach (KutuphaneEksikleri::ekipman($this->firma) as $eksik) {
+                $adNorm = \App\Support\EkipmanKatalogu::norm($eksik['ad'] ?? '');
+                if ($adNorm === '') {
+                    continue;
+                }
+
+                $eslesti = $arananTerimler->contains(
+                    fn (string $t) => str_contains($t, $adNorm) || str_contains($adNorm, $t),
+                );
+
+                if ($eslesti) {
+                    $sonuc[] = $eksik;
+                }
+            }
+        }
+
+        return $sonuc;
     }
 
     #[Computed]
@@ -615,6 +677,8 @@ class RiskSihirbazi extends Page
      */
     public function mevcutRdYeniRevizyonAc()
     {
+        abort_if($this->hekimMi(), 403);
+
         $firma = $this->firma;
         if (! $firma) {
             return null;
@@ -695,16 +759,16 @@ class RiskSihirbazi extends Page
             $hiyerarsi[$h] = ($hiyerarsi[$h] ?? 0) + 1;
 
             $onizleme[] = [
-                'bolum' => $m['bolum'] ?: 'Genel',
-                'faaliyet' => $m['faaliyet'] ?: '',
-                'tehlike' => $m['tehlike'] ?: '(tanımsız)',
+                'bolum' => ($m['bolum'] ?? '') ?: 'Genel',
+                'faaliyet' => $m['faaliyet'] ?? '',
+                'tehlike' => ($m['tehlike'] ?? '') ?: '(tanımsız)',
                 'puan' => (float) ($p['puan'] ?? 0),
                 'duzey' => $p['duzey'] ?: '—',
                 'duzey_kisa' => $kisa ?: '—',
                 'renk' => $p['renk'] ?? '#6b7280',
                 'son_puan' => $sonPuan,
                 'hiyerarsi_etiket' => \App\Models\SahaBulgusu::KONTROL_HIYERARSISI_KISA[$h] ?? 'İdari',
-                'oneri' => $m['oneri'] ?: '—',
+                'oneri' => ($m['oneri'] ?? '') ?: '—',
                 'termin' => ($m['termin'] ?? '') ?: ($this->varsayilanTermin ?: RiskMaddesi::varsayilanTermin($this->yontem, $p['duzey'] ?? null)),
             ];
         }
@@ -822,8 +886,8 @@ class RiskSihirbazi extends Page
     #[Computed]
     public function iguSecenekleri(): array
     {
-        return IsgProfesyoneli::query()
-            ->where('user_id', Filament::auth()->id())->where('tip', 'igu')
+        return \App\Filament\Resources\IsgProfesyonelis\IsgProfesyoneliResource::getEloquentQuery()
+            ->where('tip', 'igu')
             ->pluck('ad_soyad', 'id')->all();
     }
 
@@ -877,6 +941,8 @@ class RiskSihirbazi extends Page
 
     public function tehlikeEkle(int $tehlikeId): void
     {
+        abort_if($this->hekimMi(), 403);
+
         if ($this->tehlikeSecili($tehlikeId)) {
             return;
         }
@@ -884,17 +950,27 @@ class RiskSihirbazi extends Page
         $t = Tehlike::find($tehlikeId);
 
         if ($t) {
-            $this->secilenler[] = RiskKutuphanesi::maddeyeCevir($t, $this->yontem);
+            $madde = RiskKutuphanesi::maddeyeCevir($t, $this->yontem);
+            if (! RiskMaddeMukerrer::mevcutMu($this->secilenler, $madde)) {
+                $this->secilenler[] = $madde;
+            }
             $this->jsaOneriKontrolEt($t->tehlike_kategorisi_id);
         }
     }
 
-    public function kategoriTumunuEkle(int $kategoriId): void
+    public function kategoriTumunuEkle(int $kategoriId, bool $benzerlikTekillestir = false): void
     {
+        abort_if($this->hekimMi(), 403);
+
         foreach (RiskKutuphanesi::grupTehlikeleri($kategoriId, $this->yontem) as $t) {
-            if (! $this->tehlikeSecili($t->id)) {
-                $this->secilenler[] = RiskKutuphanesi::maddeyeCevir($t, $this->yontem);
+            if ($this->tehlikeSecili($t->id)) {
+                continue;
             }
+            $madde = RiskKutuphanesi::maddeyeCevir($t, $this->yontem);
+            if ($benzerlikTekillestir && RiskMaddeMukerrer::mevcutMu($this->secilenler, $madde)) {
+                continue;
+            }
+            $this->secilenler[] = $madde;
         }
         $this->jsaOneriKontrolEt($kategoriId);
     }
@@ -993,7 +1069,7 @@ class RiskSihirbazi extends Page
     {
         $once = count($this->secilenler);
         foreach ($this->hizliGruplar['genel']['kategoriler'] as $kategoriId) {
-            $this->kategoriTumunuEkle($kategoriId);
+            $this->kategoriTumunuEkle($kategoriId, true);
         }
         unset($this->hizliGruplar);
 
@@ -1026,7 +1102,7 @@ class RiskSihirbazi extends Page
         $once = count($this->secilenler);
         foreach ($secim as $anahtar) {
             foreach ($gruplar[$anahtar]['kategoriler'] as $kategoriId) {
-                $this->kategoriTumunuEkle($kategoriId);
+                $this->kategoriTumunuEkle($kategoriId, true);
             }
         }
         unset($this->hizliGruplar);
@@ -1051,6 +1127,8 @@ class RiskSihirbazi extends Page
 
     public function aiEkipmanUret(): void
     {
+        abort_if($this->hekimMi(), 403);
+
         $this->validate(['aiEkipmanAdi' => 'required|string|min:3|max:120'], [
             'aiEkipmanAdi.required' => 'Ekipman veya proses adını yazın.',
             'aiEkipmanAdi.min' => 'Ekipman adını biraz daha açık yazın.',
@@ -1072,6 +1150,8 @@ class RiskSihirbazi extends Page
     /** Seçilen yapay zekâ maddelerini analize ekler; istenirse (yalnız sahip) genel kütüphaneye de kaydeder. */
     public function aiEkipmanEkle(): void
     {
+        abort_if($this->hekimMi(), 403);
+
         $secilen = collect($this->aiEkipmanSecim)->map(fn ($i) => $this->aiEkipmanAdaylar[$i] ?? null)->filter()->values();
 
         if ($secilen->isEmpty()) {
@@ -1127,8 +1207,10 @@ class RiskSihirbazi extends Page
                 $madde['frekans'] = $madde['son_frekans'] = null;
             }
 
-            $this->secilenler[] = $madde;
-            $eklenen++;
+            if (! RiskMaddeMukerrer::mevcutMu($this->secilenler, $madde)) {
+                $this->secilenler[] = $madde;
+                $eklenen++;
+            }
         }
 
         unset($this->hizliGruplar);
@@ -1382,7 +1464,7 @@ class RiskSihirbazi extends Page
             $once = count($this->secilenler);
             foreach ($secim as $anahtar) {
                 foreach ($kutular[$anahtar]['kategoriler'] as $kategoriId) {
-                    $this->kategoriTumunuEkle($kategoriId);
+                    $this->kategoriTumunuEkle($kategoriId, true);
                 }
             }
 
@@ -1410,6 +1492,8 @@ class RiskSihirbazi extends Page
      */
     public function aiOzelEkipmanEkle(): void
     {
+        abort_if($this->hekimMi(), 403);
+
         $this->validate(['aiEkipmanAdi' => 'required|string|min:3|max:120'], [
             'aiEkipmanAdi.required' => 'Ekipman veya iş adını yazın.',
             'aiEkipmanAdi.min' => 'Ekipman adını biraz daha açık yazın.',
@@ -1421,7 +1505,7 @@ class RiskSihirbazi extends Page
         if ($bulunan->isNotEmpty()) {
             $once = count($this->secilenler);
             foreach ($bulunan as $kategori) {
-                $this->kategoriTumunuEkle($kategori->id);
+                $this->kategoriTumunuEkle($kategori->id, true);
             }
             $eklenen = count($this->secilenler) - $once;
             $adlar = $bulunan->map(fn ($k) => RiskKutuphanesi::sadeAd($k->ad))->implode(', ');
@@ -1618,15 +1702,13 @@ class RiskSihirbazi extends Page
 
     public function aiAdaylariEkle(): void
     {
+        abort_if($this->hekimMi(), 403);
+
         $eklenecek = collect($this->aiAdaylar)
             ->whereIn('anahtar', $this->aiSecilenAdaylar);
 
         foreach ($eklenecek as $aday) {
-            $zaten = collect($this->secilenler)->contains(
-                fn ($m) => Str::lower(trim($m['tehlike'] ?? '')) === Str::lower(trim($aday['tehlike'] ?? '')),
-            );
-
-            if (! $zaten) {
+            if (! RiskMaddeMukerrer::mevcutMu($this->secilenler, $aday)) {
                 $this->secilenler[] = $aday;
             }
         }
@@ -1803,13 +1885,99 @@ class RiskSihirbazi extends Page
             ->success()->send();
     }
 
+    #[Computed]
+    public function kaydedilenRd(): ?RiskDegerlendirmesi
+    {
+        if (! $this->kaydedilenRdId) {
+            return null;
+        }
+
+        return RiskDegerlendirmesi::query()
+            ->whereHas('firma', fn ($q) => $q->calismaPortfoyu())
+            ->with('firma')
+            ->find($this->kaydedilenRdId);
+    }
+
+    public function kaydedilenPdfIndir()
+    {
+        $rd = $this->kaydedilenRd;
+        if (! $rd) {
+            return null;
+        }
+
+        return \App\Support\RiskDegerlendirmesiUretici::pdf($rd, true);
+    }
+
+    public function kaydedilenExcelIndir()
+    {
+        $rd = $this->kaydedilenRd;
+        if (! $rd) {
+            return null;
+        }
+
+        return $rd->hastaneMi()
+            ? \App\Support\HastaneRiskExcelUretici::excel($rd)
+            : \App\Support\RiskDegerlendirmesiOfisUretici::excel($rd, true);
+    }
+
+    public function kaydedilenImzalaKilitle(): void
+    {
+        abort_if($this->hekimMi(), 403);
+
+        $rd = $this->kaydedilenRd;
+        if (! $rd) {
+            return;
+        }
+
+        if ($rd->kilitliMi()) {
+            Notification::make()->title('Bu değerlendirme zaten kilitli')->info()->send();
+
+            return;
+        }
+
+        $rd->kilitle(auth()->id());
+        unset($this->kaydedilenRd);
+
+        Notification::make()
+            ->title('Risk değerlendirmesi imzalanıp kilitlendi ('.$rd->belge_no.')')
+            ->body('Yürürlüğe alındı; artık doğrudan PDF/Excel indirebilir veya İşveren Tebliğ Kutusu\'na gönderebilirsiniz.')
+            ->success()
+            ->send();
+    }
+
+    public function kaydedilenTebligGonder(): void
+    {
+        abort_if($this->hekimMi(), 403);
+
+        $rd = $this->kaydedilenRd;
+        $kullanici = Filament::auth()->user();
+        if (! $rd || ! $kullanici instanceof \App\Models\User) {
+            return;
+        }
+
+        $teblig = \App\Support\RiskTebligServisi::gonder($rd, $kullanici, null, request());
+
+        Notification::make()
+            ->title('İşveren Tebliğ Kutusu\'na gönderildi ('.$teblig->teblig_no.')')
+            ->body('SHA-256 içerik özeti ve IP/zaman damgası kaydedildi.')
+            ->success()
+            ->send();
+    }
+
     public function kaydet()
     {
+        abort_if($this->hekimMi(), 403);
+
         if (! $this->adimGecerli(1) || ! $this->tumMaddelerPuanli()) {
             Notification::make()->title('Eksik bilgi var')->danger()->send();
 
             return null;
         }
+
+        // Kaydetme öncesinde de mükerrer maddeler otomatik tekilleştirilir.
+        $onceSayi = count($this->secilenler);
+        $this->secilenler = RiskMaddeMukerrer::temizle($this->secilenler);
+        $silinenMukerrer = $onceSayi - count($this->secilenler);
 
         $firma = Firma::query()->calismaPortfoyu()->findOrFail($this->firmaId);
         $guvenliIguId = ($this->iguId && array_key_exists($this->iguId, $this->iguSecenekleri)) ? $this->iguId : null;
@@ -1852,12 +2020,20 @@ class RiskSihirbazi extends Page
             ]);
         }
 
+        $this->kaydedilenRdId = $rd->id;
+        unset($this->kaydedilenRd);
+
+        $ozet = $rd->belge_no.' · '.count($this->secilenler).' madde';
+        if ($silinenMukerrer > 0) {
+            $ozet .= " ({$silinenMukerrer} mükerrer otomatik temizlendi)";
+        }
+
         Notification::make()
             ->title('Risk değerlendirmesi kaydedildi')
-            ->body($rd->belge_no.' · '.count($this->secilenler).' madde')
+            ->body($ozet)
             ->success()->send();
 
-        return redirect(RiskDegerlendirmesiResource::getUrl('edit', ['record' => $rd]));
+        return null;
     }
 
     protected function getHeaderActions(): array
@@ -1867,7 +2043,7 @@ class RiskSihirbazi extends Page
                 ->label('AI ile Konu / Fotoğraftan Risk Ekle')
                 ->icon('heroicon-o-sparkles')
                 ->color('primary')
-                ->visible(fn () => $this->firma !== null)
+                ->visible(fn () => ! $this->hekimMi() && $this->firma !== null)
                 ->modalHeading('Yapay Zekâ ile Anında Risk Maddesi Üret (Konu veya Fotoğraf)')
                 ->modalDescription('Bir makine, süreç veya bölüm adı yazın (örn. "forklift, kompresör, kaynak atölyesi") ya da saha fotoğrafı yükleyin — sistem Fine-Kinney / 5x5 risk maddelerini üretip doğrudan seçili riskler listenize ekler.')
                 ->modalSubmitActionLabel('Riskleri Üret ve Listeye Ekle')
@@ -1884,6 +2060,7 @@ class RiskSihirbazi extends Page
                         ->maxSize(8192),
                 ])
                 ->action(function (array $data): void {
+                    abort_if($this->hekimMi(), 403);
                     $konu = trim((string) ($data['konu'] ?? ''));
                     $foto = $data['foto'] ?? null;
 

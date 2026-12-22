@@ -250,6 +250,9 @@ class DofOlustur extends Page
 
     public string $takipOncelikFiltre = '';
 
+    /** Aktif firma seçiliyken varsayılan yalnız aktif firmanın DÖF maddeleri gösterilir; true yapılırsa tüm portföy açılır. */
+    public bool $takipTumFirmalar = false;
+
     /** @var array<string, string> "raporId-maddeIndex" => kapatma notu taslağı */
     public array $kapatmaNotlari = [];
 
@@ -263,18 +266,27 @@ class DofOlustur extends Page
         }
     }
 
-    /** Kullanıcının tüm firmalarındaki tüm DÖF maddeleri, firma bilgisiyle birlikte düz liste. */
+    public function updatedTakipTumFirmalar(): void
+    {
+        unset($this->tumMaddeler, $this->takipOzeti, $this->acikMaddelerFiltreli, $this->kapanmisMaddelerFiltreli);
+    }
+
+    /** Aktif işyeri bağlamı varken varsayılan yalnız aktif firmanın (isteğe bağlı tüm portföyün) DÖF maddeleri. */
     #[Computed]
     public function tumMaddeler(): Collection
     {
+        $filtreFirmaId = ($this->firmaId && ! $this->takipTumFirmalar) ? $this->firmaId : null;
+
         return DofRaporu::query()
             ->whereHas('firma')
+            ->when($filtreFirmaId, fn ($q) => $q->where('firma_id', $filtreFirmaId))
             ->with('firma')
             ->get()
             ->flatMap(fn (DofRaporu $rapor) => collect($rapor->maddeler ?? [])->map(fn (array $m, int $i) => [
                 ...$m,
                 'anahtar' => $rapor->id.'-'.$i,
                 'rapor_id' => $rapor->id,
+                'firma_id' => $rapor->firma_id,
                 'madde_index' => $i,
                 'firma' => $rapor->firma?->unvan ?? '—',
                 'belge_no' => $rapor->belge_no,
@@ -284,12 +296,16 @@ class DofOlustur extends Page
     #[Computed]
     public function takipOzeti(): array
     {
+        $filtreFirmaId = ($this->firmaId && ! $this->takipTumFirmalar) ? $this->firmaId : null;
         $tumu = $this->tumMaddeler;
         $acik = $tumu->where('durum', '!=', 'tamamlandi');
         $kapanmis = $tumu->where('durum', 'tamamlandi');
 
         return [
-            'toplam_dof' => DofRaporu::query()->whereHas('firma')->count(),
+            'toplam_dof' => DofRaporu::query()
+                ->whereHas('firma')
+                ->when($filtreFirmaId, fn ($q) => $q->where('firma_id', $filtreFirmaId))
+                ->count(),
             'acik_madde' => $acik->count(),
             'kapanmis_madde' => $kapanmis->count(),
             'kapatma_orani' => $tumu->isEmpty() ? 0 : round(($kapanmis->count() / $tumu->count()) * 100),
@@ -410,7 +426,7 @@ class DofOlustur extends Page
         \App\Support\KomutaFirma::sec($this->firmaId);
         $this->kayitUnut();
 
-        unset($this->firma, $this->gecmisKayitlar);
+        unset($this->firma, $this->gecmisKayitlar, $this->tumMaddeler, $this->takipOzeti, $this->acikMaddelerFiltreli, $this->kapanmisMaddelerFiltreli);
 
         foreach ($this->firmaKunyesi() as $alan => $deger) {
             $this->{$alan} = $deger;

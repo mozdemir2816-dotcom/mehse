@@ -58,7 +58,13 @@
                                     @if ($u->sdsVarMi())
                                         <button wire:click="sdsIndir({{ $u->id }})" style="background:none;border:0;color:rgb(20 184 166);cursor:pointer">İndir</button>
                                     @else
-                                        <span style="color:var(--mt-tehlike-koyu, #b91c1c);font-weight:600">EKSİK</span>
+                                        <span style="display:inline-flex;align-items:center;gap:.45rem;flex-wrap:wrap">
+                                            <span style="color:var(--mt-tehlike-koyu, #b91c1c);font-weight:700">EKSİK</span>
+                                            <button type="button" wire:click="mountAction('sdsYukle', { id: {{ $u->id }} })"
+                                                style="background:rgb(37 99 235 / .1);border:1px solid rgb(37 99 235 / .35);color:rgb(29 78 216);border-radius:.35rem;padding:.12rem .45rem;font-size:.73rem;font-weight:600;cursor:pointer;white-space:nowrap">
+                                                SDS Yükle
+                                            </button>
+                                        </span>
                                     @endif
                                 </td>
                                 <td style="padding:.5rem;color:{{ $d === 'gecikmis' ? 'var(--mt-tehlike-koyu, #b91c1c)' : ($d === 'yaklasan' ? 'var(--mt-uyari, #b45309)' : 'inherit') }}">

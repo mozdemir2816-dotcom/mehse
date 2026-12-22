@@ -708,17 +708,17 @@ return array (
     'toplam_sure' => '16 SAAT',
     'bolum_sureleri' => 
     array (
-      'genel' => 'GENEL KONULAR: 4SAAT/ 1 SAAT',
-      'saglik' => 'SAĞLIK KONULARI: 4 SAAT/ 1 SAAT',
-      'teknik' => 'TEKNİK KONULAR: 4 SAAT / 1 SAAT',
-      'ise_ozgu' => 'İŞE ÖZGÜ RİSKLER: 4 SAAT/4 SAAT',
+      'genel' => 'GENEL KONULAR: 4 SAAT / 1 SAAT',
+      'saglik' => 'SAĞLIK KONULARI: 4 SAAT / 1 SAAT',
+      'teknik' => 'TEKNİK KONULAR: 4 SAAT / 2 SAAT',
+      'ise_ozgu' => 'İŞE ÖZGÜ RİSKLER: 4 SAAT / 4 SAAT',
     ),
     'bolum_aciklamalari' => 
     array (
-      'genel' => 'İlk defa temel İSG eğitimi alacak çalışanlara 4 ders saati, tekrar eğitimi alacak çalışanlara 1 ders saati olarak uygulanacaktır. İlgili eğitim grubundaki tüm çalışanlar katılacaktır.',
-      'saglik' => 'İlk defa temel İSG eğitimi alacak çalışanlara 4 ders saati, tekrar eğitimi alacak çalışanlara 2 ders saati olarak uygulanacaktır. İlgili eğitim grubundaki tüm çalışanlar katılacak; içerik yapılan işten kaynaklanan sağlık riskleri ve korunma yöntemlerine göre düzenlenecektir.',
-      'teknik' => 'İlk defa temel İSG eğitimi alacak çalışanlara 4 ders saati, tekrar eğitimi alacak çalışanlara 1 ders saati olarak uygulanacaktır. İlgili eğitim grubundaki tüm çalışanlar katılacak; konular kullanılan iş ekipmanları ve çalışma ortamındaki risklerle ilişkilendirilerek anlatılacaktır.',
-      'ise_ozgu' => 'İlk defa temel İSG eğitimi alacak çalışanlara ve tekrar eğitimi alacak çalışanlara ayrı ayrı 4 ders saati olarak yüz yüze uygulanacaktır. Çalışanlar; görevleri, kullandıkları ekipmanlar ve maruz kaldıkları risklere göre ilgili eğitim gruplarına katılacaktır. İçerik, işyerinin risk değerlendirmesi, acil durum planı ve varsa patlamadan korunma dokümanı esas alınarak hazırlanacaktır.',
+      'genel' => 'İlk defa temel İSG eğitiminde 4 ders saati, tekrar (yenileme) eğitiminde 1 ders saati olarak uygulanacaktır. İlgili eğitim grubundaki tüm çalışanlar katılacaktır.',
+      'saglik' => 'İlk defa temel İSG eğitiminde 4 ders saati, tekrar (yenileme) eğitiminde 1 ders saati olarak uygulanacaktır. İlgili eğitim grubundaki tüm çalışanlar katılacak; içerik yapılan işten kaynaklanan sağlık riskleri ve korunma yöntemlerine göre düzenlenecektir.',
+      'teknik' => 'İlk defa temel İSG eğitiminde 4 ders saati, tekrar (yenileme) eğitiminde 2 ders saati olarak uygulanacaktır. İlgili eğitim grubundaki tüm çalışanlar katılacak; konular kullanılan iş ekipmanları ve çalışma ortamındaki risklerle ilişkilendirilerek anlatılacaktır.',
+      'ise_ozgu' => 'İlk defa temel İSG eğitiminde ve tekrar (yenileme) eğitiminde ayrı ayrı 4 ders saati olarak RG 02.04.2026 (33212) Md.12/3 gereği yüz yüze uygulanacaktır. Çalışanlar; görevleri, kullandıkları ekipmanlar ve maruz kaldıkları risklere göre ilgili eğitim gruplarına katılacaktır. İçerik, işyerinin risk değerlendirmesi, acil durum planı ve varsa patlamadan korunma dokümanı esas alınarak hazırlanacaktır.',
     ),
   ),
   'faaliyetler' => 

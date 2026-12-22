@@ -231,11 +231,13 @@
                                 <option value="{{ $ak }}">{{ $ak }}</option>
                             @endforeach
                         </select>
-                        <x-filament::button size="xs" color="success" outlined icon="heroicon-o-check-circle"
-                            wire:click="ayiTopluGerceklestir({{ $calismaSeciliAy ?? $buAyIndeks }})"
-                            wire:confirm="{{ \App\Filament\Pages\YillikPlanlar::AYLAR[$calismaSeciliAy ?? $buAyIndeks] }} ayındaki tüm Planlandı (P) faaliyetleri Gerçekleşti (G) olarak işaretlensin mi?">
-                            {{ \App\Filament\Pages\YillikPlanlar::AYLAR[$calismaSeciliAy ?? $buAyIndeks] }} Ayını Toplu G Yap
-                        </x-filament::button>
+                        @unless ($this->hekimMi())
+                            <x-filament::button size="xs" color="success" outlined icon="heroicon-o-check-circle"
+                                wire:click="ayiTopluGerceklestir({{ $calismaSeciliAy ?? $buAyIndeks }})"
+                                wire:confirm="{{ \App\Filament\Pages\YillikPlanlar::AYLAR[$calismaSeciliAy ?? $buAyIndeks] }} ayındaki tüm Planlandı (P) faaliyetleri Gerçekleşti (G) olarak işaretlensin mi?">
+                                {{ \App\Filament\Pages\YillikPlanlar::AYLAR[$calismaSeciliAy ?? $buAyIndeks] }} Ayını Toplu G Yap
+                            </x-filament::button>
+                        @endunless
                     </div>
                 </div>
 
@@ -251,7 +253,9 @@
                                 @endforeach
                                 <th rowspan="2" style="{{ $th }};width:9.5rem;text-align:left">Mevzuat Dayanağı / Kayıt-Kanıt / Açıklama</th>
                                 <th rowspan="2" style="{{ $th }};width:4.4rem">Durum</th>
-                                <th rowspan="2" style="{{ $th }};width:4.8rem">İşlem</th>
+                                @unless ($this->hekimMi())
+                                    <th rowspan="2" style="{{ $th }};width:4.8rem">İşlem</th>
+                                @endunless
                             </tr>
                             <tr>
                                 @foreach (range(0, 11) as $ayIdx)
@@ -274,25 +278,32 @@
                                                 <span style="display:inline-block;font-size:.58rem;font-weight:700;color:var(--mt-uyari, #b45309);background:rgb(217 119 6 / .12);padding:.04rem .34rem;border-radius:9999px">✎ Elle</span>
                                             @endif
                                         </div>
-                                        <button type="button" wire:click="faaliyetDuzenleAc({{ $fi }})" title="Satırı düzenlemek için tıklayın"
-                                            style="display:block;width:100%;text-align:left;background:none;border:none;padding:0;font-weight:600;line-height:1.3;cursor:pointer;color:inherit">
-                                            {{ $f['faaliyet'] ?? '' }}
-                                        </button>
+                                        @if ($this->hekimMi())
+                                            <div style="font-weight:600;line-height:1.3;color:inherit">{{ $f['faaliyet'] ?? '' }}</div>
+                                        @else
+                                            <button type="button" wire:click="faaliyetDuzenleAc({{ $fi }})" title="Satırı düzenlemek için tıklayın"
+                                                style="display:block;width:100%;text-align:left;background:none;border:none;padding:0;font-weight:600;line-height:1.3;cursor:pointer;color:inherit">
+                                                {{ $f['faaliyet'] ?? '' }}
+                                            </button>
+                                        @endif
                                         <div style="display:flex;align-items:center;justify-content:space-between;gap:.35rem;flex-wrap:wrap;margin-top:.2rem">
                                             <div style="font-size:.64rem;color:var(--mt-metin-soluk, #64748b)">
                                                 <strong>Periyot:</strong> {{ $f['frekans'] ?? '—' }} · <strong>Sorumlu:</strong> {{ $f['sorumlu'] ?? '—' }}
                                             </div>
-                                            <div style="display:inline-flex;gap:.16rem;flex-wrap:nowrap">
-                                                <button type="button" class="ycp-mini-btn" wire:click="faaliyetPeriyotUygula({{ $fi }}, 'her_ay')" title="Tüm ayları P yap">12A</button>
-                                                <button type="button" class="ycp-mini-btn" wire:click="faaliyetPeriyotUygula({{ $fi }}, 'uc_ay')" title="3 ayda 1 (Mar/Haz/Eyl/Ara)">3A</button>
-                                                <button type="button" class="ycp-mini-btn" wire:click="faaliyetPeriyotUygula({{ $fi }}, 'alti_ay')" title="6 ayda 1 (Mar/Eyl)">6A</button>
-                                                <button type="button" class="ycp-mini-btn" wire:click="faaliyetPeriyotUygula({{ $fi }}, 'yillik')" title="Yılda 1 (Haz)">1Y</button>
-                                            </div>
+                                            @unless ($this->hekimMi())
+                                                <div style="display:inline-flex;gap:.16rem;flex-wrap:nowrap">
+                                                    <button type="button" class="ycp-mini-btn" wire:click="faaliyetPeriyotUygula({{ $fi }}, 'her_ay')" title="Tüm ayları P yap">12A</button>
+                                                    <button type="button" class="ycp-mini-btn" wire:click="faaliyetPeriyotUygula({{ $fi }}, 'uc_ay')" title="3 ayda 1 (Mar/Haz/Eyl/Ara)">3A</button>
+                                                    <button type="button" class="ycp-mini-btn" wire:click="faaliyetPeriyotUygula({{ $fi }}, 'alti_ay')" title="6 ayda 1 (Mar/Eyl)">6A</button>
+                                                    <button type="button" class="ycp-mini-btn" wire:click="faaliyetPeriyotUygula({{ $fi }}, 'yillik')" title="Yılda 1 (Haz)">1Y</button>
+                                                </div>
+                                            @endunless
                                         </div>
                                     </td>
                                     @foreach (($f['aylar'] ?? array_fill(0, 12, 'bos')) as $ai => $durum)
                                         @php
                                             $kilitli = $ai < $kilit;
+                                            $devreDisi = $kilitli || $this->hekimMi();
                                             $hucreler = [
                                                 'P' => [$durum !== 'bos', $pRenk, 'Planlandı'],
                                                 'G' => [$durum === 'tamamlandi', $gRenk, 'Gerçekleşti'],
@@ -300,10 +311,10 @@
                                         @endphp
                                         @foreach ($hucreler as $hucre => [$dolu, $renk, $ad])
                                             <td style="{{ $cizgi }};padding:0;text-align:center;{{ $kilitli ? 'background:rgb(148 163 184 / .16)' : ($ai === $buAyIndeks ? 'background:rgb(37 99 235 / .04)' : '') }}">
-                                                <button type="button" @disabled($kilitli)
-                                                    @unless ($kilitli) wire:click="ayHucresiDegistir('faaliyetler', {{ $fi }}, {{ $ai }}, '{{ $hucre }}')" @endunless
-                                                    title="{{ $kilitli ? 'Uzman atanmadan önce — seçilemez' : \App\Models\ZiyaretProgrami::AYLAR[$ai].' — '.$ad.($dolu ? ' (kaldırmak için tıklayın)' : '') }}"
-                                                    style="width:100%;min-height:2.1rem;border:none;background:{{ $dolu ? ($hucre === 'G' ? 'rgb(22 163 74 / .18)' : 'rgb(245 158 11 / .2)') : 'transparent' }};color:{{ $renk }};font-weight:800;font-size:.7rem;padding:0;{{ $kilitli ? 'cursor:not-allowed' : 'cursor:pointer' }}">{{ $dolu ? ($hucre === 'G' ? '✓' : 'P') : '' }}@if ($hucre === 'G' && $durum === 'planlandi' && $ai < $sinirAy)<span title="Gecikmiş faaliyet" class="mehse-hata">●</span>@endif</button>
+                                                <button type="button" @disabled($devreDisi)
+                                                    @unless ($devreDisi) wire:click="ayHucresiDegistir('faaliyetler', {{ $fi }}, {{ $ai }}, '{{ $hucre }}')" @endunless
+                                                    title="{{ $kilitli ? 'Uzman atanmadan önce — seçilemez' : ($this->hekimMi() ? \App\Models\ZiyaretProgrami::AYLAR[$ai].' — '.$ad : \App\Models\ZiyaretProgrami::AYLAR[$ai].' — '.$ad.($dolu ? ' (kaldırmak için tıklayın)' : '')) }}"
+                                                    style="width:100%;min-height:2.1rem;border:none;background:{{ $dolu ? ($hucre === 'G' ? 'rgb(22 163 74 / .18)' : 'rgb(245 158 11 / .2)') : 'transparent' }};color:{{ $renk }};font-weight:800;font-size:.7rem;padding:0;{{ $devreDisi ? 'cursor:default' : 'cursor:pointer' }}">{{ $dolu ? ($hucre === 'G' ? '✓' : 'P') : '' }}@if ($hucre === 'G' && $durum === 'planlandi' && $ai < $sinirAy)<span title="Gecikmiş faaliyet" class="mehse-hata">●</span>@endif</button>
                                             </td>
                                         @endforeach
                                     @endforeach
@@ -332,14 +343,16 @@
                                     <td style="{{ $td }};text-align:center;vertical-align:middle">
                                         <span style="display:inline-block;padding:.15rem .4rem;border-radius:9999px;font-size:.63rem;font-weight:700;white-space:nowrap;{{ $durumStil }}">{{ $genelDurum }}</span>
                                     </td>
-                                    <td style="{{ $td }};text-align:center;vertical-align:middle;white-space:nowrap;padding-right:.45rem">
-                                        <button type="button" wire:click="faaliyetDuzenleAc({{ $fi }})" title="Satırı düzenle" class="ycp-mini-btn">✎</button>
-                                        <button type="button" wire:click="faaliyetTasi({{ $fi }}, -1)" title="Yukarı taşı" class="ycp-mini-btn">↑</button>
-                                        <button type="button" wire:click="faaliyetTasi({{ $fi }}, 1)" title="Aşağı taşı" class="ycp-mini-btn">↓</button>
-                                        <button type="button" wire:click="faaliyetSil({{ $fi }})" wire:confirm="Bu faaliyet plandan silinsin mi?" title="Sil" class="ycp-mini-btn" style="color:var(--mt-tehlike-koyu, #b91c1c);border-color:rgb(220 38 38 / .35)">✕</button>
-                                    </td>
+                                    @unless ($this->hekimMi())
+                                        <td style="{{ $td }};text-align:center;vertical-align:middle;white-space:nowrap;padding-right:.45rem">
+                                            <button type="button" wire:click="faaliyetDuzenleAc({{ $fi }})" title="Satırı düzenle" class="ycp-mini-btn">✎</button>
+                                            <button type="button" wire:click="faaliyetTasi({{ $fi }}, -1)" title="Yukarı taşı" class="ycp-mini-btn">↑</button>
+                                            <button type="button" wire:click="faaliyetTasi({{ $fi }}, 1)" title="Aşağı taşı" class="ycp-mini-btn">↓</button>
+                                            <button type="button" wire:click="faaliyetSil({{ $fi }})" wire:confirm="Bu faaliyet plandan silinsin mi?" title="Sil" class="ycp-mini-btn" style="color:var(--mt-tehlike-koyu, #b91c1c);border-color:rgb(220 38 38 / .35)">✕</button>
+                                        </td>
+                                    @endunless
                                 </tr>
-                                @if ($duzenlenenSatirIndex === $fi)
+                                @if (! $this->hekimMi() && $duzenlenenSatirIndex === $fi)
                                     <tr>
                                         <td colspan="29" style="padding:.8rem .95rem;background:rgb(37 99 235 / .05);border:2px solid var(--mt-vurgu, #2563eb)">
                                             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.55rem">
@@ -390,29 +403,35 @@
                     </table>
                 </div>
 
-                {{-- YENİ FAALİYET EKLEME SATIRI --}}
-                <div style="margin-top:1rem;display:grid;grid-template-columns:1.1fr 2fr .9fr 1fr 1.6fr auto;gap:.45rem">
-                    <input type="text" wire:model="yeniAnaKonu" placeholder="Ana konu" list="ana-konu-listesi"
-                        class="mehse-girdi-kompakt">
-                    <datalist id="ana-konu-listesi">
-                        @foreach ($anaKonular as $konu)
-                            <option value="{{ $konu }}"></option>
-                        @endforeach
-                    </datalist>
-                    <input type="text" wire:model="yeniFaaliyet" placeholder="Planlanan faaliyet"
-                        class="mehse-girdi-kompakt">
-                    <input type="text" wire:model="yeniPeriyot" placeholder="Periyot"
-                        class="mehse-girdi-kompakt">
-                    <input type="text" wire:model="yeniSorumlu" placeholder="Sorumlu"
-                        class="mehse-girdi-kompakt">
-                    <input type="text" wire:model="yeniAciklama" placeholder="Mevzuat / açıklama"
-                        class="mehse-girdi-kompakt">
-                    <x-filament::button size="sm" wire:click="faaliyetEkle">+ Ekle</x-filament::button>
-                </div>
+                @unless ($this->hekimMi())
+                    {{-- YENİ FAALİYET EKLEME SATIRI --}}
+                    <div style="margin-top:1rem;display:grid;grid-template-columns:1.1fr 2fr .9fr 1fr 1.6fr auto;gap:.45rem">
+                        <input type="text" wire:model="yeniAnaKonu" placeholder="Ana konu" list="ana-konu-listesi"
+                            class="mehse-girdi-kompakt">
+                        <datalist id="ana-konu-listesi">
+                            @foreach ($anaKonular as $konu)
+                                <option value="{{ $konu }}"></option>
+                            @endforeach
+                        </datalist>
+                        <input type="text" wire:model="yeniFaaliyet" placeholder="Planlanan faaliyet"
+                            class="mehse-girdi-kompakt">
+                        <input type="text" wire:model="yeniPeriyot" placeholder="Periyot"
+                            class="mehse-girdi-kompakt">
+                        <input type="text" wire:model="yeniSorumlu" placeholder="Sorumlu"
+                            class="mehse-girdi-kompakt">
+                        <input type="text" wire:model="yeniAciklama" placeholder="Mevzuat / açıklama"
+                            class="mehse-girdi-kompakt">
+                        <x-filament::button size="sm" wire:click="faaliyetEkle">+ Ekle</x-filament::button>
+                    </div>
+                @endunless
 
                 {{-- [B6] Sadeleştirilmiş kurumsal çıktı çubuğu (trafik lambası renkleri kaldırıldı) --}}
                 <div style="margin-top:.85rem;padding-bottom:1.25rem;display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap">
-                    <x-filament::button size="xs" color="gray" outlined wire:click="varsayilanaSifirla" wire:confirm="Çalışma planı standart şablona sıfırlansın mı? İşaretlenen P/G'ler silinir.">Varsayılana Sıfırla</x-filament::button>
+                    <div>
+                        @unless ($this->hekimMi())
+                            <x-filament::button size="xs" color="gray" outlined wire:click="varsayilanaSifirla" wire:confirm="Çalışma planı standart şablona sıfırlansın mı? İşaretlenen P/G'ler silinir.">Varsayılana Sıfırla</x-filament::button>
+                        @endunless
+                    </div>
                     <div style="display:flex;gap:.45rem;flex-wrap:wrap">
                         <x-filament::button size="sm" color="primary" icon="heroicon-o-document-arrow-down" wire:click="mountAction('calismaPdf')">
                             PDF İndir (A4 Yatay)

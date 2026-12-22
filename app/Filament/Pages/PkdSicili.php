@@ -67,7 +67,7 @@ class PkdSicili extends Page
     public function updatedFirmaId(): void
     {
         KomutaFirma::sec($this->firmaId);
-        unset($this->tumKayitlar, $this->kayitlar);
+        $this->yenile();
     }
 
     #[Computed]
@@ -128,7 +128,75 @@ class PkdSicili extends Page
 
     private function yenile(): void
     {
-        unset($this->tumKayitlar, $this->kayitlar, $this->ozet);
+        unset($this->tumKayitlar, $this->kayitlar, $this->ozet, $this->parlayiciKimyasalUyarilari);
+    }
+
+    /**
+     * Seçili firmanın (veya tüm portföyün) kimyasal envanterinde yanıcı/patlayıcı
+     * GHS01–GHS03 (veya H200–H261) sınıflı ürünleri ve PKD bulunma durumunu döndürür.
+     *
+     * @return list<array{firma_id: int, firma_unvan: string, urunler: list<string>, pkd_var: bool}>
+     */
+    #[Computed]
+    public function parlayiciKimyasalUyarilari(): array
+    {
+        $firmaIdler = $this->firmaId && array_key_exists($this->firmaId, $this->firmalar)
+            ? [$this->firmaId]
+            : array_keys($this->firmalar);
+
+        if ($firmaIdler === []) {
+            return [];
+        }
+
+        $parlayicilar = KimyasalUrun::query()
+            ->whereIn('firma_id', $firmaIdler)
+            ->where('aktif', true)
+            ->orderBy('urun_adi')
+            ->get()
+            ->filter(function (KimyasalUrun $u): bool {
+                $ghs = $u->ghsKodlari();
+                if (array_intersect($ghs, ['ghs01', 'ghs02', 'ghs03']) !== []) {
+                    return true;
+                }
+                $ozetTehlike = $u->ozet['tehlikeler'] ?? '';
+                $hMetin = strtoupper(trim(
+                    (string) ($u->aciklama ?? '').' '
+                    .(is_array($ozetTehlike) ? implode(' ', $ozetTehlike) : (string) $ozetTehlike)
+                ));
+
+                return (bool) preg_match('/\bH2(?:0[0-5]|2[0-8]|4[0-2]|5[0-2]|6[01])\b/', $hMetin);
+            });
+
+        if ($parlayicilar->isEmpty()) {
+            return [];
+        }
+
+        $pkdliFirmalar = PkdKaydi::query()
+            ->whereIn('firma_id', $parlayicilar->pluck('firma_id')->unique()->all())
+            ->where('durum', '!=', 'arsiv')
+            ->pluck('firma_id')
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->all();
+
+        $uyarilar = [];
+        foreach ($parlayicilar->groupBy('firma_id') as $fid => $liste) {
+            $fidInt = (int) $fid;
+            $urunEtiketleri = $liste->map(function (KimyasalUrun $u): string {
+                $kodlar = array_map('strtoupper', array_values(array_intersect($u->ghsKodlari(), ['ghs01', 'ghs02', 'ghs03'])));
+
+                return $u->urun_adi.($kodlar !== [] ? ' ('.implode('/', $kodlar).')' : '');
+            })->values()->all();
+
+            $uyarilar[] = [
+                'firma_id' => $fidInt,
+                'firma_unvan' => $this->firmalar[$fidInt] ?? 'Firma #'.$fidInt,
+                'urunler' => $urunEtiketleri,
+                'pkd_var' => in_array($fidInt, $pkdliFirmalar, true),
+            ];
+        }
+
+        return $uyarilar;
     }
 
     private function kayit(int $id): PkdKaydi

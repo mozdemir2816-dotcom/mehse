@@ -16,6 +16,11 @@ class CreateRiskDegerlendirmesi extends CreateRecord
 
     protected static string $resource = RiskDegerlendirmesiResource::class;
 
+    public static function canAccess(array $parameters = []): bool
+    {
+        return parent::canAccess($parameters) && ! (\Filament\Facades\Filament::auth()->user()?->hekimMi() ?? false);
+    }
+
     protected function getRedirectUrl(): string
     {
         return $this->getResource()::getUrl('edit', ['record' => $this->record]);

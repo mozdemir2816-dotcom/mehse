@@ -185,8 +185,26 @@ class KkdFormu extends Page
     |--------------------------------------------------------------------------
     */
 
+    private function pasifCalisanUyar(): void
+    {
+        Notification::make()->title('Pasif çalışana KKD zimmetlenemez')
+            ->body('Çalışan işten ayrılmış / pasif görünüyor. Üzerindeki KKD\'leri KKD Takip ekranından iade alın.')
+            ->danger()->send();
+    }
+
+    private function pasifSeciliMi(): bool
+    {
+        return $this->calisanlar->whereIn('id', $this->secilenCalisanIdler)->where('aktif', false)->isNotEmpty();
+    }
+
     public function calisanToggle(int $id): void
     {
+        if (! in_array($id, $this->secilenCalisanIdler, true) && $this->calisanlar->where('id', $id)->where('aktif', false)->isNotEmpty()) {
+            $this->pasifCalisanUyar();
+
+            return;
+        }
+
         $this->secilenCalisanIdler = in_array($id, $this->secilenCalisanIdler, true)
             ? array_values(array_diff($this->secilenCalisanIdler, [$id]))
             : [...$this->secilenCalisanIdler, $id];
@@ -194,7 +212,7 @@ class KkdFormu extends Page
 
     public function tumCalisanlariSec(): void
     {
-        $this->secilenCalisanIdler = $this->calisanlar->pluck('id')->all();
+        $this->secilenCalisanIdler = $this->calisanlar->where('aktif', true)->pluck('id')->values()->all();
     }
 
     public function manuelCalisanEkle(): void
@@ -510,6 +528,12 @@ class KkdFormu extends Page
     {
         if (! $this->firma || ! $this->teslimTarihi) {
             Notification::make()->title('Firma ve teslim tarihi zorunlu')->danger()->send();
+
+            return null;
+        }
+
+        if ($this->pasifSeciliMi()) {
+            $this->pasifCalisanUyar();
 
             return null;
         }

@@ -186,7 +186,7 @@ class SahaDenetimiTest extends TestCase
         $this->assertNull(collect($d->cevaplar)->firstWhere('kod', 'FK2')['fk_puan']);
 
         $html = view('pdf.saha-denetimi', ['denetim' => $d, 'firma' => $firma])->render();
-        $this->assertStringContainsString('O 6 × F 3 × Ş 7 = <strong>126</strong> (Önemli Risk)', $html);
+        $this->assertStringContainsString('Fine-Kinney: O:6 x F:3 x Ş:7 = <strong>126</strong> (Önemli Risk)', $html);
         $this->assertStringContainsString('FİNE-KİNNEY SAHA GÖZETİMİ', $html);
     }
 

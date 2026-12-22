@@ -72,6 +72,17 @@ class RiskDegerlendirmesiUretici
 
     public static function pdf(RiskDegerlendirmesi $rd, bool $imzali = true): StreamedResponse
     {
+        if ($rd->hastaneMi()) {
+            return HastaneRiskPdfUretici::pdf($rd);
+        }
+
+        if ($rd->pdfHazirMi($imzali)) {
+            $ad = 'risk-degerlendirmesi-'.Str::slug($rd->firma_unvan ?: 'firma').($imzali ? '' : '-imzasiz').'.pdf';
+            $yol = Storage::disk('local')->path($rd->pdfDosyasi($imzali));
+
+            return response()->streamDownload(fn () => readfile($yol), $ad, ['Content-Type' => 'application/pdf']);
+        }
+
         $pdf = self::olustur($rd, $imzali);
         $ad = 'risk-degerlendirmesi-'.Str::slug($rd->firma_unvan ?: 'firma').'.pdf';
 
