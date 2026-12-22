@@ -124,7 +124,7 @@
 
         <div class="alt-bilgi">
             @if ($sembol = \App\Support\MarkaLogosu::sembolDataUri())
-                <img src="{{ $sembol }}" alt="MEHSE" style="height:10px;vertical-align:middle;margin-right:3px">
+                <img src="{{ $sembol }}" alt="MEHSE" style="height:10px;vertical-align:middle;margin-right:6px">&nbsp;·&nbsp;
             @endif
             Bu belge iki nüsha olarak düzenlenmiş olup bir nüshası çalışanın özlük dosyasında saklanır.
         </div>

@@ -51,10 +51,21 @@
             </x-slot>
 
             <div class="mep-adim" style="gap:.85rem">
+                @php
+                    $seciliGrupSayisi = count($this->matbuKalemler);
+                    $toplamGrupSayisi = \App\Support\YeniFirmaMatbuPaketi::toplamGrupSayisi();
+                    $seciliSirali = $this->matbuKalemler;
+                    sort($seciliSirali);
+                @endphp
                 <div class="mep-satir">
                     @foreach (\App\Support\YeniFirmaMatbuPaketi::PRESETLER as $pAnahtar => $p)
-                        <x-filament::button size="xs" color="gray" wire:click="presetUygula('{{ $pAnahtar }}')">
-                            {{ $p['etiket'] }}
+                        @php
+                            $pSirali = $p['kalemler'];
+                            sort($pSirali);
+                            $aktifPreset = $seciliSirali === $pSirali;
+                        @endphp
+                        <x-filament::button size="xs" :color="$aktifPreset ? 'primary' : 'gray'" wire:click="presetUygula('{{ $pAnahtar }}')">
+                            {{ \App\Support\YeniFirmaMatbuPaketi::presetEtiketi($pAnahtar) }}
                         </x-filament::button>
                     @endforeach
                 </div>
@@ -88,11 +99,11 @@
 
                 <div class="mep-satir">
                     <x-filament::button icon="heroicon-o-archive-box-arrow-down" color="primary" wire:click="baslangicZipIndir" wire:loading.attr="disabled" wire:target="baslangicZipIndir">
-                        <span wire:loading.remove wire:target="baslangicZipIndir">Klasörlü ZIP Paketi İndir ({{ count($this->matbuKalemler) }} grup)</span>
+                        <span wire:loading.remove wire:target="baslangicZipIndir">Klasörlü ZIP Paketi İndir ({{ $seciliGrupSayisi }} / {{ $toplamGrupSayisi }} grup)</span>
                         <span wire:loading wire:target="baslangicZipIndir">ZIP paketi hazırlanıyor…</span>
                     </x-filament::button>
                     <x-filament::button icon="heroicon-o-printer" color="success" wire:click="baslangicBirlesikPdfIndir" wire:loading.attr="disabled" wire:target="baslangicBirlesikPdfIndir">
-                        <span wire:loading.remove wire:target="baslangicBirlesikPdfIndir">Tek Birleşik Yazdırılabilir PDF İndir (Kapaklı)</span>
+                        <span wire:loading.remove wire:target="baslangicBirlesikPdfIndir">Tek Birleşik Yazdırılabilir PDF İndir ({{ $seciliGrupSayisi }} grup, Kapaklı)</span>
                         <span wire:loading wire:target="baslangicBirlesikPdfIndir">Birleşik PDF hazırlanıyor…</span>
                     </x-filament::button>
                 </div>
@@ -158,11 +169,32 @@
                                         <div class="mep-soluk">{{ collect([$e->tip, $e->konum])->filter()->implode(' — ') }}</div>
                                     </td>
                                     <td>
+                                        @php
+                                            $makineAd = $e->tip ?: $e->ekipman_adi;
+                                            $topluPaketUrl = \App\Filament\Pages\TopluMakinePaketi::getUrl(['makine' => $makineAd]);
+                                            $topluPaketAcik = \App\Filament\Pages\TopluMakinePaketi::canAccess();
+                                        @endphp
                                         <div class="mep-satir">
-                                            <span class="mep-etiket {{ $d['talimat'] ? 'var' : 'yok' }}">Talimat: {{ $d['talimat'] ? 'var' : 'yok' }}</span>
-                                            <span class="mep-etiket {{ $d['form'] ? 'var' : 'yok' }}">Günlük kontrol: {{ $d['form'] ? 'var' : 'yok' }}</span>
+                                            @if ($d['talimat'])
+                                                <span class="mep-etiket var">Talimat: var</span>
+                                            @elseif ($topluPaketAcik)
+                                                <a href="{{ $topluPaketUrl }}" class="mep-etiket yok" style="text-decoration:none" title="Toplu Makine Paketi'nde bu makine için talimat üret">Talimat: yok</a>
+                                            @else
+                                                <span class="mep-etiket yok">Talimat: yok</span>
+                                            @endif
+                                            @if ($d['form'])
+                                                <span class="mep-etiket var">Günlük kontrol: var</span>
+                                            @elseif ($topluPaketAcik)
+                                                <a href="{{ $topluPaketUrl }}" class="mep-etiket yok" style="text-decoration:none" title="Toplu Makine Paketi'nde bu makine için günlük kontrol formu üret">Günlük kontrol: yok</a>
+                                            @else
+                                                <span class="mep-etiket yok">Günlük kontrol: yok</span>
+                                            @endif
                                             @if (! $d['afis'])
-                                                <span class="mep-etiket yok">Afiş: yok</span>
+                                                @if ($topluPaketAcik)
+                                                    <a href="{{ $topluPaketUrl }}" class="mep-etiket yok" style="text-decoration:none" title="Toplu Makine Paketi'nde bu makine için güvenlik afişi üret">Afiş: yok</a>
+                                                @else
+                                                    <span class="mep-etiket yok">Afiş: yok</span>
+                                                @endif
                                             @elseif ($d['afis']->onayBekliyorMu())
                                                 <span class="mep-etiket bekle">Afiş: onay bekliyor</span>
                                             @else
@@ -170,9 +202,9 @@
                                             @endif
                                         </div>
                                         @if (! $d['talimat'] || ! $d['form'])
-                                            <div class="mep-soluk" style="margin-top:.35rem">Eksik belgeyi <a class="text-primary-600 underline" href="{{ \App\Filament\Pages\TopluMakinePaketi::getUrl() }}">Toplu Makine Paketi</a> ile üretin.</div>
+                                            <div class="mep-soluk" style="margin-top:.35rem">Eksik belgeyi <a class="text-primary-600 underline" href="{{ $topluPaketUrl }}">Toplu Makine Paketi</a> ile üretin.</div>
                                         @elseif (! $d['afis'])
-                                            <div class="mep-soluk" style="margin-top:.35rem">Afiş için <a class="text-primary-600 underline" href="{{ \App\Filament\Pages\EkipmanAfisleri::getUrl() }}">Ekipman Afişleri</a>'ne resim ve yazı yükleyin.</div>
+                                            <div class="mep-soluk" style="margin-top:.35rem">Afiş için <a class="text-primary-600 underline" href="{{ $topluPaketUrl }}">Toplu Makine Paketi</a> veya <a class="text-primary-600 underline" href="{{ \App\Filament\Pages\EkipmanAfisleri::getUrl() }}">Ekipman Afişleri</a>'ni kullanın.</div>
                                         @endif
                                     </td>
                                     <td>

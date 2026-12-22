@@ -99,7 +99,7 @@
 
             <p class="yasal">6331 Sayılı İş Sağlığı ve Güvenliği Kanunu ve ilgili yönetmelikler uyarınca düzenlenmiştir.</p>
             <div style="margin-top:4px;text-align:right;font-size:7.2px;color:#64748b;font-family:DejaVu Sans Mono, monospace">
-                @if ($mehseSembol)<img src="{{ $mehseSembol }}" alt="MEHSE" style="height:10px;vertical-align:middle;margin-right:3px">@endif
+                @if ($mehseSembol)<img src="{{ $mehseSembol }}" alt="MEHSE" style="height:10px;vertical-align:middle;margin-right:6px">&nbsp;·&nbsp;@endif
                 {{ $kayit->dokuman_no ?: 'ATM' }} · SHA-256: {{ strtoupper($kayit->belgeHash()) }}
             </div>
         </div>

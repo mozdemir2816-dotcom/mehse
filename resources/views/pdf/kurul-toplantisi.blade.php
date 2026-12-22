@@ -219,7 +219,7 @@
     &nbsp;&nbsp;|&nbsp;&nbsp; <strong>İlan Tarihi:</strong> … / … / 20… &nbsp;&nbsp;|&nbsp;&nbsp; <strong>İlan Eden (Ad / İmza):</strong> …………………………
 </div>
 <div style="margin-top:6px;text-align:right;font-size:7.2px;color:#64748b;font-family:DejaVu Sans Mono, monospace">
-    @if ($mehseSembol)<img src="{{ $mehseSembol }}" alt="MEHSE" style="height:10px;vertical-align:middle;margin-right:3px">@endif
+    @if ($mehseSembol)<img src="{{ $mehseSembol }}" alt="MEHSE" style="height:10px;vertical-align:middle;margin-right:6px">&nbsp;·&nbsp;@endif
     {{ $toplanti->belge_no ?: 'KRL' }} · SHA-256: {{ strtoupper($toplanti->belgeHash()) }}
 </div>
 </div>

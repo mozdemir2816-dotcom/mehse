@@ -463,8 +463,29 @@ class FirmaEkipmanlari extends Page
                 Notification::make()->title("Ekipman güncellendi: {$ad}")->success()->send();
             }
         } else {
-            IsEkipmani::create($veri);
+            $yeni = IsEkipmani::create($veri);
             Notification::make()->title("Ekipman eklendi: {$ad}")->success()->send();
+
+            $riskDurum = EkipmanKatalogu::ekipmanRiskteVarMi($this->firma, $yeni);
+            if (! $riskDurum['var']) {
+                Notification::make()
+                    ->title(($yeni->tip ?: $yeni->ekipman_adi).' — Risk Değerlendirmesi Uyarısı')
+                    ->body('Bu ekipman için aktif risk değerlendirmesinde madde bulunmuyor.')
+                    ->warning()
+                    ->persistent()
+                    ->actions([
+                        \Filament\Actions\Action::make('ekipmanRiskEkle')
+                            ->label('Kütüphaneden / AI ile Risk Ekle')
+                            ->button()
+                            ->url(EkipmanKatalogu::ekipmanRiskEkleUrl(
+                                $this->firma,
+                                $yeni,
+                                $riskDurum['rd'],
+                                $riskDurum['kutuphanede_var'],
+                            )),
+                    ])
+                    ->send();
+            }
         }
 
         $this->formTemizle();

@@ -22,6 +22,7 @@ use App\Support\GunlukEkipmanKontrolUretici;
 use App\Support\HaftalikEkipmanKontrolUretici;
 use App\Support\PeriyodikKontrolUretici;
 use App\Support\TalimatUretici;
+use App\Support\TebligServisi;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -935,46 +936,192 @@ class PeriyodikKontrol extends Page
     }
 
     /**
-     * Katalogdaki ekipman eklenince: risk değerlendirmesinde eksik madde, kontrol formu
-     * ve periyodik muayene durumu hakkında kalıcı uyarı (EkipmanKatalogu).
+     * Muayene sonucu "Uygun Değil" veya "Süresi Dolan" ekipmandan tek tıkla DÖF açar
+     * (DofOlustur sayfasına ekipman bilgisi önceden doldurulmuş şekilde aktarır).
      */
-    private function ekipmanBaglantiUyarisi(IsEkipmani $ekipman): void
+    public function ekipmandanDofAc(int $id)
     {
-        $tanim = EkipmanKatalogu::tanim($ekipman->tip);
-        if (! $tanim || ! $this->firma) {
+        if (! $this->firma) {
+            return null;
+        }
+
+        $ekipman = IsEkipmani::query()
+            ->where('firma_id', $this->firma->id)
+            ->findOrFail($id);
+
+        $vize = $ekipman->vizeDurumu();
+        $uygunsuz = $ekipman->sonuc === 'uygun_degil' || $vize === 'uygun_degil';
+        $ekBilgi = collect([
+            $ekipman->seri_no ? 'Seri/Plaka: '.$ekipman->seri_no : null,
+            $ekipman->konum ? 'Konum: '.$ekipman->konum : null,
+            $ekipman->sonraki_vize_tarihi ? 'Son Vize: '.$ekipman->sonraki_vize_tarihi->format('d.m.Y') : null,
+            $ekipman->rapor_no ? 'Rapor No: '.$ekipman->rapor_no : null,
+        ])->filter()->implode(' · ');
+
+        $tespit = $uygunsuz
+            ? "Periyodik muayene sonucu UYGUN DEĞİL (Ağır Kusur): {$ekipman->ekipman_adi}".($ekBilgi ? " ({$ekBilgi})" : '').'. Ekipman kusurlar giderilip yeniden uygunluk raporu alınana kadar kullanım dışı bırakılmalıdır.'
+            : "Periyodik kontrol süresi dolmuş ekipman: {$ekipman->ekipman_adi}".($ekBilgi ? " ({$ekBilgi})" : '').'. İş Ekipmanları Yönetmeliği EK-III uyarınca yetkili kişi/kuruluş tarafından periyodik muayene yaptırılmalıdır.';
+
+        $oneri = $uygunsuz
+            ? 'Ekipmanı derhal kilitleyip etiketleyerek (LOTO) kullanım dışı bırakın; tespit edilen ağır kusurları giderip akredite muayene kuruluşundan yeni uygunluk raporu alın.'
+            : 'Akredite/yetkili muayene kuruluşu ile periyodik kontrolü ivedilikle yaptırın ve raporu EKİPNET/dosya kaydına işleyin.';
+
+        session(['dof_aktarim' => [
+            'firma_id' => $this->firma->id,
+            'kaynak' => 'Periyodik Kontrol',
+            'maddeler' => [[
+                'tespit' => $tespit,
+                'oncelik' => $uygunsuz ? 'kritik' : 'yuksek',
+                'oneri' => $oneri,
+                'sorumlu' => 'İşveren / İşveren Vekili',
+                'termin' => now()->addDays($uygunsuz ? 3 : 7)->toDateString(),
+                'durum' => 'acik',
+            ]],
+        ]]);
+
+        return $this->redirect(DofOlustur::getUrl(['firma' => $this->firma->id]));
+    }
+
+    /**
+     * Muayene sonucu "Uygun Değil" veya "Süresi Dolan" ekipman için SHA-256 + IP loglu
+     * resmi İşveren Tebliği oluşturur ve gönderir.
+     */
+    public function ekipmandanTebligEt(int $id): void
+    {
+        if (! $this->firma) {
             return;
         }
 
-        $satirlar = [];
-        $aksiyonlar = [];
-        $eksik = EkipmanKatalogu::riskEksikleri($this->firma);
-
-        if ($eksik['toplam'] > 0 && $eksik['rd']) {
-            $satirlar[] = 'Risk değerlendirmesinde '.$eksik['toplam'].' ekipman maddesi eksik.';
-            $aksiyonlar[] = Action::make('riskAc')->label('Risk değerlendirmesini aç')->button()
-                ->url(RiskDegerlendirmesiResource::getUrl('edit', ['record' => $eksik['rd']]));
-        } elseif ($eksik['toplam'] > 0) {
-            $satirlar[] = 'Firmanın risk değerlendirmesi yok; Risk Sihirbazı ile oluşturun ('.$eksik['toplam'].' ekipman maddesi kütüphanede hazır).';
-        } elseif ($tanim['risk_kategorileri'] === []) {
-            $satirlar[] = 'Bu ekipman için kütüphanede henüz risk maddesi yok.';
+        $kullanici = auth()->user();
+        if (! $kullanici) {
+            return;
         }
 
-        if ($talimat = EkipmanKatalogu::talimatSablonu($ekipman->tip)) {
-            $satirlar[] = 'Talimat firmanın talimatlarında: '.$talimat['baslik'].' (teslim tutanağına dahil).';
-        } else {
-            $satirlar[] = 'Bu ekipman için kütüphanede henüz talimat yok.';
-        }
+        $ekipman = IsEkipmani::query()
+            ->where('firma_id', $this->firma->id)
+            ->findOrFail($id);
 
-        if ($tanim['kontrol_formu']) {
-            $satirlar[] = 'Kontrol formu: "Çıktı Al → Günlük / Haftalık Kontrol Formu".';
-        }
+        $vize = $ekipman->vizeDurumu();
+        $uygunsuz = $ekipman->sonuc === 'uygun_degil' || $vize === 'uygun_degil';
 
-        $satirlar[] = EkipmanKatalogu::periyodikMi($ekipman->kategori)
-            ? ($ekipman->son_muayene_tarihi ? 'Periyodik muayene takibi başladı.' : 'Periyodik muayene tarihi girilmedi — tarih girilene kadar uyarı verilir.')
-            : 'Periyodik muayene yükümlülüğü yok (kullanım öncesi kontrol formuyla takip).';
+        $baslik = $uygunsuz
+            ? "ACİL: {$ekipman->ekipman_adi} — Periyodik Muayene Uygun Değil (Kullanım Dışı Bırakılmalıdır)"
+            : "Periyodik Kontrol Süresi Dolan Ekipman Tebliği — {$ekipman->ekipman_adi}";
+
+        $detaylar = collect([
+            'Ekipman: '.$ekipman->ekipman_adi,
+            $ekipman->tip && $ekipman->tip !== $ekipman->ekipman_adi ? 'Tip: '.$ekipman->tip : null,
+            $ekipman->seri_no ? 'Seri No / Plaka: '.$ekipman->seri_no : null,
+            $ekipman->konum ? 'Konum: '.$ekipman->konum : null,
+            $ekipman->yasal_standart ? 'Yasal Standart: '.$ekipman->yasal_standart : null,
+            $ekipman->son_muayene_tarihi ? 'Son Muayene Tarihi: '.$ekipman->son_muayene_tarihi->format('d.m.Y') : null,
+            $ekipman->sonraki_vize_tarihi ? 'Sonraki Vize Tarihi: '.$ekipman->sonraki_vize_tarihi->format('d.m.Y') : null,
+            $ekipman->rapor_no ? 'Rapor No: '.$ekipman->rapor_no : null,
+        ])->filter()->implode("\n");
+
+        $icerik = ($uygunsuz
+            ? "6331 sayılı İş Sağlığı ve Güvenliği Kanunu ve İş Ekipmanlarının Kullanımında Sağlık ve Güvenlik Şartları Yönetmeliği (EK-III) uyarınca aşağıda bilgileri yer alan iş ekipmanının periyodik muayene sonucu UYGUN DEĞİL olarak tespit edilmiştir.\n\nAğır kusurlar giderilip yetkili kişi/kuruluş tarafından yeniden uygunluk raporu düzenleninceye kadar ekipmanın derhal kullanım dışı bırakılması hususu işverene resmi olarak tebliğ olunur."
+            : "6331 sayılı İş Sağlığı ve Güvenliği Kanunu ve İş Ekipmanlarının Kullanımında Sağlık ve Güvenlik Şartları Yönetmeliği (EK-III) uyarınca aşağıda bilgileri yer alan iş ekipmanının periyodik kontrol süresi dolmuştur.\n\nYetkili kişi/akredite muayene kuruluşu tarafından periyodik kontrolün ivedilikle yaptırılması ve raporun İSG dosyasına eklenmesi hususu işverene resmi olarak tebliğ olunur.")
+            ."\n\n".$detaylar;
+
+        $taslak = TebligServisi::taslakOlustur($this->firma, $kullanici, [
+            'category' => $uygunsuz ? 'HAYATI_TEHLIKE' : 'DOF_EKSIKLIK',
+            'title' => $baslik,
+            'content' => $icerik,
+            'due_date' => now()->addDays($uygunsuz ? 3 : 7)->toDateString(),
+        ], request());
+
+        $teblig = TebligServisi::gonder($taslak, $kullanici, request());
 
         Notification::make()
-            ->title($ekipman->tip.' — bağlantılı işler')
+            ->title('İşverene resmi tebliğ gönderildi')
+            ->body("{$teblig->teblig_no} · SHA-256 doğrulamalı tebliğ kaydı oluşturuldu.")
+            ->success()
+            ->actions([
+                Action::make('tebligKutusu')
+                    ->label('Tebliğ Kutusunu Aç')
+                    ->button()
+                    ->url(TebligKutusu::getUrl()),
+            ])
+            ->send();
+    }
+
+    /**
+     * Yeni ekipman/makine eklendiğinde: yürürlükteki Risk Değerlendirmesinde madde yoksa
+     * net uyarı + tek tıkla "Risk Analizine Ekle (Kütüphane/AI)" aksiyonu, ayrıca eksik
+     * talimat/günlük kontrol/afiş varsa Toplu Makine Paketi yönlendirmesi gösterir.
+     */
+    private function ekipmanBaglantiUyarisi(IsEkipmani $ekipman): void
+    {
+        if (! $this->firma) {
+            return;
+        }
+
+        $tanim = EkipmanKatalogu::tanim($ekipman->tip);
+        $riskDurum = EkipmanKatalogu::ekipmanRiskteVarMi($this->firma, $ekipman);
+        $satirlar = [];
+        $aksiyonlar = [];
+
+        if (! $riskDurum['var']) {
+            $satirlar[] = 'Bu ekipman için aktif risk değerlendirmesinde madde bulunmuyor.';
+            $aksiyonlar[] = Action::make('ekipmanRiskEkle')
+                ->label('Risk Analizine Ekle (Kütüphane/AI)')
+                ->button()
+                ->url(EkipmanKatalogu::ekipmanRiskEkleUrl(
+                    $this->firma,
+                    $ekipman,
+                    $riskDurum['rd'],
+                    $riskDurum['kutuphanede_var'],
+                ));
+        } elseif ($riskDurum['eksik_adet'] > 0 && $riskDurum['rd']) {
+            $satirlar[] = 'Risk değerlendirmesinde bu ekipmana ait '.$riskDurum['eksik_adet'].' ek kütüphane maddesi daha mevcut.';
+            $aksiyonlar[] = Action::make('riskAc')
+                ->label('Risk değerlendirmesini aç')
+                ->button()
+                ->url(RiskDegerlendirmesiResource::getUrl('edit', ['record' => $riskDurum['rd']]));
+        }
+
+        $talimatYok = EkipmanKatalogu::talimatSablonlari($ekipman->tip) === [];
+        $gunlukYok = EkipmanKatalogu::kontrolFormu($ekipman->tip) === null;
+        $afisYok = EkipmanAfisKutuphanesi::ekipmanAfisi($ekipman, EkipmanAfisKutuphanesi::hazirAfisler()) === null;
+        $eksikBelgeler = array_values(array_filter([
+            $talimatYok ? 'Talimat' : null,
+            $gunlukYok ? 'Günlük kontrol formu' : null,
+            $afisYok ? 'Güvenlik afişi' : null,
+        ]));
+
+        if ($eksikBelgeler !== []) {
+            $satirlar[] = 'Eksik ekipman belgeleri: '.implode(', ', $eksikBelgeler).'.';
+            if (TopluMakinePaketi::canAccess()) {
+                $aksiyonlar[] = Action::make('topluMakinePaketi')
+                    ->label('Toplu Makine Paketi ile Üret')
+                    ->button()
+                    ->url(TopluMakinePaketi::getUrl(['makine' => $ekipman->tip ?: $ekipman->ekipman_adi]));
+            }
+        }
+
+        if ($tanim) {
+            if ($talimat = EkipmanKatalogu::talimatSablonu($ekipman->tip)) {
+                $satirlar[] = 'Talimat firmanın talimatlarında: '.$talimat['baslik'].' (teslim tutanağına dahil).';
+            }
+
+            if ($tanim['kontrol_formu']) {
+                $satirlar[] = 'Kontrol formu: "Çıktı Al → Günlük / Haftalık Kontrol Formu".';
+            }
+
+            $satirlar[] = EkipmanKatalogu::periyodikMi($ekipman->kategori)
+                ? ($ekipman->son_muayene_tarihi ? 'Periyodik muayene takibi başladı.' : 'Periyodik muayene tarihi girilmedi — tarih girilene kadar uyarı verilir.')
+                : 'Periyodik muayene yükümlülüğü yok (kullanım öncesi kontrol formuyla takip).';
+        }
+
+        if ($satirlar === []) {
+            return;
+        }
+
+        $baslik = ($ekipman->tip ?: $ekipman->ekipman_adi).' — bağlantılı işler';
+
+        Notification::make()
+            ->title($baslik)
             ->body(new HtmlString(collect($satirlar)->map(fn ($s) => e($s))->implode('<br>')))
             ->warning()
             ->persistent()

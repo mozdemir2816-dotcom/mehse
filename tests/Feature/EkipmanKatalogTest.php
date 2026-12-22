@@ -523,7 +523,7 @@ class EkipmanKatalogTest extends TestCase
         $this->assertSame('Torna Tezgâhı', $satir[$makine->id]['gunluk_form']);
         $this->assertNotNull($satir[$makine->id]['talimatlar'][0]['id']);
         $this->assertNull($satir[$pano->id]['gunluk_form']);
-        $sayfa->assertSee('Günlük form kütüphanede yok')
+        $sayfa->assertSee('Günlük kontrol: yok')
             ->call('gunlukFormPdf', $makine->id)->assertFileDownloaded()
             ->call('talimatPdf', $satir[$makine->id]['talimatlar'][0]['id'])->assertFileDownloaded();
 

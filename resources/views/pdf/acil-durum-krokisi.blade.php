@@ -114,7 +114,7 @@
     Onaylayan (İşveren / Vekili): {{ $firma?->isveren_vekili ?: ($firma?->isveren_ad ?: '........................') }}
 </div>
 <div class="hash">
-    @if ($mehseSembol)<img src="{{ $mehseSembol }}" alt="MEHSE" style="height:10px;vertical-align:middle;margin-right:3px">@endif
+    @if ($mehseSembol)<img src="{{ $mehseSembol }}" alt="MEHSE" style="height:10px;vertical-align:middle;margin-right:6px">&nbsp;·&nbsp;@endif
     {{ $belgeNo }} · SHA-256: {{ strtoupper($belgeHash) }}
 </div>
 </body>

@@ -17,11 +17,12 @@
     .kpi td { border: 1px solid #999; padding: 5px; text-align: center; width: 25%; }
     .kpi .v { font-size: 14px; font-weight: bold; display: block; }
     .kpi .l { font-size: 7px; color: #555; }
-    table.liste { width: 100%; border-collapse: collapse; }
+    table.liste { width: 100%; border-collapse: collapse; table-layout: fixed; }
     table.liste thead { display: table-header-group; }
     table.liste tr { page-break-inside: avoid; }
-    table.liste th, table.liste td { border: 1px solid #888; padding: 2px 3px; vertical-align: top; }
+    table.liste th, table.liste td { border: 1px solid #888; padding: 2.5px 3.5px; vertical-align: top; word-wrap: break-word; overflow-wrap: break-word; }
     table.liste th { background: #eee; font-size: 6.8px; text-align: left; }
+    table.liste th.c, table.liste td.c { text-align: center; white-space: nowrap; }
     .grp { background: #f2f2f2; font-weight: bold; }
     .d-gecerli { color: #15803d; font-weight: bold; }
     .d-yaklasan { color: #b45309; font-weight: bold; }
@@ -70,19 +71,19 @@
 <table class="liste">
     <thead>
         <tr>
-            <th style="width:14px">#</th>
-            <th>Ekipman / Tip</th>
-            <th style="width:70px">Seri No / Plaka</th>
-            <th style="width:70px">Marka / Model</th>
-            <th style="width:60px">Konum</th>
-            <th style="width:60px">Kapasite</th>
-            <th style="width:90px">Yasal Standart</th>
-            <th style="width:24px">Per. (Ay)</th>
-            <th style="width:50px">Son Muayene</th>
-            <th style="width:50px">Sonraki Vize</th>
-            <th style="width:60px">Vize Durumu</th>
-            <th style="width:86px">Yetkili / Rapor &amp; EKİPNET No</th>
-            <th style="width:66px">Sonuç / Kusur</th>
+            <th class="c" style="width:2.5%">#</th>
+            <th style="width:15.5%">Ekipman / Tip</th>
+            <th style="width:7.5%">Seri No / Plaka</th>
+            <th style="width:7.5%">Marka / Model</th>
+            <th style="width:6.5%">Konum</th>
+            <th style="width:6%">Kapasite</th>
+            <th style="width:11.5%">Yasal Standart</th>
+            <th class="c" style="width:4.5%">Per. (Ay)</th>
+            <th style="width:6.5%">Son Muayene</th>
+            <th style="width:6.5%">Sonraki Vize</th>
+            <th style="width:7.5%">Vize Durumu</th>
+            <th style="width:10%">Yetkili / Rapor &amp; EKİPNET No</th>
+            <th style="width:8%">Sonuç / Kusur</th>
         </tr>
     </thead>
     <tbody>
@@ -105,8 +106,8 @@
                 <td>{{ $e->marka_model ?: '—' }}</td>
                 <td>{{ $e->konum ?: '—' }}</td>
                 <td>{{ $e->kapasite ?: '—' }}</td>
-                <td>{{ $e->yasal_standart ?: '—' }}</td>
-                <td style="text-align:center">{{ $e->muayene_periyodu_ay }}</td>
+                <td style="padding-right:4px">{{ $e->yasal_standart ?: '—' }}</td>
+                <td class="c">{{ $e->muayene_periyodu_ay }}</td>
                 <td>{{ $e->son_muayene_tarihi?->format('d.m.Y') ?? '—' }}</td>
                 <td>{{ $e->sonraki_vize_tarihi?->format('d.m.Y') ?? '—' }}</td>
                 <td class="d-{{ $d }}">{{ $durumEtiket[$d] }}@if ($e->kalanGun() !== null && ! in_array($d, ['bekliyor', 'muaf'], true))<br><span style="font-weight:normal;color:#666">{{ $e->kalanGun() }} gün</span>@endif</td>

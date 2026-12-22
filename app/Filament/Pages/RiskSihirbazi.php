@@ -140,6 +140,9 @@ class RiskSihirbazi extends Page
     #[Url(as: 'firma')]
     public ?int $firmaId = null;
 
+    #[Url(as: 'ekipman')]
+    public ?string $gelenEkipman = null;
+
     /** Bu değerlendirmeyi hazırlayan İGU — boşsa firmanın atanmış İGU'su kullanılır. */
     public ?int $iguId = null;
 
@@ -443,12 +446,16 @@ class RiskSihirbazi extends Page
             $this->firmaId = $firmaId;
             $this->updatedFirmaId();
         }
+
+        if (filled($this->gelenEkipman)) {
+            $this->aiEkipmanAdi = trim((string) $this->gelenEkipman);
+        }
     }
 
     public function sifirla(): void
     {
         $this->reset([
-            'adim', 'firmaId', 'gecerlilikTarihi', 'yontem', 'yontemSecim',
+            'adim', 'firmaId', 'gelenEkipman', 'gecerlilikTarihi', 'yontem', 'yontemSecim',
             'acikKategoriler', 'secilenler', 'etkilenenDiger', 'varsayilanTermin',
             'aiAsama', 'aiSektor', 'aiSektorOtomatik', 'aiOrtakEklenen', 'aiOzelSonuc', 'hizliEkipmanSecim', 'aiEkipmanAdi', 'aiAltKategoriler', 'aiCevaplar', 'aiAtlananlar',
             'aiGecici', 'aiAdaylar', 'aiSecilenAdaylar', 'sablonAd', 'sablonSektor',

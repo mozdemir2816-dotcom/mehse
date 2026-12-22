@@ -90,7 +90,7 @@
         <p class="yasal">Dayanak: 6331 sayılı Kanun md.20 ve Çalışan Temsilcisinin Nitelikleri ve Seçilme Usul ve Esaslarına İlişkin Tebliğ.</p>
         @php $mehseSembol = \App\Support\MarkaLogosu::sembolDataUri(); @endphp
         <div style="margin-top:4px;text-align:right;font-size:7.2px;color:#64748b;font-family:DejaVu Sans Mono, monospace">
-            @if ($mehseSembol)<img src="{{ $mehseSembol }}" alt="MEHSE" style="height:10px;vertical-align:middle;margin-right:3px">@endif
+            @if ($mehseSembol)<img src="{{ $mehseSembol }}" alt="MEHSE" style="height:10px;vertical-align:middle;margin-right:6px">&nbsp;·&nbsp;@endif
             {{ $secim->dokuman_no ?: 'ÇT' }} · SHA-256: {{ strtoupper($secim->belgeHash()) }}
         </div>
     </div>

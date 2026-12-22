@@ -97,7 +97,7 @@
 </table>
 
 <div class="hash">
-    @if ($mehseSembol)<img src="{{ $mehseSembol }}" alt="MEHSE" style="height:10px;vertical-align:middle;margin-right:3px">@endif
+    @if ($mehseSembol)<img src="{{ $mehseSembol }}" alt="MEHSE" style="height:10px;vertical-align:middle;margin-right:6px">&nbsp;·&nbsp;@endif
     {{ $belgeNo }}-EK · SHA-256: {{ strtoupper($belgeHash) }}
 </div>
 </body>

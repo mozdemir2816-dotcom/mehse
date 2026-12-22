@@ -597,8 +597,8 @@
     </tr>
 </table>
 <div style="margin-top:8pt;text-align:right;font-size:7pt;color:#475569;font-family:DejaVu Sans Mono, monospace">
-    @if ($mehseSembol)<img src="{{ $mehseSembol }}" alt="MEHSE" style="height:10pt;vertical-align:middle;margin-right:3pt">@endif
-    {{ $d['dokuman_no'] }} · Rev. {{ $d['revizyon_no'] }} · SHA-256: {{ strtoupper($belgeHash) }}
+    @if ($mehseSembol)<img src="{{ $mehseSembol }}" alt="MEHSE" style="height:10pt;vertical-align:middle;margin-right:6pt"> · @endif
+    Doküman No: {{ $d['dokuman_no'] }} · Rev. {{ $d['revizyon_no'] }} · SHA-256: {{ strtoupper($belgeHash) }}
 </div>
 
 </body>

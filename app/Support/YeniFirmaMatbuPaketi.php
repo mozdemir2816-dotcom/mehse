@@ -115,7 +115,7 @@ class YeniFirmaMatbuPaketi
     /** @var array<string, array{etiket: string, kalemler: array<int, string>}> */
     public const PRESETLER = [
         'yeni_firma_tam' => [
-            'etiket' => 'Yeni Firma Tam Başlangıç Seti (12 Grup)',
+            'etiket' => 'Yeni Firma Tam Başlangıç Seti',
             'kalemler' => [
                 'kkd_matrisi', 'yillik_calisma_plani', 'yillik_egitim_plani',
                 'calisan_temsilcisi', 'gorevlendirmeler',
@@ -150,6 +150,33 @@ class YeniFirmaMatbuPaketi
             ],
         ],
     ];
+
+    /** Preset butonlarında dinamik grup sayısını tek kaynaktan üretir (12/13 uyumsuzluğunu önler). */
+    public static function presetEtiketi(string $anahtar): string
+    {
+        $preset = self::PRESETLER[$anahtar] ?? null;
+        if (! $preset) {
+            return $anahtar;
+        }
+
+        return $preset['etiket'].' ('.count($preset['kalemler']).' grup)';
+    }
+
+    /** Tanımlı toplam matbu evrak grubu sayısı. */
+    public static function toplamGrupSayisi(): int
+    {
+        return count(self::KALEMLER);
+    }
+
+    /** İçindekiler satırında çift kod tekrarını ("İSG-FRM-DOS-01 — DOS-01 · ...") temizler. */
+    public static function santiyeFormBasligi(array $form): string
+    {
+        $kod = trim((string) ($form['kod'] ?? ''));
+        $kisaAd = trim((string) ($form['kisa_ad'] ?? ''));
+        $temizAd = trim((string) preg_replace('/^[A-ZÇĞİÖŞÜ]+-\d+\s*[·\-–—]\s*/u', '', $kisaAd));
+
+        return $kod !== '' ? $kod.' — '.($temizAd !== '' ? $temizAd : $kisaAd) : $kisaAd;
+    }
 
     /** @return array<string, array<string, mixed>> */
     public static function santiyeFormlari(): array
@@ -531,7 +558,7 @@ class YeniFirmaMatbuPaketi
                 $ekle(
                     '06-Santiye-Teblig-ve-Kontrol-Formlari/'.$form['dosya'],
                     '06. Şantiye İSG Tebliğ & Kontrol',
-                    $form['kod'].' — '.$form['kisa_ad'],
+                    self::santiyeFormBasligi($form),
                     'Matbu (Şantiye)',
                     $formPdf,
                 );

@@ -204,7 +204,7 @@ class AkilliEkipmanTest extends TestCase
         $this->assertContains('Portal Vinç', EkipmanTalimatTaslagi::talimatsizTipler());
 
         Livewire::test(PeriyodikKontrolSayfasi::class)->set('firmaId', $this->firma->id)
-            ->assertSee('Talimat yok — YZ taslağı hazırla')
+            ->assertSee('Talimat: yok')->assertSee('YZ taslağı')
             ->call('talimatTaslagiHazirla', $vinc->id)
             ->assertSee('Talimat: PORTAL VİNÇ GÜVENLİ ÇALIŞMA TALİMATI');
 

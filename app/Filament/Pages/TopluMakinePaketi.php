@@ -47,6 +47,19 @@ class TopluMakinePaketi extends Page
         return (bool) auth()->user()?->sahipMi();
     }
 
+    public function mount(): void
+    {
+        $makine = trim((string) request()->query('makine', ''));
+
+        if ($makine !== '' && $this->makineler === '') {
+            $this->makineler = $makine;
+            $ayrim = OzelEkipmanTipleri::ayir($this->makineler);
+            $this->yeni = $ayrim['yeni'];
+            $this->mevcut = $ayrim['mevcut'];
+            $this->istemler = OzelEkipmanTipleri::istemler($this->yeni);
+        }
+    }
+
     /** @return array<int, string> */
     public function oneriler(): array
     {

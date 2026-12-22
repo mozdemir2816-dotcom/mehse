@@ -11,9 +11,10 @@
 @endphp
 <div style="margin-top:6px;padding-top:3px;border-top:1px solid #cbd5e1;font-size:6.8px;color:#475569;line-height:1.3;page-break-inside:avoid">
     <span><strong>Yasal Dayanak:</strong> {{ $altDayanak }}</span>
-    &nbsp;·&nbsp; <span><strong>Belge:</strong> {{ $altBelgeNo }} (Rev. {{ $altRev }})</span>
+    &nbsp;·&nbsp; <span><strong>Belge No:</strong> {{ $altBelgeNo }} (Rev. {{ $altRev }})</span>
     &nbsp;·&nbsp; <span><strong>SHA-256:</strong> {{ $altHash }}</span>
 </div>
+@if ($sayfaNoGoster ?? true)
 <script type="text/php">
     if (isset($pdf)) {
         $font = $fontMetrics->get_font('DejaVu Sans', 'normal');
@@ -22,3 +23,4 @@
         $pdf->page_text($x, $y, 'Sayfa {PAGE_NUM} / {PAGE_COUNT}', $font, 7, [0.28, 0.33, 0.41]);
     }
 </script>
+@endif

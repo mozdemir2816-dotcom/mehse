@@ -294,6 +294,101 @@ class EkipmanKatalogu
     }
 
     /**
+     * Belirli bir ekipman/makine için firmanın yürürlükteki Risk Değerlendirmesinde
+     * (yoksa en güncel RD'de) madde bulunup bulunmadığını denetler.
+     *
+     * @return array{var: bool, rd: ?RiskDegerlendirmesi, kutuphanede_var: bool, eksik_adet: int}
+     */
+    public static function ekipmanRiskteVarMi(Firma $firma, IsEkipmani $ekipman): array
+    {
+        $rd = RiskDegerlendirmesi::gecerliOlan($firma->id);
+        $tip = trim((string) ($ekipman->tip ?? ''));
+        $ad = trim((string) ($ekipman->ekipman_adi ?? ''));
+        $kategoriler = $tip !== '' ? (static::tanim($tip)['risk_kategorileri'] ?? []) : [];
+
+        $kutuphaneTehlikeler = $kategoriler !== []
+            ? Tehlike::query()
+                ->whereHas('kategori', fn ($q) => $q->whereIn('anahtar', $kategoriler))
+                ->get(['id', 'tehlike'])
+            : collect();
+
+        $kutuphanedeVar = $kutuphaneTehlikeler->isNotEmpty();
+
+        if (! $rd) {
+            return [
+                'var' => false,
+                'rd' => null,
+                'kutuphanede_var' => $kutuphanedeVar,
+                'eksik_adet' => $kutuphaneTehlikeler->count(),
+            ];
+        }
+
+        $maddeler = $rd->maddeler()->get(['id', 'tehlike_id', 'bolum', 'faaliyet', 'tehlike']);
+        $normMaddeler = $maddeler->map(fn (RiskMaddesi $m) => ['id' => $m->tehlike_id, 'n' => static::norm($m->tehlike)]);
+
+        if ($kutuphanedeVar) {
+            $kapsanan = $kutuphaneTehlikeler->filter(fn (Tehlike $t) => static::kapsaniyor($t, $normMaddeler))->count();
+            $eksik = $kutuphaneTehlikeler->count() - $kapsanan;
+
+            if ($kapsanan > 0) {
+                return [
+                    'var' => true,
+                    'rd' => $rd,
+                    'kutuphanede_var' => true,
+                    'eksik_adet' => $eksik,
+                ];
+            }
+        }
+
+        // Katalogda eşleşme olmasa bile RD maddelerinde ekipman adı veya tipi geçiyorsa kapsanmış say.
+        $arananlar = collect([$tip, $ad])
+            ->map(fn (string $v) => static::sade($v))
+            ->filter(fn (string $v) => mb_strlen($v) >= 3)
+            ->unique()
+            ->values();
+
+        if ($arananlar->isNotEmpty()) {
+            foreach ($maddeler as $m) {
+                $metin = ' '.static::sade(implode(' ', [$m->bolum, $m->faaliyet, $m->tehlike])).' ';
+                foreach ($arananlar as $kelime) {
+                    if (str_contains($metin, ' '.$kelime.' ') || str_contains($metin, $kelime)) {
+                        return [
+                            'var' => true,
+                            'rd' => $rd,
+                            'kutuphanede_var' => $kutuphanedeVar,
+                            'eksik_adet' => $kutuphanedeVar ? $kutuphaneTehlikeler->count() : 0,
+                        ];
+                    }
+                }
+            }
+        }
+
+        return [
+            'var' => false,
+            'rd' => $rd,
+            'kutuphanede_var' => $kutuphanedeVar,
+            'eksik_adet' => $kutuphaneTehlikeler->count(),
+        ];
+    }
+
+    /**
+     * Ekipmana tek tıkla "Kütüphaneden / AI ile Risk Ekle" bağlantısı üretir.
+     */
+    public static function ekipmanRiskEkleUrl(Firma $firma, IsEkipmani $ekipman, ?RiskDegerlendirmesi $rd, bool $kutuphanedeVar): string
+    {
+        if ($rd && ! $rd->kilitliMi() && $kutuphanedeVar) {
+            return \App\Filament\Resources\RiskDegerlendirmesis\RiskDegerlendirmesiResource::getUrl('edit', ['record' => $rd]);
+        }
+
+        $ekipmanEtiket = trim((string) ($ekipman->tip ?: $ekipman->ekipman_adi));
+
+        return \App\Filament\Pages\RiskSihirbazi::getUrl(array_filter([
+            'firma' => $firma->id,
+            'ekipman' => $ekipmanEtiket !== '' ? $ekipmanEtiket : null,
+        ]));
+    }
+
+    /**
      * Risk değerlendirmesinde olmayan, "gerekmiyor" denmemiş ekipman maddeleri.
      *
      * @return array{rd: ?RiskDegerlendirmesi, gruplar: array<string, Collection<int, Tehlike>>, toplam: int}

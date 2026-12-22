@@ -110,23 +110,31 @@
                 </div>
             @else
                 <div style="overflow-x:auto">
-                    <table style="width:100%;border-collapse:collapse;font-size:.76rem;min-width:1100px">
+                    <table style="width:100%;border-collapse:collapse;font-size:.76rem;min-width:980px">
                         <thead>
                             <tr style="text-align:left;background:rgb(107 114 128 / .08)">
-                                <th style="padding:.4rem">Ekipman</th>
-                                <th style="padding:.4rem;width:90px">Seri / Marka</th>
-                                <th style="padding:.4rem;width:64px">Periyot (Ay)</th>
-                                <th style="padding:.4rem;width:130px">Son Muayene</th>
-                                <th style="padding:.4rem;width:110px">Sonraki Vize</th>
-                                <th style="padding:.4rem;width:150px">Muayene Yapan / Rapor No</th>
-                                <th style="padding:.4rem;width:150px">Sonuç</th>
-                                <th style="padding:.4rem;width:110px">Vize Durumu</th>
-                                <th style="padding:.4rem;width:190px"></th>
+                                <th style="padding:.4rem;min-width:210px">Ekipman</th>
+                                <th style="padding:.4rem;width:82px">Seri / Marka</th>
+                                <th style="padding:.4rem;width:54px">Per. (Ay)</th>
+                                <th style="padding:.4rem;width:118px">Son Muayene</th>
+                                <th style="padding:.4rem;width:86px">Sonraki Vize</th>
+                                <th style="padding:.4rem;min-width:215px;width:215px">Muayene Yapan / Rapor No</th>
+                                <th style="padding:.4rem;width:125px">Sonuç</th>
+                                <th style="padding:.4rem;width:104px">Vize Durumu</th>
+                                <th style="padding:.4rem;width:170px"></th>
                             </tr>
                         </thead>
                         <tbody>
-                            @php $sonKat = null; @endphp
+                            @php
+                                $sonKat = null;
+                                $topluPaketAcik = \App\Filament\Pages\TopluMakinePaketi::canAccess();
+                            @endphp
                             @foreach ($satirlar as $i => $s)
+                                @php
+                                    $makineAdi = $s['tip'] ?: $s['ekipman_adi'];
+                                    $topluPaketUrl = \App\Filament\Pages\TopluMakinePaketi::getUrl(['makine' => $makineAdi]);
+                                    $kritikDurum = $s['sonuc'] === 'uygun_degil' || in_array($s['vize_durumu'], ['uygun_degil', 'dolmus'], true);
+                                @endphp
                                 @if ($s['kategori_adi'] !== $sonKat)
                                     <tr><td colspan="9" style="background:rgb(107 114 128 / .06);font-weight:700;font-size:.75rem;padding:.3rem .4rem">{{ $s['kategori_adi'] }}</td></tr>
                                     @php $sonKat = $s['kategori_adi']; @endphp
@@ -138,7 +146,7 @@
                                             {{ $s['konum'] ?: '—' }}@if ($s['kapasite']) · {{ $s['kapasite'] }} @endif
                                             @if ($s['yasal_standart']) · {{ $s['yasal_standart'] }} @endif
                                         </div>
-                                        {{-- 12.11.2026: makinenin talimatı ve günlük kontrol formu — var / yok, tıklayınca PDF --}}
+                                        {{-- 12.11.2026: makinenin talimatı, günlük kontrol formu ve afişi — var / yok (tıklanabilir) --}}
                                         <div class="mehse-ekipman-belge">
                                             @php $eksikTalimat = collect($s['talimatlar'])->whereNull('id'); @endphp
                                             @foreach (collect($s['talimatlar'])->whereNotNull('id') as $t)
@@ -152,10 +160,15 @@
                                                 </button>
                                             @endif
                                             @if ($s['talimatlar'] === [])
+                                                @if ($topluPaketAcik)
+                                                    <a href="{{ $topluPaketUrl }}" class="mehse-belge mehse-belge--yok" title="Toplu Makine Paketi'nde bu makine için talimat üret">
+                                                        <x-filament::icon icon="heroicon-m-minus-circle" class="mehse-belge__ikon" /> <span>Talimat: yok</span>
+                                                    </a>
+                                                @endif
                                                 <button type="button" wire:click="talimatTaslagiHazirla({{ $s['id'] }})" wire:loading.attr="disabled"
                                                     wire:target="talimatTaslagiHazirla({{ $s['id'] }})" class="mehse-belge mehse-belge--yz" title="Kütüphanede talimat yok — yapay zekâ taslak hazırlasın (yarım dakika sürebilir)">
                                                     <x-filament::icon icon="heroicon-m-sparkles" class="mehse-belge__ikon" />
-                                                    <span wire:loading.remove wire:target="talimatTaslagiHazirla({{ $s['id'] }})">Talimat yok — YZ taslağı hazırla</span>
+                                                    <span wire:loading.remove wire:target="talimatTaslagiHazirla({{ $s['id'] }})">YZ taslağı</span>
                                                     <span wire:loading wire:target="talimatTaslagiHazirla({{ $s['id'] }})">Hazırlanıyor…</span>
                                                 </button>
                                             @endif
@@ -163,15 +176,27 @@
                                                 <button type="button" wire:click="gunlukFormPdf({{ $s['id'] }})" class="mehse-belge mehse-belge--var" title="Günlük kontrol formu: {{ $s['gunluk_form'] }}">
                                                     <x-filament::icon icon="heroicon-m-clipboard-document-check" class="mehse-belge__ikon" /> <span>Günlük kontrol formu</span>
                                                 </button>
+                                            @elseif ($topluPaketAcik)
+                                                <a href="{{ $topluPaketUrl }}" class="mehse-belge mehse-belge--yok" title="Toplu Makine Paketi'nde günlük kontrol formu üret">
+                                                    <x-filament::icon icon="heroicon-m-minus-circle" class="mehse-belge__ikon" /> <span>Günlük kontrol: yok</span>
+                                                </a>
                                             @else
                                                 <span class="mehse-belge mehse-belge--yok">
-                                                    <x-filament::icon icon="heroicon-m-minus-circle" class="mehse-belge__ikon" /> <span>Günlük form kütüphanede yok</span>
+                                                    <x-filament::icon icon="heroicon-m-minus-circle" class="mehse-belge__ikon" /> <span>Günlük kontrol: yok</span>
                                                 </span>
                                             @endif
                                             @if ($s['afis'] ?? null)
                                                 <button type="button" wire:click="afisPdf({{ $s['id'] }})" class="mehse-belge mehse-belge--var" title="Makinenin yanına asılacak A4 güvenlik afişi (firma logosu + QR)">
                                                     <x-filament::icon icon="heroicon-m-photo" class="mehse-belge__ikon" /> <span>Güvenlik afişi</span>
                                                 </button>
+                                            @elseif ($topluPaketAcik)
+                                                <a href="{{ $topluPaketUrl }}" class="mehse-belge mehse-belge--yok" title="Toplu Makine Paketi'nde güvenlik afişi üret">
+                                                    <x-filament::icon icon="heroicon-m-photo" class="mehse-belge__ikon" /> <span>Afiş: yok</span>
+                                                </a>
+                                            @else
+                                                <span class="mehse-belge mehse-belge--yok">
+                                                    <x-filament::icon icon="heroicon-m-photo" class="mehse-belge__ikon" /> <span>Afiş: yok</span>
+                                                </span>
                                             @endif
                                             @if ($s['acik_ariza'])
                                                 <button type="button" wire:click="mountAction('ekipmanDetay', { id: {{ $s['id'] }} })" class="mehse-belge mehse-belge--ariza">
@@ -190,10 +215,10 @@
                                     <td style="padding:.35rem;font-size:.75rem">{{ $s['seri_no'] ?: '—' }}<br><span class="mehse-soluk-metin">{{ $s['marka_model'] ?: '' }}</span></td>
                                     <td style="padding:.35rem"><input type="number" min="1" wire:model.blur="satirlar.{{ $i }}.muayene_periyodu_ay" style="{{ $girdi }}"></td>
                                     <td style="padding:.35rem"><input type="date" wire:model.blur="satirlar.{{ $i }}.son_muayene_tarihi" style="{{ $girdi }}"></td>
-                                    <td style="padding:.35rem;font-size:.75rem;color:rgb(107 114 128)">{{ $s['sonraki_vize_tarihi'] ? \Illuminate\Support\Carbon::parse($s['sonraki_vize_tarihi'])->format('d.m.Y') : '—' }}</td>
-                                    <td style="padding:.35rem">
-                                        <input type="text" wire:model.blur="satirlar.{{ $i }}.muayene_yapan" placeholder="A tipi muayene kuruluşu" style="{{ $girdi }};margin-bottom:.2rem">
-                                        <input type="text" wire:model.blur="satirlar.{{ $i }}.rapor_no" placeholder="Rapor no" style="{{ $girdi }}">
+                                    <td style="padding:.35rem;font-size:.75rem;color:rgb(107 114 128);white-space:nowrap">{{ $s['sonraki_vize_tarihi'] ? \Illuminate\Support\Carbon::parse($s['sonraki_vize_tarihi'])->format('d.m.Y') : '—' }}</td>
+                                    <td style="padding:.35rem;min-width:205px">
+                                        <input type="text" wire:model.blur="satirlar.{{ $i }}.muayene_yapan" placeholder="A tipi muayene kuruluşu" style="{{ $girdi }};min-width:195px;margin-bottom:.2rem">
+                                        <input type="text" wire:model.blur="satirlar.{{ $i }}.rapor_no" placeholder="Rapor no" style="{{ $girdi }};min-width:195px">
                                     </td>
                                     <td style="padding:.35rem">
                                         <select wire:model.blur="satirlar.{{ $i }}.sonuc" style="{{ $girdi }}">
@@ -210,13 +235,19 @@
                                             <div class="mehse-kalan mehse-kalan--{{ $s['uyari'] ?? 'yok' }}">{{ $s['kalan_gun'] < 0 ? (-$s['kalan_gun']).' gün gecikti' : $s['kalan_gun'].' gün kaldı' }}</div>
                                         @endif
                                     </td>
-                                    <td style="padding:.35rem;text-align:center;white-space:nowrap">
-                                        <x-filament::button size="xs" color="primary" wire:click="mountAction('kontrolGir', { id: {{ $s['id'] }} })">Kontrol Gir</x-filament::button>
-                                        <x-filament::button size="xs" color="gray" wire:click="mountAction('ekipmanDetay', { id: {{ $s['id'] }} })">Detay</x-filament::button>
-                                        <x-filament::button size="xs" color="gray" wire:click="mountAction('kontrolGecmisi', { id: {{ $s['id'] }} })">Geçmiş</x-filament::button>
-                                        <button type="button" wire:click="ekipmanSil({{ $s['id'] }})"
-                                            wire:confirm="Bu ekipman silinsin mi?"
-                                            style="color:var(--mt-tehlike-koyu, #b91c1c);background:none;border:none;cursor:pointer;font-size:1rem">✕</button>
+                                    <td style="padding:.35rem;text-align:center">
+                                        <div style="display:flex;flex-wrap:wrap;gap:.25rem;justify-content:center;align-items:center">
+                                            <x-filament::button size="xs" color="primary" wire:click="mountAction('kontrolGir', { id: {{ $s['id'] }} })">Kontrol Gir</x-filament::button>
+                                            <x-filament::button size="xs" color="gray" wire:click="mountAction('ekipmanDetay', { id: {{ $s['id'] }} })">Detay</x-filament::button>
+                                            <x-filament::button size="xs" color="gray" wire:click="mountAction('kontrolGecmisi', { id: {{ $s['id'] }} })">Geçmiş</x-filament::button>
+                                            @if ($kritikDurum)
+                                                <x-filament::button size="xs" color="warning" wire:click="ekipmandanDofAc({{ $s['id'] }})" title="Bu ekipman için DÖF kaydı başlat">DÖF Aç</x-filament::button>
+                                                <x-filament::button size="xs" color="danger" wire:click="ekipmandanTebligEt({{ $s['id'] }})" wire:confirm="Bu ekipman için işverene resmi (SHA-256) tebliğ gönderilsin mi?" title="İşverene SHA-256 doğrulamalı resmi tebliğ gönder">İşverene Tebliğ Et</x-filament::button>
+                                            @endif
+                                            <button type="button" wire:click="ekipmanSil({{ $s['id'] }})"
+                                                wire:confirm="Bu ekipman silinsin mi?"
+                                                style="color:var(--mt-tehlike-koyu, #b91c1c);background:none;border:none;cursor:pointer;font-size:1rem">✕</button>
+                                        </div>
                                     </td>
                                 </tr>
                             @endforeach

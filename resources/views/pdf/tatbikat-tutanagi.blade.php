@@ -227,7 +227,7 @@
     </table>
 
     <div style="margin-top:8px;font-size:7px;color:#64748b;text-align:right;font-family:DejaVu Sans Mono, monospace">
-        @if ($mehseSembol)<img src="{{ $mehseSembol }}" alt="MEHSE" style="height:10px;vertical-align:middle;margin-right:3px">@endif
+        @if ($mehseSembol)<img src="{{ $mehseSembol }}" alt="MEHSE" style="height:10px;vertical-align:middle;margin-right:6px">&nbsp;·&nbsp;@endif
         {{ $belgeNo }} · SHA-256: {{ strtoupper($belgeHash) }}
     </div>
 </div>
