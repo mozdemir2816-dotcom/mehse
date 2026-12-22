@@ -30,7 +30,7 @@ class Firma6331SureUyarilari
         $bugun = now()->startOfDay();
         $sinif = $firma->tehlike_sinifi ?: 'tehlikeli';
         $rdYil = (int) config('isg.risk_gecerlilik_yili.'.$sinif, 4);
-        $adepYil = (int) config('isg.acil_durum_gecerlilik_yili.'.$sinif, 4);
+        $adepYil = (int) config('isg.acil_durum.gecerlilik_yili.'.$sinif, 6);
         $egitimYil = match ($sinif) {
             'cok_tehlikeli' => 1,
             'az_tehlikeli' => 3,

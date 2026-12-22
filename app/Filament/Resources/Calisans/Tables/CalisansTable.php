@@ -9,12 +9,15 @@ use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Actions\RestoreAction;
+use Filament\Actions\RestoreBulkAction;
 use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
+use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -102,10 +105,16 @@ class CalisansTable
                             default => $query,
                         };
                     }),
+                TrashedFilter::make()->label('Arşiv (Silinenler)')
+                    ->placeholder('Yalnız aktif kayıtlar')
+                    ->trueLabel('Arşivlenenlerle birlikte')
+                    ->falseLabel('Yalnız arşivlenenler'),
             ])
             ->recordActions([
+                RestoreAction::make()->label('Geri Al')->button()->color('success')
+                    ->visible(fn (Calisan $record) => $record->trashed() && ! (bool) auth()->user()?->hekimMi()),
                 EditAction::make()->iconButton()->tooltip('Düzenle')->modalWidth(\Filament\Support\Enums\Width::FiveExtraLarge)
-                    ->visible(fn () => ! (bool) auth()->user()?->hekimMi()),
+                    ->visible(fn (Calisan $record) => ! $record->trashed() && ! (bool) auth()->user()?->hekimMi()),
                 \Filament\Actions\ActionGroup::make([
                     Action::make('muayeneFormu')
                         ->label('EK-2 Muayene Formu')
@@ -138,29 +147,64 @@ class CalisansTable
                     Action::make('pasifeAl')->label('Pasife Al')->icon('heroicon-o-pause-circle')->color('gray')
                         ->visible(fn (Calisan $record) => ! (bool) auth()->user()?->hekimMi() && $record->aktif)
                         ->requiresConfirmation()
-                        ->modalDescription('Personel listeden düşer ama kaydı ve geçmiş evrakları (eğitim, KKD, muayene) korunur. Çıkış tarihi boşsa bugün yazılır.')
+                        ->modalHeading(fn (Calisan $record) => "{$record->ad_soyad} pasife alınsın mı?")
+                        ->modalDescription(fn (Calisan $record) => $record->pasifeAlmaUyarisi())
                         ->action(fn (Calisan $record) => static::pasifeAl(collect([$record]))),
                     Action::make('aktifEt')->label('Aktifleştir')->icon('heroicon-o-play-circle')->color('success')
                         ->visible(fn (Calisan $record) => ! (bool) auth()->user()?->hekimMi() && ! $record->aktif)
                         ->action(fn (Calisan $record) => $record->update(['aktif' => true, 'isten_cikis' => null])),
-                ]),
-                DeleteAction::make()->iconButton()->tooltip('Kalıcı Sil')->label('Kalıcı Sil')
-                    ->visible(fn () => ! (bool) auth()->user()?->hekimMi()),
+                ])->hidden(fn (Calisan $record) => $record->trashed()),
+                DeleteAction::make()->iconButton()->tooltip('Arşivle (Sil)')->label('Arşivle (Sil)')
+                    ->modalHeading(fn (Calisan $record) => "{$record->ad_soyad} arşivlensin mi?")
+                    ->modalDescription(fn (Calisan $record) => $record->arsivlemeUyarisi())
+                    ->successNotificationTitle('Çalışan arşivlendi; geçmiş eğitim ve sağlık kayıtları korundu')
+                    ->visible(fn (Calisan $record) => ! $record->trashed() && ! (bool) auth()->user()?->hekimMi()),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
                     BulkAction::make('topluPasif')->label('Seçilenleri Pasife Al')->icon('heroicon-o-pause-circle')
                         ->requiresConfirmation()
-                        ->modalDescription('Seçilen personel pasife alınır; çıkış tarihi boş olanlara bugün yazılır.')
+                        ->modalDescription(function (Collection $records): string {
+                            $zimmet = 0;
+                            $ekip = 0;
+                            $kurul = 0;
+                            foreach ($records as $r) {
+                                if ($r instanceof Calisan) {
+                                    $s = $r->aktifGorevVeZimmetSayilari();
+                                    $zimmet += $s['zimmet'];
+                                    $ekip += $s['acil_ekip'];
+                                    $kurul += $s['kurul'];
+                                }
+                            }
+                            $uyari = [];
+                            if ($zimmet > 0) {
+                                $uyari[] = "{$zimmet} aktif KKD zimmeti";
+                            }
+                            if ($ekip > 0) {
+                                $uyari[] = "{$ekip} aktif acil ekip görevi";
+                            }
+                            if ($kurul > 0) {
+                                $uyari[] = "{$kurul} aktif kurul üyeliği";
+                            }
+
+                            return ($uyari ? '⚠ Seçilen çalışanlarda toplam '.implode(', ', $uyari).' bulunuyor; yine de pasife alınsın mı? ' : '')
+                                .'Seçilen personel pasife alınır; çıkış tarihi boş olanlara bugün yazılır.';
+                        })
                         ->action(fn (Collection $records) => static::pasifeAl($records))
                         ->deselectRecordsAfterCompletion(),
                     BulkAction::make('topluAktif')->label('Seçilenleri Aktifleştir')->icon('heroicon-o-play-circle')
                         ->action(function (Collection $records): void {
-                            Calisan::whereKey($records->modelKeys())->update(['aktif' => true, 'isten_cikis' => null]);
+                            foreach ($records as $r) {
+                                if ($r instanceof Calisan) {
+                                    $r->update(['aktif' => true, 'isten_cikis' => null]);
+                                }
+                            }
                             Notification::make()->title($records->count().' personel aktifleştirildi')->success()->send();
                         })
                         ->deselectRecordsAfterCompletion(),
-                    DeleteBulkAction::make()->label('Seçilenleri Kalıcı Sil'),
+                    RestoreBulkAction::make()->label('Seçilenleri Geri Al'),
+                    DeleteBulkAction::make()->label('Seçilenleri Arşivle (Sil)')
+                        ->modalDescription('Seçilen çalışanlar arşivlenecek (SoftDelete); bağlı eğitim, uzaktan eğitim ve sağlık tahlil kayıtları silinmeden korunur.'),
                 ])->visible(fn () => ! (bool) auth()->user()?->hekimMi()),
             ])
             ->filtersLayout(\Filament\Tables\Enums\FiltersLayout::AboveContent)
@@ -174,11 +218,20 @@ class CalisansTable
     /** @param  \Illuminate\Support\Collection<int, Calisan>  $calisanlar */
     public static function pasifeAl(\Illuminate\Support\Collection $calisanlar): void
     {
-        $idler = $calisanlar->pluck('id')->all();
+        $bugun = now()->toDateString();
+        $sayi = 0;
 
-        Calisan::whereKey($idler)->whereNull('isten_cikis')->update(['isten_cikis' => now()->toDateString()]);
-        Calisan::whereKey($idler)->update(['aktif' => false]);
+        foreach ($calisanlar as $c) {
+            if (! $c instanceof Calisan) {
+                continue;
+            }
+            $c->update([
+                'aktif' => false,
+                'isten_cikis' => $c->isten_cikis ?: $bugun,
+            ]);
+            $sayi++;
+        }
 
-        Notification::make()->title(count($idler).' personel pasife alındı')->success()->send();
+        Notification::make()->title($sayi.' personel pasife alındı')->success()->send();
     }
 }

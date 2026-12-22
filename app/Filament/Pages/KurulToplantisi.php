@@ -490,6 +490,7 @@ class KurulToplantisi extends Page
 
     public function uyeKaldir(int $id): void
     {
+        $this->hekimYazmaEngeli();
         $this->firma?->kurulUyeleri()->whereKey($id)->delete();
         $this->onbellekTemizle();
         $this->atamaVeEgitimiGuncelle();
@@ -602,8 +603,75 @@ class KurulToplantisi extends Page
         return $this->eksikZorunlular && $durum !== 'taslak' ? 'taslak' : $durum;
     }
 
+    /** İşyeri Hekimi Kurul & Temsilci ekranında tutanağı görebilir, şerh koyabilir ve imzalayabilir; diğer yönetim işlemleri salt okunurdur. */
+    public function hekimSaltOkunurMu(): bool
+    {
+        return (bool) Filament::auth()->user()?->hekimMi();
+    }
+
+    private function hekimYazmaEngeli(): void
+    {
+        abort_if($this->hekimSaltOkunurMu(), 403, 'İşyeri Hekimi kurul yönetim kayıtlarını değiştiremez; yalnızca tutanağı görüntüleyip imzalayabilir.');
+    }
+
+    /** İşyeri Hekimi doğal üye olarak seçili kurul tutanağını dijital onay/imza ile imzalar. */
+    public function hekimImzala(): void
+    {
+        $kullanici = Filament::auth()->user();
+        abort_unless($kullanici instanceof \App\Models\User && ($kullanici->hekimMi() || $kullanici->sahipMi()), 403);
+
+        $t = $this->toplanti();
+        if (! $t) {
+            Notification::make()->title('Önce bir kurul toplantısı seçin')->warning()->send();
+
+            return;
+        }
+
+        $imzaZaman = now('Europe/Istanbul')->format('d.m.Y H:i');
+        $katilimcilar = is_array($t->katilimcilar) ? $t->katilimcilar : [];
+        $bulundu = false;
+
+        foreach ($katilimcilar as $i => $k) {
+            if (($k['rol'] ?? null) === 'isyeri_hekimi') {
+                $katilimcilar[$i]['katildi'] = true;
+                $katilimcilar[$i]['imzalandi'] = true;
+                $katilimcilar[$i]['imza_tarihi'] = $imzaZaman;
+                $katilimcilar[$i]['imzalayan_user_id'] = $kullanici->id;
+                $katilimcilar[$i]['imzalayan_ad'] = $kullanici->name;
+                $bulundu = true;
+                break;
+            }
+        }
+
+        if (! $bulundu) {
+            $katilimcilar[] = [
+                'ad_soyad' => $kullanici->name,
+                'gorev' => 'İşyeri Hekimi',
+                'rol' => 'isyeri_hekimi',
+                'katildi' => true,
+                'imzalandi' => true,
+                'imza_tarihi' => $imzaZaman,
+                'imzalayan_user_id' => $kullanici->id,
+                'imzalayan_ad' => $kullanici->name,
+            ];
+        }
+
+        $t->katilimcilar = $katilimcilar;
+        $t->surumKaydiOlustur('hekim_imzasi', "İşyeri Hekimi ({$kullanici->name}) doğal üye olarak tutanağı imzaladı ({$imzaZaman}).");
+        $t->save();
+
+        unset($this->toplanti, $this->toplantilar, $this->filtrelenmisToplantilar);
+        Notification::make()
+            ->title('Kurul tutanağı İşyeri Hekimi olarak imzalandı')
+            ->body("{$kullanici->name} · {$imzaZaman}")
+            ->success()
+            ->send();
+    }
+
     public function toplantiBilgileriniKaydet(): void
     {
+        $this->hekimYazmaEngeli();
+
         $t = $this->toplanti();
 
         if (! $t || $this->kilitEngeli($t)) {
@@ -694,6 +762,8 @@ class KurulToplantisi extends Page
     /** Kilitli (tamamlanmış) toplantıyı açık onayla revizyona (taslak) açar; revizyon numarasını artırır ve sürüm geçmişine işler. */
     public function revizyonaAc(int $id, ?string $gerekce = null): void
     {
+        $this->hekimYazmaEngeli();
+
         $t = $this->firma?->kurulToplantilari()->find($id);
 
         if (! $t || $t->durum !== 'tamamlandi') {
@@ -754,6 +824,8 @@ class KurulToplantisi extends Page
 
     public function serhSil(int $index): void
     {
+        $this->hekimYazmaEngeli();
+
         $t = $this->toplanti();
 
         if (! $t || $this->kilitEngeli($t)) {
@@ -772,6 +844,8 @@ class KurulToplantisi extends Page
 
     public function toplantiSil(int $id): void
     {
+        $this->hekimYazmaEngeli();
+
         $t = $this->firma?->kurulToplantilari()->find($id);
 
         if (! $t || $this->kilitEngeli($t)) {
@@ -1296,6 +1370,7 @@ class KurulToplantisi extends Page
     /** Firmanın tehlike sınıfı periyoduna göre (1/2/3 ay) tek tıkla sonraki kurul toplantısını planlar. */
     public function sonrakiToplantiyiHizliPlanla(): void
     {
+        $this->hekimYazmaEngeli();
         if (! $this->firma) {
             return;
         }
@@ -1362,6 +1437,7 @@ class KurulToplantisi extends Page
                 ->label('Üye Yönet')
                 ->icon('heroicon-o-user-plus')
                 ->color('gray')
+                ->visible(fn () => ! $this->hekimSaltOkunurMu())
                 ->disabled(fn () => ! $this->firma)
                 ->modalHeading(fn () => 'Kurul Üyesi Seçimi — '.\Illuminate\Support\Str::limit((string) ($this->firma?->unvan ?? ''), 50))
                 ->modalDescription('Zorunlu üyeler görevlendirmelerden önerilir; diğerlerini aday personelden ya da elle ekleyin. Her ekleme anında kaydedilir.')
@@ -1478,6 +1554,7 @@ class KurulToplantisi extends Page
         return Action::make('toplantiPlanla')
             ->label('Toplantı Planla')
             ->icon('heroicon-o-calendar-days')
+            ->visible(fn () => ! $this->hekimSaltOkunurMu())
             ->disabled(fn () => ! $this->firma)
             ->modalHeading(fn () => 'Yeni İSG Kurulu Toplantısı — '.($this->firma?->unvan ?? ''))
             ->modalWidth(Width::FourExtraLarge)

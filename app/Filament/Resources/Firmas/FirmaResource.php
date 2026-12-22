@@ -74,6 +74,36 @@ class FirmaResource extends Resource
         return (string) static::getEloquentQuery()->where('aktif', true)->count();
     }
 
+    public static function canCreate(): bool
+    {
+        return ! (bool) auth()->user()?->hekimMi() && parent::canCreate();
+    }
+
+    public static function canEdit(\Illuminate\Database\Eloquent\Model $record): bool
+    {
+        return ! (bool) auth()->user()?->hekimMi() && parent::canEdit($record);
+    }
+
+    public static function canDelete(\Illuminate\Database\Eloquent\Model $record): bool
+    {
+        return ! (bool) auth()->user()?->hekimMi() && parent::canDelete($record);
+    }
+
+    public static function canDeleteAny(): bool
+    {
+        return ! (bool) auth()->user()?->hekimMi() && parent::canDeleteAny();
+    }
+
+    public static function canRestore(\Illuminate\Database\Eloquent\Model $record): bool
+    {
+        return ! (bool) auth()->user()?->hekimMi() && parent::canRestore($record);
+    }
+
+    public static function canForceDelete(\Illuminate\Database\Eloquent\Model $record): bool
+    {
+        return ! (bool) auth()->user()?->hekimMi() && parent::canForceDelete($record);
+    }
+
     public static function getRelations(): array
     {
         return [

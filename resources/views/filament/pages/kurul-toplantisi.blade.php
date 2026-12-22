@@ -68,9 +68,11 @@
                 <div class="acil-kpi-lbl">Sonraki Zorunlu Toplantı</div>
                 <div class="acil-kpi-val" style="font-size:1.2rem">{{ $sonrakiMetin }}</div>
                 <div class="acil-kpi-sub">{{ $sonrakiAlt }}</div>
-                <div class="mt-2">
-                    <x-filament::button size="xs" color="primary" icon="heroicon-o-calendar-days" wire:click="sonrakiToplantiyiHizliPlanla">+ Sonraki Dönemi Planla</x-filament::button>
-                </div>
+                @unless ($this->hekimSaltOkunurMu())
+                    <div class="mt-2">
+                        <x-filament::button size="xs" color="primary" icon="heroicon-o-calendar-days" wire:click="sonrakiToplantiyiHizliPlanla">+ Sonraki Dönemi Planla</x-filament::button>
+                    </div>
+                @endunless
             </div>
             <div class="acil-kpi" style="border-top-color:var(--mt-vurgu, #2563eb)">
                 <div class="acil-kpi-lbl">Aktif Kurul Üyeleri</div>
@@ -178,8 +180,10 @@
                                         <x-filament::badge :color="($roller[$u->rol]['zorunlu'] ?? false) ? 'info' : 'gray'">{{ $u->rolEtiketi() }}</x-filament::badge>
                                     </td>
                                     <td class="px-3 py-2 text-right">
-                                        <x-filament::icon-button icon="heroicon-o-x-mark" color="danger" size="sm" label="Kuruldan çıkar"
-                                            wire:click="uyeKaldir({{ $u->id }})" wire:confirm="{{ $u->ad_soyad }} kuruldan çıkarılsın mı? (Geçmiş tutanaklar etkilenmez.)" />
+                                        @unless ($this->hekimSaltOkunurMu())
+                                            <x-filament::icon-button icon="heroicon-o-x-mark" color="danger" size="sm" label="Kuruldan çıkar"
+                                                wire:click="uyeKaldir({{ $u->id }})" wire:confirm="{{ $u->ad_soyad }} kuruldan çıkarılsın mı? (Geçmiş tutanaklar etkilenmez.)" />
+                                        @endunless
                                     </td>
                                 </tr>
                             @endforeach
@@ -249,10 +253,12 @@
                                     <td class="px-3 py-2 whitespace-nowrap">{{ $tp->sonraki_toplanti?->format('d.m.Y') ?: '—' }}</td>
                                     <td class="px-3 py-2 text-right whitespace-nowrap">
                                         <x-filament::button size="xs" :color="$secili ? 'primary' : 'gray'" icon="heroicon-o-pencil-square" wire:click="toplantiSec({{ $tp->id }})">
-                                            {{ $secili ? 'Açık' : 'Aç' }}
+                                            {{ $secili ? 'Açık' : ($this->hekimSaltOkunurMu() ? 'Görüntüle / İmzala' : 'Aç') }}
                                         </x-filament::button>
-                                        <x-filament::icon-button icon="heroicon-o-trash" color="danger" size="sm" label="Sil"
-                                            wire:click="toplantiSil({{ $tp->id }})" wire:confirm="Bu toplantı ve tutanağı silinsin mi?" />
+                                        @unless ($this->hekimSaltOkunurMu())
+                                            <x-filament::icon-button icon="heroicon-o-trash" color="danger" size="sm" label="Sil"
+                                                wire:click="toplantiSil({{ $tp->id }})" wire:confirm="Bu toplantı ve tutanağı silinsin mi?" />
+                                        @endunless
                                     </td>
                                 </tr>
                             @endforeach
@@ -275,7 +281,21 @@
             <x-slot name="heading">Toplantı {{ $t->toplanti_no ?: '' }} — {{ $t->tarih?->format('d.m.Y') }}</x-slot>
             <x-slot name="description">Tutanak künyesi. PDF / Excel sayfanın üstündeki düğmelerden indirilir.</x-slot>
             <x-slot name="afterHeader">
-                @if ($t->durum === 'tamamlandi')
+                @php
+                    $hekimImzaKaydi = collect($t->katilimcilar ?? [])->first(fn ($k) => ($k['rol'] ?? null) === 'isyeri_hekimi' && ! empty($k['imzalandi']));
+                @endphp
+                @if ($hekimImzaKaydi)
+                    <x-filament::badge color="success" icon="heroicon-o-check-badge">
+                        Hekim İmzalı ({{ $hekimImzaKaydi['imza_tarihi'] ?? '' }})
+                    </x-filament::badge>
+                @elseif ($this->hekimSaltOkunurMu())
+                    <x-filament::button size="xs" color="success" icon="heroicon-o-pencil-square"
+                        wire:click="hekimImzala"
+                        wire:confirm="İşyeri Hekimi (doğal üye) olarak bu kurul tutanağını imzalamak istiyor musunuz?">
+                        Tutanağı İmzala (İşyeri Hekimi)
+                    </x-filament::button>
+                @endif
+                @if ($t->durum === 'tamamlandi' && ! $this->hekimSaltOkunurMu())
                     <x-filament::button size="xs" color="warning" icon="heroicon-o-lock-open"
                         wire:click="revizyonaAc({{ $t->id }})"
                         wire:confirm="Tamamlanmış tutanağın kilidi açılıp Taslak durumuna alınsın mı?">
@@ -320,9 +340,11 @@
                     <textarea wire:model="notlar" rows="2" style="{{ $girdi }};font-family:inherit"></textarea>
                 </div>
             </div>
-            <div class="mt-3">
-                <x-filament::button size="sm" icon="heroicon-o-check" wire:click="toplantiBilgileriniKaydet">Kaydet</x-filament::button>
-            </div>
+            @unless ($this->hekimSaltOkunurMu())
+                <div class="mt-3">
+                    <x-filament::button size="sm" icon="heroicon-o-check" wire:click="toplantiBilgileriniKaydet">Kaydet</x-filament::button>
+                </div>
+            @endunless
         </x-filament::section>
 
         {{-- KATILIMCILAR --}}

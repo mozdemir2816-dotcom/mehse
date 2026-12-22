@@ -4,10 +4,13 @@ namespace App\Filament\Resources\Firmas\Pages;
 
 use App\Filament\Resources\Firmas\FirmaResource;
 use Filament\Resources\Pages\CreateRecord;
+use Filament\Support\Enums\Width;
 
 class CreateFirma extends CreateRecord
 {
     use \App\Filament\Concerns\KaydetUstte;
+
+    protected Width|string|null $maxContentWidth = Width::Full;
 
     protected function getHeaderActions(): array
     {

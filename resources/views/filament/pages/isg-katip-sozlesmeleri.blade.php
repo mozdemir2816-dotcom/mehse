@@ -143,7 +143,9 @@
                                         @endif
                                     </td>
                                     <td style="padding:.4rem .5rem;text-align:right;white-space:nowrap">
-                                        <x-filament::button size="xs" color="danger" outlined wire:click="sozlesmeSil({{ $s->id }})" wire:confirm="Bu sözleşme kaydı silinsin mi?">Sil</x-filament::button>
+                                        @unless (auth()->user()?->hekimMi())
+                                            <x-filament::button size="xs" color="danger" outlined wire:click="sozlesmeSil({{ $s->id }})" wire:confirm="Bu sözleşme kaydı silinsin mi?">Sil</x-filament::button>
+                                        @endunless
                                     </td>
                                 </tr>
                             @endforeach

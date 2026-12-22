@@ -40,20 +40,27 @@ class ListFirmas extends ListRecords
     /** @return array<string, Tab> */
     public function getTabs(): array
     {
-        $copteki = $this->coptekiSayisi ??= Firma::onlyTrashed()->calismaPortfoyu()->count();
-
-        // Tablo sorgusunda SoftDeletingScope yok (FirmasTable) — sekmeler deleted_at'e göre süzer.
-        return [
+        $sekmeler = [
             'firmalar' => Tab::make('Firmalar')->icon('heroicon-o-building-office-2')
                 ->modifyQueryUsing(fn (Builder $query) => $query->whereNull('firmalar.deleted_at')),
-            'cop' => Tab::make('Çöp Kutusu')->icon('heroicon-o-trash')
-                ->badge($copteki ?: null)->badgeColor('gray')
-                ->modifyQueryUsing(fn (Builder $query) => $query->whereNotNull('firmalar.deleted_at')->reorder('firmalar.deleted_at', 'desc')),
         ];
+
+        if (! (bool) auth()->user()?->hekimMi()) {
+            $copteki = $this->coptekiSayisi ??= Firma::onlyTrashed()->calismaPortfoyu()->count();
+            $sekmeler['cop'] = Tab::make('Çöp Kutusu')->icon('heroicon-o-trash')
+                ->badge($copteki ?: null)->badgeColor('gray')
+                ->modifyQueryUsing(fn (Builder $query) => $query->whereNotNull('firmalar.deleted_at')->reorder('firmalar.deleted_at', 'desc'));
+        }
+
+        return $sekmeler;
     }
 
     protected function getHeaderActions(): array
     {
+        if ((bool) auth()->user()?->hekimMi()) {
+            return [];
+        }
+
         return [
             ActionGroup::make([
                 Action::make('excelSablon')

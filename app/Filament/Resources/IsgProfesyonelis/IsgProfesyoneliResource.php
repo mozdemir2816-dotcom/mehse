@@ -55,10 +55,58 @@ class IsgProfesyoneliResource extends Resource
 
     protected static ?string $slug = 'isg-profesyonelleri';
 
-    /** Uzman yalnızca kendi profesyonellerini görür. */
+    /**
+     * Firma bazlı / çalışma portföyü süzgeci:
+     * Kullanıcı kendi oluşturduğu kayıtların yanında, çalışma portföyündeki firmalara
+     * atanmış İGU, İşyeri Hekimi ve DSP kayıtlarını da görür (firma sahibinin girdiği kayıtlar dahil).
+     */
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()->where('user_id', Filament::auth()->id());
+        $query = parent::getEloquentQuery();
+        $kullanici = Filament::auth()->user();
+
+        if (! $kullanici instanceof \App\Models\User) {
+            return $query->whereRaw('1 = 0');
+        }
+
+        $portfoy = Firma::query()
+            ->calismaPortfoyu($kullanici)
+            ->get(['igu_id', 'isyeri_hekimi_id', 'dsp_id']);
+
+        $atananIdler = $portfoy
+            ->flatMap(fn (Firma $f) => [$f->igu_id, $f->isyeri_hekimi_id, $f->dsp_id])
+            ->filter()
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->values()
+            ->all();
+
+        return $query->where(function (Builder $q) use ($kullanici, $atananIdler): void {
+            $q->where('user_id', $kullanici->id);
+            if ($atananIdler !== []) {
+                $q->orWhereIn('id', $atananIdler);
+            }
+        });
+    }
+
+    public static function canCreate(): bool
+    {
+        return ! (bool) auth()->user()?->hekimMi() && parent::canCreate();
+    }
+
+    public static function canEdit(\Illuminate\Database\Eloquent\Model $record): bool
+    {
+        return ! (bool) auth()->user()?->hekimMi() && parent::canEdit($record);
+    }
+
+    public static function canDelete(\Illuminate\Database\Eloquent\Model $record): bool
+    {
+        return ! (bool) auth()->user()?->hekimMi() && parent::canDelete($record);
+    }
+
+    public static function canDeleteAny(): bool
+    {
+        return ! (bool) auth()->user()?->hekimMi() && parent::canDeleteAny();
     }
 
     public static function form(Schema $schema): Schema
@@ -117,6 +165,7 @@ class IsgProfesyoneliResource extends Resource
                     Action::make('firmalaraAta')
                         ->label('Firmalara Ata')
                         ->icon('heroicon-o-building-office-2')
+                        ->visible(fn () => ! (bool) auth()->user()?->hekimMi())
                         ->modalHeading(fn (IsgProfesyoneli $record) => $record->ad_soyad.' — Firmalara Toplu Ata')
                         ->modalDescription('Seçilen firmaların ilgili alanına bu kişi atanır; işaretini kaldırdığınız firmalardan atama silinir.')
                         ->modalSubmitActionLabel('Ata')

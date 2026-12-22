@@ -31,9 +31,11 @@
         <label style="display:flex;align-items:center;gap:.4rem;font-size:.85rem;cursor:pointer;padding-bottom:.5rem">
             <input type="checkbox" wire:model.live="pasifleriGoster"> Pasifleri de göster
         </label>
-        <div style="text-align:right">
-            <x-filament::button icon="heroicon-o-plus" wire:click="mountAction('yeniTaseron')">Yeni Taşeron / Alt İşveren</x-filament::button>
-        </div>
+        @unless (auth()->user()?->hekimMi())
+            <div style="text-align:right">
+                <x-filament::button icon="heroicon-o-plus" wire:click="mountAction('yeniTaseron')">Yeni Taşeron / Alt İşveren</x-filament::button>
+            </div>
+        @endunless
     </div>
 
     {{-- SELF-SERVİS TAŞERON BAŞVURULARI & QR LİNKLERİ (K2) --}}
@@ -112,10 +114,10 @@
                                 @endif
                             </td>
                             <td style="{{ $td }};text-align:right;white-space:nowrap">
-                                @if (in_array($t->sozlesmeDurumu(), ['bitti', 'yaklasan', 'belirsiz'], true) && $t->tur !== 'ziyaretci_firma')
+                                @if (! auth()->user()?->hekimMi() && in_array($t->sozlesmeDurumu(), ['bitti', 'yaklasan', 'belirsiz'], true) && $t->tur !== 'ziyaretci_firma')
                                     <x-filament::button size="xs" color="success" wire:click="altiAyOnayla({{ $t->id }})" wire:confirm="{{ $t->unvan }} için 6 aylık yeni onay verilsin mi?">✓ 6 Ay Onayla</x-filament::button>
                                 @endif
-                                <x-filament::button size="xs" wire:click="yonet({{ $t->id }})">Yönet</x-filament::button>
+                                <x-filament::button size="xs" wire:click="yonet({{ $t->id }})">{{ auth()->user()?->hekimMi() ? 'Görüntüle' : 'Yönet' }}</x-filament::button>
                             </td>
                         </tr>
                     @endforeach
@@ -140,15 +142,19 @@
             </x-slot>
 
             <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:.9rem">
-                <x-filament::button size="sm" color="success" icon="heroicon-o-check-badge" wire:click="altiAyOnayla" wire:confirm="{{ $t->unvan }} için bugünden itibaren 6 aylık yeni onay verilsin mi?">✓ 6 Ay Onayla / Yenile</x-filament::button>
+                @unless (auth()->user()?->hekimMi())
+                    <x-filament::button size="sm" color="success" icon="heroicon-o-check-badge" wire:click="altiAyOnayla" wire:confirm="{{ $t->unvan }} için bugünden itibaren 6 aylık yeni onay verilsin mi?">✓ 6 Ay Onayla / Yenile</x-filament::button>
+                @endunless
                 <x-filament::button size="sm" color="primary" icon="heroicon-o-document-arrow-down" wire:click="uygunlukRaporu">Uygunluk Raporu (PDF)</x-filament::button>
                 <x-filament::button size="sm" color="gray" icon="heroicon-o-document-text" wire:click="ornekForm('taahhut')">İSG Taahhütnamesi (PDF)</x-filament::button>
                 @if ($t->tur === 'ziyaretci_firma')
                     <x-filament::button size="sm" color="gray" icon="heroicon-o-identification" wire:click="ornekForm('ziyaretci')">Ziyaretçi Bilgilendirme Formu (PDF)</x-filament::button>
                 @endif
-                <x-filament::button size="sm" color="gray" icon="heroicon-o-pencil-square" wire:click="mountAction('taseronDuzenle')">Bilgileri Düzenle</x-filament::button>
-                <x-filament::button size="sm" color="{{ $t->aktif ? 'warning' : 'success' }}" wire:click="aktiflikDegistir">{{ $t->aktif ? 'Pasife Al' : 'Aktifleştir' }}</x-filament::button>
-                <x-filament::button size="sm" color="danger" wire:click="taseronSil" wire:confirm="Bu kayıt; çalışanları, belgeleri ve iş izni bağlarıyla birlikte silinsin mi?">Sil</x-filament::button>
+                @unless (auth()->user()?->hekimMi())
+                    <x-filament::button size="sm" color="gray" icon="heroicon-o-pencil-square" wire:click="mountAction('taseronDuzenle')">Bilgileri Düzenle</x-filament::button>
+                    <x-filament::button size="sm" color="{{ $t->aktif ? 'warning' : 'success' }}" wire:click="aktiflikDegistir">{{ $t->aktif ? 'Pasife Al' : 'Aktifleştir' }}</x-filament::button>
+                    <x-filament::button size="sm" color="danger" wire:click="taseronSil" wire:confirm="Bu kayıt; çalışanları, belgeleri ve iş izni bağlarıyla birlikte silinsin mi?">Sil</x-filament::button>
+                @endunless
             </div>
 
             @if (! $t->aktif)
@@ -178,17 +184,19 @@
             <x-slot name="heading">Taşeron Çalışanları</x-slot>
             <x-slot name="description">Ana personel listesine eklenmez. Eğitim / sağlık geçerliliği {{ config('isg.tehlike_siniflari.'.$t->etkinTehlikeSinifi(), 'tehlike sınıfı') }} periyoduna göre hesaplanır.</x-slot>
 
-            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:.75rem;align-items:end">
-                <div><label style="{{ $lbl }}">Ad soyad *</label><input type="text" wire:model="calisanAd" style="{{ $inp }}"></div>
-                <div><label style="{{ $lbl }}">Görev</label><input type="text" wire:model="calisanGorev" style="{{ $inp }}"></div>
-                <div><label style="{{ $lbl }}">Kimlik no (maskelenir)</label><input type="text" wire:model="calisanTc" maxlength="11" style="{{ $inp }}"></div>
-                <div><label style="{{ $lbl }}">İşe giriş</label><input type="date" wire:model="calisanIseGiris" style="{{ $inp }}"></div>
-                <div><label style="{{ $lbl }}">Son İSG eğitimi</label><input type="date" wire:model="calisanEgitim" style="{{ $inp }}"></div>
-                <div><label style="{{ $lbl }}">Son sağlık raporu</label><input type="date" wire:model="calisanSaglik" style="{{ $inp }}"></div>
-            </div>
-            <div style="text-align:right;margin-top:.6rem">
-                <x-filament::button size="sm" icon="heroicon-o-user-plus" wire:click="calisanEkle">Çalışan Ekle</x-filament::button>
-            </div>
+            @unless (auth()->user()?->hekimMi())
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:.75rem;align-items:end">
+                    <div><label style="{{ $lbl }}">Ad soyad *</label><input type="text" wire:model="calisanAd" style="{{ $inp }}"></div>
+                    <div><label style="{{ $lbl }}">Görev</label><input type="text" wire:model="calisanGorev" style="{{ $inp }}"></div>
+                    <div><label style="{{ $lbl }}">Kimlik no (maskelenir)</label><input type="text" wire:model="calisanTc" maxlength="11" style="{{ $inp }}"></div>
+                    <div><label style="{{ $lbl }}">İşe giriş</label><input type="date" wire:model="calisanIseGiris" style="{{ $inp }}"></div>
+                    <div><label style="{{ $lbl }}">Son İSG eğitimi</label><input type="date" wire:model="calisanEgitim" style="{{ $inp }}"></div>
+                    <div><label style="{{ $lbl }}">Son sağlık raporu</label><input type="date" wire:model="calisanSaglik" style="{{ $inp }}"></div>
+                </div>
+                <div style="text-align:right;margin-top:.6rem">
+                    <x-filament::button size="sm" icon="heroicon-o-user-plus" wire:click="calisanEkle">Çalışan Ekle</x-filament::button>
+                </div>
+            @endunless
 
             @if ($t->calisanlar->isNotEmpty())
                 <div style="overflow-x:auto;margin-top:.75rem">
@@ -211,9 +219,11 @@
                                 </td>
                                 <td style="{{ $td }}">{{ $c->aktif ? 'Aktif' : 'Pasif' }}</td>
                                 <td style="{{ $td }};text-align:right;white-space:nowrap">
-                                    <x-filament::button size="xs" color="primary" wire:click="mountAction('calisanDuzenle', { id: {{ $c->id }} })">Düzenle</x-filament::button>
-                                    <x-filament::button size="xs" color="{{ $c->aktif ? 'warning' : 'success' }}" wire:click="calisanAktiflik({{ $c->id }})">{{ $c->aktif ? 'Pasife Al' : 'Aktifleştir' }}</x-filament::button>
-                                    <x-filament::button size="xs" color="danger" wire:click="calisanSil({{ $c->id }})" wire:confirm="Çalışan silinsin mi?">Sil</x-filament::button>
+                                    @unless (auth()->user()?->hekimMi())
+                                        <x-filament::button size="xs" color="primary" wire:click="mountAction('calisanDuzenle', { id: {{ $c->id }} })">Düzenle</x-filament::button>
+                                        <x-filament::button size="xs" color="{{ $c->aktif ? 'warning' : 'success' }}" wire:click="calisanAktiflik({{ $c->id }})">{{ $c->aktif ? 'Pasife Al' : 'Aktifleştir' }}</x-filament::button>
+                                        <x-filament::button size="xs" color="danger" wire:click="calisanSil({{ $c->id }})" wire:confirm="Çalışan silinsin mi?">Sil</x-filament::button>
+                                    @endunless
                                 </td>
                             </tr>
                         @endforeach
@@ -230,7 +240,9 @@
                 {{ collect(config('isg.taseron.belge_turleri'))->filter(fn ($b) => in_array($t->tur, $b['zorunlu'], true))->pluck('ad')->implode(', ') }}
             </x-slot>
             <x-slot name="afterHeader">
-                <x-filament::button size="sm" icon="heroicon-o-plus" wire:click="mountAction('belgeEkle')">Belge Ekle</x-filament::button>
+                @unless (auth()->user()?->hekimMi())
+                    <x-filament::button size="sm" icon="heroicon-o-plus" wire:click="mountAction('belgeEkle')">Belge Ekle</x-filament::button>
+                @endunless
             </x-slot>
 
             @if ($t->belgeler->isNotEmpty())
@@ -259,7 +271,9 @@
                                 </td>
                                 <td style="{{ $td }}">{{ $b->notu }}</td>
                                 <td style="{{ $td }};text-align:right">
-                                    <x-filament::button size="xs" color="danger" wire:click="belgeSil({{ $b->id }})" wire:confirm="Belge ve dosyası silinsin mi?">Sil</x-filament::button>
+                                    @unless (auth()->user()?->hekimMi())
+                                        <x-filament::button size="xs" color="danger" wire:click="belgeSil({{ $b->id }})" wire:confirm="Belge ve dosyası silinsin mi?">Sil</x-filament::button>
+                                    @endunless
                                 </td>
                             </tr>
                         @endforeach

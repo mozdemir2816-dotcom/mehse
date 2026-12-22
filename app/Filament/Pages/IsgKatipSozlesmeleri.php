@@ -63,8 +63,16 @@ class IsgKatipSozlesmeleri extends Page
     #[Computed]
     public function tumu(): Collection
     {
+        $kullanici = Filament::auth()->user();
+        $portfoyFirmaIdleri = Firma::query()->calismaPortfoyu($kullanici)->pluck('id')->all();
+
         return IsgKatipSozlesmesi::query()
-            ->where('user_id', Filament::auth()->id())
+            ->where(function ($q) use ($kullanici, $portfoyFirmaIdleri): void {
+                $q->where('user_id', $kullanici?->id);
+                if ($portfoyFirmaIdleri !== []) {
+                    $q->orWhereIn('firma_id', $portfoyFirmaIdleri);
+                }
+            })
             ->with('firma:id,unvan,calisan_sayisi,tehlike_sinifi')
             ->orderByDesc('baslangic_tarihi')
             ->get();
@@ -214,6 +222,8 @@ class IsgKatipSozlesmeleri extends Page
 
     public function sozlesmeSil(int $id): void
     {
+        abort_if((bool) Filament::auth()->user()?->hekimMi(), 403, 'İşyeri Hekimi İSG-KATİP sözleşmesi silemez.');
+
         $silinen = IsgKatipSozlesmesi::query()
             ->where('user_id', Filament::auth()->id())
             ->whereKey($id)
@@ -227,6 +237,10 @@ class IsgKatipSozlesmeleri extends Page
 
     protected function getHeaderActions(): array
     {
+        if ((bool) Filament::auth()->user()?->hekimMi()) {
+            return [];
+        }
+
         return [
             Action::make('sozlesmeEkle')
                 ->label('Manuel Sözleşme Ekle')

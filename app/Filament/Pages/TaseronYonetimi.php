@@ -236,9 +236,15 @@ class TaseronYonetimi extends Page
         ];
     }
 
+    private function yazmaYetkisiKontrol(): void
+    {
+        abort_if((bool) Filament::auth()->user()?->hekimMi(), 403, 'İşyeri Hekimi Dış Paydaş / Taşeron kayıtlarını değiştiremez (yalnız görüntüleme).');
+    }
+
     public function yeniTaseronAction(): Action
     {
         return Action::make('yeniTaseron')
+            ->visible(fn () => ! (bool) Filament::auth()->user()?->hekimMi())
             ->label('Yeni Taşeron / Alt İşveren')
             ->icon('heroicon-o-plus')
             ->modalHeading('Taşeron / Alt İşveren Kaydı')
@@ -285,6 +291,7 @@ class TaseronYonetimi extends Page
     public function taseronDuzenleAction(): Action
     {
         return Action::make('taseronDuzenle')
+            ->visible(fn () => ! (bool) Filament::auth()->user()?->hekimMi())
             ->label('Bilgileri Düzenle')
             ->icon('heroicon-o-pencil-square')
             ->modalHeading('Taşeron / Alt İşveren Bilgileri')
@@ -307,6 +314,7 @@ class TaseronYonetimi extends Page
 
     public function aktiflikDegistir(): void
     {
+        $this->yazmaYetkisiKontrol();
         $t = $this->taseron($this->seciliId);
         $t->update(['aktif' => ! $t->aktif]);
         $this->yenile();
@@ -317,6 +325,7 @@ class TaseronYonetimi extends Page
     /** Taşeronun 6 aylık çalışma onayını bugünden itibaren yeniden başlatır / yeniler. */
     public function altiAyOnayla(?int $id = null): void
     {
+        $this->yazmaYetkisiKontrol();
         $t = $this->taseron($id ?? $this->seciliId);
         $t->altiAyOnayla();
         \App\Support\DenetimKaydedici::kaydet('Taşeron Yönetimi', 'onayladi', $t->unvan.' — 6 aylık onay yenilendi (bitiş: '.$t->sozlesme_bitis?->format('d.m.Y').')', $t->firma_id, Taseron::class, $t->id);
@@ -353,6 +362,7 @@ class TaseronYonetimi extends Page
 
     public function taseronSil(): void
     {
+        $this->yazmaYetkisiKontrol();
         $t = $this->taseron($this->seciliId);
         $t->delete();
         $this->seciliId = null;
@@ -447,6 +457,7 @@ class TaseronYonetimi extends Page
 
     public function calisanEkle(): void
     {
+        $this->yazmaYetkisiKontrol();
         $t = $this->taseron($this->seciliId);
 
         if (blank($this->calisanAd)) {
@@ -482,6 +493,7 @@ class TaseronYonetimi extends Page
 
     public function calisanSil(int $id): void
     {
+        $this->yazmaYetkisiKontrol();
         $this->calisan($id)->delete();
         $this->yenile();
     }
@@ -594,6 +606,7 @@ class TaseronYonetimi extends Page
 
     public function belgeSil(int $id): void
     {
+        $this->yazmaYetkisiKontrol();
         $this->belge($id)->delete();
         $this->yenile();
     }
@@ -656,6 +669,7 @@ class TaseronYonetimi extends Page
                 ->label('Taşeron Başvuru Linki / QR Üret')
                 ->icon('heroicon-o-qr-code')
                 ->color('primary')
+                ->visible(fn () => ! (bool) Filament::auth()->user()?->hekimMi())
                 ->modalHeading('Self-Servis Taşeron Başvuru Linki Oluştur')
                 ->modalDescription('Seçilen işyeri için benzersiz bir başvuru linki ve QR kod üretilir. Taşeron şifre açmadan kendi firma bilgisini ve İSG evraklarını yükler; onayınızla taşeron siciline aktarılır.')
                 ->schema([

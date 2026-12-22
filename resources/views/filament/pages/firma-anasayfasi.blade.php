@@ -38,22 +38,33 @@
                     <x-filament::button size="sm" color="primary" outlined icon="heroicon-o-bars-3" wire:click="$toggle('menuAcik')">
                         {{ $menuAcik ? 'Menüyü Kapat' : 'Firma Menüsü ▾' }}
                     </x-filament::button>
-                    <x-filament::button tag="a" size="sm" color="success" outlined icon="heroicon-o-users"
-                        :href="\App\Filament\Pages\FirmaCalisanlari::getUrl(['firma' => $firma->id])">
-                        Çalışan Listesi
-                    </x-filament::button>
-                    <x-filament::button tag="a" size="sm" color="warning" outlined icon="heroicon-o-wrench-screwdriver"
-                        :href="\App\Filament\Pages\FirmaEkipmanlari::getUrl(['firma' => $firma->id])">
-                        Ekipman Listesi
-                    </x-filament::button>
-                    <x-filament::button tag="a" size="sm" color="info" outlined icon="heroicon-o-beaker"
-                        :href="\App\Filament\Pages\FirmaKimyasallari::getUrl(['firma' => $firma->id])">
-                        Kimyasal Envanter
-                    </x-filament::button>
-                    <x-filament::button tag="a" size="sm" color="gray" icon="heroicon-o-pencil-square"
-                        :href="\App\Filament\Resources\Firmas\FirmaResource::getUrl('edit', ['record' => $firma])">
-                        Firma Bilgileri
-                    </x-filament::button>
+                    @unless (auth()->user()?->hekimMi())
+                        <x-filament::button tag="a" size="sm" color="success" outlined icon="heroicon-o-users"
+                            :href="\App\Filament\Pages\FirmaCalisanlari::getUrl(['firma' => $firma->id])">
+                            Çalışan Listesi
+                        </x-filament::button>
+                        <x-filament::button tag="a" size="sm" color="warning" outlined icon="heroicon-o-wrench-screwdriver"
+                            :href="\App\Filament\Pages\FirmaEkipmanlari::getUrl(['firma' => $firma->id])">
+                            Ekipman Listesi
+                        </x-filament::button>
+                        <x-filament::button tag="a" size="sm" color="info" outlined icon="heroicon-o-beaker"
+                            :href="\App\Filament\Pages\FirmaKimyasallari::getUrl(['firma' => $firma->id])">
+                            Kimyasal Envanter
+                        </x-filament::button>
+                        <x-filament::button tag="a" size="sm" color="gray" icon="heroicon-o-pencil-square"
+                            :href="\App\Filament\Resources\Firmas\FirmaResource::getUrl('edit', ['record' => $firma])">
+                            Firma Bilgileri
+                        </x-filament::button>
+                    @else
+                        <x-filament::button tag="a" size="sm" color="success" outlined icon="heroicon-o-users"
+                            :href="\App\Filament\Resources\Calisans\CalisanResource::getUrl('index')">
+                            Çalışan Listesi
+                        </x-filament::button>
+                        <x-filament::button tag="a" size="sm" color="info" outlined icon="heroicon-o-heart"
+                            :href="\App\Filament\Pages\SaglikGozetimi::getUrl(['firma' => $firma->id])">
+                            Sağlık Muayeneleri
+                        </x-filament::button>
+                    @endunless
                 </div>
             @endif
         </div>

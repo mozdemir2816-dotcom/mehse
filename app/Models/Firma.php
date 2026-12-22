@@ -108,6 +108,10 @@ class Firma extends Model
         });
 
         static::updated(function (Firma $f): void {
+            if ($f->wasChanged('tehlike_sinifi')) {
+                $f->gecerlilikTarihleriniSenkronla();
+            }
+
             if ($f->wasChanged(['unvan', 'tehlike_sinifi', 'igu_id', 'isyeri_hekimi_id', 'dsp_id', 'aktif', 'igu_hizmeti_yok', 'hekim_hizmeti_yok', 'tam_sureli_igu', 'tam_sureli_hekim'])) {
                 \App\Support\DenetimKaydedici::kaydet('Firmalar', 'guncelledi', 'Firma güncellendi: '.$f->unvan, $f->id, static::class, $f->id);
             }
@@ -496,9 +500,26 @@ class Firma extends Model
     }
 
     /**
+     * Etkin çalışan sayısı: aktif çalışan listesi doluysa o sayı, liste boşsa firma kartındaki
+     * (KATİP / elle girilen) `calisan_sayisi` esas alınır.
+     */
+    public function etkinCalisanSayisi(): int
+    {
+        if (array_key_exists('aktif_calisan_sayisi', $this->attributes)) {
+            $aktif = (int) $this->attributes['aktif_calisan_sayisi'];
+        } else {
+            $aktif = $this->exists
+                ? $this->calisanlar()->where('aktif', true)->count()
+                : 0;
+        }
+
+        return $aktif > 0 ? $aktif : (int) $this->calisan_sayisi;
+    }
+
+    /**
      * İGU'nun bu firmada ayda çalışması gereken süre (dk). İSG-KATİP sözleşmesindeki süre
      * (en son yüklenen KATİP Excel'i — güncel çalışan sayısı ve tehlike sınıfına göre KATİP
-     * hesaplar) varsa o; yoksa çalışan sayısı × tehlike sınıfına göre yönetmelik dakikası.
+     * hesaplar) varsa o; yoksa etkin çalışan sayısı × tehlike sınıfına göre yönetmelik dakikası.
      */
     public function iguAylikDk(?int $calisan = null): int
     {
@@ -506,7 +527,41 @@ class Firma extends Model
             return (int) $this->katip_aylik_dk;
         }
 
-        return static::yasalAylikDk($this->tehlike_sinifi, $calisan ?? (int) $this->calisan_sayisi);
+        return static::yasalAylikDk($this->tehlike_sinifi, $calisan ?? $this->etkinCalisanSayisi());
+    }
+
+    /**
+     * Firma tehlike sınıfı değiştiğinde bağlı Risk Değerlendirmesi ve Acil Durum Planı
+     * geçerlilik tarihlerini yeni tehlike sınıfının 6331 periyoduna (2/4/6 yıl) göre
+     * senkronize eder — kayıt ekranı ile uyarı ekranlarının aynı tarihi göstermesini sağlar.
+     */
+    public function gecerlilikTarihleriniSenkronla(): void
+    {
+        if (blank($this->tehlike_sinifi)) {
+            return;
+        }
+
+        $rdYil = (int) config('isg.risk_gecerlilik_yili.'.$this->tehlike_sinifi, 4);
+        RiskDegerlendirmesi::query()
+            ->where('firma_id', $this->id)
+            ->where('durum', '!=', 'arsiv')
+            ->whereNotNull('rapor_tarihi')
+            ->get()
+            ->each(function (RiskDegerlendirmesi $rd) use ($rdYil): void {
+                $rd->tehlike_sinifi = $this->tehlike_sinifi;
+                $rd->gecerlilik_tarihi = \Illuminate\Support\Carbon::parse($rd->rapor_tarihi)->addYears($rdYil);
+                $rd->saveQuietly();
+            });
+
+        $adepYil = (int) config('isg.acil_durum.gecerlilik_yili.'.$this->tehlike_sinifi, 6);
+        AcilDurumPlani::query()
+            ->where('firma_id', $this->id)
+            ->whereNotNull('rapor_tarihi')
+            ->get()
+            ->each(function (AcilDurumPlani $adep) use ($adepYil): void {
+                $adep->gecerlilik_tarihi = \Illuminate\Support\Carbon::parse($adep->rapor_tarihi)->addYears($adepYil);
+                $adep->saveQuietly();
+            });
     }
 
     public function tehlikeSinifiEtiketi(): string

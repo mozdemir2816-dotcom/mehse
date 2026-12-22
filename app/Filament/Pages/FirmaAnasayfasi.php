@@ -43,14 +43,13 @@ class FirmaAnasayfasi extends Page
 
     protected static ?string $navigationLabel = 'Firma Anasayfası';
 
-    /** Firmaları görebilen tüm kullanıcılar Firma Anasayfasına erişebilir. */
+    /** Firmaları görebilen tüm aktif kullanıcılar (İşyeri Hekimi dahil — salt okunur) Firma Anasayfasına erişebilir. */
     public static function canAccess(): bool
     {
         $kullanici = Filament::auth()->user();
 
         return $kullanici instanceof \App\Models\User
-            && (bool) ($kullanici->aktif ?? true)
-            && ! $kullanici->hekimMi();
+            && (bool) ($kullanici->aktif ?? true);
     }
 
     #[Url(as: 'firma')]
@@ -118,6 +117,27 @@ class FirmaAnasayfasi extends Page
         }
 
         $fid = ['firma' => $this->firma->id];
+
+        if (Filament::auth()->user()?->hekimMi()) {
+            return [
+                'Genel & Kurul' => [
+                    ['ad' => 'Firma Listesi', 'url' => FirmaResource::getUrl('index')],
+                    ['ad' => 'Çalışan Listesi', 'url' => \App\Filament\Resources\Calisans\CalisanResource::getUrl('index')],
+                    ['ad' => 'İSG Kurulu', 'url' => KurulToplantisi::getUrl($fid)],
+                    ['ad' => 'İSG-KATİP Sözleşmeleri', 'url' => IsgKatipSozlesmeleri::getUrl()],
+                    ['ad' => 'İSG Profesyonelleri', 'url' => \App\Filament\Resources\IsgProfesyonelis\IsgProfesyoneliResource::getUrl('index')],
+                    ['ad' => 'Dış Paydaş / Taşeron', 'url' => TaseronYonetimi::getUrl($fid)],
+                ],
+                'Sağlık & Olaylar' => [
+                    ['ad' => 'Sağlık Gözetimi & Revir', 'url' => SaglikGozetimi::getUrl($fid)],
+                    ['ad' => 'Muayene Formu (EK-2)', 'url' => MuayeneFormu::getUrl($fid)],
+                    ['ad' => 'İşe Dönüş Belgesi', 'url' => IseDonusBelgesi::getUrl($fid)],
+                    ['ad' => 'İş Kazası İnceleme & SGK', 'url' => IsKazasiRaporu::getUrl($fid)],
+                    ['ad' => 'Kaza / Olay Kayıtları', 'url' => OlayKayitlari::getUrl($fid)],
+                    ['ad' => 'İşveren Tebliğ Kutusu', 'url' => IsverenTebligleri::getUrl($fid)],
+                ],
+            ];
+        }
 
         return [
             'Genel Yönetim' => [

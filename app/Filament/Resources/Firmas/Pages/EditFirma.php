@@ -22,10 +22,13 @@ use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Livewire;
 use Filament\Schemas\Components\Section;
+use Filament\Support\Enums\Width;
 
 class EditFirma extends EditRecord
 {
     use KaydetUstte;
+
+    protected Width|string|null $maxContentWidth = Width::Full;
 
     protected static string $resource = FirmaResource::class;
 

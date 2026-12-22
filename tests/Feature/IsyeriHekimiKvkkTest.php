@@ -265,7 +265,7 @@ class IsyeriHekimiKvkkTest extends TestCase
         $this->assertSame(['Profil & Kaşe/İmza'], $sistemOgeleri);
         $this->get('/admin/profilim')->assertOk();
 
-        // Yasaklı URL'ler doğrudan yazılırsa 403 Forbidden
+        // Yasaklı URL'ler doğrudan yazılırsa 403 Forbidden (Grup 1 listeleri salt-okunur açık, oluşturma/düzenleme 403)
         foreach ([
             '/admin/hizli-saha-bulgusu',
             '/admin/dof',
@@ -273,7 +273,9 @@ class IsyeriHekimiKvkkTest extends TestCase
             '/admin/qr-bildirim-noktalari',
             '/admin/risk-degerlendirme',
             '/admin/acil-durum-plani',
-            '/admin/firmalar',
+            '/admin/firmalar/create',
+            '/admin/firmalar/'.$firma->id.'/edit',
+            '/admin/isg-profesyonelleri/create',
             '/admin/ayarlar',
             '/admin/kullanici-yonetimi',
             '/admin/firma-calisanlari',

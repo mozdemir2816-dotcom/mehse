@@ -67,13 +67,20 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
 
     /**
      * İşyeri Hekimi (isyeri_hekimi) rolünün erişebileceği kesin beyaz liste.
-     * DÖF, Saha Gözlem, Ekipman, QR Ramak Kala, Risk/ADEP, Firma/NACE ve Sistem ekranları
+     * 1. Firma ve Yasal Kimlik grubu salt-okunur (Kurul tutanağı imzalama istisnasıyla) açıktır;
+     * DÖF, Saha Gözlem, Ekipman, QR Ramak Kala, Risk/ADEP ve Sistem yönetim ekranları
      * bu listede yer almadığı için hem yan menüde gizlenir hem doğrudan URL'de 403 döner.
      */
     public const HEKIM_IZINLI_SAYFALAR = [
         'ana-sayfa',
+        'firma-resource',
+        'firma-anasayfasi',
         'calisan',
         'calisan-resource',
+        'kurul-toplantisi',
+        'isg-katip-sozlesmeleri',
+        'isg-profesyoneli-resource',
+        'taseron-yonetimi',
         'saglik-gozetimi',
         'muayene-formu',
         'ise-donus-belgesi',

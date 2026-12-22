@@ -32,7 +32,10 @@ class FirmasTable
         return $table
             // Çöp Kutusu: silinenler de sorguya girsin; hangi sekmede ne görüneceğini
             // ListFirmas::getTabs() deleted_at'e göre süzer.
-            ->modifyQueryUsing(fn (Builder $query) => $query->withoutGlobalScopes([SoftDeletingScope::class])->with('isyeriHesaplari'))
+            ->modifyQueryUsing(fn (Builder $query) => $query
+                ->withoutGlobalScopes([SoftDeletingScope::class])
+                ->with('isyeriHesaplari')
+                ->withCount(['calisanlar as aktif_calisan_sayisi' => fn (Builder $q) => $q->where('aktif', true)]))
             // Telefonda yalnız ana sütunlar görünür; diğerleri ->visibleFrom('md') (13.10.2026).
             // Çöp Kutusu sekmesinde yalnız firma + silinme tarihi (Geri Al telefonda da görünsün).
             ->columns([
@@ -46,7 +49,33 @@ class FirmasTable
                         'tehlikeli' => 'warning',
                         default => 'success',
                     }),
-                TextColumn::make('calisan_sayisi')->hidden(fn ($livewire) => static::copSekmesi($livewire))->label('Çalışan')->numeric()->sortable()->alignCenter(),
+                TextColumn::make('calisan_sayisi')->hidden(fn ($livewire) => static::copSekmesi($livewire))->label('Çalışan')->sortable()->alignCenter()
+                    ->formatStateUsing(function ($state, Firma $record): string {
+                        $aktif = (int) ($record->aktif_calisan_sayisi ?? 0);
+                        $katip = (int) ($record->calisan_sayisi ?? 0);
+
+                        if ($aktif > 0) {
+                            return ($katip > 0 && $katip !== $aktif)
+                                ? "{$aktif} (KATİP: {$katip})"
+                                : (string) $aktif;
+                        }
+
+                        return (string) $katip;
+                    })
+                    ->tooltip(function (Firma $record): ?string {
+                        $aktif = (int) ($record->aktif_calisan_sayisi ?? 0);
+                        $katip = (int) ($record->calisan_sayisi ?? 0);
+
+                        if ($aktif > 0 && $katip > 0 && $aktif !== $katip) {
+                            return "Aktif çalışan listesinde {$aktif} kişi kayıtlı; firma kartı / İSG-KATİP sayısı {$katip}.";
+                        }
+
+                        if ($aktif === 0 && $katip > 0) {
+                            return "Çalışan listesi boş; firma kartında {$katip} kişi bildiriliyor.";
+                        }
+
+                        return null;
+                    }),
                 TextColumn::make('isveren_ad')->hidden(fn ($livewire) => static::copSekmesi($livewire))->visibleFrom('md')->label('İşveren / vekili')->searchable(['isveren_ad', 'isveren_vekili'])
                     ->state(fn (Firma $r) => $r->isveren_ad ?: $r->isveren_vekili)->placeholder('—')->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('telefon')->hidden(fn ($livewire) => static::copSekmesi($livewire))->visibleFrom('md')->label('Telefon')->searchable()->placeholder('—')->toggleable(isToggledHiddenByDefault: true),
@@ -114,10 +143,13 @@ class FirmasTable
             ->recordActionsColumnLabel('İşlemler')
             ->recordActions([
                 RestoreAction::make()->label('Geri Al')->button()->color('success')
+                    ->visible(fn (Firma $record) => $record->trashed() && ! (bool) auth()->user()?->hekimMi())
                     ->successNotificationTitle('Firma tüm kayıtlarıyla geri alındı'),
                 ForceDeleteAction::make()->label('Kalıcı Sil')
+                    ->visible(fn (Firma $record) => $record->trashed() && ! (bool) auth()->user()?->hekimMi())
                     ->modalDescription('Firma ve bağlı TÜM kayıtları (çalışanlar, eğitimler, risk değerlendirmeleri...) kalıcı silinir. Bu işlem geri alınamaz.'),
-                EditAction::make()->iconButton()->tooltip('Firma Bilgilerini Düzenle')->hidden(fn (Firma $record) => $record->trashed()),
+                EditAction::make()->iconButton()->tooltip('Firma Bilgilerini Düzenle')
+                    ->hidden(fn (Firma $record) => $record->trashed() || (bool) auth()->user()?->hekimMi()),
                 ActionGroup::make([
                     Action::make('firmaAnasayfasi')
                         ->label('Firma Anasayfası (Atölye)')
@@ -128,21 +160,25 @@ class FirmasTable
                         ->label('Çalışan Listesi & Toplu Ekle')
                         ->icon('heroicon-o-users')
                         ->color('success')
+                        ->visible(fn () => ! (bool) auth()->user()?->hekimMi())
                         ->url(fn (Firma $record) => \App\Filament\Pages\FirmaCalisanlari::getUrl(['firma' => $record->id])),
                     Action::make('firmaEkipmanlari')
                         ->label('Ekipman Listesi & Toplu Ekle')
                         ->icon('heroicon-o-wrench-screwdriver')
                         ->color('warning')
+                        ->visible(fn () => ! (bool) auth()->user()?->hekimMi())
                         ->url(fn (Firma $record) => \App\Filament\Pages\FirmaEkipmanlari::getUrl(['firma' => $record->id])),
                     Action::make('firmaKimyasallari')
                         ->label('Kimyasal Envanter & Katalog')
                         ->icon('heroicon-o-beaker')
                         ->color('info')
+                        ->visible(fn () => ! (bool) auth()->user()?->hekimMi())
                         ->url(fn (Firma $record) => \App\Filament\Pages\FirmaKimyasallari::getUrl(['firma' => $record->id])),
                     Action::make('hizliEvrakMatrisi')
                         ->label('Hızlı Evrak Matrisi')
                         ->icon('heroicon-o-squares-2x2')
                         ->color('primary')
+                        ->visible(fn () => ! (bool) auth()->user()?->hekimMi())
                         ->url(fn (Firma $record) => \App\Filament\Pages\KontrolMerkezi::getUrl(['firma' => $record->id, 'sekme' => 'hizli_evrak'])),
                     Action::make('isverenUyumKarnesi')
                         ->label('İşveren Uyum Karnesi (PDF)')
@@ -153,23 +189,25 @@ class FirmasTable
                         ->label('OSGB Cari & Tahsilat')
                         ->icon('heroicon-o-banknotes')
                         ->color('success')
+                        ->visible(fn () => ! (bool) auth()->user()?->hekimMi())
                         ->url(fn (Firma $record) => \App\Filament\Pages\CariHesap::getUrl(['firma' => $record->id])),
                     Action::make('acilDurumPlani')
                         ->label('Acil Durum Planı')
                         ->icon('heroicon-o-exclamation-triangle')
                         ->color('danger')
+                        ->visible(fn () => ! (bool) auth()->user()?->hekimMi())
                         ->url(fn (Firma $record) => AcilDurumPlani::getUrl(['firma' => $record->id])),
-                    EvrakPaketiAksiyonu::make(),
-                    IsyeriGirisAksiyonu::make(),
+                    EvrakPaketiAksiyonu::make()->visible(fn () => ! (bool) auth()->user()?->hekimMi()),
+                    IsyeriGirisAksiyonu::make()->visible(fn () => ! (bool) auth()->user()?->hekimMi()),
                     Action::make('pasifeAl')->label('Pasife Al')->icon('heroicon-o-pause-circle')
-                        ->visible(fn (Firma $record) => $record->aktif)
+                        ->visible(fn (Firma $record) => $record->aktif && ! (bool) auth()->user()?->hekimMi())
                         ->requiresConfirmation()
                         ->modalDescription('Firma listeden düşer ve işyeri girişi çalışmaz; tüm kayıt ve evrakları korunur. İstediğiniz zaman tekrar aktifleştirebilirsiniz.')
                         ->action(fn (Firma $record) => $record->update(['aktif' => false])),
                     Action::make('aktifEt')->label('Aktifleştir')->icon('heroicon-o-play-circle')->color('success')
-                        ->visible(fn (Firma $record) => ! $record->aktif)
+                        ->visible(fn (Firma $record) => ! $record->aktif && ! (bool) auth()->user()?->hekimMi())
                         ->action(fn (Firma $record) => $record->update(['aktif' => true])),
-                    static::silAksiyonu(DeleteAction::make()),
+                    static::silAksiyonu(DeleteAction::make())->visible(fn () => ! (bool) auth()->user()?->hekimMi()),
                 ])->hidden(fn (Firma $record) => $record->trashed()),
             ])
             ->toolbarActions([
@@ -178,7 +216,7 @@ class FirmasTable
                         ->modalDescription('Seçilen firmalar Çöp Kutusu\'na taşınır; '.Firma::COP_SURESI_AY.' ay içinde geri alınabilir.'),
                     RestoreBulkAction::make()->label('Seçilenleri Geri Al'),
                     ForceDeleteBulkAction::make()->label('Seçilenleri Kalıcı Sil'),
-                ]),
+                ])->visible(fn () => ! (bool) auth()->user()?->hekimMi()),
             ])
             ->paginated([10, 25, 50])
             ->defaultPaginationPageOption(25)
