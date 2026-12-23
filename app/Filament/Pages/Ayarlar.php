@@ -2,8 +2,11 @@
 
 namespace App\Filament\Pages;
 
+use App\Jobs\WhatsAppBildirimGonderJob;
 use App\Models\PushAbonelik;
 use App\Models\User;
+use App\Models\WhatsAppLogu;
+use App\Services\WhatsAppServisi;
 use App\Support\KontrolKriterGruplari;
 use App\Support\KullaniciAyarlari;
 use App\Support\TelefonBildirimi;
@@ -143,6 +146,18 @@ class Ayarlar extends Page
                             ->viewData(fn (): array => [
                                 'anahtar' => static::pushAnahtari(),
                                 'cihazlar' => static::pushCihazlari(),
+                            ]),
+                    ]),
+
+                Section::make('WhatsApp Bildirim & Test')
+                    ->description('Meta WhatsApp Business Cloud API bağlantı durumu (.env üzerinden okunur, anahtarlar ekranda gösterilmez) ve son gönderim günlükleri.')
+                    ->icon('heroicon-o-chat-bubble-left-ellipsis')
+                    ->schema([
+                        View::make('filament.components.whatsapp-bildirim-ayar')
+                            ->viewData(fn (): array => [
+                                'ozet' => WhatsAppServisi::yapilandirmaOzeti(),
+                                'loglar' => $this->whatsappSonLoglari(),
+                                'testYetkili' => $this->whatsappTestYetkiliMi(),
                             ]),
                     ]),
 
@@ -531,6 +546,110 @@ class Ayarlar extends Page
                     Notification::make()->title('SMS bildirim ayarları kaydedildi')->success()->send();
                 }),
         ];
+    }
+
+    public function whatsappTestGonderAction(): Action
+    {
+        return Action::make('whatsappTestGonder')
+            ->label('Test Mesajı Gönder')
+            ->icon('heroicon-o-paper-airplane')
+            ->color('accent')
+            ->visible(fn (): bool => $this->whatsappTestYetkiliMi())
+            ->modalHeading('WhatsApp Cloud API Test Mesajı')
+            ->modalDescription('Belirttiğiniz Türkiye cep telefonu numarasına Meta onaylı şablon üzerinden test gönderimi yapar ve sonucu günlüğe kaydeder.')
+            ->modalSubmitActionLabel('Test Gönder')
+            ->schema([
+                TextInput::make('telefon')
+                    ->label('Hedef Telefon')
+                    ->placeholder('05XX XXX XX XX')
+                    ->default(fn (): string => (string) ($this->kullanici()->telefon ?? ''))
+                    ->required(),
+                TextInput::make('sablon_adi')
+                    ->label('Meta Şablon Adı')
+                    ->default(fn (): string => (string) (config('services.whatsapp.template_name') ?: 'hello_world'))
+                    ->required()
+                    ->maxLength(120),
+            ])
+            ->action(function (array $data): void {
+                abort_unless($this->whatsappTestYetkiliMi(), 403);
+
+                $telefon = trim((string) ($data['telefon'] ?? ''));
+                $sablon = trim((string) ($data['sablon_adi'] ?? 'hello_world'));
+                $parametreler = $sablon === 'hello_world'
+                    ? []
+                    : ['MEHSE İSG', 'WhatsApp Cloud API bağlantı testi', url('/admin/ayarlar')];
+
+                WhatsAppBildirimGonderJob::dispatchSync(
+                    telefon: $telefon,
+                    sablonAdi: $sablon,
+                    parametreler: $parametreler,
+                    tur: 'test',
+                    firmaId: null,
+                    dedupAnahtari: null,
+                );
+
+                $sonLog = \Illuminate\Support\Facades\Schema::hasTable('whatsapp_loglari')
+                    ? WhatsAppLogu::query()->latest('id')->first()
+                    : null;
+
+                if ($sonLog?->durum === WhatsAppLogu::DURUM_GONDERILDI) {
+                    Notification::make()
+                        ->title('WhatsApp test mesajı gönderildi')
+                        ->body('Meta Mesaj ID: '.($sonLog->meta_message_id ?: 'kayıtlandı'))
+                        ->success()
+                        ->send();
+                } elseif ($sonLog?->durum === WhatsAppLogu::DURUM_ATLANDI) {
+                    Notification::make()
+                        ->title('WhatsApp test mesajı atlandı')
+                        ->body((string) ($sonLog->hata_mesaji ?: 'WHATSAPP_ENABLED=false veya eksik ayar.'))
+                        ->warning()
+                        ->send();
+                } else {
+                    Notification::make()
+                        ->title('WhatsApp test mesajı gönderilemedi')
+                        ->body((string) ($sonLog?->hata_mesaji ?: 'API yanıtı başarısız.'))
+                        ->danger()
+                        ->send();
+                }
+            });
+    }
+
+    private function whatsappTestYetkiliMi(): bool
+    {
+        $u = $this->kullanici();
+
+        return $u->sahipMi() || $u->rol === 'admin';
+    }
+
+    /** @return array<int, array{tarih: string, firma: string, tur: string, telefon: string, sablon: string, durum: string, meta_id: ?string, hata: ?string}> */
+    private function whatsappSonLoglari(): array
+    {
+        try {
+            if (! \Illuminate\Support\Facades\Schema::hasTable('whatsapp_loglari')) {
+                return [];
+            }
+
+            $user = $this->kullanici();
+            $sorgu = WhatsAppLogu::query()->with('firma:id,unvan')->latest('id')->limit(10);
+
+            if (! $this->whatsappTestYetkiliMi()) {
+                $firmaIdleri = $user->erisilebilirFirmaIdleri()->all();
+                $sorgu->whereIn('firma_id', $firmaIdleri);
+            }
+
+            return $sorgu->get()->map(fn (WhatsAppLogu $log): array => [
+                'tarih' => $log->created_at?->timezone('Europe/Istanbul')->format('d.m.Y H:i') ?? '—',
+                'firma' => $log->firma?->unvan ?: 'Genel / Sistem',
+                'tur' => $log->turEtiketi(),
+                'telefon' => WhatsAppLogu::telefonMaskele($log->hedef_telefon),
+                'sablon' => (string) $log->sablon_adi,
+                'durum' => (string) $log->durum,
+                'meta_id' => $log->meta_message_id,
+                'hata' => $log->hata_mesaji,
+            ])->all();
+        } catch (QueryException) {
+            return [];
+        }
     }
 
     private function kullanici(): User

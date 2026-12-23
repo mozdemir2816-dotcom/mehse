@@ -58,13 +58,17 @@ return [
         'chat_id' => env('TELEGRAM_CHAT_ID'),
     ],
 
-    // Meta WhatsApp Cloud API (App\Support\WhatsAppCloudServisi): İşveren Tebliğ & QR Ramak Kala bildirimleri.
-    // WHATSAPP_PHONE_NUMBER_ID ve WHATSAPP_ACCESS_TOKEN doldurulduğunda otomatik aktif olur.
+    // Meta WhatsApp Business Cloud API (App\Services\WhatsAppServisi & App\Support\WhatsAppCloudServisi).
+    // Tüm değerler .env dosyasından okunur; WHATSAPP_ENABLED=false iken dış API çağrısı yapılmaz, güvenli log düşer.
     'whatsapp' => [
-        'enabled' => env('WHATSAPP_ENABLED', env('WHATSAPP_CLOUD_ENABLED')),
-        'api_version' => env('WHATSAPP_API_VERSION', env('WHATSAPP_CLOUD_API_VERSION', 'v21.0')),
-        'phone_number_id' => env('WHATSAPP_PHONE_NUMBER_ID', env('WHATSAPP_CLOUD_PHONE_NUMBER_ID')),
+        'enabled' => filter_var(env('WHATSAPP_ENABLED', env('WHATSAPP_CLOUD_ENABLED', false)), FILTER_VALIDATE_BOOLEAN),
+        'token' => env('WHATSAPP_ACCESS_TOKEN', env('WHATSAPP_CLOUD_ACCESS_TOKEN')),
         'access_token' => env('WHATSAPP_ACCESS_TOKEN', env('WHATSAPP_CLOUD_ACCESS_TOKEN')),
+        'phone_number_id' => env('WHATSAPP_PHONE_NUMBER_ID', env('WHATSAPP_CLOUD_PHONE_NUMBER_ID')),
+        'business_account_id' => env('WHATSAPP_BUSINESS_ACCOUNT_ID'),
+        'api_version' => env('WHATSAPP_API_VERSION', env('WHATSAPP_CLOUD_API_VERSION', 'v21.0')),
+        'timeout' => (int) env('WHATSAPP_TIMEOUT', 10),
+        'webhook_verify_token' => env('WHATSAPP_WEBHOOK_VERIFY_TOKEN'),
         'base_url' => env('WHATSAPP_BASE_URL', env('WHATSAPP_CLOUD_BASE_URL', 'https://graph.facebook.com')),
         'template_name' => env('WHATSAPP_TEMPLATE_NAME', env('WHATSAPP_CLOUD_TEMPLATE_NAME')),
         'template_lang' => env('WHATSAPP_TEMPLATE_LANG', env('WHATSAPP_CLOUD_TEMPLATE_LANG', 'tr')),

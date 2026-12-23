@@ -61,6 +61,13 @@ Schedule::call(fn () => Artisan::call('isg:send-expiry-reminders'))
     ->timezone('Europe/Istanbul')
     ->withoutOverlapping(30);
 
+// WhatsApp Business Cloud API Günlük İSG Hatırlatmaları (Tebliğ, DÖF, Periyodik, Eğitim, Genel Muayene): her gün 09:00 Europe/Istanbul.
+Schedule::call(fn () => Artisan::call('isg:whatsapp-hatirlatma-gonder'))
+    ->name('isg:whatsapp-hatirlatma-gonder')
+    ->dailyAt('09:00')
+    ->timezone('Europe/Istanbul')
+    ->withoutOverlapping(30);
+
 // Komut 2 — Cevapsız İşveren Tebliğleri Hatırlatması (Hayati tehlike 24 sa, diğerleri 72 sa → REMINDER_SENT).
 Schedule::call(fn () => Artisan::call('isg:send-unacknowledged-teblig-reminders'))
     ->name('isg:send-unacknowledged-teblig-reminders')

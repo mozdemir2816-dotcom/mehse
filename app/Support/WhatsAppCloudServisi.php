@@ -25,7 +25,7 @@ class WhatsAppCloudServisi
         }
 
         return filled(config('services.whatsapp.phone_number_id'))
-            && filled(config('services.whatsapp.access_token'));
+            && filled(config('services.whatsapp.access_token') ?: config('services.whatsapp.token'));
     }
 
     /** Türkiye ve uluslararası telefon numaralarını WhatsApp Cloud API E.164 (rakam) biçimine çevirir. */
@@ -79,7 +79,8 @@ class WhatsAppCloudServisi
         $baseUrl = rtrim((string) config('services.whatsapp.base_url', 'https://graph.facebook.com'), '/');
         $version = trim((string) config('services.whatsapp.api_version', 'v21.0'), '/');
         $phoneId = trim((string) config('services.whatsapp.phone_number_id'));
-        $token = (string) config('services.whatsapp.access_token');
+        $token = (string) (config('services.whatsapp.access_token') ?: config('services.whatsapp.token', ''));
+        $timeout = max(3, (int) config('services.whatsapp.timeout', 10));
         $templateName = trim((string) ($sablonAdi !== null ? $sablonAdi : config('services.whatsapp.template_name', '')));
         $templateLang = trim((string) config('services.whatsapp.template_lang', 'tr'));
 
@@ -118,7 +119,7 @@ class WhatsAppCloudServisi
         try {
             $response = Http::withToken($token)
                 ->acceptJson()
-                ->timeout(8)
+                ->timeout($timeout)
                 ->post($endpoint, $payload);
         } catch (Throwable $e) {
             Log::warning('WhatsApp Cloud API bağlantı/zaman aşımı hatası: '.$e->getMessage(), ['to' => $alici]);
