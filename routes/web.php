@@ -323,6 +323,43 @@ Route::get('/mehse/ayar/uzman-gorsel/{tur}', function (Request $request, string 
     return response()->file($disk->path($yol), ['Cache-Control' => 'private, max-age=300']);
 })->where('tur', 'kase|imza')->middleware(['auth:web', 'role:admin,uzman,isyeri_hekimi'])->name('mehse.uzman-gorsel');
 
+// PWA statik dosyaları: canlıda Apache doğrudan public/'ten sunar; yerel test/yerleşik sunucuda doğru MIME ile döner.
+Route::get('/manifest.webmanifest', function () {
+    $yol = public_path('manifest.webmanifest');
+    abort_unless(is_file($yol), 404);
+
+    return response()->file($yol, [
+        'Content-Type' => 'application/manifest+json; charset=UTF-8',
+        'Cache-Control' => 'public, max-age=3600',
+    ]);
+})->name('pwa.manifest');
+
+Route::get('/sw.js', function () {
+    $yol = public_path('sw.js');
+    abort_unless(is_file($yol), 404);
+
+    return response()->file($yol, [
+        'Content-Type' => 'application/javascript; charset=UTF-8',
+        'Cache-Control' => 'no-cache, max-age=0',
+        'Service-Worker-Allowed' => '/',
+    ]);
+})->name('pwa.sw');
+
+Route::get('/offline.html', function () {
+    $yol = public_path('offline.html');
+    abort_unless(is_file($yol), 404);
+
+    return response()->file($yol, [
+        'Content-Type' => 'text/html; charset=UTF-8',
+        'Cache-Control' => 'no-cache',
+    ]);
+})->name('pwa.offline');
+
+// Çevrimdışı (IndexedDB) Hızlı Saha Bulgusu taslak senkronizasyon ucu (yalnızca yetkili Admin / İSG Uzmanı).
+Route::post('/mehse/saha-bulgulari/cevrimdisi-kaydet', [\App\Http\Controllers\OfflineSahaBulgusuController::class, 'kaydet'])
+    ->middleware(['auth:web,isyeri', 'role:admin,uzman', 'throttle:30,1'])
+    ->name('mehse.saha-bulgulari.offline-kaydet');
+
 // Saha Gözlem PDF, Notlar ve Mevzuat Asistanı (yalnızca Uzman/Admin).
 Route::middleware(['auth:web,isyeri', 'role:admin,uzman'])->group(function () {
     Route::get('/mehse/saha-gozlem/{rapor}/pdf', function (int $rapor, Request $request) {

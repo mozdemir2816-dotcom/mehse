@@ -23,8 +23,7 @@ class PwaTest extends TestCase
         $manifest = json_decode(file_get_contents(public_path('manifest.webmanifest')), true, flags: JSON_THROW_ON_ERROR);
 
         $this->assertSame('standalone', $manifest['display']);
-        // Göreli yollar: hem yerel alt dizinde (/mehse/public) hem canlı kökte (/) çalışsın.
-        $this->assertSame('admin', $manifest['start_url']);
+        $this->assertSame('/admin', $manifest['start_url']);
 
         $boyutlar = [];
         foreach ($manifest['icons'] as $ikon) {

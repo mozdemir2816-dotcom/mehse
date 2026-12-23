@@ -11,6 +11,36 @@
 @endphp
 
 <x-filament-panels::page>
+    {{-- ÇEVRİMDIŞI (OFFLINE) BAĞLANTI & TASLAK KUYRUĞU ÇUBUĞU (IndexedDB: mehse_offline_dof) --}}
+    <div id="mehse-offline-saha"
+        wire:ignore
+        data-sync-url="{{ route('mehse.saha-bulgulari.offline-kaydet') }}"
+        data-csrf="{{ csrf_token() }}"
+        style="display:flex;flex-direction:column;gap:.55rem;padding:.65rem .9rem;border:1px solid #E2E8F0;border-radius:.75rem;background:#FFFFFF">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:.65rem;flex-wrap:wrap">
+            <div style="display:inline-flex;align-items:center;gap:.5rem;font-size:.82rem;font-weight:600;color:#0F172A">
+                <span data-offline-nokta style="width:.6rem;height:.6rem;border-radius:9999px;background:#059669;display:inline-block;flex-shrink:0"></span>
+                <span data-offline-metin>Çevrimiçi</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:.45rem;flex-wrap:wrap">
+                <button type="button" data-offline-taslak-btn hidden
+                    style="border:0;border-radius:.55rem;padding:.4rem .8rem;font-size:.78rem;font-weight:700;background:#334155;color:#FFFFFF;cursor:pointer">
+                    Çevrimdışı Taslak Kaydet
+                </button>
+                <button type="button" data-offline-gonder-btn hidden
+                    style="border:0;border-radius:.55rem;padding:.4rem .85rem;font-size:.78rem;font-weight:700;background:#EA580C;color:#FFFFFF;cursor:pointer">
+                    Bekleyen Taslakları Gönder
+                </button>
+                <button type="button" data-offline-liste-btn hidden
+                    style="border:1px solid #CBD5E1;border-radius:.55rem;padding:.38rem .7rem;font-size:.76rem;font-weight:600;background:#F8FAFC;color:#334155;cursor:pointer">
+                    Taslaklar (0)
+                </button>
+            </div>
+        </div>
+        <div data-offline-mesaj style="display:none;font-size:.78rem;font-weight:600;padding:.45rem .65rem;border:1px solid #CBD5E1;border-radius:.5rem"></div>
+        <div data-offline-liste hidden style="display:flex;flex-direction:column;gap:.4rem"></div>
+    </div>
+
     <p class="mehse-bolum-aciklama">
         Sahada gördüğünüz her uygunsuzluk burada <strong>bir kez</strong> kaydedilir: elle, fotoğraftan ya da kısa açıklamadan AI ile,
         veya başka bir yapay zekaya hazırlattığınız Word/Excel dosyasından ("Word/Excel'den Aktar"). DÖF raporu için listeden bulguları
@@ -55,7 +85,7 @@
             <div>
                 <label style="{{ $lbl }}">Fotoğraf ({{ count($kaydedilenFotolar) + count($yeniFotograflar) }}/{{ config('isg.saha_bulgu.max_foto') }})</label>
                 <label style="position:relative;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:.25rem;min-height:7.5rem;margin-top:.3rem;border:2px dashed rgb(107 114 128 / .45);border-radius:1rem;cursor:pointer;text-align:center;padding:.8rem;font-size:.85rem;color:rgb(107 114 128)">
-                    <input type="file" wire:model="yeniFotograflar" multiple accept="image/*" aria-label="Fotoğraf yükle"
+                    <input type="file" data-offline-foto wire:model="yeniFotograflar" multiple accept="image/*" aria-label="Fotoğraf yükle"
                         style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer">
                     <span style="font-size:1.6rem">📷</span>
                     <span><strong>Fotoğraf çek veya sürükle-bırak</strong></span>
@@ -86,7 +116,7 @@
 
             <div>
                 <label style="{{ $lbl }}" for="hizli-not">Hızlı not</label>
-                <textarea id="hizli-not" wire:model="aciklamaMetni" rows="4" placeholder="Örn. 3. kat döşeme kenarında korkuluk yok, işçiler kenarda çalışıyor" style="{{ $inp }}"></textarea>
+                <textarea id="hizli-not" data-offline-alan="not" wire:model="aciklamaMetni" rows="4" placeholder="Örn. 3. kat döşeme kenarında korkuluk yok, işçiler kenarda çalışıyor" style="{{ $inp }}"></textarea>
 
                 <x-filament::button icon="heroicon-o-sparkles" wire:click="aiDegerlendir" wire:loading.attr="disabled" wire:target="aiDegerlendir,aiIleDoldur,aciklamadanDoldur"
                     style="width:100%;min-height:3rem;margin-top:.6rem">
@@ -107,7 +137,7 @@
         <div style="display:grid;grid-template-columns:minmax(220px,1fr) minmax(0,2fr);gap:1rem;align-items:start">
             <div>
                 <label style="{{ $lbl }}">İşyeri *</label>
-                <select wire:model.live="firmaId" style="{{ $inp }}">
+                <select data-offline-alan="firma_id" wire:model.live="firmaId" style="{{ $inp }}">
                     <option value="">İşyeri seçin</option>
                     @foreach ($this->firmalar as $id => $ad)
                         <option value="{{ $id }}">{{ $ad }}</option>
@@ -120,7 +150,7 @@
                     <label style="{{ $lbl }}">Uygunsuzluk / risk tanımı *</label>
                     @include('filament.pages.partials.sesle-yaz', ['hedefModel' => 'uygunsuzluk'])
                 </div>
-                <textarea wire:model="uygunsuzluk" rows="3" placeholder="Ne gördünüz, hangi çalışanı veya süreci etkiliyor?" style="{{ $inp }}"></textarea>
+                <textarea data-offline-alan="uygunsuzluk" wire:model="uygunsuzluk" rows="3" placeholder="Ne gördünüz, hangi çalışanı veya süreci etkiliyor?" style="{{ $inp }}"></textarea>
                 @if ($hata('uygunsuzluk'))<div style="color:var(--mt-tehlike-koyu, #b91c1c);font-size:.75rem">{{ $hata('uygunsuzluk') }}</div>@endif
             </div>
         </div>
@@ -153,14 +183,14 @@
                 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem">
             <div>
                 <label style="{{ $lbl }}">Bölüm / saha alanı</label>
-                <input type="text" wire:model="bolum" list="bolum-onerileri" placeholder="Örn. Pres hattı" style="{{ $inp }}">
+                <input type="text" data-offline-alan="bolum" wire:model="bolum" list="bolum-onerileri" placeholder="Örn. Pres hattı" style="{{ $inp }}">
                 <datalist id="bolum-onerileri">
                     @foreach ($this->bolumOnerileri as $b)<option value="{{ $b }}">@endforeach
                 </datalist>
             </div>
             <div>
                 <label style="{{ $lbl }}">Gözlem konumu</label>
-                <input type="text" wire:model="gozlemKonumu" placeholder="Örn. Üretim alanı, pres önü" style="{{ $inp }}">
+                <input type="text" data-offline-alan="gozlem_konumu" wire:model="gozlemKonumu" placeholder="Örn. Üretim alanı, pres önü" style="{{ $inp }}">
             </div>
                 </div>
         <div x-data="{ hata: '' }" style="margin-top:.75rem;display:flex;gap:.75rem;align-items:center;flex-wrap:wrap;font-size:.8rem">
@@ -204,19 +234,19 @@
         <div style="display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:1rem;align-items:end;margin-top:1rem">
             <div>
                 <label style="{{ $lbl }}">Olasılık</label>
-                <select wire:model.live="olasilik" style="{{ $inp }}">
+                <select data-offline-alan="olasilik" wire:model.live="olasilik" style="{{ $inp }}">
                     @foreach (config('isg.saha_bulgu.olasilik') as $d => $ad)<option value="{{ $d }}">{{ $d }} · {{ $ad }}</option>@endforeach
                 </select>
             </div>
             <div>
                 <label style="{{ $lbl }}">Şiddet</label>
-                <select wire:model.live="siddet" style="{{ $inp }}">
+                <select data-offline-alan="siddet" wire:model.live="siddet" style="{{ $inp }}">
                     @foreach (config('isg.saha_bulgu.siddet') as $d => $ad)<option value="{{ $d }}">{{ $d }} · {{ $ad }}</option>@endforeach
                 </select>
             </div>
             <div>
                 <label style="{{ $lbl }}">Öncelik</label>
-                <select wire:model.live="oncelik" style="{{ $inp }}">
+                <select data-offline-alan="oncelik" wire:model.live="oncelik" style="{{ $inp }}">
                     <option value="">Otomatik ({{ \App\Models\SahaBulgusu::ONCELIKLER[$otoOncelik] }})</option>
                     @foreach (\App\Models\SahaBulgusu::ONCELIKLER as $k => $ad)<option value="{{ $k }}">{{ $ad }}</option>@endforeach
                 </select>
@@ -230,7 +260,7 @@
                 <div style="font-weight:700;font-size:.85rem;margin-top:.4rem">Düzeltici faaliyet</div>
                 <div>
         <label style="{{ $lbl }}">Aksiyon açıklaması</label>
-        <textarea wire:model="aksiyon" rows="2" placeholder="Kapatmak için yapılması gereken iş" style="{{ $inp }}"></textarea>
+        <textarea data-offline-alan="aksiyon" wire:model="aksiyon" rows="2" placeholder="Kapatmak için yapılması gereken iş" style="{{ $inp }}"></textarea>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem;margin-top:1rem">
             <div>
                 <label style="{{ $lbl }}">Kontrol Hiyerarşisi (ISO 45001)</label>
@@ -239,8 +269,8 @@
                     @foreach (\App\Models\SahaBulgusu::KONTROL_HIYERARSISI as $k => $ad)<option value="{{ $k }}">{{ $ad }}</option>@endforeach
                 </select>
             </div>
-            <div><label style="{{ $lbl }}">Sorumlu kişi</label><input type="text" wire:model="sorumlu" style="{{ $inp }}"></div>
-            <div><label style="{{ $lbl }}">Termin</label><input type="date" wire:model="termin" style="{{ $inp }}"></div>
+            <div><label style="{{ $lbl }}">Sorumlu kişi</label><input type="text" data-offline-alan="sorumlu" wire:model="sorumlu" style="{{ $inp }}"></div>
+            <div><label style="{{ $lbl }}">Termin</label><input type="date" data-offline-alan="termin" wire:model="termin" style="{{ $inp }}"></div>
         </div>
                 </div>
             </div>
@@ -268,7 +298,7 @@
         </div>
 
         <div style="margin-top:1rem">
-            <x-filament::button icon="heroicon-o-check" wire:click="kaydet" style="min-height:3rem;padding-inline:1.5rem">Bulguyu Kaydet</x-filament::button>
+            <x-filament::button data-offline-kaydet-tetik icon="heroicon-o-check" wire:click="kaydet" style="min-height:3rem;padding-inline:1.5rem">Bulguyu Kaydet</x-filament::button>
         </div>
     </x-filament::section>
 
@@ -530,4 +560,5 @@
     </x-filament::section>
 
     @include('filament.pages.partials.foto-isaretle')
+    @vite('resources/js/offline-saha.js')
 </x-filament-panels::page>

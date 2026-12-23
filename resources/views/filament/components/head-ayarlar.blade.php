@@ -74,6 +74,21 @@
         }
     });
 </script>
+<link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
+<meta name="theme-color" content="#0F172A">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="MEHSE">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="{{ asset('images/pwa/apple-touch-icon.png') }}">
+<script>
+    if ('serviceWorker' in navigator && !window.__mehseSwKayitli) {
+        window.__mehseSwKayitli = true;
+        window.addEventListener('load', function () {
+            navigator.serviceWorker.register(@js(asset('sw.js')), { scope: '/' }).catch(function () {});
+        });
+    }
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
