@@ -66,7 +66,7 @@ class YeniFirmaMatbuPaketi
             'klasor' => '03-Egitim-ve-KKD-Zimmet',
             'grup' => '03. Eğitim & Zimmet (Matbu)',
             'ad' => 'İSG Eğitim Katılım, İşbaşı & Sınav Kâğıdı',
-            'aciklama' => 'Boş Temel İSG Katılım Formu + İşbaşı Eğitimi Formu + 10 Soruluk Sınav Kâğıdı.',
+            'aciklama' => 'Boş Temel İSG Katılım Formu (firmanın son eğitim formuyla aynı içerikte) + İşbaşı Eğitimi Formu + 10 Soruluk Sınav Kâğıdı.',
         ],
         'kkd_zimmet' => [
             'klasor' => '03-Egitim-ve-KKD-Zimmet',
@@ -399,15 +399,7 @@ class YeniFirmaMatbuPaketi
 
         // 03. Eğitim Katılım + İşbaşı Eğitimi + Sınav Kâğıdı
         if (in_array('egitim_katilim', $kalemler, true)) {
-            $temelPdf = self::streamIcerik(EgitimKatilimUretici::bosFormPdf(
-                'genel',
-                EgitimIcerikOlusturucu::naceSektoru($firma->nace_kodu),
-                $firma->tehlike_sinifi ?: 'az_tehlikeli',
-                'ilk',
-                $firma,
-                null,
-                $kaseBas,
-            ));
+            $temelPdf = self::streamIcerik(EgitimKatilimUretici::firmaBosFormPdf($firma, 'genel', $kaseBas, $kayitliVarsaKullan));
             $ekle('03-Egitim-ve-KKD-Zimmet/01-temel-isg-egitim-katilim-formu.pdf', '03. Eğitim & Zimmet', 'Temel İSG Eğitim Katılım Formu (Boş)', 'Matbu', $temelPdf);
 
             $isbasiPdf = self::streamIcerik(IsbasiEgitimTutanagiUretici::katilimFormuPdf($firma, [

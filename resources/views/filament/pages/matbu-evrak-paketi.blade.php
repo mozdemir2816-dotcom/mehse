@@ -93,7 +93,7 @@
                     </label>
                     <label style="display:inline-flex;align-items:center;gap:.4rem;font-size:.83rem;cursor:pointer">
                         <input type="checkbox" wire:model.live="kayitliVarsaKullan" style="width:1rem;height:1rem">
-                        <span>Firmada kayıtlı plan/talimat/matris varsa onu kullan, eksikleri matbu tamamla</span>
+                        <span>Firmada kayıtlı plan/eğitim formu/talimat/matris varsa onu kullan, eksikleri matbu tamamla</span>
                     </label>
                 </div>
 

@@ -98,6 +98,61 @@ class EgitimKatilimUretici
         return static::pdfCikti($kayit, $firma, $icerik, $ad, $imzali);
     }
 
+    /**
+     * Firmanın bu başlıkta EN SON düzenlenen eğitim katılım formu (matbu çıktının örneği). Firma geneli form önceliklidir,
+     * yoksa son ekip (iş kolu) formu alınır. Atamalardan otomatik açılıp henüz yapılmamış planlı kayıtlar sayılmaz;
+     * tarihi boş bırakılmış formda oluşturulma günü esas alınır.
+     */
+    public static function sonForm(Firma $firma, string $baslikAnahtari): ?EgitimKatilim
+    {
+        $kayitlar = EgitimKatilim::query()
+            ->where('firma_id', $firma->id)
+            ->where('baslik_anahtari', $baslikAnahtari)
+            ->orderByRaw('DATE(COALESCE(belge_tarihi, created_at)) desc')
+            ->latest('id')
+            ->get()
+            ->filter(fn (EgitimKatilim $k) => filled($k->konu_secimleri)
+                && ! (isset($k->konu_secimleri['planli_kaynak'])
+                    && collect($k->katilimcilar ?? [])->contains(fn ($x) => ($x['katildi'] ?? null) === false)));
+
+        return $kayitlar->first(fn (EgitimKatilim $k) => blank($k->is_kolu)) ?? $kayitlar->first();
+    }
+
+    /**
+     * Matbu paketlerdeki boş form: firmanın son formuyla AYNI konu, dakika, ders saati, tür, şekil ve eğitimciler;
+     * yalnız katılımcılar, tarih ve belge no boştur. Firmada kayıtlı form yoksa sektör şablonundan üretilir.
+     */
+    public static function firmaBosFormPdf(Firma $firma, string $baslikAnahtari = 'genel', bool $imzali = true, bool $sonFormuKullan = true): StreamedResponse
+    {
+        $son = $sonFormuKullan ? static::sonForm($firma, $baslikAnahtari) : null;
+
+        if (! $son) {
+            return static::bosFormPdf(
+                $baslikAnahtari,
+                $baslikAnahtari === 'genel' ? EgitimIcerikOlusturucu::naceSektoru($firma->nace_kodu) : null,
+                $firma->tehlike_sinifi ?: 'az_tehlikeli',
+                'ilk',
+                $firma,
+                null,
+                $imzali,
+            );
+        }
+
+        $firma->loadMissing(['igu', 'isyeriHekimi']);
+
+        $kayit = new EgitimKatilim([
+            ...$son->only(['baslik_anahtari', 'egitim_turu', 'egitim_sekli', 'sure_gun', 'egitim_yeri', 'is_kolu', 'isg_uzmani_var', 'isyeri_hekimi_var']),
+            'isg_uzmani_adi' => $firma->igu?->ad_soyad ?: $son->isg_uzmani_adi,
+            'isg_uzmani_kase' => $imzali ? $firma->igu?->kase_gorseli : null,
+            'isyeri_hekimi_adi' => $firma->isyeriHekimi?->ad_soyad ?: $son->isyeri_hekimi_adi,
+            'isyeri_hekimi_kase' => $imzali ? $firma->isyeriHekimi?->kase_gorseli : null,
+            'katilimcilar' => [],
+        ]);
+        $kayit->belge_no = 'BOŞ FORM';
+
+        return static::pdfCikti($kayit, $firma, $son->konu_secimleri, 'bos-egitim-katilim-'.Str::slug($kayit->basliklarEtiketi()).'.pdf', $imzali);
+    }
+
     /** Kullanıcının kendi formu (resources/belge) — konular/başlık/logo elle düzenlenir, kod dokunmaz. */
     public const EXCEL_SABLONU = 'belge/egitim-katilim-formu.xlsx';
 

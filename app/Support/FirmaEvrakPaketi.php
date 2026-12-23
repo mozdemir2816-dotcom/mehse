@@ -56,13 +56,7 @@ class FirmaEvrakPaketi
         $basliklar = EgitimIcerikOlusturucu::basliklar();
         foreach ($secim['egitim'] ?? [] as $baslik) {
             if (isset($basliklar[$baslik])) {
-                $yanit = EgitimKatilimUretici::bosFormPdf(
-                    $baslik,
-                    $baslik === 'genel' ? EgitimIcerikOlusturucu::naceSektoru($firma->nace_kodu) : null,
-                    $firma->tehlike_sinifi ?: 'az_tehlikeli',
-                    'ilk',
-                    $firma,
-                );
+                $yanit = EgitimKatilimUretici::firmaBosFormPdf($firma, $baslik);
                 $dosyalar['bos-formlar/egitim-'.Str::slug($basliklar[$baslik]).'.pdf'] = self::icerik($yanit);
             }
         }
