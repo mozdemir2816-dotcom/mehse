@@ -109,7 +109,7 @@
                 </div>
 
                 <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap">
-                    <x-filament::button wire:click="taslakKaydet(true)" icon="heroicon-o-lock-closed" color="primary">
+                    <x-filament::button wire:click="taslakKaydet(true)" icon="heroicon-o-lock-closed" color="accent">
                         Gönder ve SHA-256 ile Kilitle
                     </x-filament::button>
                     <x-filament::button wire:click="taslakKaydet(false)" icon="heroicon-o-document-text" color="gray" outlined>

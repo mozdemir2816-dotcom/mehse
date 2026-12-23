@@ -19,8 +19,14 @@
     z-index: 65 !important;
 }
 
-/* [B1] Konum açık rozeti açık temada yumuşak yeşil, koyu temada koyu yeşil yüzey */
+/* [B1] Konum açık rozeti: koyu lacivert sidebar ve koyu temada parlak zümrüt yeşil */
 .mehse-konum-btn.is-aktif {
+    border-color: rgb(5 150 105 / .65) !important;
+    background: rgb(5 150 105 / .22) !important;
+    color: #6EE7B7 !important;
+}
+
+html[data-mehse-tema="windows11"]:not(.dark) .mehse-konum-btn.is-aktif {
     border-color: rgb(22 163 74 / .45) !important;
     background: rgb(22 163 74 / .12) !important;
     color: #15803d !important;

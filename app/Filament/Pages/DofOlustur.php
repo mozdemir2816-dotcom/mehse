@@ -1078,6 +1078,7 @@ class DofOlustur extends Page
 
             Action::make('pdf')
                 ->label('DÖF Raporu (Kaydet ve İndir)')
+                ->color('accent')
                 ->icon('heroicon-o-document-arrow-down')
                 ->visible(fn () => $this->firma !== null)
                 ->schema([ImzaSecenegi::alan()])

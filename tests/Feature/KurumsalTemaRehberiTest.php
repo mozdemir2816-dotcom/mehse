@@ -27,19 +27,24 @@ class KurumsalTemaRehberiTest extends TestCase
         $ortakCss = (string) file_get_contents(resource_path('css/filament/admin/ortak.css'));
         $panelPhp = (string) file_get_contents(app_path('Providers/Filament/AdminPanelProvider.php'));
 
-        // Marka & ana aksiyon renkleri
-        $this->assertStringContainsString('#0F2A44', $panoCss);
-        $this->assertStringContainsString('#1D4ED8', $panoCss);
-        $this->assertStringContainsString('#1E40AF', $panoCss);
-        $this->assertStringContainsString('#EFF6FF', $panoCss);
-        $this->assertStringContainsString("Color::Blue", $panelPhp);
+        // Tema 1 (Kurumsal Lacivert Sol Menü) + Tema 3 (Mühendislik Arduvaz & İSG Turuncusu) tokenları
+        $this->assertStringContainsString('#0F172A', $panoCss);
+        $this->assertStringContainsString('#1E293B', $panoCss);
+        $this->assertStringContainsString('#334155', $panoCss);
+        $this->assertStringContainsString('#EA580C', $panoCss);
+        $this->assertStringContainsString('#C2410C', $panoCss);
+        $this->assertStringContainsString('#D97706', $panoCss);
+        $this->assertStringContainsString('#DC2626', $panoCss);
+        $this->assertStringContainsString('#059669', $panoCss);
+        $this->assertStringContainsString("Color::hex('#334155')", $panelPhp);
+        $this->assertStringContainsString("Color::hex('#EA580C')", $panelPhp);
 
         // Nötr yüzey ve metinler
         $this->assertStringContainsString('#F8FAFC', $panoCss);
         $this->assertStringContainsString('#F1F5F9', $panoCss);
         $this->assertStringContainsString('#E2E8F0', $panoCss);
-        $this->assertStringContainsString('#0F172A', $panoCss);
-        $this->assertStringContainsString('#475569', $panoCss);
+        $this->assertStringContainsString('#CBD5E1', $panoCss);
+        $this->assertStringContainsString('#64748B', $panoCss);
         $this->assertStringContainsString('#94A3B8', $panoCss);
 
         // İSG semantik risk rozetleri (yüksek kontrast)
@@ -47,18 +52,21 @@ class KurumsalTemaRehberiTest extends TestCase
             $this->assertStringContainsString($hex, $panoCss.$ortakCss);
         }
 
-        // Tipografi: Inter + JetBrains Mono ve H1/H2/H3/Body boyutları
+        // Tipografi: Inter + Plus Jakarta Sans + JetBrains Mono ve H1(24px) / H2(16px) / Body(14px) / Etiket(12px)
         $this->assertStringContainsString("->font('Inter'", $panelPhp);
         $this->assertStringContainsString("->monoFont('JetBrains Mono'", $panelPhp);
+        $this->assertStringContainsString('Plus Jakarta Sans', $panoCss);
         $this->assertStringContainsString('font-size: 24px !important', $panoCss);
-        $this->assertStringContainsString('font-size: 18px !important', $panoCss);
+        $this->assertStringContainsString('font-size: 16px !important', $panoCss);
         $this->assertStringContainsString('font-size: 14px', $panoCss);
+        $this->assertStringContainsString('font-size: 12px', $panoCss);
 
-        // Ferah açık slate sidebar (#F4F7FA) + aktif şerit + 60px topbar + Heroicons 1.75 stroke
-        $this->assertStringContainsString('#F4F7FA', $panoCss);
-        $this->assertStringContainsString('inset 3px 0 0 #1D4ED8', $panoCss);
+        // Koyu lacivert sidebar (#0F172A) + aktif İSG turuncusu şerit + 60px topbar + @media screen baskı izolasyonu
+        $this->assertStringContainsString('background: #0F172A !important', $panoCss);
+        $this->assertStringContainsString('inset 3px 0 0 #EA580C', $panoCss);
         $this->assertStringContainsString('min-height: 60px !important', $panoCss);
         $this->assertStringContainsString('stroke-width: 1.75', $panoCss);
+        $this->assertStringContainsString('@media screen', $panoCss);
     }
 
     public function test_topbar_breadcrumb_tum_panel_sayfalarinda_render_edilir(): void

@@ -155,7 +155,11 @@ class AdminPanelProvider extends PanelProvider
             // 240px → 260px (08.12.2026): 5 ana 6331 grup başlığı ve sayı rozetleri tek satırda temiz sığsın.
             ->sidebarWidth('260px')
             ->colors([
-                'primary' => Color::Blue,
+                'primary' => Color::hex('#334155'),
+                'accent' => Color::hex('#EA580C'),
+                'warning' => Color::hex('#D97706'),
+                'danger' => Color::hex('#DC2626'),
+                'success' => Color::hex('#059669'),
             ])
             // Modern Kurumsal İSG Tasarım Sistemi: ana font Inter, kod/veri/NACE/belge no — JetBrains Mono.
             ->font('Inter', provider: GoogleFontProvider::class)
