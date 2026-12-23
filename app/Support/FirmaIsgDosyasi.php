@@ -48,8 +48,14 @@ class FirmaIsgDosyasi
         $satir = fn (string $ad, string $bilgi, string $durum, string $etiket, ?string $pdf, ?string $duzenle, bool $whatsapp = false) => compact('ad', 'bilgi', 'durum', 'etiket', 'pdf', 'duzenle', 'whatsapp');
         $fid = ['firma' => $firma->id];
 
-        // a) Risk değerlendirmesi
-        $risk = RiskDegerlendirmesi::where('firma_id', $firma->id)->latest('rapor_tarihi')->latest('id')->first();
+        // a) Risk değerlendirmesi (denetimDosyasiZip & teftisPaketi ile aynı: yalnız yürürlükteki / kilitli kayıt)
+        $risk = RiskDegerlendirmesi::query()
+            ->where('firma_id', $firma->id)
+            ->where('durum', '!=', 'arsiv')
+            ->where(fn ($w) => $w->where('durum', 'yayinlandi')->orWhereNotNull('kilitli_at'))
+            ->latest('rapor_tarihi')
+            ->latest('id')
+            ->first();
         $riskSatiri = $risk
             ? $satir(
                 'Risk Değerlendirmesi',

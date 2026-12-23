@@ -107,9 +107,34 @@ class DokumanYonetimi extends Page
             $this->firmaId = null;
         }
 
-        if ($this->kategoriAnahtari && ! isset(config('arsiv.kategoriler')[$this->kategoriAnahtari])) {
+        if ($this->kategoriAnahtari && ! array_key_exists($this->kategoriAnahtari, $this->gorunurKategoriler)) {
             $this->kategoriAnahtari = null;
         }
+    }
+
+    private function tibbiVeriYetkiliMi(): bool
+    {
+        return (bool) Filament::auth()->user()?->tibbiVeriGorebilirMi();
+    }
+
+    /**
+     * KVKK m.6: Tıbbi veri yetkisi olmayan roller için 'saglik_raporlari' (ve diğer sağlık
+     * kategorileri) kartlardan, açılır listelerden ve kategori detayından tamamen dışlanır.
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    #[Computed]
+    public function gorunurKategoriler(): array
+    {
+        $kategoriler = config('arsiv.kategoriler', []);
+
+        if ($this->tibbiVeriYetkiliMi()) {
+            return $kategoriler;
+        }
+
+        return collect($kategoriler)
+            ->reject(fn (array $k, string $anahtar) => ArsivDosya::saglikKategorisiMi($anahtar))
+            ->all();
     }
 
     public function getTitle(): string
@@ -179,7 +204,7 @@ class DokumanYonetimi extends Page
         $kayitlar = $this->tumu->groupBy(fn (ArsivDosya $d) => ArsivKurali::kategori($d->kategori)['anahtar']);
         $sonuc = [];
 
-        foreach (array_keys(config('arsiv.kategoriler')) as $k) {
+        foreach (array_keys($this->gorunurKategoriler) as $k) {
             $durumlar = collect($this->matris)->map(fn ($satir) => $satir[$k]['durum']);
             $grup = $kayitlar->get($k, collect());
             $sonuc[$k] = [
@@ -335,11 +360,14 @@ class DokumanYonetimi extends Page
             ->values();
     }
 
-    /** @return array<string, array<string, string>> kategori seçimi, gruplu (OSGB arşiv evrakları önce) */
+    /** @return array<string, array<string, string>> kategori seçimi, gruplu (OSGB arşiv evrakları önce; sağlık yetkisize kapalı) */
     public function kategoriSecenekleri(): array
     {
+        $gorunur = collect($this->gorunurKategoriler);
+
         return collect(config('arsiv.gruplar'))
-            ->mapWithKeys(fn ($ad, $grup) => [$ad => collect(config('arsiv.kategoriler'))->where('grup', $grup)->map(fn ($k) => $k['ad'])->all()])
+            ->mapWithKeys(fn ($ad, $grup) => [$ad => $gorunur->where('grup', $grup)->map(fn ($k) => $k['ad'])->all()])
+            ->filter(fn (array $secenekler) => $secenekler !== [])
             ->all();
     }
 
@@ -353,12 +381,16 @@ class DokumanYonetimi extends Page
     private function yenile(): void
     {
         unset($this->kapsamFirmalari, $this->tumu, $this->matris, $this->kartlar, $this->sorunlar,
-            $this->calisanListesiEksik, $this->kategoriDetay, $this->sahaRaporlari, $this->dokumanlar, $this->sablonlar, $this->goruntulenen, $this->haric);
+            $this->calisanListesiEksik, $this->kategoriDetay, $this->sahaRaporlari, $this->dokumanlar, $this->sablonlar, $this->goruntulenen, $this->haric, $this->gorunurKategoriler);
     }
 
     public function kategoriAc(?string $anahtar): void
     {
-        $this->kategoriAnahtari = $anahtar && isset(config('arsiv.kategoriler')[$anahtar]) ? $anahtar : null;
+        if ($anahtar !== null && ArsivDosya::saglikKategorisiMi($anahtar) && ! $this->tibbiVeriYetkiliMi()) {
+            abort(403, 'Sağlık raporları arşivine yalnızca tıbbi veri yetkisi olan kullanıcılar erişebilir.');
+        }
+
+        $this->kategoriAnahtari = $anahtar && array_key_exists($anahtar, $this->gorunurKategoriler) ? $anahtar : null;
         $this->goruntulenenId = null;
         unset($this->kategoriDetay, $this->sahaRaporlari);
     }
@@ -585,6 +617,9 @@ class DokumanYonetimi extends Page
         }
 
         $kategori = ArsivKurali::kategori($data['kategori'] ?? 'diger');
+        if (ArsivDosya::saglikKategorisiMi($kategori['anahtar']) && ! $this->tibbiVeriYetkiliMi()) {
+            abort(403, 'Sağlık raporları kategorisine yalnızca tıbbi veri yetkisi olan kullanıcılar belge ekleyebilir.');
+        }
         $ortak = [
             'firma_id' => $firma->id,
             'kategori' => $kategori['anahtar'],
@@ -940,7 +975,7 @@ class DokumanYonetimi extends Page
 
     public function hatirlatmaAction(): Action
     {
-        $takipli = fn () => collect(config('arsiv.kategoriler'))->filter(fn ($k) => $k['kural'] !== 'kayit');
+        $takipli = fn () => collect($this->gorunurKategoriler)->filter(fn ($k) => $k['kural'] !== 'kayit');
 
         return Action::make('hatirlatma')
             ->label('Hatırlatma Ayarları')

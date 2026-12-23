@@ -6,7 +6,7 @@
     $baslikStil = 'font-size:.75rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:rgb(107 114 128)';
     $soluk = 'color:rgb(107 114 128)';
     $renk = ['gecikmis' => '#dc2626', 'yaklasan' => '#b45309', 'eksik' => '#6b7280', 'tamam' => '#15803d', 'muaf' => '#6b7280', 'takipsiz' => '#6b7280'];
-    $kategoriler = config('arsiv.kategoriler');
+    $kategoriler = $this->gorunurKategoriler;
     $gecikmisler = $this->sorunlar->where('durum', 'gecikmis');
     $th = 'text-align:left;padding:.5rem .55rem;font-size:.75rem;letter-spacing:.05em;text-transform:uppercase;color:rgb(107 114 128);border-bottom:1px solid rgb(107 114 128 / .2)';
     $td = 'padding:.5rem .55rem;border-bottom:1px solid rgb(107 114 128 / .12);vertical-align:top';

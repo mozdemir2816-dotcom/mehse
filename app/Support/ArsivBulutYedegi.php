@@ -31,6 +31,7 @@ class ArsivBulutYedegi
         }
 
         $dosyalar = ArsivDosya::query()
+            ->saglikSuzgeci($user)
             ->whereIn('firma_id', $firmalar->keys())
             ->where('aktif', true)
             ->get();

@@ -56,6 +56,10 @@ trait HizliArsivYukleme
             return;
         }
 
+        if (ArsivDosya::saglikKategorisiMi($kategori) && ! Filament::auth()->user()?->tibbiVeriGorebilirMi()) {
+            abort(403, 'Sağlık raporları kategorisine yalnızca tıbbi veri yetkisi olan kullanıcılar belge yükleyebilir.');
+        }
+
         $dosyalar = array_filter(is_array($deger) ? $deger : [$deger], fn ($d) => $d instanceof TemporaryUploadedFile);
 
         foreach ($dosyalar as $dosya) {

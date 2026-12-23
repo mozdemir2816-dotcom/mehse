@@ -122,7 +122,12 @@ class MufettisTeftisController extends Controller
             'gecerli' => true,
             'firma' => $firma,
             'checklist' => $checklist,
-            'riskler' => $firma->riskDegerlendirmeleri()->latest('id')->limit(5)->get(),
+            'riskler' => $firma->riskDegerlendirmeleri()
+                ->where('durum', '!=', 'arsiv')
+                ->where(fn ($w) => $w->where('durum', 'yayinlandi')->orWhereNotNull('kilitli_at'))
+                ->latest('id')
+                ->limit(5)
+                ->get(),
             'egitimler' => $egitimler,
             'ekipmanlar' => $firma->isEkipmanlari()->orderBy('ekipman_adi')->limit(30)->get(),
             'kurullar' => $firma->kurulToplantilari()->latest('tarih')->latest('id')->limit(6)->get(),
