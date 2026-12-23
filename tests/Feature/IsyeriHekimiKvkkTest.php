@@ -260,10 +260,13 @@ class IsyeriHekimiKvkkTest extends TestCase
         $this->assertContains('Sistem', $gruplar);
         $this->assertNotContains('3. Saha Denetim ve DÖF', $gruplar);
 
-        // 2. Plan ve Dokümanlar grubunda hekim salt-okunur Risk Değerlendirmesi, ADEP, Acil Durum Ekipleri ve Yıllık Planlar'ı görür
+        // 2. Plan ve Dokümanlar grubunda hekim salt-okunur Risk Değerlendirmesi, ADEP ve Yıllık Planlar'ı görür;
+        // Acil Durum Ekipleri sol menüden kaldırılıp ADEP > Ekipler sekmesine alındığı için doğrudan URL + ADEP sekmesinden erişilebilir.
         $planOgeleri = $nav->first(fn ($g) => $g->getLabel() === '2. Plan ve Dokümanlar')
             ->getItems()->map(fn ($i) => $i->getLabel())->values()->all();
-        $this->assertSame(['Risk Değerlendirmesi', 'ADEP (Acil Durum Planı)', 'Acil Durum Ekipleri', 'Yıllık Planlar'], $planOgeleri);
+        $this->assertSame(['Risk Değerlendirmesi', 'ADEP (Acil Durum Planı)', 'Yıllık Planlar'], $planOgeleri);
+        $adepAlt = \App\Support\SayfaAileleri::sekmeGruplari([\App\Filament\Pages\AcilDurumPlani::class])['alt'] ?? [];
+        $this->assertSame(['Acil Durum Planı', 'Ekipler'], array_column($adepAlt, 'etiket'));
         $this->get('/admin/risk-degerlendirme')->assertOk();
         $this->get('/admin/risk-degerlendirmelerim')->assertOk();
         $this->get('/admin/acil-durum-plani')->assertOk();

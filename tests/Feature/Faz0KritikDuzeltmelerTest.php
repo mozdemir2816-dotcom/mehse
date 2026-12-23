@@ -168,7 +168,7 @@ class Faz0KritikDuzeltmelerTest extends TestCase
             'QR Ramak Kala',
             'Periyodik Kontroller',
             'Sağlık Muayeneleri',
-            'Kurul & Temsilci',
+            'Kurul, Temsilci & Atamalar',
         ] as $etiket) {
             $this->assertContains($etiket, $etiketler);
         }

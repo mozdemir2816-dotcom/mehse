@@ -49,21 +49,27 @@ class SahaModuluTest extends TestCase
         $g = SayfaAileleri::sekmeGruplari([ZiyaretModu::class]);
 
         $this->assertSame(
-            ['Saha Bulguları & Denetim', 'Bulgu & DÖF Takip Havuzu', 'Yasal Rapor & Defter'],
+            ['Saha Bulguları & Denetim', 'Bulgu & DÖF Takip Havuzu'],
             array_column($g['ust'], 'etiket'),
         );
-        $this->assertSame([true, false, false], array_column($g['ust'], 'aktif'));
-        $this->assertSame(['Bulgular', 'Bugün (Ziyaret Modu)', 'Saha Ekranı', 'Saha Denetimi', 'Kontrol Kartı'], array_column($g['alt'], 'etiket'));
+        $this->assertSame([true, false], array_column($g['ust'], 'aktif'));
+        $this->assertSame(['Bulgular', 'Bugün (Ziyaret Modu)', 'Saha Ekranı', 'Saha Denetimi', 'Kontrol Kartı', 'Gözlem Raporu (AI)'], array_column($g['alt'], 'etiket'));
 
-        // Tek sayfalı grup alt şerit göstermez; defter grubunda dört sayfa (Onaylı Defter Nüshaları dahil).
+        // Tek sayfalı grup alt şerit göstermez; Gözlem Raporu (AI) 1. grupta yer alır.
         $this->assertSame([], SayfaAileleri::sekmeGruplari([DofOlustur::class])['alt']);
-        $defter = SayfaAileleri::sekmeGruplari([AiSahaAnalizi::class]);
-        $this->assertSame([false, false, true], array_column($defter['ust'], 'aktif'));
-        $this->assertCount(4, $defter['alt']);
+        $ai = SayfaAileleri::sekmeGruplari([AiSahaAnalizi::class]);
+        $this->assertSame([true, false], array_column($ai['ust'], 'aktif'));
+        $this->assertCount(6, $ai['alt']);
 
-        foreach ([HizliSahaBulgusu::class, SahaDenetimi::class, TespitOneriDefteri::class, IsverenTebligleri::class] as $sinif) {
+        foreach ([HizliSahaBulgusu::class, SahaDenetimi::class, AiSahaAnalizi::class, DofOlustur::class] as $sinif) {
             $this->assertNotNull(SayfaAileleri::sekmeGruplari([$sinif]), $sinif);
         }
+
+        // Defter ve Tebliğ kendi bağımsız ailelerine ayrıldı (düz sekme şeridi).
+        $this->assertNull(SayfaAileleri::sekmeGruplari([TespitOneriDefteri::class]));
+        $this->assertSame(['Tespit ve Öneri Defteri', 'Onaylı Defter Nüshaları'], array_column(SayfaAileleri::sekmeler([TespitOneriDefteri::class]), 'etiket'));
+        $this->assertNull(SayfaAileleri::sekmeGruplari([IsverenTebligleri::class]));
+        $this->assertSame(['İşveren Tebliğ Kutusu', 'Ceza ve Tebliğ Tutanağı'], array_column(SayfaAileleri::sekmeler([IsverenTebligleri::class]), 'etiket'));
 
         // Saha ailesinde olmayan sayfa düz sekme şeridini kullanır.
         $this->assertNull(SayfaAileleri::sekmeGruplari([\App\Filament\Pages\ZiyaretProgrami::class]));

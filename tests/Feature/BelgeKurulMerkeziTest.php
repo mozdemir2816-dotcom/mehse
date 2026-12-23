@@ -34,28 +34,35 @@ class BelgeKurulMerkeziTest extends TestCase
         $menu = collect(Filament::getNavigation());
         $this->assertNull($menu->first(fn ($g) => $g->getLabel() === 'Belgeler & Yazışmalar'));
         $etiketler = $menu->flatMap(fn ($g) => $g->getItems())->map(fn ($i) => $i->getLabel());
-        $this->assertCount(1, $etiketler->filter(fn ($e) => $e === 'İş İzinleri'));   // 08.12.2026 (7719bb20) 6331 5 gruplu menü
-        $this->assertCount(1, $etiketler->filter(fn ($e) => $e === 'Kurul & Temsilci'));
+        $this->assertCount(1, $etiketler->filter(fn ($e) => $e === 'İş İzinleri & Talimatlar'));
+        $this->assertCount(1, $etiketler->filter(fn ($e) => $e === 'Kurul, Temsilci & Atamalar'));
         $this->assertTrue(KurulToplantisi::shouldRegisterNavigation());
 
-        // Kurul artık Belge merkezi sekmesi değil; kendi sayfasında sekme şeridi yok.
+        // Kurul kendi bağımsız 'kurul' ailesinde, İş İzinleri & Talimatlar 'belge' ailesinde, Ceza Tebliğ 'teblig' ailesinde.
         $this->assertNull(SayfaAileleri::sekmeGruplari([KurulToplantisi::class]));
-        $this->assertSame([], SayfaAileleri::sekmeler([KurulToplantisi::class]));
-
-        $g = SayfaAileleri::sekmeGruplari([CezaTeblig::class]);
-        $this->assertSame('belge', $g['aile']);
         $this->assertSame(
-            ['İş İzni (PTW) & Güvenli Çalışma Talimatları', 'Yasal Atamalar, Temsilci & Tebliğler'],
-            array_column($g['ust'], 'etiket'),
+            ['İSG Kurulu', 'Çalışan Temsilcisi Seçimi', 'Atama Yazıları', 'Geçici Görevlendirme'],
+            array_column(SayfaAileleri::sekmeler([KurulToplantisi::class]), 'etiket'),
         );
-        $this->assertSame('Yasal Atamalar, Temsilci & Tebliğler', collect($g['ust'])->firstWhere('aktif', true)['etiket']);
-        $this->assertCount(4, $g['alt']);
-        $this->assertCount(2, SayfaAileleri::sekmeGruplari([TalimatOlustur::class])['alt']);
 
-        foreach ([IsIzinFormu::class, TalimatOlustur::class, AtamaYazilari::class, CezaTeblig::class] as $sayfa) {
-            $this->get($sayfa::getUrl())->assertSuccessful()->assertSee('Yasal Atamalar, Temsilci &amp; Tebliğler', false);
+        $this->assertNull(SayfaAileleri::sekmeGruplari([IsIzinFormu::class]));
+        $this->assertSame(
+            ['İş İzin Formu (PTW)', 'Talimat Oluştur'],
+            array_column(SayfaAileleri::sekmeler([TalimatOlustur::class]), 'etiket'),
+        );
+
+        $this->assertSame(
+            ['İşveren Tebliğ Kutusu', 'Ceza ve Tebliğ Tutanağı'],
+            array_column(SayfaAileleri::sekmeler([CezaTeblig::class]), 'etiket'),
+        );
+
+        foreach ([IsIzinFormu::class, TalimatOlustur::class] as $sayfa) {
+            $this->get($sayfa::getUrl())->assertSuccessful()->assertSee('Talimat Oluştur');
         }
-        $this->get(KurulToplantisi::getUrl())->assertSuccessful();
+        foreach ([KurulToplantisi::class, AtamaYazilari::class] as $sayfa) {
+            $this->get($sayfa::getUrl())->assertSuccessful()->assertSee('Atama Yazıları');
+        }
+        $this->get(CezaTeblig::getUrl())->assertSuccessful()->assertSee('İşveren Tebliğ Kutusu');
     }
 
     public function test_kurul_karari_dof_havuzuna_bir_kez_aktarilir(): void

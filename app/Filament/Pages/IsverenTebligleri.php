@@ -29,6 +29,7 @@ use UnitEnum;
  */
 class IsverenTebligleri extends Page
 {
+    use \App\Filament\Concerns\AileAnaSayfasi;
     use WithFileUploads;
 
     protected string $view = 'filament.pages.isveren-tebligleri';

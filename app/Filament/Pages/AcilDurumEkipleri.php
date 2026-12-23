@@ -45,7 +45,7 @@ class AcilDurumEkipleri extends Page
 
     protected static string|UnitEnum|null $navigationGroup = '2. Plan ve Dokümanlar';
 
-    protected static bool $shouldRegisterNavigation = true;
+    protected static bool $shouldRegisterNavigation = false;
 
     protected static ?int $navigationSort = 3;
 

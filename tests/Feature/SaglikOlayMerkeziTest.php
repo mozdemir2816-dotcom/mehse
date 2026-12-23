@@ -22,21 +22,29 @@ class SaglikOlayMerkeziTest extends TestCase
 
         $menu = collect(Filament::getNavigation());
         $this->assertNull($menu->first(fn ($g) => $g->getLabel() === 'Sağlık & Olaylar'));
-        $this->assertCount(1, $menu->flatMap(fn ($g) => $g->getItems())->filter(fn ($i) => $i->getLabel() === 'Sağlık Muayeneleri'));   // 22.12.2026 kısaltılmış 6331 menü etiketi
-        $this->assertTrue(OlayKayitlari::shouldRegisterNavigation());   // 5. grupta "Kaza / Ramak Kala Arşivi" olarak kendi girişi var
+        $this->assertCount(1, $menu->flatMap(fn ($g) => $g->getItems())->filter(fn ($i) => $i->getLabel() === 'Sağlık Muayeneleri'));
+        $this->assertCount(1, $menu->flatMap(fn ($g) => $g->getItems())->filter(fn ($i) => $i->getLabel() === 'Kaza & Olay Yönetimi'));
+        $this->assertTrue(OlayKayitlari::shouldRegisterNavigation());
 
-        $g = SayfaAileleri::sekmeGruplari([KazaIstatistikleri::class]);
-        $this->assertSame('saglik_olay', $g['aile']);
+        // Sağlık ve Olay aileleri birbirinden ayrıldı (düz sekme şeridi).
+        $this->assertNull(SayfaAileleri::sekmeGruplari([SaglikGozetimi::class]));
+        $this->assertNull(SayfaAileleri::sekmeGruplari([KazaIstatistikleri::class]));
+
+        $saglik = SayfaAileleri::sekmeler([SaglikGozetimi::class]);
         $this->assertSame(
-            ['Sağlık Gözetimi & EK-2', 'Olay / Kaza & Kök Neden', 'Kaza İstatistikleri', 'Olay Komuta 360°'],
-            array_column($g['ust'], 'etiket'),
+            ['Sağlık Gözetimi', 'Muayene Formu (EK-2)', 'İşe Dönüş Belgesi', 'Meslek Hastalığı Bildirimi'],
+            array_column($saglik, 'etiket'),
         );
-        $this->assertSame('Kaza İstatistikleri', collect($g['ust'])->firstWhere('aktif', true)['etiket']);
 
-        $olay = SayfaAileleri::sekmeGruplari([OlayKayitlari::class]);
-        $this->assertCount(2, $olay['alt']);
+        $olay = SayfaAileleri::sekmeler([KazaIstatistikleri::class]);
+        $this->assertSame(
+            ['Olay & Ramak Kala Arşivi', 'Kaza İnceleme Raporu', 'Kaza İstatistikleri', 'Olay Komuta 360°'],
+            array_column($olay, 'etiket'),
+        );
+        $this->assertSame('Kaza İstatistikleri', collect($olay)->firstWhere('aktif', true)['etiket']);
 
-        $this->get(SaglikGozetimi::getUrl())->assertSuccessful()->assertSee('Sağlık Gözetimi &amp; EK-2', false);
+        $this->get(SaglikGozetimi::getUrl())->assertSuccessful()->assertSee('Muayene Formu (EK-2)');
+        $this->get(OlayKayitlari::getUrl())->assertSuccessful()->assertSee('Kaza İstatistikleri');
     }
 
     public function test_sgk_sayaci_uc_is_gununu_hafta_sonu_atlayarak_hesaplar(): void

@@ -35,6 +35,7 @@ use UnitEnum;
  */
 class TespitOneriDefteri extends Page
 {
+    use \App\Filament\Concerns\AileAnaSayfasi;
     use SinirliErisim;
     use WithFileUploads;
     use \App\Filament\Concerns\WhatsAppGonderir;
@@ -51,9 +52,9 @@ class TespitOneriDefteri extends Page
 
     protected static ?string $slug = 'tespit-oneri-defteri';
 
-    protected static ?string $title = 'Tespit ve Öneri Defteri';
+    protected static ?string $title = 'Tespit & Öneri Defteri';
 
-    protected static ?string $navigationLabel = 'Tespit & Öneri Kayıtları';
+    protected static ?string $navigationLabel = 'Tespit & Öneri Defteri';
 
     #[Url(as: 'firma')]
     public ?int $firmaId = null;

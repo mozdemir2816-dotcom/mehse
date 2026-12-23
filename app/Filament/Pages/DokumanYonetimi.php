@@ -73,9 +73,9 @@ class DokumanYonetimi extends Page
 
     protected static ?string $slug = 'dokuman-yonetimi';
 
-    protected static ?string $title = 'Arşiv';
+    protected static ?string $title = 'Denetim Klasörü & Arşiv';
 
-    protected static ?string $navigationLabel = 'Denetim Klasörü (PDF)';
+    protected static ?string $navigationLabel = 'Denetim Klasörü & Arşiv';
 
     public const SEKMELER = ['kategoriler' => 'Kategoriler', 'takip' => 'Takip Listesi', 'uyum' => 'Uyum Tablosu', 'liste' => 'Tüm Belgeler'];
 
@@ -139,7 +139,7 @@ class DokumanYonetimi extends Page
 
     public function getTitle(): string
     {
-        return $this->kategoriAnahtari ? ArsivKurali::kategori($this->kategoriAnahtari)['ad'] : 'Arşiv';
+        return $this->kategoriAnahtari ? ArsivKurali::kategori($this->kategoriAnahtari)['ad'] : 'Denetim Klasörü & Arşiv';
     }
 
     /*

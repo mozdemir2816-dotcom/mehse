@@ -18,8 +18,8 @@ class MenuSadelestirmeTest extends TestCase
 {
     use RefreshDatabase;
 
-    /** 08.12.2026 (7719bb20) 5 gruplu menü: ailede kalıp kendi yan menü girişi de olan sayfalar. */
-    private const KENDI_GIRISI_OLANLAR = [Pages\TespitOneriDefteri::class, Pages\AcilDurumEkipleri::class, Pages\OlayKayitlari::class, Pages\KullaniciYonetimi::class, Pages\IsverenTebligleri::class];
+    /** Her ailenin yalnızca index-0 ana sayfası sol menüde yer alır; çift giriş kalmadı. */
+    private const KENDI_GIRISI_OLANLAR = [];
 
     protected function setUp(): void
     {
@@ -83,10 +83,36 @@ class MenuSadelestirmeTest extends TestCase
 
         $sekmeler = SayfaAileleri::sekmeler([Pages\MuayeneFormu::class]);
 
-        $this->assertSame(['Sağlık Gözetimi', 'Muayene Formu (EK-2)', 'İşe Dönüş Belgesi', 'Meslek Hastalığı Bildirimi', 'Olay Kayıtları', 'Kaza İnceleme Raporu', 'İstatistikler', 'Olay Komuta 360°'], array_column($sekmeler, 'etiket'));
+        $this->assertSame(['Sağlık Gözetimi', 'Muayene Formu (EK-2)', 'İşe Dönüş Belgesi', 'Meslek Hastalığı Bildirimi'], array_column($sekmeler, 'etiket'));
         $this->assertTrue($sekmeler[1]['aktif']);
         $this->assertFalse($sekmeler[0]['aktif']);
         $this->assertSame([], SayfaAileleri::sekmeler([Pages\ZiyaretProgrami::class]));
+
+        // Yeni sadeleştirilmiş aile sekmeleri (olay, kurul, teblig, defter, belge, arsiv)
+        $this->assertSame(
+            ['Olay & Ramak Kala Arşivi', 'Kaza İnceleme Raporu', 'Kaza İstatistikleri', 'Olay Komuta 360°'],
+            array_column(SayfaAileleri::sekmeler([Pages\OlayKayitlari::class]), 'etiket'),
+        );
+        $this->assertSame(
+            ['İSG Kurulu', 'Çalışan Temsilcisi Seçimi', 'Atama Yazıları', 'Geçici Görevlendirme'],
+            array_column(SayfaAileleri::sekmeler([Pages\KurulToplantisi::class]), 'etiket'),
+        );
+        $this->assertSame(
+            ['İşveren Tebliğ Kutusu', 'Ceza ve Tebliğ Tutanağı'],
+            array_column(SayfaAileleri::sekmeler([Pages\IsverenTebligleri::class]), 'etiket'),
+        );
+        $this->assertSame(
+            ['Tespit ve Öneri Defteri', 'Onaylı Defter Nüshaları'],
+            array_column(SayfaAileleri::sekmeler([Pages\TespitOneriDefteri::class]), 'etiket'),
+        );
+        $this->assertSame(
+            ['İş İzin Formu (PTW)', 'Talimat Oluştur'],
+            array_column(SayfaAileleri::sekmeler([Pages\IsIzinFormu::class]), 'etiket'),
+        );
+        $this->assertSame(
+            ['OSGB Arşiv & Bulut Yedeği', 'Dijital İSG Dosyası & Teftiş ZIP', 'Matbu Evrak Paketi'],
+            array_column(SayfaAileleri::sekmeler([Pages\DokumanYonetimi::class]), 'etiket'),
+        );
     }
 
     public function test_menude_arama_kutusu_ve_gizli_sayfa_sonuclari_var(): void

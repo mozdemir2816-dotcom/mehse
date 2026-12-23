@@ -48,9 +48,9 @@ class OlayKayitlari extends Page
 
     protected static ?string $slug = 'olay-kayitlari';
 
-    protected static ?string $title = 'Olay Kayıtları / Ramak Kala';
+    protected static ?string $title = 'Kaza & Olay Yönetimi';
 
-    protected static ?string $navigationLabel = 'Kaza / Ramak Kala Arşivi';
+    protected static ?string $navigationLabel = 'Kaza & Olay Yönetimi';
 
     #[Url(as: 'firma')]
     public ?int $firmaId = null;

@@ -43,9 +43,6 @@ class SayfaAileleri
                 [Pages\KontrolKarti::class, 'Kontrol Kartı'],
                 [Pages\AiSahaAnalizi::class, 'Gözlem Raporu (AI)'],
                 [Pages\DofOlustur::class, 'DÖF'],
-                [Pages\TespitOneriDefteri::class, 'Tespit Öneri Defteri'],
-                [Pages\OnayliDefterNushalari::class, 'Onaylı Defter Nüshaları'],
-                [Pages\IsverenTebligleri::class, 'İşveren Tebliğ Kutusu'],
             ],
             // Risk & Tehlike Yönetimi: 12 sayfa → 3 ana sekme (30.10.2026); GRUPLAR['risk'] bkz.
             'risk' => [
@@ -98,23 +95,42 @@ class SayfaAileleri
                 [Pages\YillikPlan\YillikEgitimPlani::class, 'Yıllık Eğitim Planı'],
                 [Pages\YillikPlan\YillikDegerlendirmeRaporu::class, 'Yıllık Değerlendirme Raporu'],
             ],
-            // Sağlık & Olay Yönetim Merkezi: 7 sayfa → 3 ana sekme, tek menü girişi (30.10.2026); GRUPLAR['saglik_olay'] bkz.
-            'saglik_olay' => [
+            // Sağlık Gözetimi & EK-2 (4. Eğitim ve Sağlık — yalnız sağlık kayıtları)
+            'saglik' => [
                 [Pages\SaglikGozetimi::class, 'Sağlık Gözetimi'],
                 [Pages\MuayeneFormu::class, 'Muayene Formu (EK-2)'],
                 [Pages\IseDonusBelgesi::class, 'İşe Dönüş Belgesi'],
                 [Pages\MeslekHastaligiBildirimi::class, 'Meslek Hastalığı Bildirimi'],
-                [Pages\OlayKayitlari::class, 'Olay Kayıtları'],
+            ],
+            // Kaza & Olay Yönetimi (5. Tebliğ ve Raporlama)
+            'olay' => [
+                [Pages\OlayKayitlari::class, 'Olay & Ramak Kala Arşivi'],
                 [Pages\IsKazasiRaporu::class, 'Kaza İnceleme Raporu'],
-                [Pages\KazaIstatistikleri::class, 'İstatistikler'],
+                [Pages\KazaIstatistikleri::class, 'Kaza İstatistikleri'],
                 [Pages\OlayKomuta360::class, 'Olay Komuta 360°'],
             ],
-            // Sistem Yönetim & Entegrasyon Merkezi
+            // 1. Firma ve Yasal Kimlik — Kurul, Temsilci & Atamalar
+            'kurul' => [
+                [Pages\KurulToplantisi::class, 'İSG Kurulu'],
+                [Pages\CalisanTemsilcisiSecimi::class, 'Çalışan Temsilcisi Seçimi'],
+                [Pages\AtamaYazilari::class, 'Atama Yazıları'],
+                [Pages\GeciciGorevlendirme::class, 'Geçici Görevlendirme'],
+            ],
+            // 5. Tebliğ ve Raporlama — İşveren Tebliğ Kutusu & Ceza Tebliğ Tutanağı
+            'teblig' => [
+                [Pages\IsverenTebligleri::class, 'İşveren Tebliğ Kutusu'],
+                [Pages\CezaTeblig::class, 'Ceza ve Tebliğ Tutanağı'],
+            ],
+            // 5. Tebliğ ve Raporlama — Tespit & Öneri Defteri ve Onaylı Defter Nüshaları
+            'defter' => [
+                [Pages\TespitOneriDefteri::class, 'Tespit ve Öneri Defteri'],
+                [Pages\OnayliDefterNushalari::class, 'Onaylı Defter Nüshaları'],
+            ],
+            // Sistem Yönetim & Entegrasyon Merkezi (Kullanıcı Yönetimi kendi sol menü girişinde)
             'ayarlar' => [
                 [Pages\Ayarlar::class, 'Ayarlar'],
                 [Pages\Guvenlik::class, 'Güvenlik'],
                 [Pages\ErisimDefteri::class, 'KVKK Erişim Defteri'],
-                [Pages\KullaniciYonetimi::class, 'Kullanıcı Yetkileri'],
                 [Pages\Mevzuat::class, 'Mevzuat'],
                 [Pages\HazirIstemler::class, 'Hazır İstemler'],
             ],
@@ -122,28 +138,23 @@ class SayfaAileleri
                 [Pages\IsgKatipSozlesmeleri::class, 'İSG-KATİP Sözleşmeleri'],
                 [Pages\IsgKatipRobot::class, 'İBYS Veri Aktarımı (XML/JSON)'],
             ],
-            // Resmi Belge & Kurul Yönetim Merkezi: 6 sayfa → 3 ana sekme, tek menü girişi (30.10.2026); GRUPLAR['belge'] bkz.
+            // İş İzinleri (PTW) & Güvenli Çalışma Talimatları
             'belge' => [
                 [Pages\IsIzinFormu::class, 'İş İzin Formu (PTW)'],
                 [Pages\TalimatOlustur::class, 'Talimat Oluştur'],
-                [Pages\AtamaYazilari::class, 'Atama Yazıları'],
-                [Pages\CalisanTemsilcisiSecimi::class, 'Çalışan Temsilcisi Seçimi'],
-                [Pages\CezaTeblig::class, 'Ceza ve Tebliğ Tutanağı'],
-                [Pages\GeciciGorevlendirme::class, 'Geçici Görevlendirme'],
             ],
-            // Tesis Güvenliği, Ekipman & Dış Paydaş Merkezi: 8 sayfa → 3 ana sekme, tek menü girişi (30.10.2026); GRUPLAR['kkd'] bkz.
+            // KKD & Zimmet Takibi
             'kkd' => [
                 [Pages\KkdTakip::class, 'Zimmet & Stok'],
                 [Pages\KkdFormu::class, 'KKD Formu'],
                 [Pages\KkdSecimMatrisi::class, 'Seçim Matrisi'],
             ],
-            // Menü mantık denetimi (30.10.2026): "KKD" menüsünde KKD dışı sayfalar vardı; başlıkla içerik eşleşsin diye ayrıldı.
+            // Ekipman & Periyodik Kontroller
             'ekipman' => [
                 [Pages\PeriyodikKontrol::class, 'Periyodik Kontrol'],
                 [Pages\OrtamOlcumleri::class, 'Ortam Ölçümleri'],
                 [Pages\EkipmanAfisleri::class, 'Ekipman Afişleri'],
                 [Pages\TopluMakinePaketi::class, 'Toplu Makine Paketi'],
-                [Pages\MatbuEvrakPaketi::class, 'Matbu Evrak Paketi'],
             ],
             'dis_paydas' => [
                 [Pages\TaseronYonetimi::class, 'Taşeron / Alt İşveren'],
@@ -157,8 +168,11 @@ class SayfaAileleri
                 [Pages\Basvurular::class, 'OSGB Başvuruları'],
                 [GeriBildirimResource::class, 'Geri Bildirimler'],
             ],
+            // 5. Tebliğ ve Raporlama — Denetim Klasörü & Arşiv (OSGB Arşiv + Dijital İSG Dosyası + Matbu Paket)
             'arsiv' => [
-                [Pages\DokumanYonetimi::class, 'Arşiv'],
+                [Pages\DokumanYonetimi::class, 'OSGB Arşiv & Bulut Yedeği'],
+                [Pages\FirmaIsgDosyasi::class, 'Dijital İSG Dosyası & Teftiş ZIP'],
+                [Pages\MatbuEvrakPaketi::class, 'Matbu Evrak Paketi'],
             ],
             'araclar' => [
                 [Pages\Araclar::class, 'Araçlar'],
@@ -183,43 +197,8 @@ class SayfaAileleri
         // Sistem Yönetim & Entegrasyon Merkezi
         'ayarlar' => [
             ['etiket' => 'Genel Ayarlar & Görünüm', 'ikon' => 'heroicon-o-cog-6-tooth', 'siniflar' => [Pages\Ayarlar::class]],
-            ['etiket' => 'Güvenlik, Oturumlar & Ekip Yetkileri', 'ikon' => 'heroicon-o-lock-closed', 'siniflar' => [Pages\Guvenlik::class, Pages\ErisimDefteri::class, Pages\KullaniciYonetimi::class]],
+            ['etiket' => 'Güvenlik & KVKK Erişim Defteri', 'ikon' => 'heroicon-o-lock-closed', 'siniflar' => [Pages\Guvenlik::class, Pages\ErisimDefteri::class]],
             ['etiket' => 'Mevzuat & Hazır İstemler', 'ikon' => 'heroicon-o-book-open', 'siniflar' => [Pages\Mevzuat::class, Pages\HazirIstemler::class]],
-        ],
-        // Resmi Belge & Kurul Yönetim Merkezi (30.10.2026)
-        'belge' => [
-            [
-                'etiket' => 'İş İzni (PTW) & Güvenli Çalışma Talimatları',
-                'ikon' => 'heroicon-o-shield-check',
-                'siniflar' => [Pages\IsIzinFormu::class, Pages\TalimatOlustur::class],
-            ],
-            [
-                'etiket' => 'Yasal Atamalar, Temsilci & Tebliğler',
-                'ikon' => 'heroicon-o-scale',
-                'siniflar' => [Pages\AtamaYazilari::class, Pages\CalisanTemsilcisiSecimi::class, Pages\CezaTeblig::class, Pages\GeciciGorevlendirme::class],
-            ],
-        ],
-        'saglik_olay' => [
-            [
-                'etiket' => 'Sağlık Gözetimi & EK-2',
-                'ikon' => 'heroicon-o-heart',
-                'siniflar' => [Pages\SaglikGozetimi::class, Pages\MuayeneFormu::class, Pages\IseDonusBelgesi::class, Pages\MeslekHastaligiBildirimi::class],
-            ],
-            [
-                'etiket' => 'Olay / Kaza & Kök Neden',
-                'ikon' => 'heroicon-o-exclamation-triangle',
-                'siniflar' => [Pages\OlayKayitlari::class, Pages\IsKazasiRaporu::class],
-            ],
-            [
-                'etiket' => 'Kaza İstatistikleri',
-                'ikon' => 'heroicon-o-chart-bar',
-                'siniflar' => [Pages\KazaIstatistikleri::class],
-            ],
-            [
-                'etiket' => 'Olay Komuta 360°',
-                'ikon' => 'heroicon-o-presentation-chart-line',
-                'siniflar' => [Pages\OlayKomuta360::class],
-            ],
         ],
         'egitim' => [
             [
@@ -289,17 +268,12 @@ class SayfaAileleri
             [
                 'etiket' => 'Saha Bulguları & Denetim',
                 'ikon' => 'heroicon-o-bolt',
-                'siniflar' => [Pages\HizliSahaBulgusu::class, Pages\ZiyaretModu::class, Pages\SahaEkrani::class, Pages\SahaDenetimi::class, Pages\KontrolKarti::class],
+                'siniflar' => [Pages\HizliSahaBulgusu::class, Pages\ZiyaretModu::class, Pages\SahaEkrani::class, Pages\SahaDenetimi::class, Pages\KontrolKarti::class, Pages\AiSahaAnalizi::class],
             ],
             [
                 'etiket' => 'Bulgu & DÖF Takip Havuzu',
                 'ikon' => 'heroicon-o-clipboard-document-check',
                 'siniflar' => [Pages\DofOlustur::class],
-            ],
-            [
-                'etiket' => 'Yasal Rapor & Defter',
-                'ikon' => 'heroicon-o-document-text',
-                'siniflar' => [Pages\TespitOneriDefteri::class, Pages\OnayliDefterNushalari::class, Pages\AiSahaAnalizi::class, Pages\IsverenTebligleri::class],
             ],
         ],
     ];

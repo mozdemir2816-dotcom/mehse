@@ -34,16 +34,18 @@ class SistemAyarlariMerkeziTest extends TestCase
         $g = SayfaAileleri::sekmeGruplari([Mevzuat::class]);
         $this->assertSame('ayarlar', $g['aile']);
         $this->assertSame(
-            ['Genel Ayarlar & Görünüm', 'Güvenlik, Oturumlar & Ekip Yetkileri', 'Mevzuat & Hazır İstemler'],
+            ['Genel Ayarlar & Görünüm', 'Güvenlik & KVKK Erişim Defteri', 'Mevzuat & Hazır İstemler'],
             array_column($g['ust'], 'etiket'),
         );
         $this->assertSame('Mevzuat & Hazır İstemler', collect($g['ust'])->firstWhere('aktif', true)['etiket']);
         $this->assertCount(2, $g['alt']);
-        $this->assertCount(3, SayfaAileleri::sekmeGruplari([Guvenlik::class])['alt']);   // Güvenlik, KVKK Erişim Defteri, Kullanıcı Yetkileri
+        $this->assertCount(2, SayfaAileleri::sekmeGruplari([Guvenlik::class])['alt']);   // Güvenlik, KVKK Erişim Defteri (Kullanıcı Yönetimi kendi sol menü girişinde)
+        $this->assertNull(SayfaAileleri::sekmeGruplari([KullaniciYonetimi::class]));
 
-        foreach ([Ayarlar::class, Guvenlik::class, KullaniciYonetimi::class, Mevzuat::class] as $sayfa) {
+        foreach ([Ayarlar::class, Guvenlik::class, Mevzuat::class] as $sayfa) {
             $this->get($sayfa::getUrl())->assertSuccessful()->assertSee('Genel Ayarlar &amp; Görünüm', false);
         }
+        $this->get(KullaniciYonetimi::getUrl())->assertSuccessful()->assertDontSee('Genel Ayarlar &amp; Görünüm', false);
         $this->get(IsgKatipRobot::getUrl())->assertSuccessful()->assertSee('İSG-KATİP Sözleşmeleri');
     }
 

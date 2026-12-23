@@ -56,6 +56,7 @@ use UnitEnum;
  */
 class KurulToplantisi extends Page
 {
+    use \App\Filament\Concerns\AileAnaSayfasi;
     use SinirliErisim;
 
     protected string $view = 'filament.pages.kurul-toplantisi';
@@ -69,9 +70,9 @@ class KurulToplantisi extends Page
 
     protected static ?string $slug = 'kurul-toplantisi';
 
-    protected static ?string $title = 'İSG Kurulu';
+    protected static ?string $title = 'Kurul, Temsilci & Atamalar';
 
-    protected static ?string $navigationLabel = 'Kurul & Temsilci';
+    protected static ?string $navigationLabel = 'Kurul, Temsilci & Atamalar';
 
     #[Url(as: 'firma')]
     public ?int $firmaId = null;

@@ -37,11 +37,11 @@ class MenuUstDuzeyTest extends TestCase
             'Sistem',
         ], array_keys($gorunen));
         $this->assertSame(['Ana Sayfa', 'Kontrol Merkezi'], $gorunen['']);
-        $this->assertSame(['Firma Bilgileri', 'Çalışan Listesi', 'Kurul & Temsilci', 'İSG-KATİP Sözleşmeleri', 'İSG Profesyonelleri', 'Dış Paydaş'], $gorunen['1. Firma ve Yasal Kimlik']);
-        $this->assertSame(['Risk Değerlendirmesi', 'ADEP (Acil Durum Planı)', 'Acil Durum Ekipleri', 'Yıllık Planlar', 'HAP (Hastane Afet Planı)'], $gorunen['2. Plan ve Dokümanlar']);
-        $this->assertSame(['Saha Gözlem & DÖF', 'QR Ramak Kala', 'Periyodik Kontroller', 'İş İzinleri', 'Ziyaret Planlama', 'KKD & Zimmet Takibi'], $gorunen['3. Saha Denetim ve DÖF']);
+        $this->assertSame(['Firma Bilgileri', 'Çalışan Listesi', 'Kurul, Temsilci & Atamalar', 'İSG-KATİP Sözleşmeleri', 'İSG Profesyonelleri', 'Dış Paydaş'], $gorunen['1. Firma ve Yasal Kimlik']);
+        $this->assertSame(['Risk Değerlendirmesi', 'ADEP (Acil Durum Planı)', 'Yıllık Planlar', 'HAP (Hastane Afet Planı)'], $gorunen['2. Plan ve Dokümanlar']);
+        $this->assertSame(['Saha Gözlem & DÖF', 'QR Ramak Kala', 'Periyodik Kontroller', 'İş İzinleri & Talimatlar', 'Ziyaret Planlama', 'KKD & Zimmet Takibi'], $gorunen['3. Saha Denetim ve DÖF']);
         $this->assertSame(['İSG Eğitimleri & Sınavlar', 'Sağlık Muayeneleri'], $gorunen['4. Eğitim ve Sağlık']);
-        $this->assertSame(['İşveren Tebliğ Kutusu', 'Tespit & Öneri Kayıtları', 'Kaza / Ramak Kala Arşivi', 'Denetim Klasörü (PDF)'], $gorunen['5. Tebliğ ve Raporlama']);
+        $this->assertSame(['İşveren Tebliğ Kutusu', 'Tespit & Öneri Defteri', 'Kaza & Olay Yönetimi', 'Denetim Klasörü & Arşiv'], $gorunen['5. Tebliğ ve Raporlama']);
         $this->assertSame(['Ayarlar', 'Kullanıcı Yönetimi', 'Profil & Kaşe/İmza', 'Abonelik & Fatura', 'OSGB Cari & Tahsilat', 'Pazarlama & Talepler', 'Araçlar'], $gorunen['Sistem']);
 
         $this->assertTrue(HizliSahaBulgusu::shouldRegisterNavigation());

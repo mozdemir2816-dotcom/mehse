@@ -46,7 +46,8 @@ class TesisGuvenligiMerkeziTest extends TestCase
         $kkd = SayfaAileleri::sekmeler([KkdTakip::class]);
         $this->assertSame(['Zimmet & Stok', 'KKD Formu', 'Seçim Matrisi'], array_column($kkd, 'etiket'));
 
-        $this->assertSame(['Periyodik Kontrol', 'Ortam Ölçümleri', 'Ekipman Afişleri', 'Toplu Makine Paketi', 'Matbu Evrak Paketi'], array_column(SayfaAileleri::sekmeler([OrtamOlcumleri::class]), 'etiket'));
+        $this->assertSame(['Periyodik Kontrol', 'Ortam Ölçümleri', 'Ekipman Afişleri', 'Toplu Makine Paketi'], array_column(SayfaAileleri::sekmeler([OrtamOlcumleri::class]), 'etiket'));
+        $this->assertSame(['OSGB Arşiv & Bulut Yedeği', 'Dijital İSG Dosyası & Teftiş ZIP', 'Matbu Evrak Paketi'], array_column(SayfaAileleri::sekmeler([\App\Filament\Pages\MatbuEvrakPaketi::class]), 'etiket'));
         $this->assertSame(['Taşeron / Alt İşveren', 'Tesis Giriş / Ziyaretçi Kartı', 'Günlük Yoklama & Puantaj'], array_column(SayfaAileleri::sekmeler([ZiyaretciYonetimi::class]), 'etiket'));   // 22.11 NanoİSG yoklama sekmesi
 
         // Tabela güvenlik levhasıdır: Acil Durum & Yangın merkezinin sekmesi.

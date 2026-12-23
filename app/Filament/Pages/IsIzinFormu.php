@@ -46,9 +46,9 @@ class IsIzinFormu extends Page
 
     protected static ?string $slug = 'is-izin-formu';
 
-    protected static ?string $title = 'İş İzin Formu (PTW)';
+    protected static ?string $title = 'İş İzinleri & Talimatlar';
 
-    protected static ?string $navigationLabel = 'İş İzinleri';
+    protected static ?string $navigationLabel = 'İş İzinleri & Talimatlar';
 
     #[Url(as: 'firma')]
     public ?int $firmaId = null;
