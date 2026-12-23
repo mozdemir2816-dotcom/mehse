@@ -159,6 +159,13 @@ class KurulToplantisi extends Page
 
     public ?string $yeniSerhKararNo = null;
 
+    /** AI Kurul Gündemi & Yıllık Faaliyet Özeti taslak durumu (yalnız önizleme, uzman onayıyla aktarılır). */
+    public ?int $aiOzetYili = null;
+
+    public ?array $aiKurulOzeti = null;
+
+    public ?string $aiKurulOzetiMetin = null;
+
     public ?string $yeniSerhMetni = null;
 
     /** Toplantı listesi filtresi (durum + arama). */
@@ -1425,6 +1432,60 @@ class KurulToplantisi extends Page
         unset($this->toplanti, $this->toplantilar, $this->filtrelenmisToplantilar, $this->metrikler);
     }
 
+    /**
+     * Seçilen işyeri ve yıl için yalnızca anonim/sayısal verilerden Kurul Gündemi &
+     * Yıllık Faaliyet Özeti taslağı üretir (KVKK güvenli; işveren/hekim 403).
+     */
+    public function kurulOzetiUret(?int $yil = null): void
+    {
+        abort_if($this->hekimSaltOkunurMu(), 403, 'Kurul özeti AI üretimi yalnızca İSG Uzmanı / Yönetici tarafından kullanılabilir.');
+
+        $firma = $this->firma;
+        if (! $firma) {
+            Notification::make()->title('Önce bir işyeri seçin')->warning()->send();
+
+            return;
+        }
+
+        $hedefYil = $yil ?? $this->aiOzetYili ?? (int) now()->year;
+        $this->aiOzetYili = $hedefYil;
+
+        $sonuc = app(\App\Services\AiKurulOzetiServisi::class)->ozetUret($firma, $hedefYil);
+        $this->aiKurulOzeti = $sonuc;
+        $this->aiKurulOzetiMetin = $sonuc['taslak_metin'];
+
+        $bildirim = Notification::make()
+            ->title($sonuc['ai_aktif'] ? "{$hedefYil} Yılı AI Kurul Özeti Taslağı Hazır" : "{$hedefYil} Yılı Kural Tabanlı Kurul Taslağı Hazır")
+            ->body($sonuc['uyari'] ?: 'Anonim İSG istatistiklerinden gündem maddeleri ve özet taslağı oluşturuldu.');
+
+        $sonuc['ai_aktif'] ? $bildirim->success()->send() : $bildirim->warning()->send();
+    }
+
+    /** Üretilen taslak gündem maddelerini seçili toplantının gündemine ekler (uzman onayıyla). */
+    public function aiGundemiToplantiyaEkle(): void
+    {
+        abort_if($this->hekimSaltOkunurMu(), 403);
+
+        $toplanti = $this->toplanti();
+        $maddeler = (array) ($this->aiKurulOzeti['gundem_maddeleri'] ?? []);
+        if (! $toplanti || $maddeler === []) {
+            Notification::make()->title('Aktarılacak toplantı veya gündem maddesi yok')->warning()->send();
+
+            return;
+        }
+
+        $mevcut = collect((array) ($toplanti->gundem ?? []))->values()->all();
+        foreach ($maddeler as $m) {
+            if (! in_array($m, $mevcut, true)) {
+                $mevcut[] = $m;
+            }
+        }
+        $toplanti->update(['gundem' => $mevcut]);
+        unset($this->toplanti);
+
+        Notification::make()->title('Gündem maddeleri toplantıya aktarıldı')->success()->send();
+    }
+
     /*
     |--------------------------------------------------------------------------
     | Başlık aksiyonları: Üye Yönet · Toplantı Planla · Canlı İmza · Çıktı & Paylaş
@@ -1434,6 +1495,14 @@ class KurulToplantisi extends Page
     protected function getHeaderActions(): array
     {
         return [
+            Action::make('kurulOzetiUret')
+                ->label('Kurul Gündemi & Yıllık Özet Taslağı Üret')
+                ->icon('heroicon-o-sparkles')
+                ->color('accent')
+                ->visible(fn () => ! $this->hekimSaltOkunurMu())
+                ->disabled(fn () => ! $this->firma)
+                ->action(fn () => $this->kurulOzetiUret()),
+
             Action::make('uyeYonet')
                 ->label('Üye Yönet')
                 ->icon('heroicon-o-user-plus')

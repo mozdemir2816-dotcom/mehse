@@ -360,6 +360,12 @@ Route::post('/mehse/saha-bulgulari/cevrimdisi-kaydet', [\App\Http\Controllers\Of
     ->middleware(['auth:web,isyeri', 'role:admin,uzman', 'throttle:30,1'])
     ->name('mehse.saha-bulgulari.offline-kaydet');
 
+// Gelişmiş AI İSG Otomasyonları (Saha Fotoğrafından DÖF & Yıllık Kurul Özeti — yalnızca Admin / İSG Uzmanı).
+Route::middleware(['auth:web,isyeri', 'role:admin,uzman', 'throttle:20,1'])->prefix('/mehse/ai')->group(function () {
+    Route::post('/dof-analiz', [\App\Http\Controllers\AiIsgController::class, 'dofAnaliz'])->name('mehse.ai.dof-analiz');
+    Route::post('/kurul-ozeti', [\App\Http\Controllers\AiIsgController::class, 'kurulOzeti'])->name('mehse.ai.kurul-ozeti');
+});
+
 // Saha Gözlem PDF, Notlar ve Mevzuat Asistanı (yalnızca Uzman/Admin).
 Route::middleware(['auth:web,isyeri', 'role:admin,uzman'])->group(function () {
     Route::get('/mehse/saha-gozlem/{rapor}/pdf', function (int $rapor, Request $request) {

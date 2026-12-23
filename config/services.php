@@ -51,6 +51,18 @@ return [
         'onbellek_saat' => (int) env('GEMINI_ONBELLEK_SAAT', 24),
     ],
 
+    // Gelişmiş AI İSG Otomasyonları (App\Services\AiDofAnalizServisi & App\Services\AiKurulOzetiServisi).
+    // AI_ISG_ENABLED=false iken dış API çağrısı yapılmaz; sistem kural-tabanlı yedek öneri ile güvenle çalışır.
+    // KVKK: İstemlere asla tıbbi tanı, EK-2 içeriği, sağlık tetkik sonucu veya T.C. kimlik no gönderilmez.
+    'ai_isg' => [
+        'enabled' => filter_var(env('AI_ISG_ENABLED', false), FILTER_VALIDATE_BOOLEAN),
+        'provider' => env('AI_ISG_PROVIDER', 'gemini'),
+        'api_key' => env('AI_ISG_API_KEY', env('GEMINI_API_KEY')),
+        'model' => env('AI_ISG_MODEL', env('GEMINI_MODEL', 'gemini-3.5-flash-lite')),
+        'timeout' => (int) env('AI_ISG_TIMEOUT', 20),
+        'base_url' => env('AI_ISG_BASE_URL', 'https://generativelanguage.googleapis.com/v1beta'),
+    ],
+
     // Yönetici anlık bildirimi (App\Support\YoneticiBildirimi): BotFather'dan alınan token + kendi sohbet kimliğiniz.
     // İkisinden biri boşsa Telegram bildirimi sessizce atlanır.
     'telegram' => [

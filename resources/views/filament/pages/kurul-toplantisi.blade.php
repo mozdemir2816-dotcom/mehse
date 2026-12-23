@@ -91,6 +91,50 @@
             </div>
         </div>
 
+        {{-- AI KURUL GÜNDEMİ & YILLIK FAALİYET ÖZETİ TASLAĞI (Anonim Sayısal Veriler — KVKK Güvenli) --}}
+        @unless ($this->hekimSaltOkunurMu())
+            <x-filament::section icon="heroicon-o-sparkles" icon-color="warning">
+                <x-slot name="heading">Kurul Gündemi &amp; Yıllık Faaliyet Özeti Taslağı</x-slot>
+                <x-slot name="description">Yalnızca anonim sayısal verilerden (DÖF, ramak kala, kaza, eğitim ve periyodik kontrol oranları; tıbbi detay ve T.C. olmadan) toplantı gündemi ve yıllık özet taslağı üretir.</x-slot>
+
+                <div style="display:flex;align-items:flex-end;gap:.75rem;flex-wrap:wrap">
+                    <div style="width:120px">
+                        <label style="{{ $etiket }}" for="ai-kurul-yil">Dönem Yılı</label>
+                        <input id="ai-kurul-yil" type="number" min="2020" max="2100" wire:model="aiOzetYili" placeholder="{{ now()->year }}" style="{{ $girdi }}">
+                    </div>
+                    <button type="button" wire:click="kurulOzetiUret" wire:loading.attr="disabled" wire:target="kurulOzetiUret"
+                        style="min-height:2.35rem;padding:.45rem 1rem;border:0;border-radius:.55rem;background:#EA580C;color:#FFFFFF;font-weight:700;font-size:.82rem;cursor:pointer">
+                        <span wire:loading.remove wire:target="kurulOzetiUret">✨ Kurul Gündemi &amp; Yıllık Özet Taslağı Üret</span>
+                        <span wire:loading wire:target="kurulOzetiUret">Taslak hazırlanıyor…</span>
+                    </button>
+                    @if ($aiKurulOzeti && $t)
+                        <x-filament::button size="sm" color="primary" icon="heroicon-o-plus-circle" wire:click="aiGundemiToplantiyaEkle">
+                            Gündem Maddelerini Seçili Toplantıya Ekle
+                        </x-filament::button>
+                    @endif
+                </div>
+
+                @if ($aiKurulOzeti)
+                    @php $ist = $aiKurulOzeti['istatistikler']; @endphp
+                    <div style="margin-top:.85rem;padding:.85rem 1rem;border-radius:.75rem;border:1px solid #E2E8F0;background:#F8FAFC;display:flex;flex-direction:column;gap:.7rem">
+                        <div style="display:flex;gap:.5rem;flex-wrap:wrap;font-size:.76rem;color:#334155">
+                            <span style="padding:.15rem .55rem;border-radius:9999px;background:#FFFFFF;border:1px solid #CBD5E1;font-weight:600">DÖF: {{ $ist['dof']['kapali'] }}/{{ $ist['dof']['toplam'] }} (%{{ $ist['dof']['kapanis_orani_yuzde'] }})</span>
+                            <span style="padding:.15rem .55rem;border-radius:9999px;background:#FFFFFF;border:1px solid #CBD5E1;font-weight:600">Ramak Kala: {{ $ist['olay']['ramak_kala'] }} · Kaza: {{ $ist['olay']['is_kazasi'] }}</span>
+                            <span style="padding:.15rem .55rem;border-radius:9999px;background:#FFFFFF;border:1px solid #CBD5E1;font-weight:600">Eğitim Oturumu: {{ $ist['egitim']['oturum_sayisi'] }}</span>
+                            <span style="padding:.15rem .55rem;border-radius:9999px;background:#FFFFFF;border:1px solid #CBD5E1;font-weight:600">Periyodik Uygunluk: %{{ $ist['periyodik_kontrol']['uygunluk_orani_yuzde'] }}</span>
+                        </div>
+                        @if (! empty($aiKurulOzeti['uyari']))
+                            <div style="font-size:.76rem;color:#9A3412;font-weight:600">{{ $aiKurulOzeti['uyari'] }}</div>
+                        @endif
+                        <div>
+                            <label style="{{ $etiket }}">Düzenlenebilir Taslak Metin</label>
+                            <textarea wire:model="aiKurulOzetiMetin" rows="9" style="{{ $girdi }};background:#FFFFFF;font-family:inherit;line-height:1.5"></textarea>
+                        </div>
+                    </div>
+                @endif
+            </x-filament::section>
+        @endunless
+
         {{-- ATAMA YAZISI VE EĞİTİM: üye atanınca / değişince atama yazısı otomatik hazırlanır, kurul eğitimi hatırlatılır --}}
         @php $ae = $this->atamaEgitim; @endphp
         @if ($ae)

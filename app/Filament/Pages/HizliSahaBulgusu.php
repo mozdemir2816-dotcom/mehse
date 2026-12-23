@@ -125,6 +125,9 @@ class HizliSahaBulgusu extends Page
     /** AI'ın forma yazılan ilk tespit dışında bulduğu tespitler (toplu eklenebilir). */
     public array $aiEkTespitler = [];
 
+    /** AiDofAnalizServisi tarafından üretilen son yapılandırılmış DÖF + Fine-Kinney önerisi (yalnız önizleme, otomatik kaydetmez). */
+    public ?array $aiDofOneri = null;
+
     // --- Liste ---
     #[Url(as: 'sekme')]
     public ?string $listeDurum = 'acik';
@@ -458,6 +461,77 @@ class HizliSahaBulgusu extends Page
     public bool $dagitDof = true;
 
     public bool $dagitDefter = false;
+
+    /**
+     * "AI ile Analiz Et (Doldur)" — AiDofAnalizServisi ile fotoğraf ve/veya kısa nottan
+     * yapılandırılmış tehlike, mevzuat dayanağı, DÖF aksiyonu, Fine-Kinney (maks. şiddet 40)
+     * ve önerilen termin gününü forma doldurur; veritabanına otomatik kaydetmez.
+     */
+    public function aiDofAnalizEt(): void
+    {
+        $not = trim((string) ($this->aciklamaMetni ?: $this->uygunsuzluk));
+        if ($this->fotoSayisi() === 0 && $not === '') {
+            Notification::make()
+                ->title('Fotoğraf veya kısa not gerekli')
+                ->body('AI analizi için en az bir saha fotoğrafı ekleyin ya da kısa bir not yazın.')
+                ->warning()
+                ->send();
+
+            return;
+        }
+
+        if ($this->yeniFotograflar !== []) {
+            $this->fotolariYaz();
+        }
+
+        $fotoTamYol = null;
+        if (! empty($this->kaydedilenFotolar[0])) {
+            $aday = Storage::disk('public')->path($this->kaydedilenFotolar[0]);
+            if (is_file($aday)) {
+                $fotoTamYol = $aday;
+            }
+        }
+
+        $sonuc = app(\App\Services\AiDofAnalizServisi::class)->analizEt($fotoTamYol, $not, $this->aiBaglami());
+        $fk = $sonuc['fine_kinney'];
+        $skor = (float) $fk['skor'];
+
+        $this->aiDofOneri = $sonuc;
+        $this->tehlike = $sonuc['tehlike_basligi'];
+        $this->uygunsuzluk = filled($not)
+            ? $sonuc['tehlike_basligi'].' — '.$not
+            : $sonuc['tehlike_basligi'];
+        $this->yasalGerekce = $sonuc['mevzuat_dayanagi'];
+        $this->aksiyon = $sonuc['duzeltici_onleyici_faaliyet'];
+        $this->termin = now()->addDays((int) $sonuc['onerilen_termin_gun'])->toDateString();
+        $this->oncelik = match (true) {
+            $skor >= 400 => 'kritik',
+            $skor >= 200 => 'yuksek',
+            $skor >= 70 => 'orta',
+            default => 'dusuk',
+        };
+        $this->olasilik = match (true) {
+            $fk['olasilik'] >= 6 => 5,
+            $fk['olasilik'] >= 3 => 4,
+            $fk['olasilik'] >= 1 => 3,
+            $fk['olasilik'] >= 0.5 => 2,
+            default => 1,
+        };
+        $this->siddet = match (true) {
+            $fk['siddet'] >= 30 => 5,
+            $fk['siddet'] >= 15 => 4,
+            $fk['siddet'] >= 7 => 3,
+            $fk['siddet'] >= 3 => 2,
+            default => 1,
+        };
+        $this->kaynak = $sonuc['ai_aktif'] ? 'ai' : 'manuel';
+
+        $bildirim = Notification::make()
+            ->title($sonuc['ai_aktif'] ? 'AI DÖF önerisi forma dolduruldu' : 'Kural tabanlı DÖF önerisi dolduruldu')
+            ->body($sonuc['uyari'] ?: "Fine-Kinney: {$fk['skor']} ({$fk['risk_sinifi']}) · Önerilen termin: {$sonuc['onerilen_termin_gun']} gün. İnceleyip 'Bulguyu Kaydet' ile onaylayın.");
+
+        $sonuc['ai_aktif'] ? $bildirim->success()->send() : $bildirim->warning()->send();
+    }
 
     /**
      * "✨ Yapay Zekâ ile Değerlendir": fotoğraf varsa fotoğraftan, yoksa yazılan nottan taslak üretir

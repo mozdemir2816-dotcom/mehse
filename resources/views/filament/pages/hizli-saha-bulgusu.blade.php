@@ -118,11 +118,36 @@
                 <label style="{{ $lbl }}" for="hizli-not">Hızlı not</label>
                 <textarea id="hizli-not" data-offline-alan="not" wire:model="aciklamaMetni" rows="4" placeholder="Örn. 3. kat döşeme kenarında korkuluk yok, işçiler kenarda çalışıyor" style="{{ $inp }}"></textarea>
 
-                <x-filament::button icon="heroicon-o-sparkles" wire:click="aiDegerlendir" wire:loading.attr="disabled" wire:target="aiDegerlendir,aiIleDoldur,aciklamadanDoldur"
-                    style="width:100%;min-height:3rem;margin-top:.6rem">
-                    <span wire:loading.remove wire:target="aiDegerlendir,aiIleDoldur,aciklamadanDoldur">Yapay Zekâ ile Değerlendir</span>
-                    <span wire:loading wire:target="aiDegerlendir,aiIleDoldur,aciklamadanDoldur">Değerlendiriliyor…</span>
-                </x-filament::button>
+                <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.6rem">
+                    <button type="button" wire:click="aiDofAnalizEt" wire:loading.attr="disabled" wire:target="aiDofAnalizEt"
+                        style="flex:1;min-width:190px;min-height:3rem;padding:.55rem 1rem;border:0;border-radius:.6rem;background:#EA580C;color:#FFFFFF;font-weight:700;font-size:.86rem;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:.45rem">
+                        <span wire:loading.remove wire:target="aiDofAnalizEt">✨ AI ile Analiz Et (Doldur)</span>
+                        <span wire:loading wire:target="aiDofAnalizEt">AI analiz ediyor…</span>
+                    </button>
+                    <x-filament::button color="gray" outlined icon="heroicon-o-sparkles" wire:click="aiDegerlendir" wire:loading.attr="disabled" wire:target="aiDegerlendir,aiIleDoldur,aciklamadanDoldur"
+                        style="min-height:3rem">
+                        <span wire:loading.remove wire:target="aiDegerlendir,aiIleDoldur,aciklamadanDoldur">Çoklu Tespit</span>
+                        <span wire:loading wire:target="aiDegerlendir,aiIleDoldur,aciklamadanDoldur">Değerlendiriliyor…</span>
+                    </x-filament::button>
+                </div>
+                @if ($aiDofOneri)
+                    @php $fk = $aiDofOneri['fine_kinney']; @endphp
+                    <div style="margin-top:.65rem;padding:.65rem .8rem;border-radius:.65rem;border:1px solid #FDBA74;background:#FFF7ED;font-size:.78rem;color:#0F172A">
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap;font-weight:700">
+                            <span>{{ $aiDofOneri['ai_aktif'] ? 'AI Yapılandırılmış Öneri' : 'Kural Tabanlı Öneri (AI Pasif)' }}</span>
+                            <span style="padding:.12rem .5rem;border-radius:9999px;background:#EA580C;color:#FFFFFF;font-size:.72rem">
+                                Fine-Kinney: {{ $fk['olasilik'] }}×{{ $fk['frekans'] }}×{{ $fk['siddet'] }} = {{ $fk['skor'] }} ({{ $fk['risk_sinifi'] }})
+                            </span>
+                        </div>
+                        <div style="margin-top:.3rem;color:#334155">
+                            <strong>Mevzuat:</strong> {{ $aiDofOneri['mevzuat_dayanagi'] }} · <strong>Önerilen Termin:</strong> {{ $aiDofOneri['onerilen_termin_gun'] }} gün
+                        </div>
+                        @if (! empty($aiDofOneri['uyari']))
+                            <div style="margin-top:.25rem;color:#9A3412">{{ $aiDofOneri['uyari'] }}</div>
+                        @endif
+                        <div style="margin-top:.25rem;color:#64748B">Öneri henüz kaydedilmedi — aşağıdaki alanları kontrol edip <strong>Bulguyu Kaydet</strong> ile onaylayın.</div>
+                    </div>
+                @endif
                 @if ($kaynak === 'ai')<div style="font-size:.78rem;color:rgb(37 99 235);margin-top:.4rem">AI taslağı yazıldı — aşağıdaki özet kartını kontrol edin; gerekirse "Ayrıntıları düzenle" ile açıp kaydedin.</div>@endif
                 @if ($aiEkTespitler)
                     <x-filament::button color="warning" icon="heroicon-o-plus" wire:click="kalanTespitleriEkle" style="margin-top:.5rem">Kalan {{ count($aiEkTespitler) }} tespiti de ekle</x-filament::button>
