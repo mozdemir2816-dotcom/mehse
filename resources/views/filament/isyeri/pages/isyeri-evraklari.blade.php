@@ -46,12 +46,100 @@
         @endif
     </div>
 
-    {{-- ÖZET --}}
+    {{-- TEK EKRAN YÖNETİCİ ÖZETİ — 4 KPI & AKSİYON KARTI --}}
+    @php
+        $po = $this->portalOzeti;
+        $uyum = $po['uyumluluk'];
+        $kritik = $po['kritik_tehlike'];
+        $teb = $po['bekleyen_teblig'];
+        $yak = $po['yaklasan'];
+        $uyumRenk = $uyum['yuzde'] >= 80 ? '#059669' : ($uyum['yuzde'] >= 50 ? '#D97706' : '#DC2626');
+    @endphp
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:.85rem">
+        {{-- 1. Uyumluluk Puanı (%) --}}
+        <div style="{{ $kart }};border-left:4px solid {{ $uyumRenk }};display:flex;flex-direction:column;justify-content:space-between;gap:.45rem">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:.5rem">
+                <div style="{{ $etiket }}">Uyumluluk Puanı</div>
+                <span style="font-size:.72rem;font-weight:700;padding:.12rem .5rem;border-radius:999px;background:{{ $uyum['yuzde'] >= 80 ? '#ECFDF5' : ($uyum['yuzde'] >= 50 ? '#FFFBEB' : '#FEF2F2') }};color:{{ $uyumRenk }}">
+                    {{ $uyum['yuzde'] >= 80 ? 'İyi' : ($uyum['yuzde'] >= 50 ? 'Takipte' : 'Öncelikli') }}
+                </span>
+            </div>
+            <div style="font-size:1.85rem;font-weight:800;line-height:1.1;color:{{ $uyumRenk }}">%{{ $uyum['yuzde'] }}</div>
+            <div style="height:6px;border-radius:999px;background:#E2E8F0;overflow:hidden">
+                <div style="height:100%;width:{{ max(0, min(100, $uyum['yuzde'])) }}%;background:{{ $uyumRenk }};border-radius:999px"></div>
+            </div>
+            <div style="font-size:.75rem;color:#64748B">
+                DÖF: <strong style="color:#334155">{{ $uyum['kapali_dof'] }}/{{ $uyum['toplam_dof'] }}</strong> ·
+                Tebliğ: <strong style="color:#334155">{{ $uyum['onayli_teblig'] }}/{{ $uyum['toplam_teblig'] }}</strong>
+            </div>
+        </div>
+
+        {{-- 2. Açık Hayati / Kritik Tehlikeler --}}
+        <div style="{{ $kart }};border-left:4px solid {{ $kritik['sayi'] > 0 ? '#EA580C' : '#059669' }};display:flex;flex-direction:column;justify-content:space-between;gap:.45rem">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:.5rem">
+                <div style="{{ $etiket }}">Açık Hayati / Kritik Tehlikeler</div>
+                @if ($kritik['sayi'] > 0)
+                    <span style="font-size:.72rem;font-weight:700;padding:.12rem .5rem;border-radius:999px;background:#FFF7ED;color:#C2410C;border:1px solid #FDBA74">Acil Müdahale</span>
+                @endif
+            </div>
+            <div style="font-size:1.85rem;font-weight:800;line-height:1.1;color:{{ $kritik['sayi'] > 0 ? '#EA580C' : '#059669' }}">{{ $kritik['sayi'] }}</div>
+            <div style="font-size:.75rem;color:#64748B">
+                Toplam açık DÖF: <strong style="color:#334155">{{ $kritik['acik_dof'] }}</strong>
+                @if ($kritik['onay_bekleyen'] > 0)
+                    · Onayda: <strong style="color:#D97706">{{ $kritik['onay_bekleyen'] }}</strong>
+                @endif
+            </div>
+            <div>
+                <a href="{{ $kritik['url'] }}" style="font-size:.78rem;font-weight:700;color:#EA580C;text-decoration:none">Açık DÖF'leri Gör →</a>
+            </div>
+        </div>
+
+        {{-- 3. Bekleyen Tebliğler --}}
+        <div style="{{ $kart }};border-left:4px solid {{ $teb['sayi'] > 0 ? '#DC2626' : '#334155' }};display:flex;flex-direction:column;justify-content:space-between;gap:.45rem">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:.5rem">
+                <div style="{{ $etiket }}">Bekleyen Tebliğler</div>
+                @if ($teb['hayati_sayi'] > 0)
+                    <span style="font-size:.72rem;font-weight:700;padding:.12rem .5rem;border-radius:999px;background:#FEE2E2;color:#991B1B">{{ $teb['hayati_sayi'] }} Hayati</span>
+                @endif
+            </div>
+            <div style="font-size:1.85rem;font-weight:800;line-height:1.1;color:{{ $teb['sayi'] > 0 ? '#DC2626' : '#0F172A' }}">{{ $teb['sayi'] }}</div>
+            <div style="font-size:.75rem;color:#64748B">
+                {{ $teb['sayi'] > 0 ? 'Onayınızı bekleyen resmi İSG tebliği bulunuyor.' : 'Onay bekleyen resmi tebliğ bulunmuyor.' }}
+            </div>
+            <div>
+                <x-filament::button size="xs" :color="$teb['sayi'] > 0 ? 'accent' : 'gray'" icon="heroicon-o-check-badge" tag="a" :href="$teb['url']">
+                    İncele ve Onayla
+                </x-filament::button>
+            </div>
+        </div>
+
+        {{-- 4. Yaklaşan Tarihler (30 Gün — KVKK Güvenli: Sadece Sayı/Tarih) --}}
+        <div style="{{ $kart }};border-left:4px solid {{ $yak['toplam'] > 0 ? '#D97706' : '#334155' }};display:flex;flex-direction:column;justify-content:space-between;gap:.45rem">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:.5rem">
+                <div style="{{ $etiket }}">Yaklaşan Tarihler (30 Gün)</div>
+                @if ($yak['en_yakin_tarih'])
+                    <span style="font-size:.72rem;font-weight:600;color:#64748B">En yakın: {{ $yak['en_yakin_tarih'] }}</span>
+                @endif
+            </div>
+            <div style="font-size:1.85rem;font-weight:800;line-height:1.1;color:{{ $yak['toplam'] > 0 ? '#D97706' : '#0F172A' }}">{{ $yak['toplam'] }}</div>
+            <div style="font-size:.75rem;color:#64748B">
+                Periyodik: <strong style="color:#334155">{{ $yak['periyodik'] }}</strong> ·
+                Eğitim: <strong style="color:#334155">{{ $yak['egitim'] }}</strong> ·
+                Muayene: <strong style="color:#334155">{{ $yak['muayene'] }}</strong>
+            </div>
+            <div style="display:flex;gap:.75rem;flex-wrap:wrap">
+                <a href="{{ $yak['teknik_url'] }}" style="font-size:.76rem;font-weight:600;color:#334155;text-decoration:none">Teknik Takip →</a>
+                <a href="{{ $yak['egitim_saglik_url'] }}" style="font-size:.76rem;font-weight:600;color:#334155;text-decoration:none">Eğitim &amp; Muayene →</a>
+            </div>
+        </div>
+    </div>
+
+    {{-- KOMPAKT İŞYERİ SAYILARI --}}
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.75rem">
-        @foreach ([['Aktif çalışan', $oz['calisan'], '#2563EB'], ['Evrak', $oz['evrak'], '#0F172A'], ['Aktif iş izni', $oz['aktif_izin'], '#16A34A']] as [$ad, $sayi, $renk])
-            <div style="{{ $kart }};border-left:4px solid {{ $renk }}">
-                <div style="font-size:.75rem;color:#64748B;font-weight:600">{{ $ad }}</div>
-                <div style="font-size:1.6rem;font-weight:800;color:{{ $renk }}">{{ $sayi }}</div>
+        @foreach ([['Aktif çalışan', $oz['calisan'], '#334155'], ['Evrak', $oz['evrak'], '#0F172A'], ['Aktif iş izni', $oz['aktif_izin'], '#059669']] as [$ad, $sayi, $renk])
+            <div style="{{ $kart }};border-left:4px solid {{ $renk }};padding:.7rem 1rem">
+                <div style="font-size:.73rem;color:#64748B;font-weight:600">{{ $ad }}</div>
+                <div style="font-size:1.35rem;font-weight:800;color:{{ $renk }}">{{ $sayi }}</div>
             </div>
         @endforeach
     </div>
@@ -137,15 +225,15 @@
                                 ⏳ {{ $kanitZamani ? $kanitZamani.' tarihinde kanıt gönderildi' : 'Kanıt gönderildi' }} — İSG uzmanı onayı bekleniyor.
                             </div>
                         @elseif (! empty($b->isveren_ret_gecmisi))
-                            @php $sonRet = end($b->isveren_ret_gecmisi); @endphp
+                            @php $sonRet = collect($b->isveren_ret_gecmisi)->last(); @endphp
                             <div style="font-size:.75rem;color:#dc2626;font-weight:600;margin-top:.2rem">
                                 ↩ Uzman Revizyon Talebi ({{ $sonRet['tarih'] ?? '' }}): {{ $sonRet['neden'] ?? '' }}
                             </div>
                         @endif
                     </div>
                     @if ($b->isverenKanitYukleyebilirMi())
-                        <x-filament::button size="sm" :color="$b->reddedildiMi() ? 'warning' : 'primary'" icon="heroicon-o-arrow-up-tray" wire:click="mountAction('dofKanitGonder', { id: {{ $b->id }} })">
-                            {{ $b->reddedildiMi() ? 'Yeni Kanıt Gönder' : 'Kapanış Kanıtı Gönder' }}
+                        <x-filament::button size="sm" :color="$b->reddedildiMi() ? 'warning' : 'accent'" icon="heroicon-o-camera" wire:click="mountAction('dofKanitGonder', { id: {{ $b->id }} })">
+                            {{ $b->reddedildiMi() ? 'Yeni Kanıt Gönder' : 'Giderildi — Uzman Onayına Gönder' }}
                         </x-filament::button>
                     @endif
                 </div>

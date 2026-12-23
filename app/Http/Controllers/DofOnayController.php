@@ -60,20 +60,18 @@ class DofOnayController extends Controller
 
         $veri = $request->validate([
             'photo' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
-            'employer_note' => ['required', 'string', 'min:5', 'max:2000'],
+            'employer_note' => ['nullable', 'string', 'max:2000'],
         ], [
             'photo.required' => 'Düzeltme kanıtı fotoğrafı zorunludur.',
             'photo.mimes' => 'Yalnızca JPG, PNG veya WEBP formatında fotoğraf yüklenebilir.',
             'photo.max' => 'Fotoğraf boyutu en fazla 5 MB olabilir.',
-            'employer_note.required' => 'Yapılan düzeltme açıklaması zorunludur.',
-            'employer_note.min' => 'Açıklama en az 5 karakter olmalıdır.',
         ]);
 
         $guncel = DofOnayServisi::isverenKanitGonder(
             $bulgu,
             $hesap,
             $request->file('photo'),
-            (string) $veri['employer_note'],
+            (string) ($veri['employer_note'] ?? ''),
         );
 
         return response()->json([

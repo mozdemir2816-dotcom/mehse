@@ -55,14 +55,12 @@ final class DofOnayServisi
         SahaBulgusu $bulgu,
         IsyeriHesabi $hesap,
         UploadedFile $foto,
-        string $aciklama,
+        string $aciklama = '',
     ): SahaBulgusu {
         abort_unless($hesap->aktif && (int) $bulgu->firma_id === (int) $hesap->firma_id, 403, 'Bu DÖF kaydına erişim yetkiniz yok.');
         abort_if($bulgu->kapaliMi(), 403, 'Kapatılmış (CLOSED) DÖF kaydına yeni kanıt yüklenemez.');
         abort_if($bulgu->onayBekliyorMu(), 403, 'Bu DÖF zaten İSG Uzmanı onayında (Onay Bekliyor); sonuçlanmadan yeni yükleme yapılamaz.');
         abort_unless($bulgu->isverenKanitYukleyebilirMi(), 403, 'Bu durumdaki DÖF kaydına kanıt yüklenemez.');
-
-        abort_if(mb_strlen(trim($aciklama)) < 5, 422, 'Yapılan düzeltme açıklaması en az 5 karakter olmalıdır.');
 
         $klasor = self::OZEL_KLASOR.'/'.$bulgu->firma_id.'/'.$bulgu->id;
         $yeniYol = Storage::disk(self::OZEL_DISK)->putFile($klasor, $foto);
@@ -79,7 +77,7 @@ final class DofOnayServisi
         SahaBulgusu $bulgu,
         IsyeriHesabi|\App\Models\Calisan $hesap,
         string $yeniYol,
-        string $aciklama,
+        string $aciklama = '',
         ?string $gonderenAdi = null,
     ): SahaBulgusu {
         abort_unless(($hesap->aktif ?? true) && (int) $bulgu->firma_id === (int) $hesap->firma_id, 403, 'Bu DÖF kaydına erişim yetkiniz yok.');
@@ -89,12 +87,12 @@ final class DofOnayServisi
         abort_unless(str_starts_with($yeniYol, self::OZEL_KLASOR.'/'.$bulgu->firma_id.'/'), 403, 'Geçersiz kanıt dosyası konumu.');
 
         $not = trim($aciklama);
-        abort_if(mb_strlen($not) < 5, 422, 'Yapılan düzeltme açıklaması en az 5 karakter olmalıdır.');
+        $notDeger = $not !== '' ? mb_substr($not, 0, 2000) : null;
 
         $eskiYol = $bulgu->employer_proof_photo_path;
         $gonderen = trim((string) $gonderenAdi) ?: ($hesap->ad_soyad ?: ($hesap->eposta ?? 'Firma yetkilisi'));
 
-        $guncel = DB::transaction(function () use ($bulgu, $gonderen, $yeniYol, $not): SahaBulgusu {
+        $guncel = DB::transaction(function () use ($bulgu, $gonderen, $yeniYol, $notDeger): SahaBulgusu {
             $kilitli = SahaBulgusu::query()->lockForUpdate()->findOrFail($bulgu->id);
             abort_unless($kilitli->isverenKanitYukleyebilirMi(), 403, 'DÖF durumu kanıt yüklemeye uygun değil.');
 
@@ -102,12 +100,12 @@ final class DofOnayServisi
             $kilitli->update([
                 'durum' => SahaBulgusu::STATUS_PENDING_APPROVAL,
                 'employer_proof_photo_path' => $yeniYol,
-                'employer_note' => $not,
+                'employer_note' => $notDeger,
                 'submitted_for_approval_at' => $simdi,
                 'rejection_reason' => null,
                 'isveren_kapanis_talebi_at' => $simdi,
                 'isveren_kapanis_gonderen' => $gonderen,
-                'isveren_kapanis_notu' => $not,
+                'isveren_kapanis_notu' => $notDeger,
             ]);
 
             return $kilitli->fresh();

@@ -10,6 +10,7 @@ use App\Models\Teblig;
 use App\Support\CalisanDosyasiUretici;
 use App\Support\CalisanListesiUretici;
 use App\Support\FirmaEvrakZipUretici;
+use App\Support\IsverenOzetServisi;
 use BackedEnum;
 use Carbon\CarbonInterface;
 use Filament\Actions\Action;
@@ -68,6 +69,13 @@ class IsyeriEvraklari extends Page
         return FirmaEvrakZipUretici::liste($this->firma);
     }
 
+    /** @return array<string, mixed> */
+    #[Computed]
+    public function portalOzeti(): array
+    {
+        return IsverenOzetServisi::hesapla($this->firma);
+    }
+
     /** @return array<string, int> */
     #[Computed]
     public function ozet(): array
@@ -116,20 +124,17 @@ class IsyeriEvraklari extends Page
             ->get();
     }
 
-    /** İşveren DÖF kapanış kanıtı gönderir — doğrudan kapatmaz, İGU onayına düşer (F1). */
+    /** İşveren DÖF kapanış kanıtı gönderir — doğrudan kapatmaz, İGU onayına (PENDING_APPROVAL) düşer. */
     public function dofKanitGonderAction(): Action
     {
         return Action::make('dofKanitGonder')
-            ->modalHeading('DÖF Kapanış Kanıtı Gönder')
-            ->modalDescription('Uygunsuzluğu giderdiğinize dair fotoğraf veya belge yükleyin. İSG uzmanınız doğrulayıp onayladıktan sonra DÖF kapatılacaktır.')
-            ->modalSubmitActionLabel('Uzman Onayına Gönder')
+            ->modalHeading('Giderildi — Uzman Onayına Gönder')
+            ->modalDescription('Uygunsuzluğun giderildiğini gösteren fotoğrafı kameradan veya galeriden yükleyin. İSG uzmanınız inceleyip onayladıktan sonra DÖF kapatılacaktır.')
+            ->modalSubmitActionLabel('Giderildi — Uzman Onayına Gönder')
             ->schema([
-                TextInput::make('gonderen')->label('Adınız Soyadınız / Göreviniz')->required()->maxLength(150),
-                Textarea::make('not')->label('Yapılan Düzeltici İşlem')->rows(3)->required(),
-                // [O1 · 10.12.2026] Eski akış kanıtı herkese açık diske yazıp kaydı "devam_ediyor" yapıyordu;
-                // artık DÖF sayfasıyla aynı tek akış: gizli disk + Onay Bekliyor + uzmana bildirim.
                 FileUpload::make('dosya')
-                    ->label('Kapanış Kanıtı Fotoğrafı')
+                    ->label('Kanıt Fotoğrafı (JPG / PNG / WEBP, maks. 5 MB)')
+                    ->helperText('Mobil cihazlarda doğrudan kamera veya galeri ile çekim yapabilirsiniz.')
                     ->disk(\App\Support\DofOnayServisi::OZEL_DISK)
                     ->directory(fn () => \App\Support\DofOnayServisi::OZEL_KLASOR.'/'.$this->firma->id.'/isyeri')
                     ->visibility('private')
@@ -137,18 +142,26 @@ class IsyeriEvraklari extends Page
                     ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
                     ->maxSize(5120)
                     ->required(),
+                Textarea::make('not')
+                    ->label('Kısa Açıklama Notu (İsteğe bağlı)')
+                    ->placeholder('Örn: Korkuluk takıldı, uyarı levhası asıldı.')
+                    ->rows(3)
+                    ->maxLength(2000),
+                TextInput::make('gonderen')
+                    ->label('Gönderen Yetkili (İsteğe bağlı)')
+                    ->default(fn (): string => (string) (Filament::auth()->user()?->ad_soyad ?? ''))
+                    ->maxLength(150),
             ])
             ->action(function (array $data, array $arguments): void {
                 $hesap = Filament::auth()->user();
                 abort_unless($hesap instanceof IsyeriHesabi && $hesap->aktif, 403);
 
-                $bulgu = SahaBulgusu::query()
-                    ->where('firma_id', $this->firma->id)
-                    ->find((int) ($arguments['id'] ?? 0));
+                $bulgu = SahaBulgusu::query()->find((int) ($arguments['id'] ?? 0));
+                abort_unless($bulgu && (int) $bulgu->firma_id === (int) $hesap->firma_id, 403, 'Bu DÖF kaydına erişim yetkiniz yok.');
 
-                if (! $bulgu || ! $bulgu->isverenKanitYukleyebilirMi()) {
+                if (! $bulgu->isverenKanitYukleyebilirMi()) {
                     Notification::make()
-                        ->title($bulgu?->onayBekliyorMu() ? 'Bu DÖF zaten uzman onayında' : 'Kanıt yüklenebilecek açık bulgu bulunamadı')
+                        ->title($bulgu->onayBekliyorMu() ? 'Bu DÖF zaten uzman onayında' : 'Kanıt yüklenebilecek açık bulgu bulunamadı')
                         ->danger()
                         ->send();
 
@@ -159,11 +172,11 @@ class IsyeriEvraklari extends Page
                     $bulgu,
                     $hesap,
                     (string) $data['dosya'],
-                    (string) $data['not'],
+                    (string) ($data['not'] ?? ''),
                     (string) ($data['gonderen'] ?? ''),
                 );
 
-                unset($this->acikBulgular);
+                unset($this->acikBulgular, $this->portalOzeti);
                 Notification::make()
                     ->title('Kanıt İSG uzmanınıza iletildi')
                     ->body($bulgu->bulgu_no.' Onay Bekliyor durumuna alındı; uzmanınıza bildirim gönderildi.')

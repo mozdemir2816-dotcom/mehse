@@ -69,11 +69,15 @@ class IsyeriPanelProvider extends PanelProvider
                 NavigationGroup::make('4. Eğitim ve Sağlık')->collapsible(),
                 NavigationGroup::make('5. Tebliğ ve Raporlama')->collapsible(),
             ])
-            // Pano teması (13.11.2026): admin paneliyle aynı dil; mavi ölçek tema-pano.css'te ezilir.
+            // Hibrit kurumsal tema (Tema 1 lacivert + Tema 3 arduvaz & İSG turuncusu).
             ->colors([
-                'primary' => Color::Blue,
+                'primary' => Color::hex('#334155'),
+                'accent' => Color::hex('#EA580C'),
+                'warning' => Color::hex('#D97706'),
+                'danger' => Color::hex('#DC2626'),
+                'success' => Color::hex('#059669'),
             ])
-            ->font('IBM Plex Sans', provider: GoogleFontProvider::class)
+            ->font('Inter', provider: GoogleFontProvider::class)
             ->renderHook(
                 PanelsRenderHook::HEAD_START,
                 fn (): HtmlString => new HtmlString('<script>document.documentElement.dataset.mehseTema="pano"</script>'),

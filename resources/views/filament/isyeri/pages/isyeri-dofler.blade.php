@@ -134,10 +134,10 @@
                                         </div>
                                         <div>
                                             <label style="display:block;font-size:.75rem;font-weight:600;color:#334155;margin-bottom:.25rem">
-                                                Yapılan Düzeltme Açıklaması *
+                                                Kısa Açıklama Notu (İsteğe bağlı)
                                             </label>
                                             <textarea wire:model="kanitNot.{{ $b->id }}" rows="2"
-                                                      placeholder="Örn: Koruyucu kapak monte edildi, topraklama ölçümü tamamlandı."
+                                                      placeholder="Örn: Korkuluk takıldı, uyarı levhası asıldı."
                                                       style="width:100%;font-size:.8rem;padding:.45rem .6rem;border:1px solid #CBD5E1;border-radius:.45rem;background:#FFFFFF"></textarea>
                                             @error("kanitNot.{$b->id}")
                                                 <div style="color:#DC2626;font-size:.74rem;margin-top:.2rem">{{ $message }}</div>
@@ -145,8 +145,8 @@
                                         </div>
                                     </div>
                                     <div style="margin-top:.6rem">
-                                        <x-filament::button size="sm" color="warning" icon="heroicon-o-paper-airplane" wire:click="kanitGonder({{ $b->id }})" wire:loading.attr="disabled">
-                                            Düzeltme Kanıtı Yükle ve Onaya Gönder
+                                        <x-filament::button size="sm" color="accent" icon="heroicon-o-paper-airplane" wire:click="kanitGonder({{ $b->id }})" wire:loading.attr="disabled">
+                                            Giderildi — Uzman Onayına Gönder
                                         </x-filament::button>
                                     </div>
                                 </div>

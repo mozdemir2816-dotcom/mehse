@@ -121,21 +121,19 @@ class IsyeriDofler extends Page
 
         $this->validate([
             "kanitFoto.{$bulguId}" => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
-            "kanitNot.{$bulguId}" => ['required', 'string', 'min:5', 'max:2000'],
+            "kanitNot.{$bulguId}" => ['nullable', 'string', 'max:2000'],
         ], [
             "kanitFoto.{$bulguId}.required" => 'Düzeltme kanıtı fotoğrafı zorunludur.',
             "kanitFoto.{$bulguId}.image" => 'Yüklenen dosya geçerli bir fotoğraf olmalıdır.',
             "kanitFoto.{$bulguId}.mimes" => 'Yalnızca JPG, PNG veya WEBP formatında fotoğraf yüklenebilir.',
             "kanitFoto.{$bulguId}.max" => 'Fotoğraf boyutu en fazla 5 MB olabilir.',
-            "kanitNot.{$bulguId}.required" => 'Yapılan düzeltme açıklaması zorunludur.',
-            "kanitNot.{$bulguId}.min" => 'Açıklama en az 5 karakter olmalıdır.',
         ]);
 
         DofOnayServisi::isverenKanitGonder(
             $bulgu,
             $hesap,
             $this->kanitFoto[$bulguId],
-            (string) $this->kanitNot[$bulguId],
+            (string) ($this->kanitNot[$bulguId] ?? ''),
         );
 
         unset(

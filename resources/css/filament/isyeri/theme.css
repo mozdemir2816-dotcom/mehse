@@ -48,31 +48,31 @@ html[data-mehse-tema="pano"] {
 
     .fi-topbar-item.fi-active .fi-topbar-item-btn,
     .fi-topbar-item.fi-active > a {
-        background: #EFF6FF !important;
-        box-shadow: inset 0 -2px 0 #2563EB;
+        background: #F1F5F9 !important;
+        box-shadow: inset 0 -2px 0 #EA580C;
     }
 
     .fi-topbar-item.fi-active .fi-topbar-item-label,
     .fi-topbar-item.fi-active .fi-icon {
-        color: #1D4ED8 !important;
+        color: #0F172A !important;
         font-weight: 600;
     }
 
     .portal-brand-tag {
-        background: #EFF6FF;
-        color: #1D4ED8;
-        border: 1px solid #BFDBFE;
+        background: #FFF7ED;
+        color: #C2410C;
+        border: 1px solid #FDBA74;
     }
 
     .fi-user-menu-trigger .fi-avatar {
-        background: #2563EB !important;
+        background: #EA580C !important;
         color: #FFFFFF !important;
     }
 }
 
-/* Giriş ekranı tanıtım paneli — Modern Kurumsal SaaS: derin lacivert + kraliyet mavisi vurgu. */
+/* Giriş ekranı tanıtım paneli — Kurumsal Lacivert + İSG Turuncusu. */
 .portal-giris--pano {
     --pg-from: #0F172A;
-    --pg-to: #1E3A8A;
-    --pg-vurgu: #3B82F6;
+    --pg-to: #1E293B;
+    --pg-vurgu: #EA580C;
 }

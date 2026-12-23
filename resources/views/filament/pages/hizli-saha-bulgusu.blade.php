@@ -436,7 +436,7 @@
                                                     Onayla ve Kapat
                                                 </x-filament::button>
                                                 <x-filament::button size="xs" color="danger" outlined icon="heroicon-o-x-circle" wire:click="mountAction('isverenKanitReddet', { id: {{ $b->id }} })">
-                                                    Reddet / Tekrar Düzeltme İste
+                                                    Eksik — Yeniden Aç / Reddet
                                                 </x-filament::button>
                                             </div>
                                         </div>
@@ -445,7 +445,7 @@
                                             <strong>✕ Reddedildi:</strong> {{ \Illuminate\Support\Str::limit((string) $b->rejection_reason, 90) }}
                                         </div>
                                     @elseif (! empty($b->isveren_ret_gecmisi))
-                                        @php $sonRet = end($b->isveren_ret_gecmisi); @endphp
+                                        @php $sonRet = collect($b->isveren_ret_gecmisi)->last(); @endphp
                                         <div style="font-size:.71rem;color:var(--mt-tehlike-koyu, #b91c1c);margin-bottom:.25rem">
                                             ↩ Son ret ({{ $sonRet['tarih'] ?? '' }}): {{ \Illuminate\Support\Str::limit((string) ($sonRet['neden'] ?? ''), 70) }}
                                         </div>
