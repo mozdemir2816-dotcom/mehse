@@ -156,7 +156,7 @@ class IsyeriDurumu
             'İş güvenliği uzmanı / İşyeri hekimi', fn () => EgitimYenilemeTakibi::getUrl(['firma' => $firma->id]));
 
         // 7. Sağlık gözetimi (yalnız sayı)
-        $sg = collect(SaglikGozetimi::query()->where('firma_id', $firma->id)->value('satirlar') ?? []);
+        $sg = \App\Support\PasifCalisanlar::icin($firma->id)->suz(SaglikGozetimi::query()->where('firma_id', $firma->id)->value('satirlar') ?? [], $firma->id);
         [$g, $y] = $sayac($sg->pluck('sonraki_tarih')->filter()->map(fn ($t) => static::tarih($t))->filter());
         $ekle('Sağlık gözetimi', $durumBul($sg->isNotEmpty(), $g, $y),
             $sg->count().' muayene kaydı; '.$g.' gecikmiş, '.$y.' yaklaşan. Kişisel sağlık detayı gösterilmez.',
@@ -328,7 +328,7 @@ class IsyeriDurumu
         }
 
         // Sağlık: tarih başına toplu, ad / tetkik yok
-        collect(SaglikGozetimi::query()->where('firma_id', $firma->id)->value('satirlar') ?? [])
+        \App\Support\PasifCalisanlar::icin($firma->id)->suz(SaglikGozetimi::query()->where('firma_id', $firma->id)->value('satirlar') ?? [], $firma->id)
             ->pluck('sonraki_tarih')->filter()->countBy()
             ->each(fn (int $adet, string $t) => $ekle('Sağlık', 'Periyodik muayene', $adet.' kişi', static::tarih($t), 'İşyeri hekimi', fn () => SaglikGozetimiSayfasi::getUrl(['firma' => $firma->id])));
 
@@ -369,7 +369,7 @@ class IsyeriDurumu
     /** Göstergeler (isgsuite alt kartlar). */
     public static function gostergeler(Firma $firma): array
     {
-        $sg = collect(SaglikGozetimi::query()->where('firma_id', $firma->id)->value('satirlar') ?? []);
+        $sg = \App\Support\PasifCalisanlar::icin($firma->id)->suz(SaglikGozetimi::query()->where('firma_id', $firma->id)->value('satirlar') ?? [], $firma->id);
         $rd = RiskDegerlendirmesi::query()->where('firma_id', $firma->id)->latest('id')->first();
 
         return [

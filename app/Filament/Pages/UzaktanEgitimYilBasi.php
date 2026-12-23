@@ -8,6 +8,7 @@ use App\Models\Firma;
 use App\Models\UzaktanEgitimFirmaAyari;
 use App\Support\YilBasiTopluEgitim;
 use BackedEnum;
+use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -145,6 +146,20 @@ class UzaktanEgitimYilBasi extends Page
      * Seçili iki paketin içeriğini uzmanın TÜM firmaları için tek seferde onaylar (Firma Ayarları'ndaki
      * onayla aynı kayıt; eğitimi verenler boşsa belge firmanın İGU / hekim bilgisini kullanır).
      */
+    public function topluOnayVerAction(): Action
+    {
+        return Action::make('topluOnayVer')
+            ->label('Tüm firmalara içerik onayı ver')
+            ->icon('heroicon-o-shield-check')
+            ->color('warning')
+            ->size('sm')
+            ->requiresConfirmation()
+            ->modalHeading('Tüm firmalara içerik onayı')
+            ->modalDescription("Seçili iki paketin eğitim içeriğini inceledim; TÜM firmalarım için içerik onayı verilsin mi? (Firma Ayarları'ndaki onayla aynıdır.)")
+            ->modalSubmitActionLabel('Onay ver')
+            ->action(fn () => $this->topluOnayVer());
+    }
+
     public function topluOnayVer(): void
     {
         $paketler = array_filter([$this->temelPaket, $this->yenilemePaketi]);

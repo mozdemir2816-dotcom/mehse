@@ -187,7 +187,9 @@ Route::get('/teftis/{token}/denetim-zip', [\App\Http\Controllers\MufettisTeftisC
 Route::get('/teftis/{token}/pdf/{anahtar}', [\App\Http\Controllers\MufettisTeftisController::class, 'pdfIndir'])
     ->where('token', '[A-Za-z0-9]{20,64}')->where('anahtar', '[A-Za-z0-9\\\\_:.-]+')->middleware('throttle:40,1')->name('mufettis.teftis.pdf');
 
-// Canlı (Senkron) Eğitim Oturumu sınav ve >=70 puan QR sertifika (E5).
+// Canlı (Senkron) Eğitim Oturumu sınav ve >=60 puan QR sertifika (E5).
+Route::get('/canli-egitim-dogrula/{kod}', [\App\Http\Controllers\CanliEgitimController::class, 'dogrula'])
+    ->where('kod', '[A-Za-z0-9]{8,32}')->middleware('throttle:60,1')->name('canli-egitim.dogrula');
 Route::get('/canli-egitim/{token}', [\App\Http\Controllers\CanliEgitimController::class, 'goster'])
     ->where('token', '[A-Za-z0-9]{20,64}')->middleware('throttle:60,1')->name('canli-egitim.form');
 Route::post('/canli-egitim/{token}', [\App\Http\Controllers\CanliEgitimController::class, 'sinavGonder'])

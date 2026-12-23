@@ -45,7 +45,7 @@
             <x-slot name="heading">{{ $yil }} Yılı Özeti</x-slot>
             <x-slot name="description">Değerler formdaki güncel verilere göre anlık hesaplanır; kalıcı olması için “Kaydet”.</x-slot>
 
-            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.6rem">
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(max(150px,calc(25% - .6rem)),1fr));gap:.6rem">
                 @foreach ([
                     ['Hesaba Dahil Kaza', $ozet['kaza_sayisi'] ?? 0],
                     ['Kayıp Zamanlı Kaza', $ozet['kayip_zamanli'] ?? 0],

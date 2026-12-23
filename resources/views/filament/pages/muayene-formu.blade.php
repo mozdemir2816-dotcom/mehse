@@ -273,6 +273,7 @@
             @if ($sonucKanaati === 'sartli_uygun')
                 <textarea wire:model="sartAciklamasi" rows="2" placeholder="Şart açıklaması (örn: gece vardiyasında çalışamaz)"
                     style="width:100%;margin-top:.75rem;padding:.5rem .7rem;border-radius:.4rem;border:1px solid rgb(107 114 128 / .3);background:transparent;font-family:inherit;font-size:.82rem"></textarea>
+                <div style="margin-top:.3rem;font-size:.75rem;color:var(--mt-uyari, #b45309)">Bu metin işverene giden kanaat belgesine basılır. Tanı, tetkik sonucu veya özel sağlık verisi yazmayınız.</div>
             @endif
 
             <div style="display:grid;grid-template-columns:1fr auto;gap:.5rem;align-items:end;margin-top:1rem;max-width:420px">

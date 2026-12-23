@@ -52,11 +52,14 @@ class HekimOzetWidget extends Widget
         $kalemler = collect();
 
         if ($firmaIdleri !== []) {
+            $pasifler = \App\Support\PasifCalisanlar::icin($firmaIdleri);
+
             MuayeneFormuModel::query()
                 ->whereIn('firma_id', $firmaIdleri)
                 ->whereNotNull('onerilen_kontrol_tarihi')
                 ->orderBy('onerilen_kontrol_tarihi')
                 ->get(['id', 'firma_id', 'calisan_id', 'calisan_ad_soyad', 'muayene_turu', 'muayene_tarihi', 'onerilen_kontrol_tarihi', 'sonuc_kanaati'])
+                ->reject(fn (MuayeneFormuModel $m) => $pasifler->mi($m->firma_id, $m->calisan_id, $m->calisan_ad_soyad))
                 ->each(function (MuayeneFormuModel $m) use ($bugun, $firmaMap, $kalemler): void {
                     $sonraki = Carbon::parse($m->onerilen_kontrol_tarihi)->startOfDay();
                     $kalan = (int) $bugun->diffInDays($sonraki, false);
@@ -77,8 +80,8 @@ class HekimOzetWidget extends Widget
             SaglikGozetimiModel::query()
                 ->whereIn('firma_id', $firmaIdleri)
                 ->get(['firma_id', 'satirlar'])
-                ->each(function (SaglikGozetimiModel $g) use ($bugun, $firmaMap, $kalemler): void {
-                    foreach (($g->satirlar ?? []) as $s) {
+                ->each(function (SaglikGozetimiModel $g) use ($bugun, $firmaMap, $kalemler, $pasifler): void {
+                    foreach ($pasifler->suz($g->satirlar ?? [], (int) $g->firma_id) as $s) {
                         if (! is_array($s) || empty($s['sonraki_tarih'])) {
                             continue;
                         }

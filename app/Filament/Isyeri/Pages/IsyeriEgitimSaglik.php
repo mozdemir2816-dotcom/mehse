@@ -102,12 +102,14 @@ class IsyeriEgitimSaglik extends Page
         ];
 
         $gorulenAnahtar = [];
+        $pasifler = \App\Support\PasifCalisanlar::icin($this->firma->id);
 
         MuayeneFormu::query()
             ->where('firma_id', $this->firma->id)
             ->latest('muayene_tarihi')
             ->latest('id')
             ->get(['id', 'calisan_id', 'calisan_ad_soyad', 'muayene_turu', 'muayene_tarihi', 'onerilen_kontrol_tarihi', 'sonuc_kanaati'])
+            ->reject(fn (MuayeneFormu $m) => $pasifler->mi($this->firma->id, $m->calisan_id, $m->calisan_ad_soyad))
             ->each(function (MuayeneFormu $m) use ($bugun, $satirlar, $kanaatEtiket, &$gorulenAnahtar): void {
                 $adAnahtar = mb_strtolower(preg_replace('/\s+/u', ' ', trim((string) $m->calisan_ad_soyad)), 'UTF-8');
                 $anahtar = $m->calisan_id ? 'id:'.$m->calisan_id : ($adAnahtar !== '' ? 'ad:'.$adAnahtar : 'm:'.$m->id);
@@ -138,7 +140,7 @@ class IsyeriEgitimSaglik extends Page
 
         // 2) Sağlık Gözetimi satırları — yalnızca ad, tür, tarih ve uygunluk (tıbbi not/değer gizli, EK-2 ile çiftlenmez)
         $gozetim = SaglikGozetimi::query()->where('firma_id', $this->firma->id)->first();
-        foreach (($gozetim?->satirlar ?? []) as $s) {
+        foreach ($pasifler->suz($gozetim?->satirlar ?? [], $this->firma->id) as $s) {
             if (! is_array($s) || empty($s['sonraki_tarih'])) {
                 continue;
             }

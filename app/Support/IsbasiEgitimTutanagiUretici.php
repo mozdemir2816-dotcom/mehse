@@ -23,6 +23,7 @@ class IsbasiEgitimTutanagiUretici
             'firma' => $t->firma,
             'canliImza' => $canliImza,
         ])->setPaper('a4');
+        PdfSayfaNo::ekle($pdf);
 
         $ad = 'isbasi-egitim-tutanagi-'.Str::slug($t->calisan_ad_soyad).'.pdf';
 

@@ -57,6 +57,7 @@ class MuayeneFormuUretici
             'firma' => $m->firma,
             'dil' => $dil === 'tr_en' ? 'tr_en' : 'tr',
         ])->setPaper('a4');
+        PdfSayfaNo::ekle($pdf);
 
         $ek = $dil === 'tr_en' ? '-tr-en' : '';
         $ad = 'hekim-kanaat-'.Str::slug($m->calisan_ad_soyad ?: 'calisan').$ek.'.pdf';

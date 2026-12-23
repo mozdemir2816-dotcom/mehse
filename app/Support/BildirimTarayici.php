@@ -307,7 +307,7 @@ class BildirimTarayici
         }
 
         // Sağlık muayenesi — yalnız sayı (klinik bilgi / ad yok)
-        $sg = collect(SaglikGozetimi::query()->where('firma_id', $firma->id)->value('satirlar') ?? [])
+        $sg = \App\Support\PasifCalisanlar::icin($firma->id)->suz(SaglikGozetimi::query()->where('firma_id', $firma->id)->value('satirlar') ?? [], $firma->id)
             ->pluck('sonraki_tarih')->filter()->map(fn ($t) => static::tarih($t))->filter();
         $sgUrl = static::url(fn () => SaglikGozetimiSayfasi::getUrl(['firma' => $firma->id]));
         $sgGecmis = $sg->filter(fn (Carbon $t) => $t->lt($bugun));

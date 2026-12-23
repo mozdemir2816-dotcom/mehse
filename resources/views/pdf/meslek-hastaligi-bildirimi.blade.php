@@ -108,6 +108,12 @@
         <strong>TIBBİ GİZLİLİK (6331 SK m.15/5 &amp; 6698 KVKK m.6):</strong> Bu bildirimdeki tıbbi tanı ve sağlık bilgileri gizlidir; yalnızca yetkili sağlık birimi ve SGK/resmi mercilerce muhafaza edilir. 6331 SK m.14 gereği meslek hastalığı vakası için maruziyet ve kök neden incelemesi yapılarak düzeltici faaliyet planlanır.
     </p>
 
+@include('pdf.partials.resmi-altbilgi', [
+    'belgeNo' => $form->belge_no,
+    'firma' => $firma,
+    'sayfaNoGoster' => false,
+    'dayanak' => '6331 Sayılı Kanun m.14 ve 5510 Sayılı Kanun m.14 kapsamında düzenlenmiştir.',
+])
 </div>
 </body>
 </html>

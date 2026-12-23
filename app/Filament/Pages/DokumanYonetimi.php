@@ -146,6 +146,7 @@ class DokumanYonetimi extends Page
     public function tumu(): Collection
     {
         return ArsivDosya::query()
+            ->saglikSuzgeci(Filament::auth()->user())
             ->whereIn('firma_id', array_keys($this->firmalar))
             ->when($this->firmaId, fn ($q) => $q->where('firma_id', $this->firmaId))
             ->with('firma:id,unvan,tehlike_sinifi,calisan_sayisi')
@@ -156,7 +157,12 @@ class DokumanYonetimi extends Page
     #[Computed]
     public function haric(): array
     {
-        return KullaniciAyarlari::arsivHaric();
+        $haric = KullaniciAyarlari::arsivHaric();
+
+        // Sağlık dosyaları yetkisize gösterilmediği için "eksik belge" diye de sayılmaz.
+        return Filament::auth()->user()?->tibbiVeriGorebilirMi()
+            ? $haric
+            : array_values(array_unique([...$haric, 'saglik_raporlari']));
     }
 
     /** @return array<int, array<string, array<string, mixed>>> [firma_id][kategori] */
@@ -377,7 +383,7 @@ class DokumanYonetimi extends Page
 
     private function bul(?int $id): ?ArsivDosya
     {
-        return $id ? ArsivDosya::query()->whereIn('firma_id', array_keys($this->firmalar))->find($id) : null;
+        return $id ? ArsivDosya::query()->saglikSuzgeci(Filament::auth()->user())->whereIn('firma_id', array_keys($this->firmalar))->find($id) : null;
     }
 
     /*

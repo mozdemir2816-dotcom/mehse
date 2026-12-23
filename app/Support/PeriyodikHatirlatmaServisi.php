@@ -310,10 +310,13 @@ class PeriyodikHatirlatmaServisi
         // KVKK m.6: Sadece çalışan adı, muayene türü ve kontrol tarihi — tıbbi tanı/not KESİNLİKLE seçilmez!
         // Alıcılar: İşveren + İSG Uzmanı + Atanan İşyeri Hekimi.
         if (Schema::hasTable('muayene_formlari')) {
+            $pasifler = \App\Support\PasifCalisanlar::icin(collect($firmaIdleri)->all());
+
             MuayeneFormu::query()
                 ->whereIn('firma_id', $firmaIdleri)
                 ->whereIn(DB::raw('DATE(onerilen_kontrol_tarihi)'), array_keys($hedefTarihler))
-                ->get(['id', 'firma_id', 'calisan_ad_soyad', 'muayene_turu', 'onerilen_kontrol_tarihi'])
+                ->get(['id', 'firma_id', 'calisan_id', 'calisan_ad_soyad', 'muayene_turu', 'onerilen_kontrol_tarihi'])
+                ->reject(fn (MuayeneFormu $m) => $pasifler->mi($m->firma_id, $m->calisan_id, $m->calisan_ad_soyad))
                 ->each(function (MuayeneFormu $m) use ($firmalar, $isle): void {
                     $firma = $firmalar->get($m->firma_id);
                     if (! $firma || ! $m->onerilen_kontrol_tarihi) {

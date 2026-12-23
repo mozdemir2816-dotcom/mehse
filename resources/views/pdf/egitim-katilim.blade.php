@@ -102,7 +102,12 @@
                 @endif
             </tr>
         </table>
-        <p class="yasal">{{ $en ? '6331 Sayılı İSG Kanunu m.17 uyarınca düzenlenmiştir. / Issued pursuant to OHS Law No. 6331 Art. 17.' : '6331 Sayılı İş Sağlığı ve Güvenliği Kanunu Madde 17 uyarınca düzenlenmiştir.' }}</p>
+        @include('pdf.partials.resmi-altbilgi', [
+            'belgeNo' => $kayit->belge_no,
+            'firma' => $firma,
+            'sayfaNoGoster' => false,
+            'dayanak' => $en ? '6331 Sayılı İSG Kanunu m.17 uyarınca düzenlenmiştir. / Issued pursuant to OHS Law No. 6331 Art. 17.' : '6331 Sayılı İş Sağlığı ve Güvenliği Kanunu Madde 17 uyarınca düzenlenmiştir.',
+        ])
     </div>
 
 <div class="sayfa">
@@ -123,7 +128,10 @@
     @endphp
 
     <div class="baslik">
-        @if ($gorselLogo = \App\Support\MarkaLogosu::firmaVeyaMehseDataUri($firma))
+        @php
+            $markaLogo = \App\Support\MarkaLogosu::firmaVeyaMehseDataUri($firma);
+        @endphp
+        @if ($gorselLogo = $markaLogo === \App\Support\MarkaLogosu::logoDataUri() ? \App\Support\MarkaLogosu::ayracliLogoDataUri() : $markaLogo)
             <img src="{{ $gorselLogo }}" alt="MEHSE">
         @endif
         <h1>{{ $formBaslik }}</h1>
@@ -154,7 +162,7 @@
             <td class="e">Belge No</td><td>{{ $kayit->belge_no }}</td>
         </tr>
         <tr>
-            <td class="e">Eğitim Yeri</td><td>{{ $kayit->egitim_yeri ?: '—' }}</td>
+            <td class="e">Eğitim Yeri</td><td>{{ $kayit->egitim_yeri ?: '..............................................' }}</td>
             <td class="e">Tarih</td><td>{{ $tarihMetni }}</td>
         </tr>
         <tr>

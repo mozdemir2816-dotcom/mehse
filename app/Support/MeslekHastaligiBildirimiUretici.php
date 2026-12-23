@@ -20,6 +20,7 @@ class MeslekHastaligiBildirimiUretici
             'form' => $m,
             'firma' => $m->firma,
         ])->setPaper('a4');
+        PdfSayfaNo::ekle($pdf);
 
         $ad = 'meslek-hastaligi-bildirimi-'.Str::slug($m->calisan_ad_soyad ?: 'calisan').'.pdf';
 

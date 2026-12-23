@@ -92,6 +92,14 @@ class MarkaLogosu
     }
 
     /** Firma logosu varsa onun data URI'sini, yoksa resmî MEHSE logosu data URI'sini döndürür. */
+    /** İşaret ile "MEHSE" yazısı arasında dikey ayraç olan logo (katılım formu üst şeridi). */
+    public static function ayracliLogoDataUri(): ?string
+    {
+        $yol = self::dosyaBul('mehse-logo-ayracli.png');
+
+        return $yol ? 'data:image/png;base64,'.base64_encode((string) file_get_contents($yol)) : self::logoDataUri();
+    }
+
     public static function firmaVeyaMehseDataUri(?Firma $firma): ?string
     {
         if ($firma?->logo) {

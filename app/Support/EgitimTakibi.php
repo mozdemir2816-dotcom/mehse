@@ -58,7 +58,10 @@ class EgitimTakibi
         // 4. Bölüm yüz yüze olmadan tam temel eğitim sayılmaz.
         $katilimTc = [];
         $katilimAd = [];
-        foreach (EgitimKatilim::query()->where('firma_id', $firma->id)->where('baslik_anahtari', 'genel')->get() as $k) {
+        $oturumlar = [];   // kişi → [tarih damgası, saat]; bölünmüş oturumların saatleri toplanır
+        $formlar = EgitimKatilim::query()->where('firma_id', $firma->id)->where('baslik_anahtari', 'genel')->get()
+            ->sortBy(fn (EgitimKatilim $k) => static::katilimTarihi($k)?->timestamp ?? 0);
+        foreach ($formlar as $k) {
             if ($dorduncuYuzYuze && ($k->egitim_sekli ?? null) === 'uzaktan') {
                 continue;
             }
@@ -66,9 +69,22 @@ class EgitimTakibi
             if (! $tarih) {
                 continue;
             }
+            $saat = $k->konu_secimleri['saat'] ?? null;
+            $asgari = static::asgariSaat($firma, $k);
+            $pencere = $tarih->copy()->subMonths($sonAy)->timestamp;
             foreach ($k->belgeAlacakKatilimcilar() as $kisi) {  // katılmayan / başarısız sayılmaz
                 $tc = static::tcAnahtari($kisi['tc'] ?? null);
                 $ad = static::adAnahtari($kisi['ad_soyad'] ?? null);
+
+                // Saati boş form (elle doldurulacak) sayılır; saati yazılı form yasal süreyi doldurmalı.
+                if (is_numeric($saat)) {
+                    $anahtar = $tc !== '' ? $tc : $ad;
+                    $oturumlar[$anahtar][] = [$tarih->timestamp, (float) $saat];
+                    $toplam = array_sum(array_map(fn (array $o) => $o[0] >= $pencere ? $o[1] : 0, $oturumlar[$anahtar]));
+                    if ($toplam < $asgari) {
+                        continue;
+                    }
+                }
                 if ($tc !== '' && (! isset($katilimTc[$tc]) || $tarih->gt($katilimTc[$tc]))) {
                     $katilimTc[$tc] = $tarih;
                 }
@@ -193,6 +209,28 @@ class EgitimTakibi
                 'tekrar_nedeni' => $tekrarNedenleri ? implode(' · ', $tekrarNedenleri) : null,
             ];
         });
+    }
+
+    /** Formun sayılması için gereken ders saati (Yön. m.11: ilk 8/12/16, tekrar 8; uzaktan/karma oturumda o kısmın payı). */
+    public static function asgariSaat(Firma $firma, EgitimKatilim $k): int
+    {
+        $tur = $k->egitim_turu === 'tekrar' ? 'tekrar' : 'ilk';
+
+        if (in_array($k->egitim_sekli, ['uzaktan', 'karma'], true)) {
+            $dagilim = YillikEgitimPlanlayici::bolumDagilimi($firma, 'karma_lms');
+
+            return (int) round($k->egitim_sekli === 'uzaktan' ? $dagilim["{$tur}_online"] : $dagilim["{$tur}_yuz_yuze"]);
+        }
+
+        if ($tur === 'tekrar') {
+            return 8;
+        }
+
+        return match ($firma->tehlike_sinifi) {
+            'cok_tehlikeli' => 16,
+            'tehlikeli' => 12,
+            default => 8,
+        };
     }
 
     /** Katılım formunun eğitim tarihi — gün tarihlerinin sonuncusu, yoksa belge tarihi. */

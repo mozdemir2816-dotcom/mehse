@@ -56,9 +56,7 @@ class EgitimKatilimUretici
         $belgeNo = (string) $kayit->belge_no;
 
         $canvas->page_script(function (int $pageNumber, int $pageCount) use ($canvas, $font, $belgeNo): void {
-            if ($pageCount > 1) {
-                $canvas->text($canvas->get_width() - 132, $canvas->get_height() - 11, "{$belgeNo} · Sayfa {$pageNumber} / {$pageCount}", $font, 6.5, [0.45, 0.45, 0.45]);
-            }
+            $canvas->text($canvas->get_width() - 132, $canvas->get_height() - 8, "{$belgeNo} · Sayfa {$pageNumber} / {$pageCount}", $font, 6, [0.45, 0.45, 0.45]);
         });
 
         return response()->streamDownload(fn () => print ($pdf->output()), $ad);

@@ -90,6 +90,12 @@
         Çalışanların İSG Eğitimlerinin Usul ve Esasları Hakkında Yönetmelik (RG 02.04.2026 / 33212, m.7) gereğince işe başlama eğitimi fiilen çalışmaya başlamadan önce en az 2 saat uygulamalı ve yüz yüze verilmiş olup temel eğitim süresinden sayılmaz.
     </p>
 
+@include('pdf.partials.resmi-altbilgi', [
+    'belgeNo' => \App\Support\BelgeNo::uret('IET', $tutanak->belge_tarihi ?? $tutanak->created_at, $tutanak->id),
+    'firma' => $firma,
+    'sayfaNoGoster' => false,
+    'dayanak' => 'Çalışanların İSG Eğitimlerinin Usul ve Esasları Hakkında Yönetmelik m.7 kapsamında düzenlenmiştir.',
+])
 </div>
 </body>
 </html>

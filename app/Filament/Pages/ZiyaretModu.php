@@ -243,7 +243,7 @@ class ZiyaretModu extends Page
         $bugun = Carbon::today()->toDateString();
 
         return [
-            'arsiv' => ArsivDosya::query()->where('firma_id', $this->firma->id)->whereDate('created_at', $bugun)->get(),
+            'arsiv' => ArsivDosya::query()->saglikSuzgeci(\Filament\Facades\Filament::auth()->user())->where('firma_id', $this->firma->id)->whereDate('created_at', $bugun)->get(),
             'bulgu_kapanan' => SahaBulgusu::query()->where('firma_id', $this->firma->id)->whereDate('kapanis_tarihi', $bugun)->count(),
             'bulgu_yeni' => SahaBulgusu::query()->where('firma_id', $this->firma->id)->whereDate('created_at', $bugun)->count(),
             'dof_kapanan' => DofRaporu::query()->where('firma_id', $this->firma->id)->get()

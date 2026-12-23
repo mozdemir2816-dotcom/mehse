@@ -646,6 +646,7 @@ class Profilim extends Page
         }
 
         return ArsivDosya::query()
+            ->saglikSuzgeci(Filament::auth()->user())
             ->where('firma_id', $this->arsivSeciliFirmaId)
             ->whereHas('firma', fn ($q) => $q->calismaPortfoyu())
             ->latest()
@@ -871,6 +872,7 @@ class Profilim extends Page
     public function arsivDosyaSil(int $id): void
     {
         $dosya = ArsivDosya::query()
+            ->saglikSuzgeci(Filament::auth()->user())
             ->whereHas('firma', fn ($q) => $q->calismaPortfoyu())
             ->find($id);
 

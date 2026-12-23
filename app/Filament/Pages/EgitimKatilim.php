@@ -230,7 +230,7 @@ class EgitimKatilim extends Page
     #[Computed]
     public function calisanlar(): Collection
     {
-        return $this->firma?->calisanlar()->orderBy('ad_soyad')->get() ?? collect();
+        return $this->firma?->calisanlar()->where('aktif', true)->orderBy('ad_soyad')->get() ?? collect();
     }
 
     /**
@@ -832,6 +832,17 @@ class EgitimKatilim extends Page
     /** Konu dakikası / dahil durumu her değiştiğinde süreleri ve gün sayısını yeniden hesapla. */
     public function updatedIcerik(mixed $value = null, ?string $key = null): void
     {
+        // RG 02.04.2026 Md.12/3: tehlikeli / çok tehlikelide 4. bölüm uzaktan verilemez.
+        if ($this->egitimSekli === 'uzaktan' && in_array($this->firma?->tehlike_sinifi, ['tehlikeli', 'cok_tehlikeli'], true)
+            && is_string($key) && str_starts_with($key, 'isyerine_ozgu.') && str_ends_with($key, '.dahil') && $value) {
+            foreach ($this->icerik['isyerine_ozgu']['maddeler'] ?? [] as $i => $m) {
+                $this->icerik['isyerine_ozgu']['maddeler'][$i]['dahil'] = false;
+            }
+            Notification::make()->title('4. bölüm uzaktan oturumda işaretlenemez')
+                ->body('Tehlikeli ve çok tehlikeli sınıfta işe ve işyerine özgü riskler yüz yüze verilir.')
+                ->warning()->send();
+        }
+
         // Kullanıcı bir konunun "dahil" kutusunu işaretleyip/kaldırdığında o bloğun toplam süresi
         // kalan dahil konulara otomatik dağıtılır; elle dakika yazılırsa manuel değer korunur.
         if (is_string($key) && str_ends_with($key, '.dahil')) {
@@ -1316,7 +1327,14 @@ class EgitimKatilim extends Page
         $manuel = [];
         $gorevler = [];
 
+        $pasifler = \App\Support\PasifCalisanlar::icin($this->firma->id);
+
         foreach ($uyeler as $u) {
+            // Ayrılmış / pasif çalışan, grupta kalmış olsa da katılımcı olarak gelmez.
+            if ($pasifler->mi($this->firma->id, $u['calisan_id'], $u['ad_soyad'])) {
+                continue;
+            }
+
             $anahtar = EgitimTakibi::adAnahtari($u['ad_soyad']);
             $c = ($u['calisan_id'] ? $this->calisanlar->firstWhere('id', $u['calisan_id']) : null)
                 ?? $this->calisanlar->first(fn (Calisan $x) => EgitimTakibi::adAnahtari($x->ad_soyad) === $anahtar);
@@ -1505,7 +1523,7 @@ Formda yazdığınız gibi görünür; Çalışanlar sayfasından düzeltebilirs
         return 'Çalışanların İSG Eğitimleri Yön. m.11 uyarısı: '
             .$this->firma->tehlikeSinifiEtiketi()
             ." işyerinde temel eğitim toplam en az {$asgari} saat olmalıdır (girilen: {$this->dersSaati} saat). "
-            .'Kısmi / oturum bazlı eğitim tutanağı olarak kaydedebilirsiniz.';
+            .'Kısmi / oturum bazlı tutanak olarak kaydedebilirsiniz; oturumların toplamı yasal süreye ulaşmadan çalışan "eğitimli" sayılmaz.';
     }
 
     #[Computed]

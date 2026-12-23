@@ -27,6 +27,19 @@ class MeslekHastaligiBildirimi extends Page
     use \App\Filament\Concerns\SinirliErisim;
     use \App\Filament\Concerns\KaydetSecenegi;
 
+    /** KVKK m.6 & 6331 m.15/5: tanı bilgisi yalnız işyeri hekimi ve sahip hesabına açıktır. */
+    public static function canAccess(): bool
+    {
+        $user = auth()->user();
+
+        return $user instanceof \App\Models\User && $user->aktif && $user->tibbiVeriGorebilirMi();
+    }
+
+    private function tibbiYetkiSart(): void
+    {
+        abort_unless((bool) Filament::auth()->user()?->tibbiVeriGorebilirMi(), 403);
+    }
+
     protected string $view = 'filament.pages.meslek-hastaligi-bildirimi';
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-heart';
@@ -113,7 +126,7 @@ class MeslekHastaligiBildirimi extends Page
     #[Computed]
     public function calisanlar(): Collection
     {
-        return $this->firma?->calisanlar()->orderBy('ad_soyad')->get() ?? collect();
+        return $this->firma?->calisanlar()->where('aktif', true)->orderBy('ad_soyad')->get() ?? collect();
     }
 
     #[Computed]
@@ -164,6 +177,10 @@ class MeslekHastaligiBildirimi extends Page
     #[Computed]
     public function gecmisKayitlar(): Collection
     {
+        if (! Filament::auth()->user()?->tibbiVeriGorebilirMi()) {
+            return collect();
+        }
+
         return $this->firma?->meslekHastaligiBildirimleri()->latest('ogrenme_tarihi')->latest()->get() ?? collect();
     }
 
@@ -186,6 +203,8 @@ class MeslekHastaligiBildirimi extends Page
 
     private function kaydet(): ?MeslekHastaligiBildirimiModel
     {
+        $this->tibbiYetkiSart();
+
         if (! $this->firma) {
             Notification::make()->title('Önce firma seçin')->danger()->send();
 
@@ -200,7 +219,10 @@ class MeslekHastaligiBildirimi extends Page
 
         $m = $this->kayitIcin(MeslekHastaligiBildirimiModel::class, [
             'firma_id' => $this->firma->id,
-            'calisan_id' => $this->calisanHizliSecId,
+            // Yalnız seçili firmanın çalışanı bağlanabilir (ayrılmış çalışan için bildirim de mümkündür).
+            'calisan_id' => $this->calisanHizliSecId && $this->firma->calisanlar()->whereKey($this->calisanHizliSecId)->exists()
+                ? $this->calisanHizliSecId
+                : null,
             'calisan_ad_soyad' => $this->calisanAdSoyad,
             'calisan_tc' => $this->calisanTc,
             'calisan_gorevi' => $this->calisanGorevi,
@@ -262,6 +284,8 @@ class MeslekHastaligiBildirimi extends Page
 
     public function duzenle(int $id): void
     {
+        $this->tibbiYetkiSart();
+
         $m = $this->firma?->meslekHastaligiBildirimleri()->find($id);
         if (! $m) {
             return;
@@ -296,6 +320,8 @@ class MeslekHastaligiBildirimi extends Page
 
     public function gecmisPdf(int $id)
     {
+        $this->tibbiYetkiSart();
+
         $m = $this->firma?->meslekHastaligiBildirimleri()->find($id);
 
         return $m ? MeslekHastaligiBildirimiUretici::pdf($m) : null;
@@ -303,6 +329,8 @@ class MeslekHastaligiBildirimi extends Page
 
     public function gecmisSil(int $id): void
     {
+        $this->tibbiYetkiSart();
+
         $this->firma?->meslekHastaligiBildirimleri()->find($id)?->delete();
         unset($this->gecmisKayitlar);
         Notification::make()->title('Kayıt silindi')->success()->send();

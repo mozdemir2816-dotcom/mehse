@@ -142,8 +142,10 @@ class CanliPortfoyAsistani
             $yaklasan = 0;
             $ornek = [];
 
+            $pasifler = \App\Support\PasifCalisanlar::icin(collect($firmaIdler)->all());
+
             foreach (SaglikGozetimi::query()->whereIn('firma_id', $firmaIdler)->with('firma:id,unvan')->get() as $sg) {
-                foreach ((array) ($sg->satirlar ?? []) as $s) {
+                foreach ($pasifler->suz($sg->satirlar ?? [], (int) $sg->firma_id) as $s) {
                     if (empty($s['sonraki_tarih'])) {
                         continue;
                     }
@@ -152,12 +154,12 @@ class CanliPortfoyAsistani
                     if ($fark < 0) {
                         $gecen++;
                         if (count($ornek) < 6) {
-                            $ornek[] = '  - '.($s['ad_soyad'] ?? 'Çalışan')." ({$sg->firma?->unvan}) · Süresi geçti ({$t->format('d.m.Y')})";
+                            $ornek[] = '  - '.($s['calisan_adi'] ?? 'Çalışan')." ({$sg->firma?->unvan}) · Süresi geçti ({$t->format('d.m.Y')})";
                         }
                     } elseif ($fark <= 30) {
                         $yaklasan++;
                         if (count($ornek) < 6) {
-                            $ornek[] = '  - '.($s['ad_soyad'] ?? 'Çalışan')." ({$sg->firma?->unvan}) · {$fark} gün kaldı ({$t->format('d.m.Y')})";
+                            $ornek[] = '  - '.($s['calisan_adi'] ?? 'Çalışan')." ({$sg->firma?->unvan}) · {$fark} gün kaldı ({$t->format('d.m.Y')})";
                         }
                     }
                 }

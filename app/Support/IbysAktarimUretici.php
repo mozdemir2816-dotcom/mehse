@@ -38,14 +38,18 @@ class IbysAktarimUretici
                 ])->values()->all(),
             ])->all();
 
-        $saglik = SaglikGozetimi::query()->where('firma_id', $firma->id)->first();
+        // KVKK m.6: sağlık satırları yalnız tıbbi veri yetkisi olan kullanıcının paketine girer.
+        $saglik = FirmaEvrakZipUretici::tibbiVeriYetkiliMi()
+            ? SaglikGozetimi::query()->where('firma_id', $firma->id)->first()
+            : null;
+        $tcler = $saglik ? $firma->calisanlar()->pluck('tc', 'id') : collect();
         $muayeneler = collect($saglik?->satirlar ?? [])->map(fn ($s) => [
-            'ad_soyad' => $s['ad_soyad'] ?? '',
-            'tc' => $s['tc'] ?? '',
+            'ad_soyad' => $s['calisan_adi'] ?? '',
+            'tc' => (string) ($tcler[$s['calisan_id'] ?? 0] ?? ''),
             'tetkik_turu' => $s['tetkik_turu'] ?? 'periyodik',
             'tarih' => $s['tarih'] ?? null,
             'sonraki_tarih' => $s['sonraki_tarih'] ?? null,
-            'sonuc' => $s['sonuc'] ?? 'uygun',
+            'sonuc' => filled($s['sonuc'] ?? null) ? $s['sonuc'] : null,
             'rapor_no' => $s['rapor_no'] ?? null,
         ])->values()->all();
 

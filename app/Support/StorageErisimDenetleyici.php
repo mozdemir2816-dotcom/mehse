@@ -45,6 +45,13 @@ class StorageErisimDenetleyici
             return true;
         }
 
+        // KVKK m.6: Sağlık kategorisindeki arşiv dosyaları tıbbi veri yetkisi olmayana kapalıdır.
+        if (str_starts_with($temizYol, 'arsiv/')
+            && \App\Models\ArsivDosya::saglikKategorisiMi(\App\Models\ArsivDosya::query()->where('dosya_yolu', $temizYol)->value('kategori'))
+            && ! $webUser?->tibbiVeriGorebilirMi()) {
+            return false;
+        }
+
         // Oturumsuz erişim reddedilir (route middleware'e ek savunma derinliği).
         if (! $webUser && ! $isyeriHesap && ! $calisan) {
             return false;

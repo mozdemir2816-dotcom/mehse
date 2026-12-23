@@ -59,7 +59,7 @@
     // 23.11.2026: 4 saatlik yenileme paketinde kalan süre her sınıfta yüz yüze — paket türüyle hesaplanır.
     $yuzYuzeSaat = $atama->paket?->egitim_turu === 'yenileme'
         ? $atama->paket->gerekenSure((string) $tehlike, $belgeTur)['yuz_yuze_saat']
-        : ($dorduncuYuzYuze ? \App\Models\EgitimPaketi::gerekenUzaktanSure((string) $tehlike, $belgeTur)['yuz_yuze_saat'] : 0);
+        : ($dorduncuYuzYuze ? \App\Models\EgitimPaketi::gerekenUzaktanSure((string) $tehlike, $belgeTur, $belgeTur)['yuz_yuze_saat'] : 0);
     $konuNo = 0;
 @endphp
 

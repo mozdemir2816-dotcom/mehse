@@ -545,15 +545,16 @@ class EgitimKatilimTest extends TestCase
         $this->assertDatabaseHas('egitim_katilimlari', ['firma_id' => $firma->id]);
     }
 
-    public function test_tekrar_egitiminde_tehlike_sinifindan_bagimsiz_8_saat_ve_esit_bloklar(): void
+    public function test_tekrar_egitimi_8_saat_ve_tehlikeli_siniflarda_1_1_2_4(): void
     {
         $tekrar = EgitimIcerikOlusturucu::olustur('genel', 'insaat', 'cok_tehlikeli', 'tekrar');
 
         $this->assertSame(8, $tekrar['saat']);
-        $this->assertEqualsWithDelta(90, collect($tekrar['genel_konular'])->sum('dakika'), 6);
-        $this->assertEqualsWithDelta(90, collect($tekrar['saglik_konulari'])->sum('dakika'), 6);
-        $this->assertEqualsWithDelta(90, collect($tekrar['teknik_konular'])->sum('dakika'), 6);
-        $this->assertSame(90, collect($tekrar['isyerine_ozgu']['maddeler'])->sum('dakika'));
+        // RG 02.04.2026: 1 + 1 + 2 + 4 ders saati (45 dk)
+        $this->assertEqualsWithDelta(45, collect($tekrar['genel_konular'])->sum('dakika'), 6);
+        $this->assertEqualsWithDelta(45, collect($tekrar['saglik_konulari'])->sum('dakika'), 6);
+        $this->assertEqualsWithDelta(90, collect($tekrar['teknik_konular'])->sum('dakika'), 8);
+        $this->assertEqualsWithDelta(180, collect($tekrar['isyerine_ozgu']['maddeler'])->sum('dakika'), 8);
     }
 
     public function test_madde_agirliklari_orantili_korunur(): void

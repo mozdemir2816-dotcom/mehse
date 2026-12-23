@@ -191,11 +191,14 @@ class SaglikGozetimi extends Page
             'uygun_degil' => ['Uygun Değil', 'danger'],
         ];
 
+        $pasifler = \App\Support\PasifCalisanlar::icin($this->firma->id);
+
         // 1. EK-2 Muayene Formları — sadece tarih + uygunluk (klinik alanlar seçilmez!)
         \App\Models\MuayeneFormu::query()
             ->where('firma_id', $this->firma->id)
             ->latest('muayene_tarihi')
-            ->get(['id', 'calisan_ad_soyad', 'calisan_gorevi', 'muayene_turu', 'muayene_tarihi', 'onerilen_kontrol_tarihi', 'sonuc_kanaati'])
+            ->get(['id', 'calisan_id', 'calisan_ad_soyad', 'calisan_gorevi', 'muayene_turu', 'muayene_tarihi', 'onerilen_kontrol_tarihi', 'sonuc_kanaati'])
+            ->reject(fn (\App\Models\MuayeneFormu $m) => $pasifler->mi($this->firma->id, $m->calisan_id, $m->calisan_ad_soyad))
             ->each(function (\App\Models\MuayeneFormu $m) use ($bugun, $satirlar, $kanaatMap, &$gorulen): void {
                 $sonraki = $m->onerilen_kontrol_tarihi ? \Illuminate\Support\Carbon::parse($m->onerilen_kontrol_tarihi)->startOfDay() : null;
                 $kalan = $sonraki ? (int) $bugun->diffInDays($sonraki, false) : null;
@@ -219,7 +222,7 @@ class SaglikGozetimi extends Page
         // 2. Sağlık Gözetimi satırları — sadece tarih + uygunluk (EK-2 ile aynı kişi+tarih çiftlenmez!)
         $gozetim = $this->gozetim();
         $turler = $this->turler;
-        foreach (($gozetim?->satirlar ?? []) as $s) {
+        foreach ($pasifler->suz($gozetim?->satirlar ?? [], $this->firma->id) as $s) {
             if (! is_array($s)) {
                 continue;
             }
@@ -287,6 +290,10 @@ class SaglikGozetimi extends Page
     public function revirToplamSayisi(): int
     {
         if (! $this->firma || ! \Illuminate\Support\Facades\Schema::hasTable('revir_kayitlari')) {
+            return 0;
+        }
+
+        if (! $this->tibbiVeriGorebilirMi) {
             return 0;
         }
 
@@ -389,6 +396,10 @@ class SaglikGozetimi extends Page
     public function eczaKalemleri()
     {
         if (! $this->firma || ! \Illuminate\Support\Facades\Schema::hasTable('ecza_dolabi_kalemleri')) {
+            return collect();
+        }
+
+        if (! $this->tibbiVeriGorebilirMi) {
             return collect();
         }
 

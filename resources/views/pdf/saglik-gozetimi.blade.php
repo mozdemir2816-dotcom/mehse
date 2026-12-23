@@ -95,5 +95,11 @@
     </tr>
 </table>
 
+@include('pdf.partials.resmi-altbilgi', [
+    'belgeNo' => \App\Support\BelgeNo::uret('SGT', now(), $firma?->id),
+    'firma' => $firma,
+    'sayfaNoGoster' => false,
+    'dayanak' => '6331 Sayılı Kanun m.15 kapsamında düzenlenmiştir.',
+])
 </body>
 </html>

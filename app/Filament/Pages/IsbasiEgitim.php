@@ -123,7 +123,7 @@ class IsbasiEgitim extends Page
     #[Computed]
     public function calisanlar(): Collection
     {
-        return $this->firma?->calisanlar()->orderBy('ad_soyad')->get() ?? collect();
+        return $this->firma?->calisanlar()->where('aktif', true)->orderBy('ad_soyad')->get() ?? collect();
     }
 
     #[Computed]
@@ -258,7 +258,7 @@ class IsbasiEgitim extends Page
             return null;
         }
 
-        if ($this->sureSaat !== null && $this->sureSaat < 2) {
+        if ($this->sureSaat === null || $this->sureSaat < 2) {
             Notification::make()
                 ->title('İşbaşı eğitimi en az 2 saat olmalıdır')
                 ->body('Çalışanların İSG Eğitimlerinin Usul ve Esasları Hakkında Yönetmelik m.7 gereği işe başlama eğitimi en az 2 saat ve uygulamalı/yüz yüze verilmelidir.')

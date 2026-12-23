@@ -48,6 +48,36 @@ class ArsivDosya extends Model
         });
     }
 
+    /** KVKK m.6: sağlık içeriği taşıyan arşiv kategorisi mi (yeni anahtar ya da eski serbest metin). */
+    public static function saglikKategorisiMi(?string $kategori): bool
+    {
+        $k = mb_strtolower((string) $kategori, 'UTF-8');
+
+        foreach (['saglik', 'sağlık', 'muayene', 'tahlil', 'ek2', 'ek-2'] as $iz) {
+            if (str_contains($k, $iz)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** Tıbbi veri yetkisi olmayana sağlık kategorisindeki dosyaları göstermez. */
+    public function scopeSaglikSuzgeci(Builder $q, ?User $kullanici): Builder
+    {
+        if ($kullanici?->tibbiVeriGorebilirMi()) {
+            return $q;
+        }
+
+        return $q->where(function (Builder $w): void {
+            $w->whereNull('kategori')->orWhere(function (Builder $k): void {
+                foreach (['saglik', 'sağlık', 'muayene', 'tahlil', 'ek2', 'ek-2'] as $iz) {
+                    $k->where('kategori', 'not like', '%'.$iz.'%');
+                }
+            });
+        });
+    }
+
     public function firma(): BelongsTo
     {
         return $this->belongsTo(Firma::class);

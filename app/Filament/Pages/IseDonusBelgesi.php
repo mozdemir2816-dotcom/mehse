@@ -170,7 +170,7 @@ class IseDonusBelgesi extends Page
     {
         $u = Filament::auth()->user();
 
-        return ! $u instanceof \App\Models\User || $u->tibbiVeriGorebilirMi();
+        return $u instanceof \App\Models\User && $u->tibbiVeriGorebilirMi();
     }
 
     private function kaydet(): ?IseDonusBelgesiModel

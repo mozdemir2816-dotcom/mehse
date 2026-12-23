@@ -228,6 +228,7 @@ trait HazirRaporYukleme
     {
         return $this->firma
             ? ArsivDosya::query()
+                ->saglikSuzgeci(\Filament\Facades\Filament::auth()->user())
                 ->where('firma_id', $this->firma->id)
                 ->where('kategori', $this->hazirRaporKategorisi())
                 ->whereNotNull('dosya_yolu')

@@ -42,18 +42,22 @@ class EgitimIcerikOlusturucu
             : (config('isg.egitim.sureler.ilk.'.$tehlikeSinifi) ?? config('isg.egitim.sureler.ilk.az_tehlikeli'));
 
         $hedefDk = $sure['blok_fiili_dk'];
+        // Tekrar eğitimi, tehlikeli / çok tehlikelide 1+1+2+4 ders saati (8 saat); az tehlikelide 2+2+2+2.
+        [$genelDk, $saglikDk, $teknikDk, $ozguDk] = $egitimTuru === 'tekrar' && in_array($tehlikeSinifi, ['tehlikeli', 'cok_tehlikeli'], true)
+            ? [45, 45, 90, 180]
+            : [$hedefDk, $hedefDk, $hedefDk, $hedefDk];
         $sektor = $sektorAnahtari ? (static::tumSektorler()[$sektorAnahtari] ?? null) : null;
 
         return [
             'tip' => 'genel',
             'saat' => $sure['saat'],
             'egitim_turu' => $egitimTuru,
-            'genel_konular' => static::maddeleriOlcekle(config('isg.egitim.genel_konular', []), $hedefDk),
-            'saglik_konulari' => static::maddeleriOlcekle(config('isg.egitim.saglik_konulari', []), $hedefDk),
-            'teknik_konular' => static::maddeleriOlcekle(config('isg.egitim.teknik_konular', []), $hedefDk),
+            'genel_konular' => static::maddeleriOlcekle(config('isg.egitim.genel_konular', []), $genelDk),
+            'saglik_konulari' => static::maddeleriOlcekle(config('isg.egitim.saglik_konulari', []), $saglikDk),
+            'teknik_konular' => static::maddeleriOlcekle(config('isg.egitim.teknik_konular', []), $teknikDk),
             'isyerine_ozgu' => $sektor ? [
                 'sektor' => $sektor['ad'],
-                'maddeler' => static::maddeleriHazirla($sektor['maddeler'], $hedefDk / max(count($sektor['maddeler']), 1)),
+                'maddeler' => static::maddeleriHazirla($sektor['maddeler'], $ozguDk / max(count($sektor['maddeler']), 1)),
                 'elle' => $sektorAnahtari === 'ozel',
             ] : null,
         ];

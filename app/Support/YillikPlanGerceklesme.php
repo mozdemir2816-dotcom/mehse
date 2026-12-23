@@ -92,7 +92,7 @@ class YillikPlanGerceklesme
                 ->whereYear('denetim_tarihi', $p->yil)->pluck('denetim_tarihi'))],
             // 7. Temel İSG Eğitim Katılımı
             'egitim' => [['temel isg egitimlerinin'], fn (YillikPlan $p) => $aylar(EgitimKatilim::query()->where('firma_id', $p->firma_id)
-                ->whereYear('belge_tarihi', $p->yil)->pluck('belge_tarihi'))],
+                ->where('baslik_anahtari', 'genel')->whereYear('belge_tarihi', $p->yil)->pluck('belge_tarihi'))],
             // 7b. Satır 8 — Toolbox / kısa saha eğitimleri -> Yalnız ilgili firmanın ToolBox, toolbox eğitim veya işbaşı tutanakları
             'toolbox' => [['toolbox', 'kisa saha egitim'], function (YillikPlan $p) use ($aylar): array {
                 $tarihler = collect();
@@ -179,25 +179,9 @@ class YillikPlanGerceklesme
             // Satır 14 — Yangın algılama, ihbar, duman/ısı sensörü ve alarm sistemleri -> Periyodik Kontrol
             'yangin_algilama' => [['yangin algilama', 'alarm sistemlerinin'], fn (YillikPlan $p) => $ekipmanAylari($p, ['algilama', 'alarm', 'ihbar', 'duman', 'dedektor', 'sensor'])],
             'elektrik_pk' => [['topraklama ve yildirimdan'], fn (YillikPlan $p) => $ekipmanAylari($p, ['elektrik', 'topraklama', 'paratoner'])],
-            // 11. Sağlık Muayeneleri — MuayeneFormu + SaglikGozetimi
-            'saglik' => [['periyodik saglik muayeneleri', 'ise giris saglik muayeneleri'], function (YillikPlan $p) use ($aylar): array {
-                $tarihler = MuayeneFormu::query()
-                    ->where('firma_id', $p->firma_id)
-                    ->whereNotNull('muayene_tarihi')
-                    ->whereYear('muayene_tarihi', $p->yil)
-                    ->pluck('muayene_tarihi');
-
-                $gozetimTarihleri = collect();
-                foreach (SaglikGozetimi::query()->where('firma_id', $p->firma_id)->get(['satirlar']) as $sg) {
-                    foreach ((array) ($sg->satirlar ?? []) as $s) {
-                        if (! empty($s['tarih']) && str_starts_with((string) $s['tarih'], (string) $p->yil.'-')) {
-                            $gozetimTarihleri->push($s['tarih']);
-                        }
-                    }
-                }
-
-                return $aylar($tarihler->merge($gozetimTarihleri));
-            }],
+            // 11. Sağlık Muayeneleri — satır 26 (işe giriş) ve 27 (periyodik) muayene türüyle ayrılır.
+            'saglik_ise_giris' => [['ise giris saglik muayeneleri'], fn (YillikPlan $p) => $aylar(static::muayeneTarihleri($p, 'ise_giris'))],
+            'saglik_periyodik' => [['periyodik saglik muayeneleri'], fn (YillikPlan $p) => $aylar(static::muayeneTarihleri($p, 'periyodik'))],
             // 12. Ortam Ölçümleri
             'ortam_olcum' => [['ortam olcumleri', 'olcum ihtiyacinin'], function (YillikPlan $p) use ($aylar): array {
                 $tarihler = collect();
@@ -271,6 +255,29 @@ class YillikPlanGerceklesme
                 return $aylar($tarihler);
             }],
         ];
+    }
+
+    /** Muayene formu + sağlık gözetimi satırlarından, verilen türdeki muayene tarihleri. */
+    private static function muayeneTarihleri(YillikPlan $p, string $tur): Collection
+    {
+        $tarihler = MuayeneFormu::query()
+            ->where('firma_id', $p->firma_id)
+            ->where('muayene_turu', $tur)
+            ->whereNotNull('muayene_tarihi')
+            ->whereYear('muayene_tarihi', $p->yil)
+            ->pluck('muayene_tarihi')
+            ->toBase();
+
+        foreach (SaglikGozetimi::query()->where('firma_id', $p->firma_id)->get(['satirlar']) as $sg) {
+            foreach ((array) ($sg->satirlar ?? []) as $s) {
+                // Türü boş eski satırlar periyodik muayene sayılır.
+                if (($s['tetkik_turu'] ?? 'periyodik') === $tur && str_starts_with((string) ($s['tarih'] ?? ''), $p->yil.'-')) {
+                    $tarihler->push($s['tarih']);
+                }
+            }
+        }
+
+        return $tarihler;
     }
 
     /** Planı sistem kayıtlarına göre günceller; yeni G'ye dönen hücre sayısını verir. */

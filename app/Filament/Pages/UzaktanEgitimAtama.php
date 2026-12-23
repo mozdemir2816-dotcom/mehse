@@ -638,6 +638,8 @@ class UzaktanEgitimAtama extends Page
 
     public function atamaSil(int $id): void
     {
+        abort_if((bool) Filament::auth()->user()?->hekimMi(), 403);
+
         $atama = EgitimAtamasi::query()
             ->whereHas('calisan', fn ($q) => $q->where('firma_id', $this->firma?->id))
             ->find($id);
@@ -664,6 +666,8 @@ class UzaktanEgitimAtama extends Page
     /** İGU: 4. modül yüz yüze tamamlandı — belgeyi aç. */
     public function iguOnayla(int $atamaId): void
     {
+        abort_if((bool) Filament::auth()->user()?->hekimMi(), 403);
+
         $atama = $this->kendiAtamalarim()->find($atamaId);
 
         if (! $atama || ! $atama->iguOnayiBekliyorMu()) {
@@ -678,13 +682,13 @@ class UzaktanEgitimAtama extends Page
             ->success()->send();
     }
 
-    /** İşyeri hekimi onayı (sağlık konuları) — yalnızca İşyeri Hekimi, DSP veya hesap sahibi verebilir. */
+    /** İşyeri hekimi onayı (sağlık konuları) — yalnızca İşyeri Hekimi veya hesap sahibi verebilir. */
     public function ihOnayla(int $atamaId): void
     {
         if (! Filament::auth()->user()?->tibbiVeriGorebilirMi()) {
             Notification::make()
                 ->title('İşyeri hekimi onayı için yetki gerekli')
-                ->body('Sağlık konuları onayını yalnızca İşyeri Hekimi, DSP veya hesap sahibi verebilir (Yönetmelik m.13).')
+                ->body('Sağlık konuları onayını yalnızca İşyeri Hekimi veya hesap sahibi verebilir (Yönetmelik m.13).')
                 ->danger()
                 ->send();
 

@@ -44,6 +44,10 @@
         </div>
     @endif
 
+    @error('ad_soyad')
+        <p role="alert" style="margin:0 0 .75rem;padding:.6rem .75rem;border-radius:8px;background:#fef2f2;color:#b91c1c;font-size:.9rem">{{ $message }}</p>
+    @enderror
+
     <form method="POST" action="{{ route('canli-egitim.gonder', ['token' => $oturum->katilim_token]) }}">
         @csrf
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:.75rem">

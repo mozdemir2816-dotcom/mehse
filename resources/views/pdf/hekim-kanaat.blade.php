@@ -171,5 +171,11 @@
         </td>
     </tr>
 </table>
+@include('pdf.partials.resmi-altbilgi', [
+    'belgeNo' => $form->belge_no,
+    'firma' => $firma,
+    'sayfaNoGoster' => false,
+    'dayanak' => '6331 Sayılı Kanun m.15 ve İşyeri Hekimi Yönetmeliği kapsamında düzenlenmiştir.',
+])
 </body>
 </html>

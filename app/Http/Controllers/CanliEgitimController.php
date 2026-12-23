@@ -9,13 +9,52 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
- * Canlı (Senkron) Eğitim Oturumu sınav ve ≥70 puana otomatik QR sertifika denetleyicisi (E5).
+ * Canlı (Senkron) Eğitim Oturumu sınav ve geçme puanına (60) otomatik QR sertifika denetleyicisi (E5).
  */
 class CanliEgitimController extends Controller
 {
-    public function goster(string $token)
+    public const DENEME_HAKKI = 3;
+
+    /** Bu andan önce verilmiş sertifikaların QR'ı katılım anahtarını taşıyordu (düzeltme: 23.12.2026). */
+    private const ESKI_QR_SINIRI = '2026-12-23 12:00:00';
+
+    /** Sınava açık oturum; eski QR'lı sertifika vermiş oturumlarda sınav kapalıdır. */
+    private function sinavOturumu(string $token): CanliEgitimOturumu
     {
         $oturum = CanliEgitimOturumu::query()->with('firma')->where('katilim_token', $token)->where('aktif', true)->firstOrFail();
+
+        abort_if(
+            $oturum->created_at?->lt(self::ESKI_QR_SINIRI) && collect($oturum->sonuclar ?? [])->contains(fn (array $s) => ! empty($s['gecti'])),
+            410,
+            'Bu sınav oturumu kapatıldı. Eğitimciden yeni sınav bağlantısı isteyin.',
+        );
+
+        return $oturum;
+    }
+
+    /** Sertifika doğrulama sayfası (QR hedefi) — indirme ve sınav bağlantısı içermez. */
+    public function dogrula(string $kod)
+    {
+        $kod = strtoupper($kod);
+        $oturum = CanliEgitimOturumu::query()->with('firma')->where('sonuclar', 'like', '%"'.$kod.'"%')->first();
+        $sonuc = collect($oturum?->sonuclar ?? [])->first(fn (array $s) => ($s['kod'] ?? null) === $kod && ! empty($s['gecti']));
+
+        return response()->view('canli-egitim-dogrula', ['oturum' => $oturum, 'sonuc' => $sonuc], $sonuc ? 200 : 404);
+    }
+
+    /** Aynı kişi: iki tarafta da T.C. varsa T.C., yoksa ad soyad eşleşir (T.C. boş bırakarak sınır aşılmasın). */
+    private static function ayniKisi(array $a, array $b): bool
+    {
+        if (filled($a['tc'] ?? null) && filled($b['tc'] ?? null)) {
+            return $a['tc'] === $b['tc'];
+        }
+
+        return \App\Support\EgitimTakibi::adAnahtari($a['ad_soyad'] ?? null) === \App\Support\EgitimTakibi::adAnahtari($b['ad_soyad'] ?? null);
+    }
+
+    public function goster(string $token)
+    {
+        $oturum = $this->sinavOturumu($token);
 
         return view('canli-egitim-sinav', [
             'oturum' => $oturum,
@@ -25,7 +64,7 @@ class CanliEgitimController extends Controller
 
     public function sinavGonder(string $token, Request $request)
     {
-        $oturum = CanliEgitimOturumu::query()->with('firma')->where('katilim_token', $token)->where('aktif', true)->firstOrFail();
+        $oturum = $this->sinavOturumu($token);
 
         $veri = $request->validate([
             'ad_soyad' => ['required', 'string', 'min:3', 'max:160'],
@@ -62,6 +101,9 @@ class CanliEgitimController extends Controller
         DB::transaction(function () use ($oturum, $kayit): void {
             $kilitli = CanliEgitimOturumu::query()->lockForUpdate()->findOrFail($oturum->id);
             $sonuclar = array_values((array) ($kilitli->sonuclar ?? []));
+            if (count(array_filter($sonuclar, fn (array $s) => self::ayniKisi($s, $kayit))) >= self::DENEME_HAKKI) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['ad_soyad' => 'Bu sınav için '.self::DENEME_HAKKI.' deneme hakkınız dolmuştur.']);
+            }
             $sonuclar[] = $kayit;
             $kilitli->forceFill(['sonuclar' => $sonuclar])->save();
         });

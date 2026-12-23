@@ -39,10 +39,7 @@
             </div>
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:.75rem;align-items:center;margin-top:.9rem">
-            <x-filament::button size="sm" color="warning" icon="heroicon-o-shield-check" wire:click="topluOnayVer"
-                wire:confirm="Seçili iki paketin eğitim içeriğini inceledim; TÜM firmalarım için içerik onayı verilsin mi? (Firma Ayarları'ndaki onayla aynı)">
-                Tüm firmalara içerik onayı ver
-            </x-filament::button>
+            {{ $this->topluOnayVerAction }}
             <span class="mehse-soluk-metin" style="font-size:.8rem">Onay her firma için Firma Ayarları sekmesinde ayrı ayrı da verilebilir; paket içeriği değişirse onay yenilenmelidir.</span>
         </div>
         @if (! $this->paketler('yenileme'))
@@ -200,4 +197,5 @@
             <p class="mehse-soluk-metin" style="font-size:.8rem;margin-top:.6rem">WhatsApp mesajında şifre yoktur; şifreler e-postadaki ya da indirdiğiniz PDF'teki kartlardadır.</p>
         </x-filament::section>
     @endif
+    <x-filament-actions::modals />
 </x-filament-panels::page>

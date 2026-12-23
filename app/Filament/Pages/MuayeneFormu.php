@@ -257,7 +257,7 @@ class MuayeneFormu extends Page
     #[Computed]
     public function calisanlar(): Collection
     {
-        return $this->firma?->calisanlar()->orderBy('ad_soyad')->get() ?? collect();
+        return $this->firma?->calisanlar()->where('aktif', true)->orderBy('ad_soyad')->get() ?? collect();
     }
 
     #[Computed]
@@ -303,7 +303,7 @@ class MuayeneFormu extends Page
     {
         $u = Filament::auth()->user();
 
-        return ! $u instanceof \App\Models\User || $u->tibbiVeriGorebilirMi();
+        return $u instanceof \App\Models\User && $u->tibbiVeriGorebilirMi();
     }
 
     public function updatedCalisanHizliSecId(): void
@@ -442,6 +442,12 @@ class MuayeneFormu extends Page
         ]);
         $m->save();
         \App\Models\SaglikGozetimi::muayenedenSenkronla($m);
+
+        // Yıllık Çalışma Planı'nda muayene satırını hemen "G" yap.
+        $yil = $m->muayene_tarihi?->year;
+        if ($yil && ($plan = \App\Models\YillikPlan::query()->where('firma_id', $m->firma_id)->where('yil', $yil)->first())) {
+            \App\Support\YillikPlanGerceklesme::isle($plan);
+        }
 
         unset($this->gecmisKayitlar);
 
@@ -691,6 +697,8 @@ class MuayeneFormu extends Page
 
     public function gecmisSil(int $id): void
     {
+        abort_unless((bool) Filament::auth()->user()?->tibbiVeriGorebilirMi(), 403);
+
         $this->firma?->muayeneFormlari()->find($id)?->delete();
         unset($this->gecmisKayitlar);
         Notification::make()->title('Kayıt silindi')->success()->send();

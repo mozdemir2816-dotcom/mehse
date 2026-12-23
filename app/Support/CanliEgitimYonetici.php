@@ -15,7 +15,7 @@ use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * Canlı (Senkron) Eğitim Oturumu, >=70 Puan QR Sertifika ve
+ * Canlı (Senkron) Eğitim Oturumu, >=60 Puan QR Sertifika ve
  * "Bugün Ne Yapmalıyım? (İşe Başlama Eğitimi Eksik Çalışanlar)" öncelik kuyruğu (E5).
  */
 class CanliEgitimYonetici
@@ -149,10 +149,16 @@ class CanliEgitimYonetici
         ]);
     }
 
+    /** Sertifikadaki QR: yalnız doğrulama; sınava katılım anahtarını taşımaz. */
+    public static function dogrulamaUrl(string $kod): string
+    {
+        return route('canli-egitim.dogrula', ['kod' => $kod]);
+    }
+
     public static function sertifikaPdf(CanliEgitimOturumu $oturum, array $sonuc): StreamedResponse
     {
         $oturum->loadMissing(['firma', 'user']);
-        $dogrulamaUrl = route('canli-egitim.sertifika', ['token' => $oturum->katilim_token, 'kod' => $sonuc['kod']]);
+        $dogrulamaUrl = static::dogrulamaUrl((string) $sonuc['kod']);
         $qrUri = (new QRCode(new QROptions(['outputBase64' => true, 'addQuietzone' => true])))->render($dogrulamaUrl);
 
         $pdf = Pdf::loadView('pdf.canli-egitim-sertifika', [

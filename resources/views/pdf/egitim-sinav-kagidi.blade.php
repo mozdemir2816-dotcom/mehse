@@ -8,8 +8,8 @@
     body { margin: 0; color: #111827; font-size: 8.3px; line-height: 1.28; }
     .sayfa { page-break-after: always; }
     .sayfa:last-child { page-break-after: auto; }
-    .sayfa-sinav { position: relative; height: 1072px; }
-    .sayfa-sinav .alt-imza { position: absolute; left: 0; right: 0; bottom: 0; }
+    /* İmza bloğu akışta: uzun sorularda taşma / üst üste binme olmaz. */
+    .alt-imza { margin-top: 8px; page-break-inside: avoid; }
     .baslik { text-align: center; border-bottom: 2px solid #0f172a; padding-bottom: 4px; margin-bottom: 6px; }
     .baslik h1 { font-size: 11.8px; margin: 0 0 2px; }
     .baslik .alt { font-size: 8.2px; color: #475569; }

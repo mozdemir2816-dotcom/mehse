@@ -7,6 +7,7 @@ use App\Models\EgitimPaketiSorusu;
 use App\Models\SoruBankasiSorusu;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Actions\BulkAction;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
@@ -23,6 +24,7 @@ use Filament\Tables\Columns\SelectColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
+use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
@@ -172,6 +174,8 @@ class UzaktanEgitimSorulari extends Page implements HasTable
                 SelectFilter::make('kullanim')->label('Sınav')->options(EgitimPaketiSorusu::KULLANIMLAR),
                 SelectFilter::make('modul')->label('Konu')->options(EgitimPaketiSorusu::KONULAR),
                 SelectFilter::make('zorluk')->label('Zorluk')->options(EgitimPaketiSorusu::ZORLUKLAR),
+                Filter::make('konusuz')->label('Yalnız konusu girilmemiş')->toggle()
+                    ->query(fn (Builder $query) => $query->whereNull('modul')),
             ])
             ->headerActions([
                 Action::make('bankadanCek')
@@ -264,6 +268,18 @@ class UzaktanEgitimSorulari extends Page implements HasTable
                 DeleteAction::make()->label('Sil')->visible($duzenlenebilir)->after(fn () => $this->ozetiTazele()),
             ])
             ->toolbarActions([
+                BulkAction::make('konuAta')->label('Konu ata')->icon('heroicon-o-tag')
+                    ->visible($duzenlenebilir)
+                    ->schema([
+                        Select::make('modul')->label('Konu başlığı (Ek-1)')->options(EgitimPaketiSorusu::KONULAR)->required()->native(false),
+                    ])
+                    ->action(function (\Illuminate\Support\Collection $records, array $data): void {
+                        abort_unless($this->paketDuzenlenebilirMi(), 403);
+                        $records->each->update(['modul' => $data['modul']]);
+                        $this->ozetiTazele();
+                        Notification::make()->title($records->count().' soruya konu atandı')->success()->send();
+                    })
+                    ->deselectRecordsAfterCompletion(),
                 DeleteBulkAction::make()->visible($duzenlenebilir)->after(fn () => $this->ozetiTazele()),
             ]);
     }
