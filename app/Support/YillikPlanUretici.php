@@ -10,10 +10,18 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 /**
  * Yıllık Değerlendirme Raporu PDF üretimi (dompdf).
  * 36 çalışma satırı + 6 genel sonuç + firma künyesi + her sayfada imza bloğu
- * A4 yatayda tam 2 dengeli sayfaya sığacak biçimde bölünür.
+ * A4 yatayda 2 dengeli sayfaya bölünür; metinler sığmayacak kadar uzunsa sayfa eklenir.
  */
 class YillikPlanUretici
 {
+    /** Tablo yazısı bundan küçülmez; sığmıyorsa rapor bir sayfa daha açılır. */
+    public const ASGARI_FONT_PX = 6.2;
+
+    /** İçerik ile imza alanı arasında kalması gereken en az boşluk (pt). */
+    private const IMZA_PAYI_PT = 5.0;
+
+    private const AZAMI_SAYFA = 8;
+
     /** @return array<string, mixed> */
     public static function veri(YillikPlan $plan, bool $imzali = true): array
     {
@@ -117,11 +125,122 @@ class YillikPlanUretici
         ];
     }
 
+    /** Çalışma satırlarını (ağırlıkça dengeli) istenen sayfa adedine böler; genel sonuç bloğu son sayfadadır. */
+    private static function sayfaAdedineBol(array $degerlendirmeler, int $adet): array
+    {
+        $tum = collect($degerlendirmeler);
+        $calismalar = $tum->where('tur', '!=', 'genel')->values()->all();
+        $geneller = $tum->where('tur', 'genel')->values()->all();
+        $uzunluk = static fn (array $d): float => 60.0 + max(
+            mb_strlen((string) ($d['sonuc'] ?? '')),
+            mb_strlen((string) ($d['calisma'] ?? '')) * 3,
+            mb_strlen((string) ($d['yontem'] ?? '')) * 3,
+        );
+        // Genel sonuç satırı daha geniş sütunda (yaklaşık iki kat) yazılır.
+        $genelYuk = array_sum(array_map(static fn (array $g): float => 60.0 + mb_strlen((string) ($g['sonuc'] ?? '')) / 2, $geneller));
+        $hedef = (array_sum(array_map($uzunluk, $calismalar)) + $genelYuk) / $adet;
+
+        $gruplar = array_fill(0, $adet, []);
+        $birikim = 0.0;
+        foreach ($calismalar as $d) {
+            $yuk = $uzunluk($d);
+            $gruplar[min($adet - 1, (int) floor(($birikim + $yuk / 2) / max(1.0, $hedef)))][] = $d;
+            $birikim += $yuk;
+        }
+
+        $sayfalar = [];
+        $baslangic = 0;
+        foreach ($gruplar as $i => $grup) {
+            $son = $i === $adet - 1;
+            if ($grup === [] && ! ($son && $geneller !== [])) {
+                continue;
+            }
+            $sayfalar[] = ['baslangic' => $baslangic, 'calismalar' => $grup, 'geneller' => $son ? $geneller : []];
+            $baslangic += count($grup);
+        }
+
+        return $sayfalar;
+    }
+
+    /**
+     * İmza bloğu sayfanın altına sabittir; metin uzunluğundan yapılan tahmin şaşarsa tablo imzanın altına girer. Bu yüzden
+     * her sayfanın GERÇEK yerleşimi ölçülür: çakışan sayfada önce satır boşluğu, sonra yazı küçültülür; asgari yazıda da
+     * sığmıyorsa rapor bir sayfa daha açılarak bölünür.
+     */
     public static function pdfIcerik(YillikPlan $plan, bool $imzali = true): string
     {
-        return Pdf::loadView('pdf.yillik-plan', self::veri($plan, $imzali))
-            ->setPaper('a4', 'landscape')
-            ->output();
+        $veri = self::veri($plan, $imzali);
+        $degerlendirmeler = $plan->degerlendirmeler ?? [];
+        $sayfalar = self::sayfalaraBol($degerlendirmeler);
+
+        for ($adet = count($sayfalar); ; $adet++) {
+            $daraltma = [];
+
+            for ($deneme = 0; $deneme < 8; $deneme++) {
+                [$icerik, $tasan] = self::olcerekBas([...$veri, 'sayfalar' => $sayfalar, 'daraltma' => $daraltma]);
+                if ($tasan === []) {
+                    return $icerik;
+                }
+
+                $asgaride = false;
+                foreach ($tasan as $sayfa => $pt) {
+                    $satir = max(1, count($sayfalar[$sayfa]['calismalar']) + count($sayfalar[$sayfa]['geneller']));
+                    $onceki = $daraltma[$sayfa] ?? ['bosluk' => 0.0, 'font' => 0.0];
+                    $asgaride = $asgaride || $onceki['font'] >= 2.4;
+                    // İlk adım yalnız boşluk (pt → px, satırın üst + alt dolgusu); yetmezse yazı da küçülür.
+                    $daraltma[$sayfa] = [
+                        'bosluk' => $onceki['bosluk'] + ($pt / 0.75) / ($satir * 2) + 0.05,
+                        'font' => $onceki['font'] + ($deneme === 0 && $pt < 90 ? 0.0 : 0.4),
+                    ];
+                }
+                if ($asgaride) {
+                    break;
+                }
+            }
+
+            if ($adet >= self::AZAMI_SAYFA) {
+                return $icerik;
+            }
+            $sayfalar = self::sayfaAdedineBol($degerlendirmeler, $adet + 1);
+        }
+    }
+
+    /**
+     * PDF'i basar ve imza alanına giren sayfaları döner.
+     *
+     * @param  array<string, mixed>  $veri
+     * @return array{0: string, 1: array<int, float>} [PDF, sayfa sırası => taşma (pt)]
+     */
+    private static function olcerekBas(array $veri): array
+    {
+        $alt = $ust = $kagitlar = [];
+        $pdf = Pdf::loadView('pdf.yillik-plan', $veri)->setPaper('a4', 'landscape');
+        $pdf->getDomPDF()->setCallbacks([['event' => 'end_frame', 'f' => function ($frame, $canvas) use (&$alt, &$ust, &$kagitlar): void {
+            $dugum = $frame->get_node();
+            if (! $dugum instanceof \DOMElement || ! $dugum->hasAttribute('data-sayfa')) {
+                return;
+            }
+            $sayfa = (int) $dugum->getAttribute('data-sayfa');
+            $kutu = $frame->get_border_box();
+            if ($dugum->getAttribute('class') === 'sayfa-icerik') {
+                $alt[$sayfa] = $kutu['y'] + $kutu['h'];
+                $kagitlar[$sayfa][$canvas->get_page_number()] = true;
+            } else {
+                $ust[$sayfa] = $kutu['y'];
+            }
+        }]]);
+        $icerik = $pdf->output();
+
+        $tasan = [];
+        foreach ($alt as $sayfa => $y) {
+            if (count($kagitlar[$sayfa]) > 1) {
+                $tasan[$sayfa] = 100.0 + $y; // içerik sonraki kâğıda bölündü
+            } elseif (isset($ust[$sayfa]) && $y + self::IMZA_PAYI_PT > $ust[$sayfa]) {
+                $tasan[$sayfa] = $y + self::IMZA_PAYI_PT - $ust[$sayfa];
+            }
+        }
+
+        return [$icerik, $tasan];
     }
 
     public static function pdf(YillikPlan $plan, bool $imzali = true): StreamedResponse

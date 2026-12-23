@@ -30,8 +30,8 @@
     table.rapor th { background: #1e3a8a; color: #fff; font-weight: bold; font-size: 7.4px; padding: 4px 4px; }
     table.rapor tr { page-break-inside: avoid; }
     table.rapor tr:nth-child(even) td { background: #f8fafc; }
-    table.genel { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 7.6px; line-height: 1.22; table-layout: fixed; }
-    table.genel th { background: #1e3a8a; color: #fff; font-weight: bold; font-size: 7.5px; padding: 3.5px 5px; text-align: left; border: 1px solid #1e3a8a; }
+    table.genel { width: 100%; border-collapse: collapse; font-size: 7.6px; line-height: 1.22; table-layout: fixed; }
+    .genel-baslik { margin-top: 6px; background: #1e3a8a; color: #fff; font-weight: bold; font-size: 7.5px; padding: 3.5px 5px; text-align: left; border: 1px solid #1e3a8a; page-break-after: avoid; }
     table.genel td { border: 1px solid #94a3b8; padding: 3px 4.5px; text-align: left; vertical-align: middle; word-wrap: break-word; }
     table.genel td.baslik { width: 18%; background: #f1f5f9; font-weight: bold; color: #1e293b; }
     table.imza { width: 100%; border-collapse: collapse; margin-top: 0; page-break-inside: avoid; }
@@ -55,7 +55,7 @@
     $ydrAnaliz = $ydrAnaliz ?? $plan->degerlendirmeAnalizi();
     $mehseLogo = \App\Support\MarkaLogosu::logoDataUri();
     $mehseSembol = \App\Support\MarkaLogosu::sembolDataUri();
-    $sayfaGruplari = \App\Support\YillikPlanUretici::sayfalaraBol($plan->degerlendirmeler ?? []);
+    $sayfaGruplari = $sayfalar ?? \App\Support\YillikPlanUretici::sayfalaraBol($plan->degerlendirmeler ?? []);
     $sayfaAdet = count($sayfaGruplari);
     $toplamSatir = collect($plan->degerlendirmeler ?? [])->where('tur', '!=', 'genel')->count();
     $uzunRapor = $toplamSatir > 36 || collect($plan->degerlendirmeler ?? [])->sum(fn ($d) => mb_strlen((string) ($d['sonuc'] ?? ''), 'UTF-8')) > 5200;
@@ -99,6 +99,8 @@
             $toplamMetinSatir <= 38 => 7.4,
             default => 6.9,
         };
+        // Ölçülen gerçek yerleşime göre daraltma (bkz. YillikPlanUretici::pdfIcerik): içerik imza alanına girmesin.
+        $raporFontPx = max(\App\Support\YillikPlanUretici::ASGARI_FONT_PX, $raporFontPx - ($daraltma[$sayfaIdx]['font'] ?? 0.0));
         $genelFontPx = round($raporFontPx - 0.1, 2);
         $tarihFontPx = round($raporFontPx - 0.6, 2);
         $satirYukPx = $raporFontPx * 1.40;
@@ -110,8 +112,13 @@
         $boslukPx = max(0.0, $kullanilabilirPx - $theadPx - $veriMetinPx);
         $hucrePadY = round(min(13.0, max(2.2, ($boslukPx * 0.88) / ($toplamVeriSatir * 2))), 2);
         $genelPadY = round(min(11.0, max(2.4, $hucrePadY * 0.94)), 2);
+        if (isset($daraltma[$sayfaIdx])) {
+            $hucrePadY = round(max(1.2, $hucrePadY - $daraltma[$sayfaIdx]['bosluk']), 2);
+            $genelPadY = round(max(1.2, $genelPadY - $daraltma[$sayfaIdx]['bosluk']), 2);
+        }
     @endphp
     <div class="sayfa-kapsa {{ $sayfaIdx > 0 ? 'sayfa-kir' : '' }}">
+        <div class="sayfa-icerik" data-sayfa="{{ $sayfaIdx }}">
         <table class="ust-serit">
             <tr>
                 <td class="ust-logo">
@@ -172,6 +179,7 @@
             </table>
         @endif
 
+        @if (! empty($sayfa['calismalar']) || empty($sayfa['geneller']))
         <table class="rapor" style="font-size:{{ $raporFontPx }}px">
             <thead>
                 <tr>
@@ -198,10 +206,12 @@
                 @endforelse
             </tbody>
         </table>
+        @endif
 
         @if (! empty($sayfa['geneller']))
+            {{-- Başlık tablo dışında: sabit düzende ilk satır colspan olunca dompdf sütunları %18/%82 yerine %50/%50 bölüyordu. --}}
+            <div class="genel-baslik">GENEL SONUÇ, İYİLEŞTİRME KARARLARI VE GELECEK YIL ÖNERİLERİ</div>
             <table class="genel" style="font-size:{{ $genelFontPx }}px">
-                <tr><th colspan="2">GENEL SONUÇ, İYİLEŞTİRME KARARLARI VE GELECEK YIL ÖNERİLERİ</th></tr>
                 @foreach ($sayfa['geneller'] as $g)
                     <tr>
                         <td class="baslik" style="padding:{{ $genelPadY }}px 4.5px">{{ $g['calisma'] ?? '' }}</td>
@@ -211,7 +221,9 @@
             </table>
         @endif
 
-        <div class="sayfa-alt-imza">
+        </div>
+
+        <div class="sayfa-alt-imza" data-sayfa="{{ $sayfaIdx }}">
             @include('pdf.partials.yillik-plan-imza')
 
             <div class="hash-alt">
