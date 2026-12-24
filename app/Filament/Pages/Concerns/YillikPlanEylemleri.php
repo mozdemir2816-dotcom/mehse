@@ -17,6 +17,7 @@ use App\Support\YillikEgitimBelgeUretici;
 use App\Support\YillikEgitimPlanlayici;
 use App\Support\YillikPlanExcelIceAktarici;
 use App\Support\YillikPlanExcelUretici;
+use App\Support\YillikPlanGecisServisi;
 use App\Support\YillikPlanGerceklesme;
 use App\Support\YillikPlanSablonu;
 use App\Support\YillikPlanTopluIndirme;
@@ -28,14 +29,17 @@ use Filament\Facades\Filament;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Support\Enums\Width;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\HtmlString;
 use Throwable;
 
 /**
@@ -124,6 +128,149 @@ trait YillikPlanEylemleri
     protected function planIslemEylemleri(): array
     {
         return [
+            Action::make('topluYilGecisiSihirbazi')
+                ->label(fn () => YillikPlanGecisServisi::varsayilanHedefYil().' Toplu Geçiş Sihirbazı')
+                ->icon('heroicon-o-arrow-right-circle')
+                ->color('warning')
+                ->tooltip('Tüm aktif firmaların Çalışma, Eğitim ve Tatbikat planlarını tek ekrandan görüp toplu veya seçmeli olarak yeni yıla devreder (mevcut yeni yıl planlarını ezmez)')
+                ->visible(fn () => ! $this->hekimMi())
+                ->modalHeading(fn () => (YillikPlanGecisServisi::varsayilanHedefYil() - 1).' → '.YillikPlanGecisServisi::varsayilanHedefYil().' Toplu Yıllık Plan Geçiş Sihirbazı')
+                ->modalDescription('Portföyünüzdeki aktif firmaların hedef yıl için Çalışma, Eğitim ve Tatbikat hazırlık durumunu aşağıda görebilir, yalnızca eksik olanları tek tıkla devredebilirsiniz.')
+                ->modalWidth(Width::FourExtraLarge)
+                ->modalSubmitActionLabel('Eksik Planları Devret')
+                ->schema([
+                    Grid::make(['default' => 1, 'md' => 2])->schema([
+                        Select::make('hedef_yil')
+                            ->label('Hedef Plan Yılı')
+                            ->options(fn () => collect(range(max(2027, (int) now()->year), max(2027, (int) now()->year) + 2))
+                                ->mapWithKeys(fn (int $y) => [$y => ($y - 1).' → '.$y.' Geçişi'])
+                                ->all())
+                            ->default(fn () => YillikPlanGecisServisi::varsayilanHedefYil())
+                            ->live()
+                            ->required(),
+                        Radio::make('kapsam')
+                            ->label('Geçiş Kapsamı')
+                            ->options([
+                                'eksikler' => 'Tüm eksik aktif firmaları toplu devret (mevcut planlar korunur)',
+                                'secili' => 'Yalnızca aşağıdan seçtiğim firmaları devret (mevcut planlar korunur)',
+                            ])
+                            ->default('eksikler')
+                            ->live()
+                            ->required(),
+                    ]),
+                    Placeholder::make('gecis_durum_tablosu')
+                        ->hiddenLabel()
+                        ->content(function (Get $get): HtmlString {
+                            $hedefYil = (int) ($get('hedef_yil') ?: YillikPlanGecisServisi::varsayilanHedefYil());
+                            $firmalar = Firma::query()
+                                ->calismaPortfoyu()
+                                ->where('aktif', true)
+                                ->orderBy('unvan')
+                                ->get();
+                            $durum = YillikPlanGecisServisi::durumTablosu($firmalar, $hedefYil);
+
+                            return new HtmlString(view('filament.pages.yillik-planlar.gecis-sihirbazi-tablo', [
+                                'durum' => $durum,
+                            ])->render());
+                        }),
+                    CheckboxList::make('bolumler')
+                        ->label('Devredilecek Plan Türleri')
+                        ->options(YillikPlanGecisServisi::BOLUMLER)
+                        ->default(array_keys(YillikPlanGecisServisi::BOLUMLER))
+                        ->columns(3)
+                        ->required()
+                        ->minItems(1),
+                    CheckboxList::make('secili_firmalar')
+                        ->label('Devredilecek Firmalar')
+                        ->visible(fn (Get $get) => ($get('kapsam') ?? 'eksikler') === 'secili')
+                        ->options(function (Get $get): array {
+                            $hedefYil = (int) ($get('hedef_yil') ?: YillikPlanGecisServisi::varsayilanHedefYil());
+                            $firmalar = Firma::query()
+                                ->calismaPortfoyu()
+                                ->where('aktif', true)
+                                ->orderBy('unvan')
+                                ->get();
+                            $durum = YillikPlanGecisServisi::durumTablosu($firmalar, $hedefYil);
+
+                            return collect($durum['satirlar'])
+                                ->mapWithKeys(fn (array $s) => [
+                                    $s['firma_id'] => $s['unvan'].' · '.$s['durum_etiketi'],
+                                ])
+                                ->all();
+                        })
+                        ->default(function (Get $get): array {
+                            $hedefYil = (int) ($get('hedef_yil') ?: YillikPlanGecisServisi::varsayilanHedefYil());
+                            $firmalar = Firma::query()
+                                ->calismaPortfoyu()
+                                ->where('aktif', true)
+                                ->orderBy('unvan')
+                                ->get();
+                            $durum = YillikPlanGecisServisi::durumTablosu($firmalar, $hedefYil);
+
+                            return collect($durum['satirlar'])
+                                ->where('durum', 'eksik')
+                                ->pluck('firma_id')
+                                ->all();
+                        })
+                        ->searchable()
+                        ->bulkToggleable(),
+                ])
+                ->action(function (array $data): void {
+                    abort_if($this->hekimMi(), 403);
+
+                    $hedefYil = (int) ($data['hedef_yil'] ?: YillikPlanGecisServisi::varsayilanHedefYil());
+                    $bolumler = array_values(array_intersect(
+                        (array) ($data['bolumler'] ?? array_keys(YillikPlanGecisServisi::BOLUMLER)),
+                        array_keys(YillikPlanGecisServisi::BOLUMLER),
+                    ));
+                    $kapsam = (string) ($data['kapsam'] ?? 'eksikler');
+
+                    $sorgu = Firma::query()
+                        ->calismaPortfoyu()
+                        ->where('aktif', true)
+                        ->orderBy('unvan');
+
+                    if ($kapsam === 'secili') {
+                        $idler = array_values(array_filter(array_map('intval', (array) ($data['secili_firmalar'] ?? []))));
+                        if ($idler === []) {
+                            Notification::make()
+                                ->title('En az bir firma seçmelisiniz')
+                                ->warning()
+                                ->send();
+
+                            return;
+                        }
+                        $sorgu->whereKey($idler);
+                    }
+
+                    $firmalar = $sorgu->get();
+                    if ($firmalar->isEmpty()) {
+                        Notification::make()
+                            ->title('Devredilecek aktif firma bulunamadı')
+                            ->warning()
+                            ->send();
+
+                        return;
+                    }
+
+                    $ozet = YillikPlanGecisServisi::topluDevret($firmalar, $hedefYil, $bolumler);
+                    unset($this->plan, $this->calismaAnalizi);
+
+                    Notification::make()
+                        ->title($ozet['devredilen_firma'] > 0
+                            ? "{$hedefYil} geçişi tamamlandı: {$ozet['devredilen_firma']} firma devredildi"
+                            : "Tüm seçili firmaların {$hedefYil} planları zaten hazır (mevcut planlar korundu)")
+                        ->body(sprintf(
+                            'Çalışma: %d · Eğitim: %d · Tatbikat: %d · Ezilmeden korunan mevcut bölüm: %d',
+                            $ozet['calisma_devredilen'],
+                            $ozet['egitim_devredilen'],
+                            $ozet['tatbikat_planlanan'],
+                            $ozet['korunan_bolum'],
+                        ))
+                        ->success()
+                        ->send();
+                }),
+
             Action::make('sektorSablonuUygula')
                 ->label('Sektör & Mevzuat Planı Üret')
                 ->icon('heroicon-o-sparkles')
@@ -806,19 +953,10 @@ trait YillikPlanEylemleri
                         }
 
                         $alan = $this->sekme === 'egitim' ? 'egitimler' : 'faaliyetler';
-                        $satirlar = collect($onceki->{$alan} ?? [])->map(function (array $satir) {
-                            if (isset($satir['aylar']) && is_array($satir['aylar'])) {
-                                $satir['aylar'] = array_map(
-                                    fn ($durum) => in_array($durum, ['planlandi', 'tamamlandi', 'planlandi_gerceklesti', 'P', 'G', 'PG'], true) ? 'planlandi' : 'bos',
-                                    $satir['aylar']
-                                );
-                            }
-
-                            // Önceki yıldaki manuel kilitler ve kaldırılan G işaretleri yeni yıla taşınmasın.
-                            unset($satir['elle_aylar'], $satir['g_kaldirildi']);
-
-                            return $satir;
-                        })->values()->all();
+                        $satirlar = YillikPlanGecisServisi::satirlariYeniYilaHazirla(
+                            (array) ($onceki->{$alan} ?? []),
+                            $this->firma->planKilitAyIndeksi($this->yil),
+                        );
 
                         if (! $satirlar) {
                             Notification::make()->title('Önceki yıl planında kopyalanacak satır yok')->warning()->send();
