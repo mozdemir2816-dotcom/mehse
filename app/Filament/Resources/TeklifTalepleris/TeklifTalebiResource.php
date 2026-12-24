@@ -4,6 +4,7 @@ namespace App\Filament\Resources\TeklifTalepleris;
 
 use App\Filament\Resources\TeklifTalepleris\Pages\ListTeklifTalepleris;
 use App\Models\TeklifTalebi;
+use App\Rules\GecerliTelefon;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -159,8 +160,10 @@ class TeklifTalebiResource extends Resource
             ->schema([
                 TextInput::make('firma_adi')->label('Firma')->required()->maxLength(255),
                 TextInput::make('kisi')->label('İletişim kişisi')->required()->maxLength(255),
-                TextInput::make('telefon')->label('Telefon')->tel()->required()->maxLength(30),
-                TextInput::make('calisan_sayisi')->label('Çalışan sayısı')->numeric()->minValue(1)->required(),
+                TextInput::make('telefon')->label('Telefon')->tel()->required()->maxLength(30)
+                    ->rule(new GecerliTelefon)
+                    ->validationMessages(['regex' => GecerliTelefon::HATA_MESAJI]),
+                TextInput::make('calisan_sayisi')->label('Çalışan sayısı')->numeric()->integer()->minValue(1)->required(),
                 Select::make('tehlike_sinifi')->label('Tehlike sınıfı')->options(array_combine(TeklifTalebi::TEHLIKE_SINIFLARI, TeklifTalebi::TEHLIKE_SINIFLARI))->required(),
                 Select::make('durum')->label('Durum')->options(TeklifTalebi::DURUMLAR)->default('yeni')->required(),
                 Textarea::make('not')->label('Not')->rows(3),

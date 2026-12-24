@@ -45,16 +45,24 @@
                 {{-- Aylık ücret ayarı --}}
                 <div style="{{ $kutu }}">
                     <div style="font-weight:700;font-size:.86rem;margin-bottom:.5rem">Aylık Hizmet Sözleşme Bedeli</div>
-                    <div style="display:grid;grid-template-columns:1fr 90px auto;gap:.45rem;align-items:end">
+                    <div style="display:grid;grid-template-columns:1fr 90px auto;gap:.45rem;align-items:start">
                         <div>
                             <label class="mehse-etiket">Aylık Bedel (KDV Hariç ₺)</label>
-                            <input type="number" step="0.01" min="0" wire:model="aylikUcret" style="{{ $girdi }};margin-top:.2rem">
+                            <input type="number" step="0.01" min="0" wire:model="aylikUcret" style="{{ $girdi }};margin-top:.2rem;@error('aylikUcret')border-color:#dc2626;@enderror">
+                            @error('aylikUcret')
+                                <div role="alert" style="color:#dc2626;font-size:.74rem;margin-top:.25rem;font-weight:500">{{ $message }}</div>
+                            @enderror
                         </div>
                         <div>
                             <label class="mehse-etiket">KDV (%)</label>
-                            <input type="number" min="0" max="100" wire:model="kdvOrani" style="{{ $girdi }};margin-top:.2rem">
+                            <input type="number" min="0" max="100" wire:model="kdvOrani" style="{{ $girdi }};margin-top:.2rem;@error('kdvOrani')border-color:#dc2626;@enderror">
+                            @error('kdvOrani')
+                                <div role="alert" style="color:#dc2626;font-size:.74rem;margin-top:.25rem;font-weight:500">{{ $message }}</div>
+                            @enderror
                         </div>
-                        <x-filament::button size="sm" wire:click="ucretKaydet">Kaydet</x-filament::button>
+                        <div style="padding-top:1.35rem">
+                            <x-filament::button size="sm" wire:click="ucretKaydet">Kaydet</x-filament::button>
+                        </div>
                     </div>
                     <div style="margin-top:.65rem;font-size:.8rem;color:rgb(107 114 128)">
                         Toplam Borç: <strong>{{ number_format($cari['toplam_borc'], 2, ',', '.') }} ₺</strong> ·
@@ -66,16 +74,36 @@
                 {{-- Yeni hareket ekle --}}
                 <div style="{{ $kutu }}">
                     <div style="font-weight:700;font-size:.86rem;margin-bottom:.5rem">+ Tahsilat veya Borç / Ek Hizmet İşle</div>
-                    <div style="display:grid;grid-template-columns:120px 1fr 125px;gap:.45rem;margin-bottom:.45rem">
-                        <select wire:model="hareketTur" style="{{ $girdi }}">
-                            <option value="tahsilat">Tahsilat (+)</option>
-                            <option value="borc">Borç / Fatura</option>
-                        </select>
-                        <input type="number" step="0.01" min="0" wire:model="hareketTutar" placeholder="Tutar (₺)" style="{{ $girdi }}">
-                        <input type="date" wire:model="hareketTarih" style="{{ $girdi }}">
+                    <div style="display:grid;grid-template-columns:120px 1fr 125px;gap:.45rem;margin-bottom:.45rem;align-items:start">
+                        <div>
+                            <select wire:model="hareketTur" style="{{ $girdi }};@error('hareketTur')border-color:#dc2626;@enderror">
+                                <option value="tahsilat">Tahsilat (+)</option>
+                                <option value="borc">Borç / Fatura</option>
+                            </select>
+                            @error('hareketTur')
+                                <div role="alert" style="color:#dc2626;font-size:.74rem;margin-top:.25rem;font-weight:500">{{ $message }}</div>
+                            @enderror
+                        </div>
+                        <div>
+                            <input type="number" step="0.01" min="0" wire:model="hareketTutar" placeholder="Tutar (₺)" style="{{ $girdi }};@error('hareketTutar')border-color:#dc2626;@enderror">
+                            @error('hareketTutar')
+                                <div role="alert" style="color:#dc2626;font-size:.74rem;margin-top:.25rem;font-weight:500">{{ $message }}</div>
+                            @enderror
+                        </div>
+                        <div>
+                            <input type="date" wire:model="hareketTarih" style="{{ $girdi }};@error('hareketTarih')border-color:#dc2626;@enderror">
+                            @error('hareketTarih')
+                                <div role="alert" style="color:#dc2626;font-size:.74rem;margin-top:.25rem;font-weight:500">{{ $message }}</div>
+                            @enderror
+                        </div>
                     </div>
-                    <div style="display:flex;gap:.45rem">
-                        <input type="text" wire:model="hareketAciklama" placeholder="Açıklama (Örn: Kasım 2026 Havale / Risk Analizi Ek Ücreti)" style="{{ $girdi }};flex:1">
+                    <div style="display:flex;gap:.45rem;align-items:flex-start">
+                        <div style="flex:1">
+                            <input type="text" wire:model="hareketAciklama" placeholder="Açıklama (Örn: Kasım 2026 Havale / Risk Analizi Ek Ücreti)" style="{{ $girdi }};@error('hareketAciklama')border-color:#dc2626;@enderror">
+                            @error('hareketAciklama')
+                                <div role="alert" style="color:#dc2626;font-size:.74rem;margin-top:.25rem;font-weight:500">{{ $message }}</div>
+                            @enderror
+                        </div>
                         <x-filament::button size="sm" color="success" wire:click="hareketEkle">İşle</x-filament::button>
                     </div>
                 </div>

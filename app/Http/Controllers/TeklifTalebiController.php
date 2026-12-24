@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\TeklifTalebi;
+use App\Rules\GecerliTelefon;
 use App\Support\YoneticiBildirimi;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -22,16 +23,15 @@ class TeklifTalebiController extends Controller
         $veri = $request->validate([
             'firma' => ['required', 'string', 'max:150'],
             'kisi' => ['required', 'string', 'max:100'],
-            'telefon' => ['required', 'string', 'max:30', 'regex:/^[0-9+()\s\-]{10,30}$/'],
+            'telefon' => ['required', 'string', 'max:30', new GecerliTelefon],
             'calisan' => ['required', 'integer', 'min:1', 'max:100000'],
             'sinif' => ['required', Rule::in(TeklifTalebi::TEHLIKE_SINIFLARI)],
             'kvkk' => ['accepted'],
             'sektor' => ['nullable', 'string', Rule::in(array_keys(config('sektorler', [])))],
         ], [
-            'telefon.regex' => 'Telefon numarasını rakamlarla yazın (ör. 0506 000 00 00).',
             'kvkk.accepted' => 'Devam etmek için onay kutusunu işaretleyin.',
         ], [
-            'firma' => 'firma adı', 'kisi' => 'iletişim kişisi', 'calisan' => 'çalışan sayısı', 'sinif' => 'tehlike sınıfı',
+            'firma' => 'firma adı', 'kisi' => 'iletişim kişisi', 'telefon' => 'telefon', 'calisan' => 'çalışan sayısı', 'sinif' => 'tehlike sınıfı',
         ]);
 
         $talep = TeklifTalebi::create([

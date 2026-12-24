@@ -43,13 +43,13 @@ class CariHesap extends Page
     #[Url(as: 'firma')]
     public ?int $firmaId = null;
 
-    public float $aylikUcret = 0.0;
+    public float|int|string|null $aylikUcret = 0.0;
 
-    public int $kdvOrani = 20;
+    public int|string|null $kdvOrani = 20;
 
     public string $hareketTur = 'tahsilat';
 
-    public float $hareketTutar = 0.0;
+    public float|int|string|null $hareketTutar = '';
 
     public string $hareketTarih = '';
 
@@ -107,6 +107,7 @@ class CariHesap extends Page
     public function firmaSec(int $id): void
     {
         $this->firmaId = $id;
+        $this->resetValidation();
         KomutaFirma::sec($id);
         $this->firmaYukle();
     }
@@ -164,8 +165,9 @@ class CariHesap extends Page
             $this->hareketAciklama,
         );
 
-        $this->hareketTutar = 0.0;
+        $this->hareketTutar = '';
         $this->hareketAciklama = '';
+        $this->resetValidation(['hareketTur', 'hareketTutar', 'hareketTarih', 'hareketAciklama']);
         unset($this->portfoy, $this->firmaCari);
 
         Notification::make()->title('Cari hareket işlendi')->success()->send();
