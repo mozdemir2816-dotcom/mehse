@@ -2,23 +2,55 @@
 
 namespace App\Support;
 
+use App\Models\EgitimKatilim;
 use App\Models\Firma;
 use App\Models\YillikPlan;
-use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 
 /**
  * Eğitim katılım formunun FİRMAYA özgü içeriği (işyerine özgü / 4. eğitim konuları). Boş form çıktılarında
- * (Evrakları İndir, Boş Form) sektörün genel şablonu yerine firmanın GÜNCEL konuları basılsın diye:
- * sektör şablonunun konularına firmanın kendi konuları (yıllık plan 4. bölümü, son kayıtlı form, iş kalemleri, kütüphane) EKLENİR.
+ * (Matbu Evrak Paketi, Evrakları İndir, Boş Form) sektörün genel şablonu yerine firmanın GÜNCEL konuları basılsın diye:
+ * firmanın Yıllık Eğitim Planı 4. bölümü, en son Eğitim Katılım formu, iş kalemleri ve kütüphane konuları
+ * NACE/sektör eşleşmese dahi eksiksiz dahil edilir.
  */
 class EgitimFirmaIcerigi
 {
-    /** Yıllık planın 4. bölümünden kurulan işyerine özgü bölüm; plan yok/boşsa null. */
+    /**
+     * Yıllık Eğitim Planı'nın 4. bölümünden kurulan işyerine özgü bölüm; plan yok/boşsa null.
+     *
+     * Önce belirtilen yıla (varsayılan: mevcut yıl), orada 4. bölüm yoksa firmanın
+     * 4. bölümü dolu en güncel Yıllık Eğitim Planı'na (ör. 2027 veya bir önceki yıl) bakar.
+     */
     public static function planOzguBolumu(Firma $firma, string $egitimTuru, ?int $yil = null): ?array
     {
-        $yil ??= (int) now()->year;
-        $konular = collect(YillikPlan::query()->where('firma_id', $firma->id)->where('yil', $yil)->value('egitimler') ?? [])
-            ->where('kategori', 'ise_ozgu')->pluck('konu')->filter()->unique()->values();
+        $hedefYil = $yil ?? (int) now()->year;
+        $bulunanYil = $hedefYil;
+
+        $konular = self::planYilOzguKonulari($firma, $hedefYil);
+
+        if ($konular->isEmpty() && $yil === null) {
+            $planlar = YillikPlan::query()
+                ->where('firma_id', $firma->id)
+                ->where('yil', '!=', $hedefYil)
+                ->orderByDesc('yil')
+                ->get(['yil', 'egitimler']);
+
+            foreach ($planlar as $p) {
+                $aday = collect($p->egitimler ?? [])
+                    ->where('kategori', 'ise_ozgu')
+                    ->pluck('konu')
+                    ->map(fn ($k) => trim((string) $k))
+                    ->filter()
+                    ->unique(fn (string $k) => EgitimKonulari::normalize($k))
+                    ->values();
+
+                if ($aday->isNotEmpty()) {
+                    $konular = $aday;
+                    $bulunanYil = (int) $p->yil;
+                    break;
+                }
+            }
+        }
 
         if ($konular->isEmpty()) {
             return null;
@@ -30,60 +62,95 @@ class EgitimFirmaIcerigi
         $maddeler = $konular->map(fn (string $k) => ['madde' => $k, 'dakika' => 15, 'dahil' => true])->all();
 
         return [
-            'sektor' => 'Firmaya özgü ('.$yil.' Yıllık Eğitim Planı)',
+            'sektor' => 'Firmaya özgü ('.$bulunanYil.' Yıllık Eğitim Planı)',
             'maddeler' => EgitimIcerikOlusturucu::bolumDakikalariniDagit($maddeler, $blokDk),
         ];
     }
 
     /**
-     * Boş form için içerik: sektör şablonunun üzerine firmanın kendi güncel konularını (yıllık plan 4. bölümü,
-     * önceki kayıt, iş kalemleri, kütüphane) ekler — şablon konuları korunur, plan konuları eksiksiz dahil olur.
+     * Boş form için içerik: sektör şablonunun (varsa) üzerine firmanın kendi güncel konularını
+     * (Yıllık Eğitim Planı 4. bölümü, en son Eğitim Katılım formu, iş kalemleri, kütüphane) ekler.
+     * Sektör boş/eşleşmemiş olsa dahi firmanın kendi 4. bölümü eksiksiz kurulur.
      *
      * @return array<string, mixed>
      */
     public static function bosForm(Firma $firma, string $baslikAnahtari, ?string $sektorAnahtari, string $egitimTuru): array
     {
-        $icerik = EgitimIcerikOlusturucu::olustur($baslikAnahtari, $sektorAnahtari, $firma->tehlike_sinifi ?: 'az_tehlikeli', $egitimTuru);
+        $etkinSektor = $sektorAnahtari ?: IseOzguSenkron::etkinGrup($firma);
+        $icerik = EgitimIcerikOlusturucu::olustur($baslikAnahtari, $etkinSektor, $firma->tehlike_sinifi ?: 'az_tehlikeli', $egitimTuru);
 
-        return self::firmaKonulariniEkle($icerik, $firma, $baslikAnahtari, $sektorAnahtari, $egitimTuru);
+        return self::firmaKonulariniEkle($icerik, $firma, $baslikAnahtari, $etkinSektor, $egitimTuru);
     }
 
     /**
-     * Verilen içeriğin (şablon ya da ekrandaki form) işe özgü bölümüne firmanın konularını EKLER; mevcut konulara dokunmaz.
+     * Verilen içeriğin (şablon, son form ya da ekrandaki form) işe özgü bölümüne firmanın güncel
+     * konularını EKLER; mevcut konuları korur, 4. bölüm boş/null ise oluşturur.
      *
      * @param  array<string, mixed>  $icerik
      * @return array<string, mixed>
      */
     public static function firmaKonulariniEkle(array $icerik, Firma $firma, string $baslikAnahtari, ?string $sektorAnahtari, string $egitimTuru): array
     {
-        if ($baslikAnahtari !== 'genel' || ($icerik['tip'] ?? null) !== 'genel' || ! isset($icerik['isyerine_ozgu']['maddeler'])) {
+        if ($baslikAnahtari !== 'genel' || ($icerik['tip'] ?? null) !== 'genel') {
             return $icerik;
         }
 
-        $firmaKonulari = collect(self::planOzguBolumu($firma, $egitimTuru)['maddeler'] ?? [])->pluck('madde');
+        $planOzgu = self::planOzguBolumu($firma, $egitimTuru);
+        $sonForm = self::enSonOzguForm($firma);
 
-        $son = $firma->egitimKatilimlari()
-            ->where('baslik_anahtari', 'genel')
-            ->where('sektor_anahtari', $sektorAnahtari)
-            ->where('egitim_turu', $egitimTuru)
-            ->where(fn ($q) => $q->whereNull('is_kolu')->orWhere('is_kolu', ''))
-            ->latest('belge_tarihi')->latest()->first();
-
-        $firmaKonulari = $firmaKonulari
-            ->merge(collect($son?->konu_secimleri['isyerine_ozgu']['maddeler'] ?? [])->where('dahil', true)->pluck('madde'))
+        $firmaKonulari = collect($planOzgu['maddeler'] ?? [])->pluck('madde')
+            ->merge(self::aktifOzguMaddeler($sonForm?->konu_secimleri ?? [])->pluck('madde'))
             ->merge($firma->isKalemiEgitimKonulari())
             ->merge(IseOzguEgitimKutuphanesi::firmaIcin($firma)->pluck('ad'))
-            ->map(fn ($k) => trim((string) $k))->filter();
+            ->map(fn ($k) => trim((string) $k))
+            ->filter()
+            ->unique(fn (string $k) => EgitimKonulari::normalize($k))
+            ->values();
 
-        $mevcut = collect($icerik['isyerine_ozgu']['maddeler'])->pluck('madde')->map(fn ($m) => mb_strtolower(trim((string) $m)))->all();
+        if ($firmaKonulari->isEmpty()) {
+            return $icerik;
+        }
+
+        if (! isset($icerik['isyerine_ozgu']) || ! is_array($icerik['isyerine_ozgu'])) {
+            $icerik['isyerine_ozgu'] = [
+                'sektor' => $planOzgu['sektor']
+                    ?? ($sonForm?->konu_secimleri['isyerine_ozgu']['sektor'] ?? 'Firmaya özgü'),
+                'maddeler' => [],
+            ];
+        }
+
+        if (! isset($icerik['isyerine_ozgu']['maddeler']) || ! is_array($icerik['isyerine_ozgu']['maddeler'])) {
+            $icerik['isyerine_ozgu']['maddeler'] = [];
+        }
+
+        // Mevcut maddeleri (hem dahil olan hem olmayanları) normalize anahtarla indeksle.
+        $mevcutIndeks = [];
+        foreach ($icerik['isyerine_ozgu']['maddeler'] as $idx => $m) {
+            $norm = EgitimKonulari::normalize((string) ($m['madde'] ?? ''));
+            if ($norm !== '') {
+                $mevcutIndeks[$norm] = $idx;
+            }
+        }
 
         $eklendi = false;
         foreach ($firmaKonulari as $konu) {
-            if (! in_array(mb_strtolower($konu), $mevcut, true)) {
-                $icerik['isyerine_ozgu']['maddeler'][] = ['madde' => $konu, 'dakika' => 10, 'dahil' => true];
-                $mevcut[] = mb_strtolower($konu);
-                $eklendi = true;
+            $norm = EgitimKonulari::normalize($konu);
+            if ($norm === '') {
+                continue;
             }
+            if (isset($mevcutIndeks[$norm])) {
+                // Önceden pasif (ör. uzaktan oturumdan kalma) ise matbuda tekrar dahil et.
+                if (! ($icerik['isyerine_ozgu']['maddeler'][$mevcutIndeks[$norm]]['dahil'] ?? true)) {
+                    $icerik['isyerine_ozgu']['maddeler'][$mevcutIndeks[$norm]]['dahil'] = true;
+                    $eklendi = true;
+                }
+
+                continue;
+            }
+
+            $icerik['isyerine_ozgu']['maddeler'][] = ['madde' => $konu, 'dakika' => 10, 'dahil' => true];
+            $mevcutIndeks[$norm] = array_key_last($icerik['isyerine_ozgu']['maddeler']);
+            $eklendi = true;
         }
 
         if ($eklendi) {
@@ -96,5 +163,46 @@ class EgitimFirmaIcerigi
         }
 
         return $icerik;
+    }
+
+    /**
+     * Bir `konu_secimleri` dizisi içindeki dahil (`dahil = true`) işyerine özgü maddeleri döndürür.
+     *
+     * @param  array<string, mixed>  $icerik
+     * @return Collection<int, array<string, mixed>>
+     */
+    public static function aktifOzguMaddeler(array $icerik): Collection
+    {
+        return collect($icerik['isyerine_ozgu']['maddeler'] ?? [])
+            ->filter(fn ($m) => is_array($m) && ($m['dahil'] ?? true) && filled(trim((string) ($m['madde'] ?? ''))))
+            ->values();
+    }
+
+    /**
+     * Firmanın 4. bölümü (işyerine özgü) dolu olan EN SON temel İSG eğitim katılım kaydını döndürür.
+     * İlk/tekrar, sektör veya iş kolu fark etmeksizin en güncel kaydı bulur.
+     */
+    public static function enSonOzguForm(Firma $firma): ?EgitimKatilim
+    {
+        $kayitlar = $firma->egitimKatilimlari()
+            ->where('baslik_anahtari', 'genel')
+            ->orderByRaw('DATE(COALESCE(belge_tarihi, created_at)) desc')
+            ->latest('id')
+            ->limit(25)
+            ->get();
+
+        return $kayitlar->first(fn (EgitimKatilim $k) => self::aktifOzguMaddeler($k->konu_secimleri ?? [])->isNotEmpty());
+    }
+
+    /** @return Collection<int, string> */
+    private static function planYilOzguKonulari(Firma $firma, int $yil): Collection
+    {
+        return collect(YillikPlan::query()->where('firma_id', $firma->id)->where('yil', $yil)->value('egitimler') ?? [])
+            ->where('kategori', 'ise_ozgu')
+            ->pluck('konu')
+            ->map(fn ($k) => trim((string) $k))
+            ->filter()
+            ->unique(fn (string $k) => EgitimKonulari::normalize($k))
+            ->values();
     }
 }

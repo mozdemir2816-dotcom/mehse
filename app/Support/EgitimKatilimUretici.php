@@ -99,9 +99,14 @@ class EgitimKatilimUretici
     }
 
     /**
-     * Firmanın bu başlıkta EN SON düzenlenen eğitim katılım formu (matbu çıktının örneği). Firma geneli form önceliklidir,
-     * yoksa son ekip (iş kolu) formu alınır. Atamalardan otomatik açılıp henüz yapılmamış planlı kayıtlar sayılmaz;
-     * tarihi boş bırakılmış formda oluşturulma günü esas alınır.
+     * Firmanın bu başlıkta EN SON düzenlenen eğitim katılım formu (matbu çıktının örneği).
+     *
+     * Öncelik:
+     *  - 'genel' başlığında: 4. bölümü (işyerine özgü) dolu ve yalnız uzaktan (online) olmayan
+     *    gerçek en güncel kayıt; yoksa herhangi bir en son kayıt.
+     *  - Özel başlıklarda: en son düzenlenen kayıt.
+     * Atamalardan otomatik açılıp henüz yapılmamış planlı kayıtlar sayılmaz; tarihi boş bırakılmış
+     * formda oluşturulma günü esas alınır.
      */
     public static function sonForm(Firma $firma, string $baslikAnahtari): ?EgitimKatilim
     {
@@ -115,30 +120,76 @@ class EgitimKatilimUretici
                 && ! (isset($k->konu_secimleri['planli_kaynak'])
                     && collect($k->katilimcilar ?? [])->contains(fn ($x) => ($x['katildi'] ?? null) === false)));
 
+        if ($baslikAnahtari === 'genel') {
+            $ozguDolu = $kayitlar->first(
+                fn (EgitimKatilim $k) => $k->egitim_sekli !== 'uzaktan'
+                    && EgitimFirmaIcerigi::aktifOzguMaddeler($k->konu_secimleri ?? [])->isNotEmpty()
+            );
+
+            if ($ozguDolu) {
+                return $ozguDolu;
+            }
+        }
+
         return $kayitlar->first(fn (EgitimKatilim $k) => blank($k->is_kolu)) ?? $kayitlar->first();
     }
 
     /**
-     * Matbu paketlerdeki boş form: firmanın son formuyla AYNI konu, dakika, ders saati, tür, şekil ve eğitimciler;
-     * yalnız katılımcılar, tarih ve belge no boştur. Firmada kayıtlı form yoksa sektör şablonundan üretilir.
+     * Matbu paketlerdeki boş formun hazır kayıt + içerik verisini oluşturur (hem PDF üretimi hem testler için tek kaynak).
+     *
+     * - Firmanın en son Eğitim Katılım formu varsa onun konu/dakika/tür/şekil içeriğini esas alır ve
+     *   Yıllık Eğitim Planı 4. bölümüne sonradan eklenen işe özgü konuları da eksik kalmaması için birleştirir.
+     * - Son form yalnız 'uzaktan' (4. bölümü hariç) ise veya kayıtlı form yoksa yüz yüze matbu form olarak
+     *   firmanın Yıllık Eğitim Planı 4. bölümü + iş kalemleri + kütüphane konularıyla üretir.
+     *
+     * @return array{kayit: EgitimKatilim, icerik: array<string, mixed>}
      */
-    public static function firmaBosFormPdf(Firma $firma, string $baslikAnahtari = 'genel', bool $imzali = true, bool $sonFormuKullan = true): StreamedResponse
+    public static function firmaBosFormVerisi(Firma $firma, string $baslikAnahtari = 'genel', bool $imzali = true, bool $sonFormuKullan = true): array
     {
+        $firma->loadMissing(['igu', 'isyeriHekimi']);
         $son = $sonFormuKullan ? static::sonForm($firma, $baslikAnahtari) : null;
 
-        if (! $son) {
-            return static::bosFormPdf(
-                $baslikAnahtari,
-                $baslikAnahtari === 'genel' ? EgitimIcerikOlusturucu::naceSektoru($firma->nace_kodu) : null,
-                $firma->tehlike_sinifi ?: 'az_tehlikeli',
-                'ilk',
-                $firma,
-                null,
-                $imzali,
-            );
+        // Son form yalnız 'uzaktan' ise (Tehlikeli/Çok Tehlikeli sınıfta 4. bölümü gizler), matbu yüz yüze imza
+        // formu boş 4. bölümle çıkmasın diye firma içeriğinden taze yüz yüze form kur.
+        $sonKullanilabilir = $son !== null
+            && ! ($baslikAnahtari === 'genel'
+                && $son->egitim_sekli === 'uzaktan'
+                && EgitimFirmaIcerigi::aktifOzguMaddeler($son->konu_secimleri ?? [])->isEmpty());
+
+        if (! $sonKullanilabilir) {
+            $sektor = $baslikAnahtari === 'genel' ? IseOzguSenkron::etkinGrup($firma) : null;
+            $egitimTuru = $son?->egitim_turu ?: 'ilk';
+            $icerik = EgitimFirmaIcerigi::bosForm($firma, $baslikAnahtari, $sektor, $egitimTuru);
+
+            $kayit = new EgitimKatilim([
+                'baslik_anahtari' => $baslikAnahtari,
+                'egitim_turu' => $egitimTuru,
+                'egitim_sekli' => $icerik['form_modu'] ?? 'yuz_yuze',
+                'sure_gun' => EgitimIcerikOlusturucu::planlananGun($icerik),
+                'isg_uzmani_var' => true,
+                'isg_uzmani_adi' => $imzali ? $firma->igu?->ad_soyad : null,
+                'isg_uzmani_kase' => $imzali ? $firma->igu?->kase_gorseli : null,
+                'isyeri_hekimi_var' => true,
+                'isyeri_hekimi_adi' => $imzali ? $firma->isyeriHekimi?->ad_soyad : null,
+                'isyeri_hekimi_kase' => $imzali ? $firma->isyeriHekimi?->kase_gorseli : null,
+                'katilimcilar' => [],
+            ]);
+            $kayit->belge_no = 'BOŞ FORM';
+
+            return ['kayit' => $kayit, 'icerik' => $icerik];
         }
 
-        $firma->loadMissing(['igu', 'isyeriHekimi']);
+        $icerik = $son->konu_secimleri ?? [];
+        if ($baslikAnahtari === 'genel') {
+            // Son formdaki konular korunur; Yıllık Eğitim Planı 4. bölümüne sonradan eklenen işe özgü konular da dahil edilir.
+            $icerik = EgitimFirmaIcerigi::firmaKonulariniEkle(
+                $icerik,
+                $firma,
+                $baslikAnahtari,
+                $son->sektor_anahtari ?: IseOzguSenkron::etkinGrup($firma),
+                $son->egitim_turu ?: 'ilk',
+            );
+        }
 
         $kayit = new EgitimKatilim([
             ...$son->only(['baslik_anahtari', 'egitim_turu', 'egitim_sekli', 'sure_gun', 'egitim_yeri', 'is_kolu', 'isg_uzmani_var', 'isyeri_hekimi_var']),
@@ -150,7 +201,25 @@ class EgitimKatilimUretici
         ]);
         $kayit->belge_no = 'BOŞ FORM';
 
-        return static::pdfCikti($kayit, $firma, $son->konu_secimleri, 'bos-egitim-katilim-'.Str::slug($kayit->basliklarEtiketi()).'.pdf', $imzali);
+        return ['kayit' => $kayit, 'icerik' => $icerik];
+    }
+
+    /**
+     * Matbu paketlerdeki boş form: firmanın son formu ve Yıllık Eğitim Planı 4. bölümüyle güncel konu,
+     * dakika, ders saati, tür, şekil ve eğitimciler; yalnız katılımcılar, tarih ve belge no boştur.
+     */
+    public static function firmaBosFormPdf(Firma $firma, string $baslikAnahtari = 'genel', bool $imzali = true, bool $sonFormuKullan = true): StreamedResponse
+    {
+        $veri = static::firmaBosFormVerisi($firma, $baslikAnahtari, $imzali, $sonFormuKullan);
+        $kayit = $veri['kayit'];
+
+        return static::pdfCikti(
+            $kayit,
+            $firma,
+            $veri['icerik'],
+            'bos-egitim-katilim-'.Str::slug($kayit->basliklarEtiketi()).'.pdf',
+            $imzali,
+        );
     }
 
     /** Kullanıcının kendi formu (resources/belge) — konular/başlık/logo elle düzenlenir, kod dokunmaz. */
