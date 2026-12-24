@@ -110,10 +110,16 @@ class FirmaForm
                         TextInput::make('katip_no')->label('İSG-KATİP no')->maxLength(50)
                             ->live(onBlur: true)
                             ->afterStateUpdated(fn (?string $state, Get $get, Set $set, ?Model $record) => static::katiptenDoldur($state, $get, $set, $record)),
-                        TextInput::make('calisan_sayisi')->label('Çalışan sayısı')->numeric()->minValue(0)->default(0)
+                        TextInput::make('calisan_sayisi')->label('Çalışan sayısı')->numeric()->integer()->minValue(0)->default(0)
+                            ->validationMessages([
+                                'integer' => 'Çalışan sayısı tam sayı olmalıdır (ondalıklı değer girilemez).',
+                            ])
                             ->live(debounce: 300)
                             ->afterStateUpdated(fn ($state, Get $get, Set $set) => static::hizmetSuresiniGuncelle($get, $set)),
-                        TextInput::make('katip_aylik_dk')->label('Aylık süre (dk)')->numeric()->minValue(0)
+                        TextInput::make('katip_aylik_dk')->label('Aylık süre (dk)')->numeric()->integer()->minValue(0)
+                            ->validationMessages([
+                                'integer' => 'Aylık süre (dk) tam sayı olmalıdır (ondalıklı değer girilemez).',
+                            ])
                             ->live()
                             ->helperText(fn (Get $get) => static::hizmetSuresiOzeti($get('tehlike_sinifi'), $get('calisan_sayisi')))
                             ->suffixAction(
