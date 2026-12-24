@@ -21,7 +21,7 @@
                     Denetim Klasörü İndir (ZIP)
                 </x-filament::button>
             @endif
-            <span style="font-size:.75rem;padding:.2rem .6rem;border-radius:999px;background:rgb(0 112 74 / .1);color:#00704A;font-weight:600">Aktif</span>
+            <span class="isyeri-kpi-rozet" style="font-size:.75rem;padding:.2rem .6rem;border-radius:999px;background:rgb(0 112 74 / .1);color:#00704A;font-weight:600;white-space:nowrap">Aktif</span>
         </div>
 
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:.6rem;margin-top:.9rem">
@@ -57,10 +57,10 @@
     @endphp
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:.85rem">
         {{-- 1. Uyumluluk Puanı (%) --}}
-        <div style="{{ $kart }};border-left:4px solid {{ $uyumRenk }};display:flex;flex-direction:column;justify-content:space-between;gap:.45rem">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:.5rem">
-                <div style="{{ $etiket }}">Uyumluluk Puanı</div>
-                <span style="font-size:.72rem;font-weight:700;padding:.12rem .5rem;border-radius:999px;background:{{ $uyum['yuzde'] >= 80 ? '#ECFDF5' : ($uyum['yuzde'] >= 50 ? '#FFFBEB' : '#FEF2F2') }};color:{{ $uyumRenk }}">
+        <div style="{{ $kart }};border-left:4px solid {{ $uyumRenk }};display:flex;flex-direction:column;justify-content:space-between;gap:.45rem;min-width:0">
+            <div class="isyeri-kpi-baslik">
+                <div style="{{ $etiket }};min-width:0">Uyumluluk Puanı</div>
+                <span class="isyeri-kpi-rozet" style="font-size:.72rem;font-weight:700;padding:.14rem .55rem;border-radius:999px;white-space:nowrap;background:{{ $uyum['yuzde'] >= 80 ? '#ECFDF5' : ($uyum['yuzde'] >= 50 ? '#FFFBEB' : '#FEF2F2') }};color:{{ $uyumRenk }}">
                     {{ $uyum['yuzde'] >= 80 ? 'İyi' : ($uyum['yuzde'] >= 50 ? 'Takipte' : 'Öncelikli') }}
                 </span>
             </div>
@@ -75,11 +75,11 @@
         </div>
 
         {{-- 2. Açık Hayati / Kritik Tehlikeler --}}
-        <div style="{{ $kart }};border-left:4px solid {{ $kritik['sayi'] > 0 ? '#EA580C' : '#059669' }};display:flex;flex-direction:column;justify-content:space-between;gap:.45rem">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:.5rem">
-                <div style="{{ $etiket }}">Açık Hayati / Kritik Tehlikeler</div>
+        <div style="{{ $kart }};border-left:4px solid {{ $kritik['sayi'] > 0 ? '#EA580C' : '#059669' }};display:flex;flex-direction:column;justify-content:space-between;gap:.45rem;min-width:0">
+            <div class="isyeri-kpi-baslik">
+                <div style="{{ $etiket }};min-width:0">Açık Hayati / Kritik Tehlikeler</div>
                 @if ($kritik['sayi'] > 0)
-                    <span style="font-size:.72rem;font-weight:700;padding:.12rem .5rem;border-radius:999px;background:#FFF7ED;color:#C2410C;border:1px solid #FDBA74">Acil Müdahale</span>
+                    <span class="isyeri-kpi-rozet isyeri-rozet-dolgu" style="font-size:.72rem;font-weight:700;padding:.14rem .55rem;border-radius:999px;white-space:nowrap;background:#EA580C;color:#FFFFFF">Acil Müdahale</span>
                 @endif
             </div>
             <div style="font-size:1.85rem;font-weight:800;line-height:1.1;color:{{ $kritik['sayi'] > 0 ? '#EA580C' : '#059669' }}">{{ $kritik['sayi'] }}</div>
@@ -95,11 +95,11 @@
         </div>
 
         {{-- 3. Bekleyen Tebliğler --}}
-        <div style="{{ $kart }};border-left:4px solid {{ $teb['sayi'] > 0 ? '#DC2626' : '#334155' }};display:flex;flex-direction:column;justify-content:space-between;gap:.45rem">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:.5rem">
-                <div style="{{ $etiket }}">Bekleyen Tebliğler</div>
+        <div style="{{ $kart }};border-left:4px solid {{ $teb['sayi'] > 0 ? '#DC2626' : '#334155' }};display:flex;flex-direction:column;justify-content:space-between;gap:.45rem;min-width:0">
+            <div class="isyeri-kpi-baslik">
+                <div style="{{ $etiket }};min-width:0">Bekleyen Tebliğler</div>
                 @if ($teb['hayati_sayi'] > 0)
-                    <span style="font-size:.72rem;font-weight:700;padding:.12rem .5rem;border-radius:999px;background:#FEE2E2;color:#991B1B">{{ $teb['hayati_sayi'] }} Hayati</span>
+                    <span class="isyeri-kpi-rozet" style="font-size:.72rem;font-weight:700;padding:.14rem .55rem;border-radius:999px;white-space:nowrap;background:#FEE2E2;color:#991B1B">{{ $teb['hayati_sayi'] }} Hayati</span>
                 @endif
             </div>
             <div style="font-size:1.85rem;font-weight:800;line-height:1.1;color:{{ $teb['sayi'] > 0 ? '#DC2626' : '#0F172A' }}">{{ $teb['sayi'] }}</div>
@@ -114,11 +114,11 @@
         </div>
 
         {{-- 4. Yaklaşan Tarihler (30 Gün — KVKK Güvenli: Sadece Sayı/Tarih) --}}
-        <div style="{{ $kart }};border-left:4px solid {{ $yak['toplam'] > 0 ? '#D97706' : '#334155' }};display:flex;flex-direction:column;justify-content:space-between;gap:.45rem">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:.5rem">
-                <div style="{{ $etiket }}">Yaklaşan Tarihler (30 Gün)</div>
+        <div style="{{ $kart }};border-left:4px solid {{ $yak['toplam'] > 0 ? '#D97706' : '#334155' }};display:flex;flex-direction:column;justify-content:space-between;gap:.45rem;min-width:0">
+            <div class="isyeri-kpi-baslik">
+                <div style="{{ $etiket }};min-width:0">Yaklaşan Tarihler (30 Gün)</div>
                 @if ($yak['en_yakin_tarih'])
-                    <span style="font-size:.72rem;font-weight:600;color:#64748B">En yakın: {{ $yak['en_yakin_tarih'] }}</span>
+                    <span class="isyeri-kpi-rozet" style="font-size:.72rem;font-weight:600;color:#64748B;white-space:nowrap">En yakın: {{ $yak['en_yakin_tarih'] }}</span>
                 @endif
             </div>
             <div style="font-size:1.85rem;font-weight:800;line-height:1.1;color:{{ $yak['toplam'] > 0 ? '#D97706' : '#0F172A' }}">{{ $yak['toplam'] }}</div>
@@ -153,7 +153,7 @@
         <div style="{{ $kart }};border-left:4px solid {{ $kirmiziSayi > 0 ? '#DC2626' : '#D97706' }}">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap;margin-bottom:.55rem">
                 <div style="font-weight:700;color:#0F172A">6331 Sayılı Kanun Periyodik Süre Uyarıları ({{ count($uyarilar) }})</div>
-                <span style="font-size:.73rem;font-weight:700;padding:.15rem .55rem;border-radius:999px;background:{{ $kirmiziSayi > 0 ? '#FEE2E2' : '#FEF3C7' }};color:{{ $kirmiziSayi > 0 ? '#991B1B' : '#92400E' }}">
+                <span class="isyeri-kpi-rozet" style="font-size:.73rem;font-weight:700;padding:.15rem .55rem;border-radius:999px;white-space:nowrap;background:{{ $kirmiziSayi > 0 ? '#FEE2E2' : '#FEF3C7' }};color:{{ $kirmiziSayi > 0 ? '#991B1B' : '#92400E' }}">
                     {{ $kirmiziSayi > 0 ? $kirmiziSayi.' acil / süresi dolmuş' : '30 gün içinde yenilenecek' }}
                 </span>
             </div>

@@ -68,6 +68,147 @@ html[data-mehse-tema="pano"] {
         background: #EA580C !important;
         color: #FFFFFF !important;
     }
+
+    /* 1. Koyu (#0F172A / #334155) ve turuncu (#EA580C) butonlar ile dolgu rozetlerde
+          tam beyaz (#FFFFFF) metin ve SVG ikon kontrastı. */
+    .fi-btn.fi-color-primary:not(.fi-outlined),
+    .fi-btn.fi-color-primary:not(.fi-outlined) .fi-btn-label,
+    .fi-btn.fi-color-primary:not(.fi-outlined) .fi-icon,
+    .fi-btn.fi-color-primary:not(.fi-outlined) svg,
+    .fi-btn.fi-color-accent:not(.fi-outlined),
+    .fi-btn.fi-color-accent:not(.fi-outlined) .fi-btn-label,
+    .fi-btn.fi-color-accent:not(.fi-outlined) .fi-icon,
+    .fi-btn.fi-color-accent:not(.fi-outlined) svg,
+    .fi-btn.fi-color-danger:not(.fi-outlined),
+    .fi-btn.fi-color-danger:not(.fi-outlined) .fi-btn-label,
+    .fi-btn.fi-color-danger:not(.fi-outlined) .fi-icon,
+    .fi-btn.fi-color-danger:not(.fi-outlined) svg,
+    .fi-btn.fi-color-success:not(.fi-outlined),
+    .fi-btn.fi-color-success:not(.fi-outlined) .fi-btn-label,
+    .fi-btn.fi-color-success:not(.fi-outlined) .fi-icon,
+    .fi-btn.fi-color-success:not(.fi-outlined) svg,
+    .fi-btn.fi-color-warning:not(.fi-outlined),
+    .fi-btn.fi-color-warning:not(.fi-outlined) .fi-btn-label,
+    .fi-btn.fi-color-warning:not(.fi-outlined) .fi-icon,
+    .fi-btn.fi-color-warning:not(.fi-outlined) svg,
+    .isyeri-rozet-dolgu,
+    .isyeri-rozet-dolgu .fi-icon,
+    .isyeri-rozet-dolgu svg {
+        color: #FFFFFF !important;
+    }
+
+    .fi-btn.fi-color-primary:not(.fi-outlined) svg,
+    .fi-btn.fi-color-accent:not(.fi-outlined) svg,
+    .fi-btn.fi-color-danger:not(.fi-outlined) svg,
+    .fi-btn.fi-color-success:not(.fi-outlined) svg,
+    .fi-btn.fi-color-warning:not(.fi-outlined) svg {
+        stroke: #FFFFFF !important;
+    }
+
+    /* 2. KPI kart rozetleri tek satırda kalır; dar ekranda taşma yapmaz. */
+    .isyeri-kpi-baslik {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: .45rem;
+        flex-wrap: wrap;
+        min-width: 0;
+    }
+
+    .isyeri-kpi-rozet {
+        white-space: nowrap !important;
+        flex-shrink: 0;
+        max-width: 100%;
+    }
+
+    /* 3. Kanıt yükleme / DÖF modalı dosya seçici kurumsal çerçevesi ve İptal butonu kontrastı. */
+    .fi-modal input[type="file"],
+    .fi-fo-file-upload input[type="file"],
+    .isyeri-dosya-girdi {
+        display: block;
+        width: 100%;
+        padding: .6rem .75rem !important;
+        border: 1.5px dashed #94A3B8 !important;
+        border-radius: 10px !important;
+        background: #F8FAFC !important;
+        color: #334155 !important;
+        font-size: 13px !important;
+        line-height: 1.4;
+        cursor: pointer;
+        transition: border-color .15s ease, background-color .15s ease;
+    }
+
+    .fi-modal input[type="file"]:hover,
+    .fi-modal input[type="file"]:focus,
+    .fi-fo-file-upload input[type="file"]:hover,
+    .fi-fo-file-upload input[type="file"]:focus,
+    .isyeri-dosya-girdi:hover,
+    .isyeri-dosya-girdi:focus {
+        border-color: #334155 !important;
+        background: #FFFFFF !important;
+        outline: none;
+    }
+
+    .fi-modal input[type="file"]::file-selector-button,
+    .fi-fo-file-upload input[type="file"]::file-selector-button,
+    .isyeri-dosya-girdi::file-selector-button {
+        background: #334155;
+        color: #FFFFFF;
+        border: 0;
+        border-radius: 7px;
+        padding: .42rem .8rem;
+        margin-right: .75rem;
+        font-size: 12.5px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background-color .15s ease;
+    }
+
+    .fi-modal input[type="file"]::file-selector-button:hover,
+    .fi-fo-file-upload input[type="file"]::file-selector-button:hover,
+    .isyeri-dosya-girdi::file-selector-button:hover {
+        background: #0F172A;
+    }
+
+    .fi-modal .filepond--panel-root {
+        background: #F8FAFC !important;
+        border: 1.5px dashed #94A3B8 !important;
+        border-radius: 10px !important;
+    }
+
+    .fi-modal .filepond--drop-label,
+    .fi-modal .filepond--drop-label label {
+        color: #334155 !important;
+        font-weight: 500;
+    }
+
+    /* Modal "İptal" butonu: beyaz zemin + net kenarlık + koyu arduvaz metin kontrastı. */
+    .fi-modal-footer-actions .fi-btn.fi-color-gray,
+    .fi-modal-footer-actions .fi-btn.fi-outlined {
+        background: #FFFFFF !important;
+        border: 1px solid #94A3B8 !important;
+        color: #1E293B !important;
+        font-weight: 600 !important;
+    }
+
+    .fi-modal-footer-actions .fi-btn.fi-color-gray .fi-btn-label,
+    .fi-modal-footer-actions .fi-btn.fi-outlined .fi-btn-label {
+        color: #1E293B !important;
+    }
+
+    .fi-modal-footer-actions .fi-btn.fi-color-gray:hover,
+    .fi-modal-footer-actions .fi-btn.fi-outlined:hover {
+        background: #F1F5F9 !important;
+        border-color: #64748B !important;
+        color: #0F172A !important;
+    }
+
+    .fi-modal-footer-actions .fi-btn.fi-color-gray:disabled,
+    .fi-modal-footer-actions .fi-btn.fi-color-gray[aria-disabled="true"] {
+        background: #F8FAFC !important;
+        border-color: #CBD5E1 !important;
+        color: #475569 !important;
+    }
 }
 
 /* Giriş ekranı tanıtım paneli — Kurumsal Lacivert + İSG Turuncusu. */

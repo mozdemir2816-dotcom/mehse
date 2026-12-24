@@ -69,15 +69,15 @@
                                 <div>
                                     <div style="display:flex;align-items:center;gap:.45rem;flex-wrap:wrap">
                                         <span style="font-weight:800;font-size:.88rem;color:#0F172A">{{ $b->bulgu_no }}</span>
-                                        <span style="display:inline-block;padding:.1rem .55rem;border-radius:9999px;font-size:.72rem;font-weight:700;color:#fff;background:{{ $b->oncelikRengi() }}">{{ $b->skor() }} · {{ $b->oncelikEtiketi() }}</span>
+                                        <span class="isyeri-kpi-rozet isyeri-rozet-dolgu" style="display:inline-block;padding:.1rem .55rem;border-radius:9999px;font-size:.72rem;font-weight:700;white-space:nowrap;color:#FFFFFF;background:{{ $b->oncelikRengi() }}">{{ $b->skor() }} · {{ $b->oncelikEtiketi() }}</span>
                                         @if ($reddedildi)
-                                            <span style="display:inline-block;padding:.1rem .55rem;border-radius:9999px;font-size:.72rem;font-weight:700;background:#FEE2E2;color:#991B1B;border:1px solid #FCA5A5">Reddedildi — Tekrar Düzeltme Gerekli</span>
+                                            <span class="isyeri-kpi-rozet" style="display:inline-block;padding:.1rem .55rem;border-radius:9999px;font-size:.72rem;font-weight:700;white-space:nowrap;background:#FEE2E2;color:#991B1B;border:1px solid #FCA5A5">Reddedildi — Tekrar Düzeltme Gerekli</span>
                                         @elseif ($onayBekliyor)
-                                            <span style="display:inline-block;padding:.1rem .55rem;border-radius:9999px;font-size:.72rem;font-weight:700;background:#FEF3C7;color:#92400E;border:1px solid #F59E0B">Onay Bekliyor (İSG Uzmanı İncelemesinde)</span>
+                                            <span class="isyeri-kpi-rozet" style="display:inline-block;padding:.1rem .55rem;border-radius:9999px;font-size:.72rem;font-weight:700;white-space:nowrap;background:#FEF3C7;color:#92400E;border:1px solid #F59E0B">Onay Bekliyor (İSG Uzmanı İncelemesinde)</span>
                                         @elseif ($kapali)
-                                            <span style="display:inline-block;padding:.1rem .55rem;border-radius:9999px;font-size:.72rem;font-weight:700;background:#DCFCE7;color:#166534;border:1px solid #86EFAC">Kapatıldı (Kilitli Arşiv)</span>
+                                            <span class="isyeri-kpi-rozet" style="display:inline-block;padding:.1rem .55rem;border-radius:9999px;font-size:.72rem;font-weight:700;white-space:nowrap;background:#DCFCE7;color:#166534;border:1px solid #86EFAC">Kapatıldı (Kilitli Arşiv)</span>
                                         @else
-                                            <span style="display:inline-block;padding:.1rem .55rem;border-radius:9999px;font-size:.72rem;font-weight:700;background:#EFF6FF;color:#1D4ED8">{{ \App\Models\SahaBulgusu::DURUMLAR[$b->durum] ?? 'Açık' }}</span>
+                                            <span class="isyeri-kpi-rozet" style="display:inline-block;padding:.1rem .55rem;border-radius:9999px;font-size:.72rem;font-weight:700;white-space:nowrap;background:#EFF6FF;color:#1D4ED8">{{ \App\Models\SahaBulgusu::DURUMLAR[$b->durum] ?? 'Açık' }}</span>
                                         @endif
                                     </div>
                                     <div style="font-size:.76rem;color:#64748B;margin-top:.2rem">
@@ -125,9 +125,9 @@
                                                 Düzeltme Sonrası Fotoğraf (JPG/PNG/WEBP, max 5 MB) *
                                             </label>
                                             <input type="file"
+                                                   class="isyeri-dosya-girdi"
                                                    wire:model="kanitFoto.{{ $b->id }}"
-                                                   accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
-                                                   style="display:block;width:100%;font-size:.78rem;padding:.35rem;border:1px solid #CBD5E1;border-radius:.45rem;background:#FFFFFF">
+                                                   accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
                                             @error("kanitFoto.{$b->id}")
                                                 <div style="color:#DC2626;font-size:.74rem;margin-top:.2rem">{{ $message }}</div>
                                             @enderror
