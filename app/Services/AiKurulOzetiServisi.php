@@ -12,6 +12,7 @@ use App\Models\MuayeneFormu;
 use App\Models\OlayKaydi;
 use App\Models\RamakKalaBildirimi;
 use App\Models\SahaBulgusu;
+use App\Support\GeminiAnahtarHavuzu;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -31,8 +32,7 @@ class AiKurulOzetiServisi
 {
     public static function aktifMi(): bool
     {
-        return (bool) config('services.ai_isg.enabled', false)
-            && filled(config('services.ai_isg.api_key'));
+        return AiDofAnalizServisi::aktifMi();
     }
 
     /**
@@ -225,6 +225,10 @@ class AiKurulOzetiServisi
             );
         }
 
+        if (GeminiAnahtarHavuzu::tumAnahtarlarSogumadaMi()) {
+            return $this->kuralTabanliOzet($istatistikler, GeminiAnahtarHavuzu::TUM_ANAHTARLAR_SOGUMADA_MESAJI);
+        }
+
         try {
             $ham = $this->saglayicidanOzetAl($istatistikler);
             if (is_array($ham) && ! empty($ham['gundem_maddeleri'])) {
@@ -249,6 +253,10 @@ class AiKurulOzetiServisi
                 ];
             }
 
+            if (GeminiAnahtarHavuzu::tumAnahtarlarSogumadaMi()) {
+                return $this->kuralTabanliOzet($istatistikler, GeminiAnahtarHavuzu::TUM_ANAHTARLAR_SOGUMADA_MESAJI);
+            }
+
             Log::warning('AiKurulOzetiServisi: AI yanıtı geçersiz, kural tabanlı özete düşüldü.');
         } catch (Throwable $e) {
             Log::warning('AiKurulOzetiServisi: AI çağrısı başarısız, kural tabanlı özete düşüldü.', [
@@ -266,7 +274,11 @@ class AiKurulOzetiServisi
     private function saglayicidanOzetAl(array $istatistikler): ?array
     {
         $provider = strtolower((string) config('services.ai_isg.provider', 'gemini'));
-        $apiKey = trim((string) config('services.ai_isg.api_key'));
+        $adaylar = GeminiAnahtarHavuzu::musaitAnahtarlar();
+        if ($adaylar === []) {
+            return null;
+        }
+
         $model = trim((string) config('services.ai_isg.model', 'gemini-3.5-flash-lite'));
         $timeout = max(5, (int) config('services.ai_isg.timeout', 20));
         $baseUrl = rtrim((string) config('services.ai_isg.base_url', 'https://generativelanguage.googleapis.com/v1beta'), '/');
@@ -289,41 +301,83 @@ Kurallar: Kişi adı, T.C. kimlik no veya tıbbi tanı uydurma/yazma.
 TXT;
 
         if ($provider === 'openai') {
-            $yanit = Http::timeout($timeout)
-                ->withToken($apiKey)
-                ->acceptJson()
-                ->post($baseUrl.'/chat/completions', [
-                    'model' => $model,
-                    'response_format' => ['type' => 'json_object'],
-                    'messages' => [
-                        ['role' => 'system', 'content' => 'Türk İSG mevzuatına hâkim kıdemli İSG danışmanısın. Yalnızca geçerli JSON döndür.'],
-                        ['role' => 'user', 'content' => $istem],
-                    ],
-                ]);
+            foreach ($adaylar as $aday) {
+                $indeks = $aday['indeks'];
+                $apiKey = $aday['anahtar'];
+                try {
+                    $yanit = Http::timeout($timeout)
+                        ->withToken($apiKey)
+                        ->acceptJson()
+                        ->post($baseUrl.'/chat/completions', [
+                            'model' => $model,
+                            'response_format' => ['type' => 'json_object'],
+                            'messages' => [
+                                ['role' => 'system', 'content' => 'Türk İSG mevzuatına hâkim kıdemli İSG danışmanısın. Yalnızca geçerli JSON döndür.'],
+                                ['role' => 'user', 'content' => $istem],
+                            ],
+                        ]);
 
-            if (! $yanit->successful()) {
-                return null;
+                    if ($yanit->successful()) {
+                        $cozulmus = $this->jsonCoz((string) data_get($yanit->json(), 'choices.0.message.content', ''));
+                        if (is_array($cozulmus) && ! empty($cozulmus['gundem_maddeleri'])) {
+                            return $cozulmus;
+                        }
+                    } elseif (GeminiAnahtarHavuzu::geciciSogumaDurumuMu($yanit->status())) {
+                        GeminiAnahtarHavuzu::sogumayaAl($apiKey, $indeks, $yanit->status(), servis: 'AiKurulOzetiServisi');
+                    } else {
+                        Log::warning("AiKurulOzetiServisi: {$aday['etiket']} başarısız, sıradaki anahtar deneniyor.", [
+                            'key' => $aday['etiket'],
+                            'status' => $yanit->status(),
+                        ]);
+                    }
+                } catch (Throwable $e) {
+                    Log::warning("AiKurulOzetiServisi: {$aday['etiket']} bağlantı/zaman aşımı, sıradaki anahtar deneniyor.", [
+                        'key' => $aday['etiket'],
+                        'hata' => $e->getMessage(),
+                    ]);
+                }
             }
 
-            return $this->jsonCoz((string) data_get($yanit->json(), 'choices.0.message.content', ''));
-        }
-
-        $yanit = Http::timeout($timeout)
-            ->withHeaders(['x-goog-api-key' => $apiKey])
-            ->acceptJson()
-            ->post("{$baseUrl}/models/{$model}:generateContent", [
-                'contents' => [['parts' => [['text' => $istem]]]],
-                'generationConfig' => [
-                    'temperature' => 0.25,
-                    'responseMimeType' => 'application/json',
-                ],
-            ]);
-
-        if (! $yanit->successful()) {
             return null;
         }
 
-        return $this->jsonCoz((string) data_get($yanit->json(), 'candidates.0.content.parts.0.text', ''));
+        foreach ($adaylar as $aday) {
+            $indeks = $aday['indeks'];
+            $apiKey = $aday['anahtar'];
+            try {
+                $yanit = Http::timeout($timeout)
+                    ->withHeaders(['x-goog-api-key' => $apiKey])
+                    ->acceptJson()
+                    ->post("{$baseUrl}/models/{$model}:generateContent", [
+                        'contents' => [['parts' => [['text' => $istem]]]],
+                        'generationConfig' => [
+                            'temperature' => 0.25,
+                            'responseMimeType' => 'application/json',
+                        ],
+                    ]);
+
+                if ($yanit->successful()) {
+                    $cozulmus = $this->jsonCoz((string) data_get($yanit->json(), 'candidates.0.content.parts.0.text', ''));
+                    if (is_array($cozulmus) && ! empty($cozulmus['gundem_maddeleri'])) {
+                        return $cozulmus;
+                    }
+                } elseif (GeminiAnahtarHavuzu::geciciSogumaDurumuMu($yanit->status())) {
+                    GeminiAnahtarHavuzu::sogumayaAl($apiKey, $indeks, $yanit->status(), servis: 'AiKurulOzetiServisi');
+                } else {
+                    Log::warning("AiKurulOzetiServisi: {$aday['etiket']} başarısız, sıradaki anahtar deneniyor.", [
+                        'key' => $aday['etiket'],
+                        'status' => $yanit->status(),
+                    ]);
+                }
+            } catch (Throwable $e) {
+                Log::warning("AiKurulOzetiServisi: {$aday['etiket']} bağlantı/zaman aşımı, sıradaki anahtar deneniyor.", [
+                    'key' => $aday['etiket'],
+                    'hata' => $e->getMessage(),
+                ]);
+            }
+        }
+
+        return null;
     }
 
     /**

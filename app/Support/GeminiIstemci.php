@@ -55,8 +55,13 @@ class GeminiIstemci
      */
     public static function anahtarlar(): array
     {
+        $aiHavuz = strtolower((string) config('services.ai_isg.provider', 'gemini')) === 'gemini'
+            ? (array) config('services.ai_isg.api_keys', [])
+            : [];
+
         $envAnahtarlar = collect([config('services.gemini.key')])
             ->concat((array) config('services.gemini.yedek_anahtarlar', []))
+            ->concat($aiHavuz)
             ->map(fn ($k) => trim((string) $k))
             ->filter();
 

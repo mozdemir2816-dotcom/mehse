@@ -58,6 +58,9 @@ return [
         'enabled' => filter_var(env('AI_ISG_ENABLED', false), FILTER_VALIDATE_BOOLEAN),
         'provider' => env('AI_ISG_PROVIDER', 'gemini'),
         'api_key' => env('AI_ISG_API_KEY', env('GEMINI_API_KEY')),
+        // Virgülle ayrılmış çoklu anahtar havuzu (AI_ISG_API_KEYS=anahtar_1,anahtar_2,anahtar_3):
+        // 429 kota / 401-403 / 5xx / timeout durumunda otomatik sıradaki anahtara geçilir.
+        'api_keys' => array_values(array_filter(array_map('trim', explode(',', (string) env('AI_ISG_API_KEYS', ''))))),
         'model' => env('AI_ISG_MODEL', env('GEMINI_MODEL', 'gemini-3.5-flash-lite')),
         'timeout' => (int) env('AI_ISG_TIMEOUT', 20),
         'base_url' => env('AI_ISG_BASE_URL', 'https://generativelanguage.googleapis.com/v1beta'),

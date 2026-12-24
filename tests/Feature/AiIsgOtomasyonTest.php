@@ -16,10 +16,12 @@ use App\Models\SahaBulgusu;
 use App\Models\User;
 use App\Services\AiDofAnalizServisi;
 use App\Services\AiKurulOzetiServisi;
+use App\Support\GeminiAnahtarHavuzu;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as HttpClientRequest;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
@@ -28,6 +30,13 @@ use Tests\TestCase;
 class AiIsgOtomasyonTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Cache::flush();
+        GeminiAnahtarHavuzu::sogumalariTemizle();
+    }
 
     private function sahtePng(string $ad = 'saha-foto.png'): UploadedFile
     {
@@ -304,5 +313,75 @@ class AiIsgOtomasyonTest extends TestCase
         $this->postJson(route('mehse.ai.kurul-ozeti'), ['firma_id' => $firmaA->id, 'yil' => (int) now()->year])
             ->assertOk()
             ->assertJsonPath('ok', true);
+    }
+
+    public function test_ai_isg_api_keys_kota_429_durumunda_otomatik_yedek_anahtara_rotasyon_yapar(): void
+    {
+        config([
+            'services.ai_isg.enabled' => true,
+            'services.ai_isg.provider' => 'gemini',
+            'services.ai_isg.api_key' => null,
+            'services.ai_isg.api_keys' => ['anahtar_1', 'anahtar_2', 'anahtar_3'],
+            'services.ai_isg.model' => 'gemini-2.5-flash',
+            'services.ai_isg.base_url' => 'https://generativelanguage.googleapis.com/v1beta',
+        ]);
+
+        $this->assertSame(['anahtar_1', 'anahtar_2', 'anahtar_3'], AiDofAnalizServisi::anahtarlar());
+
+        $denenenDofAnahtarlar = [];
+        $denenenKurulAnahtarlar = [];
+        Http::fake([
+            'generativelanguage.googleapis.com/*' => function (HttpClientRequest $req) use (&$denenenDofAnahtarlar, &$denenenKurulAnahtarlar) {
+                $key = $req->header('x-goog-api-key')[0] ?? '';
+                $kurulMu = str_contains((string) json_encode($req->data()), 'gundem_maddeleri');
+
+                if ($kurulMu) {
+                    $denenenKurulAnahtarlar[] = $key;
+                } else {
+                    $denenenDofAnahtarlar[] = $key;
+                }
+
+                if ($key === 'anahtar_1') {
+                    return Http::response(['error' => ['message' => 'Quota exceeded']], 429);
+                }
+
+                $payload = $kurulMu
+                    ? [
+                        'gundem_maddeleri' => ['Yedek anahtar kurul gündemi'],
+                        'risk_egilimleri' => ['Stabil'],
+                        'sonraki_donem_onerileri' => ['Planlı saha turu'],
+                        'taslak_metin' => 'Kurul özeti taslağı',
+                    ]
+                    : [
+                        'tehlike_basligi' => 'Yedek Anahtarla Üretilen Tehlike',
+                        'mevzuat_dayanagi' => '6331 sayılı Kanun m.4',
+                        'duzeltici_onleyici_faaliyet' => 'Yedek anahtar rotasyonu ile öneri üretildi.',
+                        'fine_kinney' => ['olasilik' => 3, 'frekans' => 6, 'siddet' => 15],
+                        'onerilen_termin_gun' => 7,
+                    ];
+
+                return Http::response([
+                    'candidates' => [[
+                        'content' => ['parts' => [['text' => json_encode($payload, JSON_UNESCAPED_UNICODE)]]],
+                    ]],
+                ], 200);
+            },
+        ]);
+
+        $dofSonuc = app(AiDofAnalizServisi::class)->analizEt(null, 'Kompresör emniyet valfi testi eksik');
+        $this->assertTrue($dofSonuc['ai_aktif']);
+        $this->assertSame('ai', $dofSonuc['kaynak']);
+        $this->assertSame('Yedek Anahtarla Üretilen Tehlike', $dofSonuc['tehlike_basligi']);
+        $this->assertSame(['anahtar_1', 'anahtar_2'], $denenenDofAnahtarlar);
+
+        $uzman = User::factory()->create();
+        $firma = Firma::factory()->for($uzman)->create(['aktif' => true]);
+
+        $kurulSonuc = app(AiKurulOzetiServisi::class)->ozetUret($firma, (int) now()->year);
+        $this->assertTrue($kurulSonuc['ai_aktif']);
+        $this->assertSame('ai', $kurulSonuc['kaynak']);
+        // anahtar_1 60 sn soğumada olduğu için ikinci çağrıda tekrar denenmeden doğrudan sıradaki müsait anahtara geçilir.
+        $this->assertTrue(GeminiAnahtarHavuzu::sogumadaMi('anahtar_1'));
+        $this->assertSame(['anahtar_2'], $denenenKurulAnahtarlar);
     }
 }

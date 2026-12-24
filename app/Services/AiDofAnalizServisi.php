@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\SahaAnalizi;
+use App\Support\GeminiAnahtarHavuzu;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -24,10 +25,20 @@ class AiDofAnalizServisi
     /** İzin verilen önerilen termin gün adımları. */
     private const TERMIN_GUNLERI = [1, 7, 15, 30];
 
+    /**
+     * AI İSG otomasyonları için sıralı ve tekilleştirilmiş API anahtar havuzunu döndürür.
+     *
+     * @return array<int, string>
+     */
+    public static function anahtarlar(): array
+    {
+        return GeminiAnahtarHavuzu::tumAnahtarlar();
+    }
+
     public static function aktifMi(): bool
     {
         return (bool) config('services.ai_isg.enabled', false)
-            && filled(config('services.ai_isg.api_key'));
+            && self::anahtarlar() !== [];
     }
 
     /**
@@ -55,10 +66,18 @@ class AiDofAnalizServisi
             );
         }
 
+        if (GeminiAnahtarHavuzu::tumAnahtarlarSogumadaMi()) {
+            return $this->kuralTabanliYedek($temizNot, GeminiAnahtarHavuzu::TUM_ANAHTARLAR_SOGUMADA_MESAJI);
+        }
+
         try {
             $hamJson = $this->saglayicidanAl($fotoTamYol, $temizNot, $temizBaglam);
             if (is_array($hamJson) && filled($hamJson['tehlike_basligi'] ?? null)) {
                 return $this->yapilandir($hamJson, aiAktif: true, kaynak: 'ai', uyari: null);
+            }
+
+            if (GeminiAnahtarHavuzu::tumAnahtarlarSogumadaMi()) {
+                return $this->kuralTabanliYedek($temizNot, GeminiAnahtarHavuzu::TUM_ANAHTARLAR_SOGUMADA_MESAJI);
             }
 
             Log::warning('AiDofAnalizServisi: AI yanıtı geçerli JSON üretmedi, kural tabanlı yedeğe düşüldü.');
@@ -78,7 +97,11 @@ class AiDofAnalizServisi
     private function saglayicidanAl(?string $fotoTamYol, string $sahaNotu, string $baglam): ?array
     {
         $provider = strtolower((string) config('services.ai_isg.provider', 'gemini'));
-        $apiKey = trim((string) config('services.ai_isg.api_key'));
+        $adaylar = GeminiAnahtarHavuzu::musaitAnahtarlar();
+        if ($adaylar === []) {
+            return null;
+        }
+
         $model = trim((string) config('services.ai_isg.model', 'gemini-3.5-flash-lite'));
         $timeout = max(5, (int) config('services.ai_isg.timeout', 20));
         $baseUrl = rtrim((string) config('services.ai_isg.base_url', 'https://generativelanguage.googleapis.com/v1beta'), '/');
@@ -95,26 +118,47 @@ class AiDofAnalizServisi
                 ];
             }
 
-            $yanit = Http::timeout($timeout)
-                ->withToken($apiKey)
-                ->acceptJson()
-                ->post($baseUrl.'/chat/completions', [
-                    'model' => $model,
-                    'response_format' => ['type' => 'json_object'],
-                    'messages' => [
-                        ['role' => 'system', 'content' => 'Türk İSG mevzuatına (6331 s.K.) hâkim A sınıfı iş güvenliği uzmanısın. Yalnızca geçerli JSON döndür.'],
-                        ['role' => 'user', 'content' => $icerik],
-                    ],
-                ]);
+            foreach ($adaylar as $aday) {
+                $indeks = $aday['indeks'];
+                $apiKey = $aday['anahtar'];
+                try {
+                    $yanit = Http::timeout($timeout)
+                        ->withToken($apiKey)
+                        ->acceptJson()
+                        ->post($baseUrl.'/chat/completions', [
+                            'model' => $model,
+                            'response_format' => ['type' => 'json_object'],
+                            'messages' => [
+                                ['role' => 'system', 'content' => 'Türk İSG mevzuatına (6331 s.K.) hâkim A sınıfı iş güvenliği uzmanısın. Yalnızca geçerli JSON döndür.'],
+                                ['role' => 'user', 'content' => $icerik],
+                            ],
+                        ]);
 
-            if (! $yanit->successful()) {
-                return null;
+                    if ($yanit->successful()) {
+                        $cozulmus = $this->jsonCoz((string) data_get($yanit->json(), 'choices.0.message.content', ''));
+                        if (is_array($cozulmus) && filled($cozulmus['tehlike_basligi'] ?? null)) {
+                            return $cozulmus;
+                        }
+                    } elseif (GeminiAnahtarHavuzu::geciciSogumaDurumuMu($yanit->status())) {
+                        GeminiAnahtarHavuzu::sogumayaAl($apiKey, $indeks, $yanit->status(), servis: 'AiDofAnalizServisi');
+                    } else {
+                        Log::warning("AiDofAnalizServisi: {$aday['etiket']} başarısız, sıradaki anahtar deneniyor.", [
+                            'key' => $aday['etiket'],
+                            'status' => $yanit->status(),
+                        ]);
+                    }
+                } catch (Throwable $e) {
+                    Log::warning("AiDofAnalizServisi: {$aday['etiket']} bağlantı/zaman aşımı, sıradaki anahtar deneniyor.", [
+                        'key' => $aday['etiket'],
+                        'hata' => $e->getMessage(),
+                    ]);
+                }
             }
 
-            return $this->jsonCoz((string) data_get($yanit->json(), 'choices.0.message.content', ''));
+            return null;
         }
 
-        // Varsayılan: Google Gemini (API anahtarı URL'de değil x-goog-api-key başlığında gider).
+        // Varsayılan: Google Gemini (API anahtarı URL'de değil x-goog-api-key başlığında gider; 429/503'te 60 sn soğuma + rotasyon).
         $parcalar = [['text' => $istem]];
         if ($fotoTamYol && is_file($fotoTamYol)) {
             $parcalar[] = [
@@ -125,22 +169,43 @@ class AiDofAnalizServisi
             ];
         }
 
-        $yanit = Http::timeout($timeout)
-            ->withHeaders(['x-goog-api-key' => $apiKey])
-            ->acceptJson()
-            ->post("{$baseUrl}/models/{$model}:generateContent", [
-                'contents' => [['parts' => $parcalar]],
-                'generationConfig' => [
-                    'temperature' => 0.2,
-                    'responseMimeType' => 'application/json',
-                ],
-            ]);
+        foreach ($adaylar as $aday) {
+            $indeks = $aday['indeks'];
+            $apiKey = $aday['anahtar'];
+            try {
+                $yanit = Http::timeout($timeout)
+                    ->withHeaders(['x-goog-api-key' => $apiKey])
+                    ->acceptJson()
+                    ->post("{$baseUrl}/models/{$model}:generateContent", [
+                        'contents' => [['parts' => $parcalar]],
+                        'generationConfig' => [
+                            'temperature' => 0.2,
+                            'responseMimeType' => 'application/json',
+                        ],
+                    ]);
 
-        if (! $yanit->successful()) {
-            return null;
+                if ($yanit->successful()) {
+                    $cozulmus = $this->jsonCoz((string) data_get($yanit->json(), 'candidates.0.content.parts.0.text', ''));
+                    if (is_array($cozulmus) && filled($cozulmus['tehlike_basligi'] ?? null)) {
+                        return $cozulmus;
+                    }
+                } elseif (GeminiAnahtarHavuzu::geciciSogumaDurumuMu($yanit->status())) {
+                    GeminiAnahtarHavuzu::sogumayaAl($apiKey, $indeks, $yanit->status(), servis: 'AiDofAnalizServisi');
+                } else {
+                    Log::warning("AiDofAnalizServisi: {$aday['etiket']} başarısız, sıradaki anahtar deneniyor.", [
+                        'key' => $aday['etiket'],
+                        'status' => $yanit->status(),
+                    ]);
+                }
+            } catch (Throwable $e) {
+                Log::warning("AiDofAnalizServisi: {$aday['etiket']} bağlantı/zaman aşımı, sıradaki anahtar deneniyor.", [
+                    'key' => $aday['etiket'],
+                    'hata' => $e->getMessage(),
+                ]);
+            }
         }
 
-        return $this->jsonCoz((string) data_get($yanit->json(), 'candidates.0.content.parts.0.text', ''));
+        return null;
     }
 
     private function istemMetni(string $sahaNotu, string $baglam): string
