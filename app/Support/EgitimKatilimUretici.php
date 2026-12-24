@@ -159,7 +159,8 @@ class EgitimKatilimUretici
         if (! $sonKullanilabilir) {
             $sektor = $baslikAnahtari === 'genel' ? IseOzguSenkron::etkinGrup($firma) : null;
             $egitimTuru = $son?->egitim_turu ?: 'ilk';
-            $icerik = EgitimFirmaIcerigi::bosForm($firma, $baslikAnahtari, $sektor, $egitimTuru);
+            // Şişirme yok: firmanın kendi YEP 4. bölümü varsa doğrudan ve yalnızca o konular basılır.
+            $icerik = EgitimFirmaIcerigi::matbuFormIcerigi($firma, $baslikAnahtari, $sektor, $egitimTuru);
 
             $kayit = new EgitimKatilim([
                 'baslik_anahtari' => $baslikAnahtari,
@@ -181,14 +182,17 @@ class EgitimKatilimUretici
 
         $icerik = $son->konu_secimleri ?? [];
         if ($baslikAnahtari === 'genel') {
-            // Son formdaki konular korunur; Yıllık Eğitim Planı 4. bölümüne sonradan eklenen işe özgü konular da dahil edilir.
-            $icerik = EgitimFirmaIcerigi::firmaKonulariniEkle(
-                $icerik,
-                $firma,
-                $baslikAnahtari,
-                $son->sektor_anahtari ?: IseOzguSenkron::etkinGrup($firma),
-                $son->egitim_turu ?: 'ilk',
-            );
+            // Yıllık Eğitim Planı 4. bölümü son eğitim formundan DAHA SONRA güncellendiyse
+            // (veya son formda 4. bölüm boşsa) kütüphane yığmadan doğrudan YEP 4. bölümünü kullan.
+            $planBilgi = EgitimFirmaIcerigi::enGuncelPlanOzgu($firma, $son->egitim_turu ?: 'ilk');
+            $sonOzguBos = EgitimFirmaIcerigi::aktifOzguMaddeler($icerik)->isEmpty();
+            $planDahaYeni = $planBilgi !== null
+                && $planBilgi['updated_at'] !== null
+                && ($son->updated_at === null || $planBilgi['updated_at']->gt($son->updated_at));
+
+            if ($planBilgi !== null && ($sonOzguBos || $planDahaYeni)) {
+                $icerik['isyerine_ozgu'] = $planBilgi['bolum'];
+            }
         }
 
         $kayit = new EgitimKatilim([

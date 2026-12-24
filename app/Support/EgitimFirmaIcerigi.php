@@ -23,30 +23,41 @@ class EgitimFirmaIcerigi
      */
     public static function planOzguBolumu(Firma $firma, string $egitimTuru, ?int $yil = null): ?array
     {
+        return self::enGuncelPlanOzgu($firma, $egitimTuru, $yil)['bolum'] ?? null;
+    }
+
+    /**
+     * Yıllık Eğitim Planı'nın 4. bölümünü güncelleme zamanı ve yılıyla birlikte döndürür.
+     *
+     * @return array{bolum: array{sektor: string, maddeler: array<int, array<string, mixed>>}, yil: int, updated_at: \Illuminate\Support\Carbon|null}|null
+     */
+    public static function enGuncelPlanOzgu(Firma $firma, string $egitimTuru, ?int $yil = null): ?array
+    {
         $hedefYil = $yil ?? (int) now()->year;
         $bulunanYil = $hedefYil;
+        $guncellemeZamani = null;
 
-        $konular = self::planYilOzguKonulari($firma, $hedefYil);
+        $plan = YillikPlan::query()
+            ->where('firma_id', $firma->id)
+            ->where('yil', $hedefYil)
+            ->first(['yil', 'egitimler', 'updated_at']);
+
+        $konular = self::egitimlerdenOzguKonular($plan?->egitimler ?? []);
+        $guncellemeZamani = $plan?->updated_at;
 
         if ($konular->isEmpty() && $yil === null) {
             $planlar = YillikPlan::query()
                 ->where('firma_id', $firma->id)
                 ->where('yil', '!=', $hedefYil)
                 ->orderByDesc('yil')
-                ->get(['yil', 'egitimler']);
+                ->get(['yil', 'egitimler', 'updated_at']);
 
             foreach ($planlar as $p) {
-                $aday = collect($p->egitimler ?? [])
-                    ->where('kategori', 'ise_ozgu')
-                    ->pluck('konu')
-                    ->map(fn ($k) => trim((string) $k))
-                    ->filter()
-                    ->unique(fn (string $k) => EgitimKonulari::normalize($k))
-                    ->values();
-
+                $aday = self::egitimlerdenOzguKonular($p->egitimler ?? []);
                 if ($aday->isNotEmpty()) {
                     $konular = $aday;
                     $bulunanYil = (int) $p->yil;
+                    $guncellemeZamani = $p->updated_at;
                     break;
                 }
             }
@@ -62,9 +73,61 @@ class EgitimFirmaIcerigi
         $maddeler = $konular->map(fn (string $k) => ['madde' => $k, 'dakika' => 15, 'dahil' => true])->all();
 
         return [
-            'sektor' => 'Firmaya özgü ('.$bulunanYil.' Yıllık Eğitim Planı)',
-            'maddeler' => EgitimIcerikOlusturucu::bolumDakikalariniDagit($maddeler, $blokDk),
+            'yil' => $bulunanYil,
+            'updated_at' => $guncellemeZamani,
+            'bolum' => [
+                'sektor' => 'Firmaya özgü ('.$bulunanYil.' Yıllık Eğitim Planı)',
+                'maddeler' => EgitimIcerikOlusturucu::bolumDakikalariniDagit($maddeler, $blokDk),
+            ],
         ];
+    }
+
+    /**
+     * Matbu boş eğitim katılım formu için SADE ve FİRMAYA ÖZGÜ içerik (şablon/kütüphane şişirmesi yapmaz):
+     *  1. Firmanın Yıllık Eğitim Planı 4. bölümü doluysa DOĞRUDAN ve YALNIZCA o konular kullanılır.
+     *  2. YEP 4. bölümü yoksa ve firmada seçili iş kalemleri varsa yalnızca o iş kalemlerinin konuları kullanılır.
+     *  3. İkisi de yoksa yalnızca ilgili sektör şablonu (kütüphane yığmadan) kullanılır.
+     *
+     * @return array<string, mixed>
+     */
+    public static function matbuFormIcerigi(Firma $firma, string $baslikAnahtari, ?string $sektorAnahtari, string $egitimTuru): array
+    {
+        $sinif = $firma->tehlike_sinifi ?: 'az_tehlikeli';
+        if ($baslikAnahtari !== 'genel') {
+            return EgitimIcerikOlusturucu::olustur($baslikAnahtari, null, $sinif, $egitimTuru);
+        }
+
+        // 1. Öncelik: Yıllık Eğitim Planı 4. Bölümü — birebir firmanın kendi konuları (ör. 5 konuysa 5 konu)
+        if ($planOzgu = self::planOzguBolumu($firma, $egitimTuru)) {
+            $icerik = EgitimIcerikOlusturucu::olustur('genel', null, $sinif, $egitimTuru);
+            $icerik['isyerine_ozgu'] = $planOzgu;
+
+            return $icerik;
+        }
+
+        // 2. Öncelik: Firmanın seçili iş kalemleri (YEP henüz açılmamışsa)
+        $isKalemiKonulari = collect($firma->isKalemiEgitimKonulari())
+            ->map(fn ($k) => trim((string) $k))
+            ->filter()
+            ->unique(fn (string $k) => EgitimKonulari::normalize($k))
+            ->values();
+
+        if ($isKalemiKonulari->isNotEmpty()) {
+            $blokDk = in_array($sinif, ['tehlikeli', 'cok_tehlikeli'], true) ? 180 : 90;
+            $maddeler = $isKalemiKonulari->map(fn (string $k) => ['madde' => $k, 'dakika' => 15, 'dahil' => true])->all();
+            $icerik = EgitimIcerikOlusturucu::olustur('genel', null, $sinif, $egitimTuru);
+            $icerik['isyerine_ozgu'] = [
+                'sektor' => 'Firmaya özgü (İş Kalemleri)',
+                'maddeler' => EgitimIcerikOlusturucu::bolumDakikalariniDagit($maddeler, $blokDk),
+            ];
+
+            return $icerik;
+        }
+
+        // 3. Son çare: Yalnızca NACE / gerçek iş grubunun temiz sektör şablonu (kütüphane yığmadan)
+        $etkinSektor = $sektorAnahtari ?: IseOzguSenkron::etkinGrup($firma);
+
+        return EgitimIcerikOlusturucu::olustur('genel', $etkinSektor, $sinif, $egitimTuru);
     }
 
     /**
@@ -194,10 +257,13 @@ class EgitimFirmaIcerigi
         return $kayitlar->first(fn (EgitimKatilim $k) => self::aktifOzguMaddeler($k->konu_secimleri ?? [])->isNotEmpty());
     }
 
-    /** @return Collection<int, string> */
-    private static function planYilOzguKonulari(Firma $firma, int $yil): Collection
+    /**
+     * @param  array<int, array<string, mixed>>  $egitimler
+     * @return Collection<int, string>
+     */
+    private static function egitimlerdenOzguKonular(array $egitimler): Collection
     {
-        return collect(YillikPlan::query()->where('firma_id', $firma->id)->where('yil', $yil)->value('egitimler') ?? [])
+        return collect($egitimler)
             ->where('kategori', 'ise_ozgu')
             ->pluck('konu')
             ->map(fn ($k) => trim((string) $k))
