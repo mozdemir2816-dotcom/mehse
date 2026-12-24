@@ -117,16 +117,24 @@ class WhatsAppHatirlatmaGonder extends Command
                         return;
                     }
                     $beklemeGun = max(3, (int) $teblig->sent_at->copy()->timezone('Europe/Istanbul')->startOfDay()->diffInDays($bugun));
-                    $kuyrugaBirak(
-                        firma: $firma,
-                        tur: 'teblig',
-                        sablonAdi: 'isg_teblig_hatirlatma',
-                        parametreler: [
+                    $ozelTebligSablonu = filled(config('services.whatsapp.templates.teblig'));
+                    $tebligParametreleri = $ozelTebligSablonu
+                        ? [
                             (string) $firma->unvan,
                             (string) $teblig->teblig_no,
                             "{$beklemeGun} gündür onay bekliyor",
                             url('/isyeri/tebligler'),
-                        ],
+                        ]
+                        : [
+                            (string) $firma->unvan,
+                            "{$teblig->teblig_no} no'lu tebliğ {$beklemeGun} gündür onay bekliyor",
+                            url('/isyeri/tebligler'),
+                        ];
+                    $kuyrugaBirak(
+                        firma: $firma,
+                        tur: 'teblig',
+                        sablonAdi: $this->sablonCoz('teblig'),
+                        parametreler: $tebligParametreleri,
                         dedupBilesen: 't'.$teblig->id,
                         ozelTelefon: $teblig->receiver_phone,
                     );
@@ -159,7 +167,7 @@ class WhatsAppHatirlatmaGonder extends Command
                     $kuyrugaBirak(
                         firma: $firma,
                         tur: 'dof',
-                        sablonAdi: 'isg_dof_termin_hatirlatma',
+                        sablonAdi: $this->sablonCoz('dof'),
                         parametreler: [
                             (string) $firma->unvan,
                             "{$yaklasanSayi} açık DÖF kaydının termini 3 gün içinde doluyor",
@@ -173,7 +181,7 @@ class WhatsAppHatirlatmaGonder extends Command
                     $kuyrugaBirak(
                         firma: $firma,
                         tur: 'dof',
-                        sablonAdi: 'isg_dof_termin_hatirlatma',
+                        sablonAdi: $this->sablonCoz('dof'),
                         parametreler: [
                             (string) $firma->unvan,
                             "{$gecikenSayi} açık DÖF kaydının termin süresi dolmuş/gecikmiştir",
@@ -204,7 +212,7 @@ class WhatsAppHatirlatmaGonder extends Command
                 hedefTarihler: $hedefTarihler,
                 firmalar: $firmalar,
                 tur: 'periyodik',
-                sablonAdi: 'isg_periyodik_kontrol_hatirlatma',
+                sablonAdi: $this->sablonCoz('periyodik'),
                 mesajUret: fn (int $adet, int $gun): string => "{$adet} iş ekipmanının periyodik kontrol süresi {$gun} gün içinde doluyor",
                 link: url('/isyeri/teknik-takip'),
                 kuyrugaBirak: $kuyrugaBirak,
@@ -265,7 +273,7 @@ class WhatsAppHatirlatmaGonder extends Command
                 $kuyrugaBirak(
                     firma: $firma,
                     tur: 'egitim',
-                    sablonAdi: 'isg_egitim_yenileme_hatirlatma',
+                    sablonAdi: $this->sablonCoz('egitim'),
                     parametreler: [
                         (string) $firma->unvan,
                         "{$adet} İSG eğitim kaydının yenileme tarihine {$gun} gün kaldı",
@@ -293,7 +301,7 @@ class WhatsAppHatirlatmaGonder extends Command
                 hedefTarihler: $hedefTarihler,
                 firmalar: $firmalar,
                 tur: 'muayene',
-                sablonAdi: 'isg_muayene_hatirlatma',
+                sablonAdi: $this->sablonCoz('muayene'),
                 mesajUret: fn (int $adet, int $gun): string => "{$adet} çalışan için periyodik muayene tarihi {$gun} gün içinde yaklaşıyor",
                 link: url('/isyeri/egitim-saglik'),
                 kuyrugaBirak: $kuyrugaBirak,
@@ -382,5 +390,24 @@ class WhatsAppHatirlatmaGonder extends Command
         }
 
         return array_values($benzersiz);
+    }
+
+    /**
+     * Tür bazlı Meta şablon adını çözer; türe özel şablon tanımlı değilse
+     * genel onaylı varsayılan şablona (`WHATSAPP_TEMPLATE_NAME` / `isg_teblig_bildirimi`) düşer.
+     */
+    private function sablonCoz(string $tur): string
+    {
+        $ozel = trim((string) config("services.whatsapp.templates.{$tur}", ''));
+        if ($ozel !== '') {
+            return $ozel;
+        }
+
+        $genel = trim((string) config('services.whatsapp.template_name', ''));
+        if ($genel !== '') {
+            return $genel;
+        }
+
+        return 'isg_teblig_bildirimi';
     }
 }

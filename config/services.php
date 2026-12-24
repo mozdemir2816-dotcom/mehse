@@ -82,9 +82,17 @@ return [
         'timeout' => (int) env('WHATSAPP_TIMEOUT', 10),
         'webhook_verify_token' => env('WHATSAPP_WEBHOOK_VERIFY_TOKEN'),
         'base_url' => env('WHATSAPP_BASE_URL', env('WHATSAPP_CLOUD_BASE_URL', 'https://graph.facebook.com')),
-        'template_name' => env('WHATSAPP_TEMPLATE_NAME', env('WHATSAPP_CLOUD_TEMPLATE_NAME')),
+        'template_name' => env('WHATSAPP_TEMPLATE_NAME', env('WHATSAPP_CLOUD_TEMPLATE_NAME', 'isg_teblig_bildirimi')),
         'template_lang' => env('WHATSAPP_TEMPLATE_LANG', env('WHATSAPP_CLOUD_TEMPLATE_LANG', 'tr')),
         'ramak_kala_template_name' => env('WHATSAPP_RAMAK_KALA_TEMPLATE_NAME'),
+        // Tür bazlı onaylı Meta şablonları — boş bırakılan her tür genel `template_name` şablonuna düşer.
+        'templates' => [
+            'teblig' => env('WHATSAPP_TEMPLATE_TEBLIG'),
+            'dof' => env('WHATSAPP_TEMPLATE_DOF'),
+            'periyodik' => env('WHATSAPP_TEMPLATE_PERIYODIK'),
+            'egitim' => env('WHATSAPP_TEMPLATE_EGITIM'),
+            'muayene' => env('WHATSAPP_TEMPLATE_MUAYENE'),
+        ],
     ],
 
 ];

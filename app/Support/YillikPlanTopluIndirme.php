@@ -128,6 +128,8 @@ class YillikPlanTopluIndirme
                     }
                 }
                 $satir['aylar'] = $aylar;
+                // Önceki yıldaki manuel kilitler ve kaldırılan G işaretleri yeni yıla taşınmasın.
+                unset($satir['elle_aylar'], $satir['g_kaldirildi']);
 
                 return $satir;
             })->values()->all();
