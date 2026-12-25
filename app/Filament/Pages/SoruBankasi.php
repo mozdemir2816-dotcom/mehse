@@ -688,8 +688,8 @@ class SoruBankasi extends Page
         return Action::make('topluYukle')
             ->label('Toplu soru yükle')
             ->icon('heroicon-o-arrow-up-tray')
-            ->modalHeading('Toplu soru yükle (Excel / CSV / Metin / JSON)')
-            ->modalDescription('Excel (.xlsx/.xls), CSV, JSON dosyası yükleyin veya soruları düz metin / CSV / JSON olarak doğrudan yapıştırın. Firma seçerseniz sorular yalnız o firmaya özel kaydedilir ve kaynak alanı isteğe bağlı olur.')
+            ->modalHeading('Toplu soru yükle (Word / Excel / CSV / Metin / JSON)')
+            ->modalDescription('Word (.docx), Excel (.xlsx/.xls), CSV, JSON dosyası yükleyin veya soruları düz metin / CSV / JSON olarak doğrudan yapıştırın. Word sınav kağıtlarındaki Ön Test / Son Test soruları ve en sondaki Cevap Anahtarı tablosu otomatik eşleşir. Firma seçerseniz sorular yalnız o firmaya özel kaydedilir ve kaynak alanı isteğe bağlı olur.')
             ->modalSubmitActionLabel('Yükle')
             ->schema([
                 Select::make('firma_id')
@@ -710,8 +710,8 @@ class SoruBankasi extends Page
                     ->default('genel_isg')
                     ->required(),
                 DosyaKabul::uygula(FileUpload::make('dosya')->storeFileNamesIn('dosya_adi')
-                    ->label('Excel (.xlsx/.xls), CSV (.csv), JSON (.json) veya Metin (.txt) dosyası')
-                    ->disk('local')->directory('soru-bankasi-yukleme'), ['xlsx', 'xls', 'csv', 'json', 'txt'])
+                    ->label('Word (.docx), Excel (.xlsx/.xls), CSV (.csv), JSON (.json) veya Metin (.txt) dosyası')
+                    ->disk('local')->directory('soru-bankasi-yukleme'), ['docx', 'xlsx', 'xls', 'csv', 'json', 'txt'])
                     ->maxSize(4096)
                     ->required(fn (Get $get): bool => blank($get('metin')))
                     ->validationMessages(['required' => 'Dosya yükleyin veya aşağıdaki kutuya soruları yapıştırın.']),

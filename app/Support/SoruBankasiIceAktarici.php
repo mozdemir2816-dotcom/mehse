@@ -3,9 +3,13 @@
 namespace App\Support;
 
 use App\Models\SoruBankasiSorusu;
+use DOMDocument;
+use DOMElement;
+use DOMXPath;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
+use ZipArchive;
 
 /**
  * Soru Bankası toplu içe aktarıcı — JSON, Excel (.xlsx/.xls), CSV/Markdown tablo
@@ -91,13 +95,17 @@ class SoruBankasiIceAktarici
     }
 
     /**
-     * Yüklenen dosyayı (.xlsx, .xls, .csv, .json, .txt) uzantısına göre çözümler.
+     * Yüklenen dosyayı (.docx, .xlsx, .xls, .csv, .json, .txt) uzantısına göre çözümler.
      *
      * @return array{kayitlar: array<int, array<string, mixed>>, hatalar: array<int, string>, bicim: string}
      */
     public static function dosyadanCozumle(string $yol, ?string $uzanti = null, bool $kaynakOpsiyonel = false, string $varsayilanKonu = 'genel_isg'): array
     {
         $uzanti = strtolower($uzanti ?: pathinfo($yol, PATHINFO_EXTENSION));
+
+        if ($uzanti === 'docx') {
+            return static::worddenCozumle($yol, $kaynakOpsiyonel, $varsayilanKonu) + ['bicim' => 'word'];
+        }
 
         if ($uzanti === 'json') {
             return static::cozumle((string) file_get_contents($yol), $kaynakOpsiyonel, $varsayilanKonu) + ['bicim' => 'json'];
@@ -118,6 +126,171 @@ class SoruBankasiIceAktarici
         }
 
         return static::metindenCozumle((string) file_get_contents($yol), $kaynakOpsiyonel, $varsayilanKonu);
+    }
+
+    /**
+     * Word (.docx) sınav dosyasını çözümler:
+     *  - Excel benzeri (Soru | A | B | C | D | Doğru Cevap) tabloları,
+     *  - Tablo hücresi veya paragraf içindeki kutucuklu/yan yana şıklı (☐ A) ... ☐ B) ...) soruları,
+     *  - Dosya sonundaki tek test ya da Ön Test / Son Test "CEVAP ANAHTARI" tablolarını otomatik eşler.
+     *
+     * @return array{kayitlar: array<int, array<string, mixed>>, hatalar: array<int, string>}
+     */
+    public static function worddenCozumle(string $yol, bool $kaynakOpsiyonel = false, string $varsayilanKonu = 'genel_isg'): array
+    {
+        $zip = new ZipArchive;
+        if ($zip->open($yol) !== true) {
+            return ['kayitlar' => [], 'hatalar' => ['Word (.docx) dosyası açılamadı.']];
+        }
+
+        $xml = $zip->getFromName('word/document.xml');
+        $zip->close();
+
+        if (! $xml) {
+            return ['kayitlar' => [], 'hatalar' => ['Word dosyasının içeriği okunamadı.']];
+        }
+
+        $dom = new DOMDocument;
+        $dom->loadXML($xml, LIBXML_NONET | LIBXML_COMPACT);
+        $xp = new DOMXPath($dom);
+        $xp->registerNamespace('w', 'http://schemas.openxmlformats.org/wordprocessingml/2006/main');
+
+        $body = $xp->query('/w:document/w:body')->item(0);
+        if (! $body) {
+            return ['kayitlar' => [], 'hatalar' => ['Word belgesi boş.']];
+        }
+
+        $paragrafMetni = function (\DOMNode $node) use ($xp): string {
+            $m = '';
+            foreach ($xp->query('.//w:t|.//w:tab|.//w:br', $node) as $n) {
+                /** @var DOMElement $n */
+                $m .= match ($n->localName) {
+                    't' => $n->textContent,
+                    'tab' => "\t",
+                    default => "\n",
+                };
+            }
+
+            return trim($m);
+        };
+
+        $satirlar = [];
+        $cevapAnahtari = ['genel' => [], 'on_test' => [], 'son_test' => []];
+        $tabloKayitlari = [];
+        $tabloHatalari = [];
+        $cevapBolumunde = false;
+
+        foreach ($body->childNodes as $child) {
+            if ($child->localName === 'p') {
+                $t = $paragrafMetni($child);
+                if ($t === '') {
+                    continue;
+                }
+
+                $norm = static::norm($t);
+                if (str_contains($norm, 'cevapanahtari')) {
+                    $cevapBolumunde = true;
+                    $satirlar[] = 'CEVAP ANAHTARI';
+
+                    continue;
+                }
+
+                if (! $cevapBolumunde) {
+                    if ($bolum = static::bolumBasligi($t)) {
+                        $satirlar[] = "[BOLUM:{$bolum}]";
+
+                        continue;
+                    }
+                }
+
+                $satirlar[] = $t;
+
+                continue;
+            }
+
+            if ($child->localName !== 'tbl') {
+                continue;
+            }
+
+            // Tablo satırlarını oku
+            $matris = [];
+            $hucreParagraflari = [];
+            foreach ($xp->query('w:tr', $child) as $tr) {
+                $rowCells = [];
+                $rowParas = [];
+                foreach ($xp->query('w:tc', $tr) as $tc) {
+                    $pList = [];
+                    foreach ($xp->query('.//w:p', $tc) as $p) {
+                        $pt = $paragrafMetni($p);
+                        if ($pt !== '') {
+                            $pList[] = $pt;
+                        }
+                    }
+                    $rowCells[] = trim(implode("\n", $pList));
+                    $rowParas[] = $pList;
+                }
+                if (array_filter($rowCells, fn (string $c) => $c !== '')) {
+                    $matris[] = $rowCells;
+                    $hucreParagraflari[] = $rowParas;
+                }
+            }
+
+            if ($matris === []) {
+                continue;
+            }
+
+            // 1) Excel benzeri soru tablosu (Soru | A | B | C | D | Doğru Cevap)?
+            if (static::tabloBaslikHaritasi($matris[0]) !== null) {
+                $sonuc = static::tablodanCozumle($matris, $kaynakOpsiyonel, $varsayilanKonu);
+                array_push($tabloKayitlari, ...$sonuc['kayitlar']);
+                array_push($tabloHatalari, ...$sonuc['hatalar']);
+
+                continue;
+            }
+
+            // 2) Cevap Anahtarı tablosu mu? (Soru No | Ön Test Doğru Cevap | Son Test Doğru Cevap vb.)
+            if (static::cevapAnahtariTablosunuOku($matris, $cevapAnahtari)) {
+                $cevapBolumunde = true;
+
+                continue;
+            }
+
+            // 3) Bölüm başlığı tablosu mu? (ÖN TEST / SON TEST)
+            $tumMetin = implode(' ', array_merge(...$matris));
+            if (count($matris) <= 2 && ($bolum = static::bolumBasligi($tumMetin))) {
+                $cevapBolumunde = false;
+                $satirlar[] = "[BOLUM:{$bolum}]";
+
+                continue;
+            }
+
+            // 4) Normal içerik / soru hücreleri: her paragrafı sırayla ekle
+            foreach ($hucreParagraflari as $rowParas) {
+                foreach ($rowParas as $pList) {
+                    foreach ($pList as $pt) {
+                        $satirlar[] = $pt;
+                    }
+                }
+                $satirlar[] = '';
+            }
+        }
+
+        $duzSonuc = $satirlar !== []
+            ? static::duzMetinCozumle(implode("\n", $satirlar), $kaynakOpsiyonel, $varsayilanKonu, $cevapAnahtari)
+            : ['kayitlar' => [], 'hatalar' => []];
+
+        if ($tabloKayitlari !== [] && $duzSonuc['kayitlar'] === []) {
+            return ['kayitlar' => $tabloKayitlari, 'hatalar' => $tabloHatalari];
+        }
+
+        if ($tabloKayitlari !== []) {
+            return [
+                'kayitlar' => [...$tabloKayitlari, ...$duzSonuc['kayitlar']],
+                'hatalar' => [...$tabloHatalari, ...$duzSonuc['hatalar']],
+            ];
+        }
+
+        return $duzSonuc;
     }
 
     /**
@@ -228,18 +401,14 @@ class SoruBankasiIceAktarici
 
     /**
      * Düz metin soru listesini çözümler:
-     *   1. Soru metni?
-     *   A) Şık 1
-     *   B) Şık 2
-     *   C) Şık 3
-     *   D) Şık 4
-     *   Cevap: B
-     *   Gerekçe: ... (opsiyonel)
-     *   Kaynak: ... (opsiyonel)
+     *  - Ayrı satırlı ("A) ... \n B) ...") veya kutucuklu/yan yana ("☐ A) ... ☐ B) ...") şıklar,
+     *  - Soru içi "Cevap: B" / "*B)" / "✓" veya belge sonundaki "CEVAP ANAHTARI" (tek test / Ön Test + Son Test),
+     *  - Opsiyonel Gerekçe / Kaynak / Konu / Zorluk satırları.
      *
+     * @param  array{genel?: array<int, string>, on_test?: array<int, string>, son_test?: array<int, string>}  $disCevapAnahtari
      * @return array{kayitlar: array<int, array<string, mixed>>, hatalar: array<int, string>}
      */
-    public static function duzMetinCozumle(string $metin, bool $kaynakOpsiyonel = false, string $varsayilanKonu = 'genel_isg'): array
+    public static function duzMetinCozumle(string $metin, bool $kaynakOpsiyonel = false, string $varsayilanKonu = 'genel_isg', array $disCevapAnahtari = []): array
     {
         $metin = str_replace(["\r\n", "\r"], "\n", trim($metin));
         // Kod bloğu sarmalı varsa temizle
@@ -247,19 +416,30 @@ class SoruBankasiIceAktarici
             $metin = trim($m[1]);
         }
 
-        $satirlar = explode("\n", $metin);
+        $satirlar = static::satirlariGenislet(explode("\n", $metin));
+        $cevapAnahtari = [
+            'genel' => $disCevapAnahtari['genel'] ?? [],
+            'on_test' => $disCevapAnahtari['on_test'] ?? [],
+            'son_test' => $disCevapAnahtari['son_test'] ?? [],
+        ];
+
         $bloklar = [];
         $aktif = null;
+        $bolum = 'genel';
+        $cevapBolumu = false;
+        $cevapBaslikCift = false;
 
         $kapat = function () use (&$aktif, &$bloklar): void {
-            if ($aktif !== null && trim($aktif['soru']) !== '') {
+            if ($aktif !== null && trim($aktif['soru']) !== '' && count(array_filter($aktif['secenekler'])) >= 2) {
                 $bloklar[] = $aktif;
             }
             $aktif = null;
         };
 
-        $yeniBlok = fn (string $soru): array => [
+        $yeniBlok = fn (string $soru, ?int $soruNo, string $bolumAdi): array => [
             'soru' => $soru,
+            'soru_no' => $soruNo,
+            'bolum' => $bolumAdi,
             'secenekler' => [0 => '', 1 => '', 2 => '', 3 => ''],
             'dogru_index' => null,
             'gerekce' => null,
@@ -272,7 +452,6 @@ class SoruBankasiIceAktarici
         foreach ($satirlar as $hamSatir) {
             $satir = trim($hamSatir);
             if ($satir === '') {
-                // Boş satır sonrası eğer tüm şıklar veya cevap alındıysa yeni soruya geçmeye hazır ol
                 if ($aktif !== null && count(array_filter($aktif['secenekler'])) >= 4) {
                     $kapat();
                 }
@@ -280,8 +459,72 @@ class SoruBankasiIceAktarici
                 continue;
             }
 
-            // Seçenek satırı: A) ..., *B) ..., (C) ..., D. ..., A - ...
-            if (preg_match('/^(\*)?\s*\(?([A-Da-d])\)?[\)\.\-:]\s*(.+)$/u', $satir, $m)) {
+            // İç bölüm işareti ([BOLUM:on_test] / [BOLUM:son_test])
+            if (preg_match('/^\[BOLUM:(on_test|son_test|genel)\]$/', $satir, $bm)) {
+                $kapat();
+                $bolum = $bm[1];
+                $cevapBolumu = false;
+
+                continue;
+            }
+
+            // CEVAP ANAHTARI başlığı
+            if (str_contains(static::norm($satir), 'cevapanahtari') && mb_strlen($satir) <= 120) {
+                $kapat();
+                $cevapBolumu = true;
+
+                continue;
+            }
+
+            if ($cevapBolumu) {
+                $norm = static::norm($satir);
+                if (preg_match('/(?<!s)ontest/', $norm) && str_contains($norm, 'sontest')) {
+                    $cevapBaslikCift = true;
+
+                    continue;
+                }
+                // "1 | B | B" veya "1\tB\tB" veya "1 B B" (Ön Test + Son Test)
+                if (preg_match('/^(\d+)\s*[\|\t\s]+([A-Da-d])\s*[\|\t\s]+([A-Da-d])$/u', $satir, $cm)) {
+                    $cevapAnahtari['on_test'][(int) $cm[1]] = strtoupper($cm[2]);
+                    $cevapAnahtari['son_test'][(int) $cm[1]] = strtoupper($cm[3]);
+
+                    continue;
+                }
+                // Tekli cevap anahtarı satırı: "1-B", "1. B", "1) B", "1: B", "1 B"
+                if (preg_match('/^(\d+)\s*[\.\)\-:\|\t\s]+([A-Da-d])$/u', $satir, $cm)) {
+                    $hedef = $cevapBaslikCift ? 'on_test' : 'genel';
+                    $cevapAnahtari[$hedef][(int) $cm[1]] = strtoupper($cm[2]);
+
+                    continue;
+                }
+                // Satır içi çoklu cevap: "1-B, 2-C, 3-A..."
+                if (preg_match_all('/(\d+)\s*[\.\)\-:]\s*([A-Da-d])\b/u', $satir, $matches, PREG_SET_ORDER)) {
+                    foreach ($matches as $cm) {
+                        $cevapAnahtari['genel'][(int) $cm[1]] = strtoupper($cm[2]);
+                    }
+                }
+
+                continue;
+            }
+
+            // Bölüm başlığı (ÖN TEST / SON TEST)
+            if (($aktif === null || count(array_filter($aktif['secenekler'])) >= 4) && mb_strlen($satir) <= 80 && ($yeniBolum = static::bolumBasligi($satir))) {
+                $kapat();
+                $bolum = $yeniBolum;
+
+                continue;
+            }
+
+            // Form üst/alt bilgi satırlarını atla (Adı Soyadı, İmza, Puan, Açıklama vb.)
+            if (($aktif === null || count(array_filter($aktif['secenekler'])) >= 4) && static::formMetaSatiriMi($satir)) {
+                $kapat();
+
+                continue;
+            }
+
+            // Seçenek satırı: A) ..., ☐ A) ..., *B) ..., (C) ..., D. ..., A - ...
+            $secenekSatiri = preg_replace('/^(?:[☐□▢○●]\s*|\[\s*\]\s*)+/u', '', $satir) ?? $satir;
+            if (preg_match('/^(\*)?\s*\(?([A-Da-d])\)?[\)\.\-:]\s*(.+)$/u', $secenekSatiri, $m)) {
                 $harfIdx = ord(strtoupper($m[2])) - 65;
                 $deger = trim($m[3]);
                 $isaretliDogru = $m[1] === '*';
@@ -291,9 +534,8 @@ class SoruBankasiIceAktarici
                     $deger = trim((string) preg_replace('/(\s*[✓✔]|\s*\(doğru\)|\s*\(dogru\))$/iu', '', $deger));
                 }
 
-                // Aynı blokta zaten bu şık doluysa yeni soru başlangıcı olmadan buraya gelmiş olabilir
                 if ($aktif === null) {
-                    $aktif = $yeniBlok('');
+                    $aktif = $yeniBlok('', null, $bolum);
                 }
                 $aktif['secenekler'][$harfIdx] = $deger;
                 if ($isaretliDogru) {
@@ -341,10 +583,9 @@ class SoruBankasiIceAktarici
             }
 
             // Numaralı yeni soru başlangıcı: "1. ...", "1) ...", "Soru 1: ..."
-            $numarali = preg_match('/^(?:soru\s*)?\d+\s*[\.\)\-:]\s*(.+)$/iu', $satir, $nm);
-            if ($numarali) {
+            if (preg_match('/^(?:soru\s*)?(\d+)\s*[\.\)\-:]\s*(.+)$/iu', $satir, $nm)) {
                 $kapat();
-                $aktif = $yeniBlok(trim($nm[1]));
+                $aktif = $yeniBlok(trim($nm[2]), (int) $nm[1], $bolum);
 
                 continue;
             }
@@ -352,7 +593,7 @@ class SoruBankasiIceAktarici
             // Önceki sorunun şıkları zaten dolduysa düz satır yeni soru başlangıcıdır
             if ($aktif === null || count(array_filter($aktif['secenekler'])) >= 4) {
                 $kapat();
-                $aktif = $yeniBlok($satir);
+                $aktif = $yeniBlok($satir, null, $bolum);
 
                 continue;
             }
@@ -372,6 +613,24 @@ class SoruBankasiIceAktarici
                 'kayitlar' => [],
                 'hatalar' => ['Yapıştırılan metinde soru bulunamadı. Örnek biçim: "1. Soru? / A) ... / B) ... / C) ... / D) ... / Cevap: B"'],
             ];
+        }
+
+        // Belge sonundaki CEVAP ANAHTARI ile eksik doğru cevapları tamamla
+        $bolumSayac = [];
+        foreach ($bloklar as $idx => $b) {
+            $bAdi = $b['bolum'];
+            $bolumSayac[$bAdi] = ($bolumSayac[$bAdi] ?? 0) + 1;
+            $no = $b['soru_no'] ?? $bolumSayac[$bAdi];
+
+            if ($b['dogru_index'] === null) {
+                $harf = $cevapAnahtari[$bAdi][$no]
+                    ?? $cevapAnahtari['genel'][$no]
+                    ?? ($bAdi === 'genel' ? ($cevapAnahtari['on_test'][$no] ?? null) : null);
+
+                if ($harf !== null) {
+                    $bloklar[$idx]['dogru_index'] = static::dogruIndeksCoz((string) $harf, $b['secenekler']);
+                }
+            }
         }
 
         $hamKayitlar = array_map(fn (array $b): array => [
@@ -464,10 +723,133 @@ class SoruBankasiIceAktarici
 
     private static function duzMetinSoruListesiMi(string $metin): bool
     {
-        $aVar = (bool) preg_match('/^\s*\*?\s*\(?A\)?[\)\.\-:]\s+\S/imu', $metin);
-        $bVar = (bool) preg_match('/^\s*\*?\s*\(?B\)?[\)\.\-:]\s+\S/imu', $metin);
+        $aVar = (bool) preg_match('/(?:^|\s|[☐□▢○●])\s*\*?\s*\(?A\)?[\)\.\-:]\s+\S/imu', $metin);
+        $bVar = (bool) preg_match('/(?:^|\s|[☐□▢○●])\s*\*?\s*\(?B\)?[\)\.\-:]\s+\S/imu', $metin);
 
         return $aVar && $bVar;
+    }
+
+    /**
+     * Aynı satırda yan yana duran şıkları ("☐ A) ... ☐ B) ...", "A) ...   B) ...")
+     * ayrı satırlara böler.
+     *
+     * @param  array<int, string>  $satirlar
+     * @return array<int, string>
+     */
+    private static function satirlariGenislet(array $satirlar): array
+    {
+        $sonuc = [];
+
+        foreach ($satirlar as $satir) {
+            // 1) Kutucuklu yan yana şıklar: "...☐ B) ..." veya "...□ C) ..." veya "...[ ] D) ..."
+            $parcali = preg_replace('/(?<=\S)\s*(?=(?:[☐□▢○●]|\[\s*\])\s*\*?\s*\(?[A-Da-d]\)?[\)\.\-:]\s+)/u', "\n", $satir) ?? $satir;
+            // 2) Sekme veya 2+ boşlukla ayrılmış yan yana şıklar: "A) xxx   B) yyy"
+            $parcali = preg_replace('/(?<=\S)(?:\t+|\s{2,})(?=\*?\s*\(?[B-Db-d]\)?[\)\.\-:]\s+)/u', "\n", $parcali) ?? $parcali;
+
+            foreach (explode("\n", $parcali) as $p) {
+                $sonuc[] = $p;
+            }
+        }
+
+        return $sonuc;
+    }
+
+    /** Satır "ÖN TEST" / "SON TEST" bölüm başlığıysa anahtarını döner. */
+    private static function bolumBasligi(string $metin): ?string
+    {
+        $norm = static::norm($metin);
+        $sonVar = str_contains($norm, 'sontest');
+        $onVar = (bool) preg_match('/(?<!s)ontest/', $norm);
+
+        if ($onVar && ! $sonVar) {
+            return 'on_test';
+        }
+        if ($sonVar && ! $onVar) {
+            return 'son_test';
+        }
+
+        return null;
+    }
+
+    /** Sınav kağıdı başlık / imza / ad-soyad satırı mı? */
+    private static function formMetaSatiriMi(string $satir): bool
+    {
+        $norm = static::norm($satir);
+
+        return str_starts_with($norm, 'adisoyadi')
+            || str_starts_with($norm, 'gorevi')
+            || str_starts_with($norm, 'katilimciimza')
+            || str_starts_with($norm, 'egitmen')
+            || str_starts_with($norm, 'aciklamaasagidaki')
+            || str_starts_with($norm, 'issagligiveguvenligiegitimi')
+            || str_starts_with($norm, 'konu');
+    }
+
+    /**
+     * Word içindeki "CEVAP ANAHTARI" tablosunu okur:
+     *   - 3 sütun: Soru No | Ön Test Doğru Cevap | Son Test Doğru Cevap
+     *   - 2 sütun: Soru No | Doğru Cevap
+     *
+     * @param  array<int, array<int, string>>  $matris
+     * @param  array{genel: array<int, string>, on_test: array<int, string>, son_test: array<int, string>}  $hedef
+     */
+    private static function cevapAnahtariTablosunuOku(array $matris, array &$hedef): bool
+    {
+        if (count($matris) < 2) {
+            return false;
+        }
+
+        $baslik = array_map(fn (string $h) => static::norm($h), $matris[0]);
+        $soruCol = null;
+        $onCol = null;
+        $sonCol = null;
+        $tekCol = null;
+
+        foreach ($baslik as $i => $b) {
+            if ($soruCol === null && (str_contains($b, 'soru') || $b === 'no')) {
+                $soruCol = $i;
+
+                continue;
+            }
+            if (str_contains($b, 'sontest')) {
+                $sonCol = $i;
+            } elseif (preg_match('/(?<!s)ontest/', $b)) {
+                $onCol = $i;
+            } elseif (str_contains($b, 'cevap') || str_contains($b, 'dogru') || str_contains($b, 'yanit')) {
+                $tekCol = $i;
+            }
+        }
+
+        if ($soruCol === null || ($onCol === null && $sonCol === null && $tekCol === null)) {
+            return false;
+        }
+
+        $okunan = 0;
+        foreach (array_slice($matris, 1) as $satir) {
+            $noHam = trim((string) ($satir[$soruCol] ?? ''));
+            if (! preg_match('/\d+/', $noHam, $nm)) {
+                continue;
+            }
+            $no = (int) $nm[0];
+            if ($no < 1) {
+                continue;
+            }
+
+            if ($onCol !== null && preg_match('/([A-Da-d])/u', (string) ($satir[$onCol] ?? ''), $m)) {
+                $hedef['on_test'][$no] = strtoupper($m[1]);
+                $okunan++;
+            }
+            if ($sonCol !== null && preg_match('/([A-Da-d])/u', (string) ($satir[$sonCol] ?? ''), $m)) {
+                $hedef['son_test'][$no] = strtoupper($m[1]);
+                $okunan++;
+            }
+            if ($tekCol !== null && preg_match('/([A-Da-d])/u', (string) ($satir[$tekCol] ?? ''), $m)) {
+                $hedef['genel'][$no] = strtoupper($m[1]);
+                $okunan++;
+            }
+        }
+
+        return $okunan > 0;
     }
 
     /** @param  array<int, string>  $baslik */

@@ -14,6 +14,8 @@ use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
+use PhpOffice\PhpWord\IOFactory as WordIO;
+use PhpOffice\PhpWord\PhpWord;
 use Tests\TestCase;
 
 class FirmayaOzelSoruBankasiTest extends TestCase
@@ -269,5 +271,90 @@ class FirmayaOzelSoruBankasiTest extends TestCase
             ->set('yeniSecenekler', ['A', 'B', 'C', 'D'])
             ->call('soruEkle')
             ->assertForbidden();
+    }
+
+    public function test_word_docx_on_ve_son_test_cevap_anahtariyla_birlikte_dogru_ice_aktarilir(): void
+    {
+        $firma = Firma::factory()->for($this->uzman)->create(['unvan' => 'Elit Asbest']);
+
+        $word = new PhpWord;
+        $sec = $word->addSection();
+
+        // ÖN TEST başlığı
+        $tOnBaslik = $sec->addTable();
+        $tOnBaslik->addRow();
+        $tOnBaslik->addCell()->addText('İŞ SAĞLIĞI VE GÜVENLİĞİ EĞİTİMİ');
+        $tOnBaslik->addCell()->addText('ÖN TEST');
+
+        $tOn = $sec->addTable();
+        $tOn->addRow();
+        $c1 = $tOn->addCell();
+        $c1->addText('1. Yüksekte çalışmada temel KKD hangisidir?');
+        $c1->addText('☐ A) Yalnızca baret☐ B) Paraşüt tipi emniyet kemeri');
+        $c1->addText('☐ C) Bez eldiven☐ D) Toz maskesi');
+
+        $tOn->addRow();
+        $c2 = $tOn->addCell();
+        $c2->addText('2. Manlift sepetinde hangisi kesinlikle yasaktır?');
+        $c2->addText('☐ A) Kemer bağlamak☐ B) Zemin kontrolü yapmak');
+        $c2->addText('☐ C) Korkuluklara basıp yükselmek☐ D) İşaretçiyi izlemek');
+
+        // SON TEST başlığı
+        $tSonBaslik = $sec->addTable();
+        $tSonBaslik->addRow();
+        $tSonBaslik->addCell()->addText('İŞ SAĞLIĞI VE GÜVENLİĞİ EĞİTİMİ');
+        $tSonBaslik->addCell()->addText('SON TEST');
+
+        $tSon = $sec->addTable();
+        $tSon->addRow();
+        $c3 = $tSon->addCell();
+        $c3->addText('1. Yatay yaşam hattına hangi ekipmanla bağlanılır?');
+        $c3->addText('☐ A) Plastik kelepçe☐ B) Şok emicili lanyard');
+        $c3->addText('☐ C) İnce tel☐ D) Yalnız kemer tokası');
+
+        $tSon->addRow();
+        $c4 = $tSon->addCell();
+        $c4->addText('2. Mobil vinç çalışırken yasak alan nasıl belirlenir?');
+        $c4->addText('☐ A) Sözlü uyarı ile☐ B) Emniyet şeridi ve bariyer ile');
+        $c4->addText('☐ C) Korna çalarak☐ D) Belirlemeye gerek yok');
+
+        // CEVAP ANAHTARI tablosu
+        $sec->addText('CEVAP ANAHTARI (EĞİTMEN NÜSHASI)');
+        $tCevap = $sec->addTable();
+        $tCevap->addRow();
+        $tCevap->addCell()->addText('Soru No');
+        $tCevap->addCell()->addText('Ön Test Doğru Cevap');
+        $tCevap->addCell()->addText('Son Test Doğru Cevap');
+        foreach ([['1', 'B', 'B'], ['2', 'C', 'B']] as $row) {
+            $tCevap->addRow();
+            foreach ($row as $cell) {
+                $tCevap->addCell()->addText($cell);
+            }
+        }
+
+        $yol = tempnam(sys_get_temp_dir(), 'sbw').'.docx';
+        WordIO::createWriter($word, 'Word2007')->save($yol);
+
+        try {
+            Livewire::test(SoruBankasi::class)
+                ->callAction('topluYukle', data: [
+                    'firma_id' => $firma->id,
+                    'dogrudan_onayla' => true,
+                    'varsayilan_konu' => 'yuksekte_calisma',
+                    'dosya' => UploadedFile::fake()->createWithContent('on-son-test.docx', file_get_contents($yol)),
+                ])
+                ->assertHasNoActionErrors();
+        } finally {
+            @unlink($yol);
+        }
+
+        $sorular = SoruBankasiSorusu::query()->where('firma_id', $firma->id)->orderBy('id')->get();
+        $this->assertCount(4, $sorular);
+        $this->assertSame(['word', 'word', 'word', 'word'], $sorular->pluck('uretim_kaynagi')->all());
+        $this->assertSame(['onaylandi', 'onaylandi', 'onaylandi', 'onaylandi'], $sorular->pluck('durum')->all());
+        // Ön Test: 1=B (1), 2=C (2); Son Test: 1=B (1), 2=B (1)
+        $this->assertSame([1, 2, 1, 1], $sorular->pluck('dogru_index')->all());
+        $this->assertSame('Paraşüt tipi emniyet kemeri', $sorular[0]->secenekler[1]);
+        $this->assertSame('Korkuluklara basıp yükselmek', $sorular[1]->secenekler[2]);
     }
 }

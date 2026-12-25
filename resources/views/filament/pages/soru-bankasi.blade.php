@@ -24,7 +24,7 @@
         <div style="display:flex;gap:.5rem;margin-top:.85rem;flex-wrap:wrap">
             <button type="button" wire:click="mountAction('topluYukle')" style="display:inline-flex;align-items:center;gap:.35rem;padding:.4rem .85rem;border-radius:.5rem;border:1px solid rgba(255,255,255,.45);background:#EA580C;color:#fff;font-size:.78rem;font-weight:700;cursor:pointer">
                 <x-filament::icon icon="heroicon-o-arrow-up-tray" style="width:1rem;height:1rem;color:#fff" />
-                Toplu Soru Yükle (Excel / CSV / Metin / JSON)
+                Toplu Soru Yükle (Word / Excel / CSV / Metin / JSON)
             </button>
             <button type="button" wire:click="excelSablonu" style="display:inline-flex;align-items:center;gap:.35rem;padding:.4rem .8rem;border-radius:.5rem;border:1px solid rgba(255,255,255,.35);background:var(--mt-yuzey, #fff);color:var(--mt-metin-koyu, #0f172a);font-size:.78rem;font-weight:600;cursor:pointer">
                 <x-filament::icon icon="heroicon-o-table-cells" style="width:1rem;height:1rem;color:#059669" />
@@ -256,7 +256,7 @@
                                 @elseif ($s->sektor_anahtari)<span style="border:1px solid rgb(107 114 128 / .3);border-radius:.3rem;padding:0 .3rem">Sektör: {{ $s->sektorEtiketi() }}</span>
                                 @else<span style="border:1px solid rgb(107 114 128 / .3);border-radius:.3rem;padding:0 .3rem">Ortak: *</span>@endif
                                 @if ($s->uretim_kaynagi === 'ai')<span style="color:var(--mt-vurgu, #2563eb)">✨ AI</span>@endif
-                                @if (in_array($s->uretim_kaynagi, ['json', 'excel', 'csv', 'metin'], true))<span>{{ strtoupper($s->uretim_kaynagi) }}</span>@endif
+                                @if (in_array($s->uretim_kaynagi, ['word', 'json', 'excel', 'csv', 'metin'], true))<span>{{ strtoupper($s->uretim_kaynagi) }}</span>@endif
                                 @if ($s->user_id === null)<span>sistem havuzu</span>@endif
                                 <span style="margin-left:auto">Güncelleme: {{ $s->updated_at?->format('d.m.Y') }}</span>
                             </div>
