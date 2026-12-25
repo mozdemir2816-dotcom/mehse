@@ -33,7 +33,7 @@ trait HazirRaporYukleme
     /** @return array<int, string> */
     protected static function hazirRaporUzantilari(): array
     {
-        return ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'jpg', 'jpeg', 'png', 'webp'];
+        return ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'csv', 'jpg', 'jpeg', 'png', 'webp'];
     }
 
     /** Arşiv kategori anahtarı (config/arsiv.php). */
@@ -134,7 +134,7 @@ trait HazirRaporYukleme
         $adlar = (array) ($data['dosya_adlari'] ?? []);
         $uzanti = fn (string $y) => strtolower(pathinfo((string) ($adlar[$y] ?? $y), PATHINFO_EXTENSION));
 
-        $tablolar = array_values(array_filter($yollar, fn ($y) => in_array($uzanti($y), ['docx', 'xlsx', 'xls'], true)));
+        $tablolar = array_values(array_filter($yollar, fn ($y) => in_array($uzanti($y), ['docx', 'xlsx', 'xls', 'csv'], true)));
         $fotolar = array_values(array_filter($yollar, fn ($y) => in_array($uzanti($y), ['jpg', 'jpeg', 'png', 'webp'], true)));
 
         if (count($tablolar) !== 1 || count($tablolar) + count($fotolar) !== count($yollar)

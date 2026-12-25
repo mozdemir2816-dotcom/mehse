@@ -2,6 +2,8 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Support\DosyaKabul;
+use App\Models\Firma;
 use App\Models\NaceKodu;
 use App\Models\SoruBankasiSorusu;
 use App\Support\GeminiSoruUretici;
@@ -11,12 +13,16 @@ use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Filament\Schemas\Components\Utilities\Get;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Attributes\Computed;
+use Livewire\Attributes\Url;
 use UnitEnum;
 
 /**
@@ -57,6 +63,9 @@ class SoruBankasi extends Page
     protected static ?string $navigationLabel = 'Soru Bankası';
 
     // Filtreler
+    #[Url(as: 'firma')]
+    public ?int $firmaFiltre = null;
+
     public ?string $sektorFiltre = null;
 
     public ?string $konuFiltre = null;
@@ -69,6 +78,10 @@ class SoruBankasi extends Page
 
     // Yeni soru / düzenleme
     public ?int $duzenlenenId = null;
+
+    public ?int $yeniFirmaId = null;
+
+    public bool $dogrudanOnayla = true;
 
     public ?string $yeniKod = null;
 
@@ -104,11 +117,30 @@ class SoruBankasi extends Page
 
     public int $naceSayfa = 1;
 
+    public function mount(): void
+    {
+        if ($this->firmaFiltre && array_key_exists($this->firmaFiltre, $this->firmalar)) {
+            $this->yeniFirmaId = $this->firmaFiltre;
+        } else {
+            $this->firmaFiltre = null;
+        }
+    }
+
     /*
     |--------------------------------------------------------------------------
     | Hesaplanan veriler
     |--------------------------------------------------------------------------
     */
+
+    #[Computed]
+    public function firmalar(): array
+    {
+        return Firma::query()
+            ->calismaPortfoyu()
+            ->orderBy('unvan')
+            ->secenekler()
+            ->all();
+    }
 
     #[Computed]
     public function sektorler(): array
@@ -147,9 +179,12 @@ class SoruBankasi extends Page
         $a = trim((string) $this->arama);
 
         return SoruBankasiSorusu::query()
+            ->with('firma:id,unvan')
             ->erisilebilir(Filament::auth()->id())
-            ->when($this->sektorFiltre === '__ortak__', fn ($q) => $q->whereNull('sektor_anahtari')->whereNull('nace_onekleri'))
-            ->when($this->sektorFiltre === '__nace__', fn ($q) => $q->whereNotNull('nace_onekleri'))
+            ->when($this->firmaFiltre, fn ($q) => $q->where('firma_id', $this->firmaFiltre))
+            ->when($this->sektorFiltre === '__firma__', fn ($q) => $q->whereNotNull('firma_id'))
+            ->when($this->sektorFiltre === '__ortak__', fn ($q) => $q->whereNull('firma_id')->whereNull('sektor_anahtari')->whereNull('nace_onekleri'))
+            ->when($this->sektorFiltre === '__nace__', fn ($q) => $q->whereNull('firma_id')->whereNotNull('nace_onekleri'))
             ->when(filled($this->sektorFiltre) && ! str_starts_with($this->sektorFiltre, '__'), fn ($q) => $q->where('sektor_anahtari', $this->sektorFiltre))
             ->when($this->konuFiltre, fn ($q) => $q->where('konu', $this->konuFiltre))
             ->when($this->durumFiltre, fn ($q) => $q->where('durum', $this->durumFiltre))
@@ -163,7 +198,9 @@ class SoruBankasi extends Page
     #[Computed]
     public function ozet(): array
     {
-        $sayilar = SoruBankasiSorusu::query()->erisilebilir(Filament::auth()->id())
+        $sayilar = SoruBankasiSorusu::query()
+            ->erisilebilir(Filament::auth()->id())
+            ->when($this->firmaFiltre, fn ($q) => $q->where('firma_id', $this->firmaFiltre))
             ->selectRaw('durum, COUNT(*) n')->groupBy('durum')->pluck('n', 'durum');
 
         return [
@@ -185,8 +222,8 @@ class SoruBankasi extends Page
         $hedef = config('isg.soru_bankasi.kapsama');
         $kullanici = Filament::auth()->id();
 
-        $ortak = SoruBankasiSorusu::query()->erisilebilir($kullanici)->onayli()->whereNull('sektor_anahtari')->whereNull('nace_onekleri')->count();
-        $naceli = SoruBankasiSorusu::query()->erisilebilir($kullanici)->whereNotNull('nace_onekleri')
+        $ortak = SoruBankasiSorusu::query()->erisilebilir($kullanici)->genelHavuz()->onayli()->whereNull('sektor_anahtari')->whereNull('nace_onekleri')->count();
+        $naceli = SoruBankasiSorusu::query()->erisilebilir($kullanici)->genelHavuz()->whereNotNull('nace_onekleri')
             ->whereIn('durum', ['onaylandi', 'taslak', 'incelemede'])->get(['nace_onekleri', 'durum']);
 
         $satirlar = NaceKodu::query()->orderBy('kod')->get(['kod', 'tanim', 'tehlike_sinifi'])->map(function (NaceKodu $n) use ($naceli, $ortak, $hedef) {
@@ -268,15 +305,30 @@ class SoruBankasi extends Page
         return $liste;
     }
 
+    /** Kullanıcının çalışma portföyüne ait geçerli firma ID'si; yetkisiz firmada 403. */
+    private function gecerliFirmaId(mixed $firmaId): ?int
+    {
+        if (blank($firmaId)) {
+            return null;
+        }
+
+        $id = (int) $firmaId;
+        abort_unless($id > 0 && array_key_exists($id, $this->firmalar), 403);
+
+        return $id;
+    }
+
     public function soruEkle(): void
     {
+        $firmaId = $this->gecerliFirmaId($this->yeniFirmaId);
+        $firmayaOzel = $firmaId !== null;
         $secenekler = array_map(fn ($s) => trim((string) $s), $this->yeniSecenekler);
         $kaynaklar = $this->formKaynaklari();
 
         $hata = match (true) {
             blank($this->yeniSoru) || count(array_filter($secenekler, 'filled')) !== 4 => 'Soru metni ve 4 şık zorunlu',
             count(array_unique(array_map('mb_strtolower', $secenekler))) !== 4 => 'Seçenekler birbirinden farklı olmalı',
-            $kaynaklar === [] => 'En az bir doğrulanabilir kaynak girin',
+            ! $firmayaOzel && $kaynaklar === [] => 'En az bir doğrulanabilir kaynak girin',
             default => null,
         };
 
@@ -287,34 +339,54 @@ class SoruBankasi extends Page
         }
 
         $veri = [
+            'firma_id' => $firmaId,
             'soru_kodu' => filled($this->yeniKod) ? mb_substr(trim($this->yeniKod), 0, 60) : null,
-            'sektor_anahtari' => $this->yeniSektor ?: null,
-            'nace_onekleri' => SoruBankasiSorusu::naceOnekleriniHazirla($this->yeniNace),
+            'sektor_anahtari' => $firmayaOzel ? null : ($this->yeniSektor ?: null),
+            'nace_onekleri' => $firmayaOzel ? null : SoruBankasiSorusu::naceOnekleriniHazirla($this->yeniNace),
             'konu' => $this->yeniKonu,
             'zorluk' => $this->yeniZorluk,
             'soru' => trim($this->yeniSoru),
             'secenekler' => array_values($secenekler),
             'dogru_index' => max(0, min(3, $this->yeniDogruIndex)),
             'aciklama' => filled($this->yeniAciklama) ? trim($this->yeniAciklama) : null,
-            'kaynaklar' => $kaynaklar,
-            'kaynak' => $kaynaklar[0]['ad'],
+            'kaynaklar' => $kaynaklar ?: null,
+            'kaynak' => $kaynaklar[0]['ad'] ?? null,
             'inceleme_notu' => filled($this->yeniIncelemeNotu) ? trim($this->yeniIncelemeNotu) : null,
         ];
 
         $mevcut = $this->duzenlenenId ? $this->kendiSorusu($this->duzenlenenId) : null;
+        $hemenOnayla = $firmayaOzel && $this->dogrudanOnayla;
 
         if ($mevcut && in_array($mevcut->durum, ['taslak', 'incelemede'], true)) {
             $mevcut->update($veri);
-            $mesaj = 'Taslak güncellendi';
+            if ($hemenOnayla) {
+                $this->yayimla($mevcut);
+                $mesaj = 'Firmaya özel soru güncellendi ve yayımlandı';
+                $altNot = 'Bu firmanın sınavlarında hemen kullanılabilir.';
+            } else {
+                $mesaj = 'Taslak güncellendi';
+                $altNot = 'Yayımlamadan önce inceleyin; sınavlar yalnız yayımlanmış soruları kullanır.';
+            }
         } else {
-            SoruBankasiSorusu::create([...$veri, 'user_id' => Filament::auth()->id(), 'durum' => 'taslak', 'uretim_kaynagi' => 'manuel']);
-            $mesaj = 'Soru bankaya taslak olarak eklendi';
+            $yeni = SoruBankasiSorusu::create([
+                ...$veri,
+                'user_id' => Filament::auth()->id(),
+                'durum' => $hemenOnayla ? 'onaylandi' : 'taslak',
+                'onaylayan' => $hemenOnayla ? Filament::auth()->user()?->name : null,
+                'onay_tarihi' => $hemenOnayla ? now() : null,
+                'uretim_kaynagi' => 'manuel',
+            ]);
+            $mesaj = $hemenOnayla ? 'Firmaya özel soru onaylı olarak eklendi' : 'Soru bankaya taslak olarak eklendi';
+            $altNot = $hemenOnayla
+                ? 'Sadece seçilen firmanın sınavlarında hemen kullanılabilir.'
+                : 'Yayımlamadan önce inceleyin; sınavlar yalnız yayımlanmış soruları kullanır.';
+            unset($yeni);
         }
 
         $this->formuTemizle();
         $this->yenile();
 
-        Notification::make()->title($mesaj)->body('Yayımlamadan önce inceleyin; sınavlar yalnız yayımlanmış soruları kullanır.')->success()->send();
+        Notification::make()->title($mesaj)->body($altNot)->success()->send();
     }
 
     public function formuTemizle(): void
@@ -327,6 +399,7 @@ class SoruBankasi extends Page
     private function formaYukle(SoruBankasiSorusu $s): void
     {
         $this->duzenlenenId = $s->id;
+        $this->yeniFirmaId = $s->firma_id;
         $this->yeniKod = $s->soru_kodu;
         $this->yeniSoru = $s->soru;
         $this->yeniSecenekler = array_pad(array_values($s->secenekler ?? []), 4, '');
@@ -413,9 +486,13 @@ class SoruBankasi extends Page
         return $s && $this->sahipMi($s) ? $s : null;
     }
 
-    /** Yayımlama şartı: gerekçe + en az bir kaynak. */
+    /** Yayımlama şartı: firmaya özel sorularda gerekçe/kaynak opsiyonel; genel havuzda ikisi de zorunlu. */
     public static function yayimlanabilirMi(SoruBankasiSorusu $s): bool
     {
+        if ($s->firma_id !== null) {
+            return true;
+        }
+
         return filled($s->aciklama) && $s->kaynakListesi() !== [];
     }
 
@@ -490,7 +567,8 @@ class SoruBankasi extends Page
         $adaylar = SoruBankasiSorusu::query()
             ->erisilebilir(Filament::auth()->id())
             ->where('durum', $this->durumFiltre === 'incelemede' ? 'incelemede' : 'taslak')
-            ->when($this->sektorFiltre !== null && $this->sektorFiltre !== '', fn ($q) => $q->where('sektor_anahtari', $this->sektorFiltre))
+            ->when($this->firmaFiltre, fn ($q) => $q->where('firma_id', $this->firmaFiltre))
+            ->when($this->sektorFiltre !== null && $this->sektorFiltre !== '' && ! str_starts_with($this->sektorFiltre, '__'), fn ($q) => $q->where('sektor_anahtari', $this->sektorFiltre))
             ->when($this->konuFiltre, fn ($q) => $q->where('konu', $this->konuFiltre))
             ->get();
 
@@ -518,46 +596,156 @@ class SoruBankasi extends Page
         return response()->streamDownload(fn () => print ($json), 'soru-bankasi-sablonu.json', ['Content-Type' => 'application/json']);
     }
 
-    /** Toplu yüklemenin çekirdeği (dosya içeriği → taslaklar). */
-    public function jsonIceAktar(string $icerik): array
+    public function excelSablonu()
     {
-        $sonuc = SoruBankasiIceAktarici::cozumle($icerik);
+        $yol = SoruBankasiIceAktarici::excelSablonu();
+
+        return response()->download($yol, 'soru-bankasi-sablonu.xlsx')->deleteFileAfterSend(true);
+    }
+
+    /** Toplu yüklemenin çekirdeği (JSON metni → taslaklar; geri uyumlu). */
+    public function jsonIceAktar(string $icerik, ?int $firmaId = null, bool $dogrudanOnayla = false): array
+    {
+        $firmaId = $this->gecerliFirmaId($firmaId);
+        $sonuc = SoruBankasiIceAktarici::cozumle($icerik, $firmaId !== null);
+
+        return $this->topluKayitlariIsle($sonuc, $firmaId, $dogrudanOnayla, 'json');
+    }
+
+    /**
+     * Çözümlenmiş soru kayıtlarını veritabanına yazar (mükerrerleri atlar).
+     *
+     * @param  array{kayitlar: array<int, array<string, mixed>>, hatalar: array<int, string>, bicim?: string}  $sonuc
+     * @return array{kayitlar: array<int, array<string, mixed>>, hatalar: array<int, string>, eklenen: int, atlanan_mukerrer: int}
+     */
+    public function topluKayitlariIsle(array $sonuc, ?int $firmaId = null, bool $dogrudanOnayla = false, string $kaynakTur = 'json'): array
+    {
+        $userId = Filament::auth()->id();
+        $userName = Filament::auth()->user()?->name;
+        $hemenOnayla = $firmaId !== null && $dogrudanOnayla;
+
+        $mevcut = SoruBankasiSorusu::query()
+            ->where('user_id', $userId)
+            ->when($firmaId !== null, fn ($q) => $q->where('firma_id', $firmaId), fn ($q) => $q->whereNull('firma_id'))
+            ->pluck('soru')
+            ->map(fn ($s) => mb_strtolower(trim((string) $s), 'UTF-8'))
+            ->flip();
+
+        $eklenen = 0;
+        $atlanan = 0;
 
         foreach ($sonuc['kayitlar'] as $k) {
-            SoruBankasiSorusu::create([...$k, 'user_id' => Filament::auth()->id(), 'durum' => 'taslak', 'uretim_kaynagi' => 'json']);
+            $anahtar = mb_strtolower(trim((string) ($k['soru'] ?? '')), 'UTF-8');
+            if ($anahtar === '' || isset($mevcut[$anahtar])) {
+                $atlanan++;
+
+                continue;
+            }
+
+            SoruBankasiSorusu::create([
+                ...$k,
+                'user_id' => $userId,
+                'firma_id' => $firmaId,
+                'sektor_anahtari' => $firmaId !== null ? null : ($k['sektor_anahtari'] ?? null),
+                'nace_onekleri' => $firmaId !== null ? null : ($k['nace_onekleri'] ?? null),
+                'durum' => $hemenOnayla ? 'onaylandi' : 'taslak',
+                'onaylayan' => $hemenOnayla ? $userName : null,
+                'onay_tarihi' => $hemenOnayla ? now() : null,
+                'uretim_kaynagi' => $kaynakTur,
+            ]);
+            $mevcut[$anahtar] = true;
+            $eklenen++;
         }
 
-        $this->durumFiltre = 'taslak';
+        if ($firmaId !== null) {
+            $this->firmaFiltre = $firmaId;
+        }
+        $this->durumFiltre = $hemenOnayla ? 'onaylandi' : 'taslak';
         $this->yenile();
 
+        $baslik = $hemenOnayla
+            ? "{$eklenen} firmaya özel soru onaylı olarak eklendi"
+            : "{$eklenen} soru taslak olarak eklendi";
+
+        $satirlar = [];
+        if ($atlanan > 0) {
+            $satirlar[] = "{$atlanan} soru bu havuzda zaten mevcut olduğu için atlandı.";
+        }
+        if ($sonuc['hatalar']) {
+            $satirlar[] = implode("\n", array_slice($sonuc['hatalar'], 0, 10)).(count($sonuc['hatalar']) > 10 ? "\n…" : '');
+        }
+
         $bildirim = Notification::make()
-            ->title(count($sonuc['kayitlar']).' soru taslak olarak eklendi')
-            ->body($sonuc['hatalar'] ? implode("\n", array_slice($sonuc['hatalar'], 0, 10)).(count($sonuc['hatalar']) > 10 ? "\n…" : '') : null);
+            ->title($baslik)
+            ->body($satirlar ? implode("\n", $satirlar) : null);
         ($sonuc['hatalar'] ? $bildirim->warning()->persistent() : $bildirim->success())->send();
 
-        return $sonuc;
+        return $sonuc + ['eklenen' => $eklenen, 'atlanan_mukerrer' => $atlanan];
     }
 
     public function topluYukleAction(): Action
     {
         return Action::make('topluYukle')
-            ->label('Toplu taslak yükle')
+            ->label('Toplu soru yükle')
             ->icon('heroicon-o-arrow-up-tray')
-            ->modalHeading('Toplu taslak yükle (JSON)')
-            ->modalDescription('JSON şablonundaki biçimde soruları yükleyin. Geçerli sorular TASLAK olarak eklenir; hatalı kayıtlar satır numarasıyla bildirilir. Yayımlama yine incelemeden sonra yapılır.')
+            ->modalHeading('Toplu soru yükle (Excel / CSV / Metin / JSON)')
+            ->modalDescription('Excel (.xlsx/.xls), CSV, JSON dosyası yükleyin veya soruları düz metin / CSV / JSON olarak doğrudan yapıştırın. Firma seçerseniz sorular yalnız o firmaya özel kaydedilir ve kaynak alanı isteğe bağlı olur.')
             ->modalSubmitActionLabel('Yükle')
             ->schema([
-                FileUpload::make('dosya')->label('JSON dosyası')->required()
-                    ->disk('local')->directory('soru-bankasi-yukleme')
-                    ->acceptedFileTypes(['application/json', 'text/plain', 'text/json'])
-                    ->maxSize(2048),
+                Select::make('firma_id')
+                    ->label('Firma (opsiyonel — firmaya özel sorular için)')
+                    ->options(fn () => $this->firmalar)
+                    ->default(fn () => $this->firmaFiltre ?? $this->yeniFirmaId)
+                    ->searchable()
+                    ->placeholder('Genel havuz (firma bağı yok)')
+                    ->live(),
+                Toggle::make('dogrudan_onayla')
+                    ->label('Doğrudan onaylı (yayımlanmış) olarak kaydet')
+                    ->helperText('Açıkken eklenen firmaya özel sorular hemen sınavlarda kullanılabilir.')
+                    ->default(true)
+                    ->visible(fn (Get $get): bool => filled($get('firma_id'))),
+                Select::make('varsayilan_konu')
+                    ->label('Varsayılan konu (dosyada belirtilmemişse)')
+                    ->options(fn () => $this->konular)
+                    ->default('genel_isg')
+                    ->required(),
+                DosyaKabul::uygula(FileUpload::make('dosya')->storeFileNamesIn('dosya_adi')
+                    ->label('Excel (.xlsx/.xls), CSV (.csv), JSON (.json) veya Metin (.txt) dosyası')
+                    ->disk('local')->directory('soru-bankasi-yukleme'), ['xlsx', 'xls', 'csv', 'json', 'txt'])
+                    ->maxSize(4096)
+                    ->required(fn (Get $get): bool => blank($get('metin')))
+                    ->validationMessages(['required' => 'Dosya yükleyin veya aşağıdaki kutuya soruları yapıştırın.']),
+                Textarea::make('metin')
+                    ->label('Veya Soruları Doğrudan Yapıştır (Düz Metin / CSV / JSON)')
+                    ->rows(7)
+                    ->placeholder("1. Yüksekte çalışmada öncelikli önlem hangisidir?\nA) Toplu koruma (korkuluk, ağ)\nB) Yalnızca kemer\nC) Sözlü uyarı\nD) Hızlı çalışma\nCevap: A")
+                    ->helperText('Word/Not Defteri/Gemini\'den kopyaladığınız A-D şıklı metin, virgüllü CSV veya JSON doğrudan tanınır.'),
             ])
             ->action(function (array $data): void {
-                $yol = is_array($data['dosya']) ? reset($data['dosya']) : $data['dosya'];
-                $icerik = (string) Storage::disk('local')->get($yol);
-                Storage::disk('local')->delete($yol);
+                $firmaId = $this->gecerliFirmaId($data['firma_id'] ?? null);
+                $kaynakOpsiyonel = $firmaId !== null;
+                $dogrudanOnayla = $firmaId !== null && (bool) ($data['dogrudan_onayla'] ?? true);
+                $konu = (string) ($data['varsayilan_konu'] ?? 'genel_isg');
+                $dosya = is_array($data['dosya'] ?? null) ? (string) reset($data['dosya']) : (string) ($data['dosya'] ?? '');
+                $metin = trim((string) ($data['metin'] ?? ''));
 
-                $this->jsonIceAktar($icerik);
+                if ($dosya !== '') {
+                    try {
+                        $uzanti = pathinfo((string) ($data['dosya_adi'] ?? $dosya), PATHINFO_EXTENSION) ?: null;
+                        $sonuc = SoruBankasiIceAktarici::dosyadanCozumle(Storage::disk('local')->path($dosya), $uzanti, $kaynakOpsiyonel, $konu);
+                    } finally {
+                        Storage::disk('local')->delete($dosya);
+                    }
+
+                    $this->topluKayitlariIsle($sonuc, $firmaId, $dogrudanOnayla, $sonuc['bicim'] ?? 'dosya');
+
+                    return;
+                }
+
+                if ($metin !== '') {
+                    $sonuc = SoruBankasiIceAktarici::metindenCozumle($metin, $kaynakOpsiyonel, $konu);
+                    $this->topluKayitlariIsle($sonuc, $firmaId, $dogrudanOnayla, $sonuc['bicim'] ?? 'metin');
+                }
             });
     }
 

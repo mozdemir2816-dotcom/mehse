@@ -25,8 +25,10 @@ use Filament\Facades\Filament;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Radio;
+use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Filament\Schemas\Components\Utilities\Get;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
@@ -940,18 +942,48 @@ class AiSahaAnalizi extends Page
      * @param  array<int, string>  $fotolar  public diskteki yollar
      * @param  array<string, string>  $adlar  yol => özgün dosya adı
      */
-    public function exceldenBulgulariEkle(string $yol, array $fotolar, array $adlar = []): void
+    public function exceldenBulgulariEkle(string $yol, array $fotolar, array $adlar = [], ?string $uzanti = null): void
     {
-        $esles = SahaBulguExcelOkuyucu::fotoEsle($fotolar, $adlar);
-
         try {
-            $sonuc = SahaBulguExcelOkuyucu::oku($yol);
+            $sonuc = SahaBulguExcelOkuyucu::oku($yol, $uzanti);
         } catch (\Throwable $e) {
             Storage::disk('public')->delete($fotolar);
             Notification::make()->title('Dosya okunamadı')->body($e->getMessage())->danger()->send();
 
             return;
         }
+
+        $this->sonuctanBulgulariIsle($sonuc, $fotolar, $adlar);
+    }
+
+    /**
+     * Yapıştırılan CSV / Markdown tablosundaki bulguları rapora ekler.
+     *
+     * @param  array<int, string>  $fotolar  public diskteki yollar
+     * @param  array<string, string>  $adlar  yol => özgün dosya adı
+     */
+    public function metindenBulgulariEkle(string $metin, array $fotolar, array $adlar = []): void
+    {
+        try {
+            $sonuc = SahaBulguExcelOkuyucu::okuMetin($metin);
+        } catch (\Throwable $e) {
+            Storage::disk('public')->delete($fotolar);
+            Notification::make()->title('Metin okunamadı')->body($e->getMessage())->danger()->send();
+
+            return;
+        }
+
+        $this->sonuctanBulgulariIsle($sonuc, $fotolar, $adlar);
+    }
+
+    /**
+     * @param  array{bulgular: array<int, array<string, mixed>>, atlanan: int}  $sonuc
+     * @param  array<int, string>  $fotolar
+     * @param  array<string, string>  $adlar
+     */
+    private function sonuctanBulgulariIsle(array $sonuc, array $fotolar, array $adlar = []): void
+    {
+        $esles = SahaBulguExcelOkuyucu::fotoEsle($fotolar, $adlar);
 
         if (! $sonuc['bulgular']) {
             Storage::disk('public')->delete($fotolar);
@@ -1013,14 +1045,14 @@ class AiSahaAnalizi extends Page
      */
     protected function hazirRaporOzelTablo(array $parca): bool
     {
-        if (! in_array($parca['uzanti'], ['xlsx', 'xls'], true) || $this->kilitliMi()) {
+        if (! in_array($parca['uzanti'], ['xlsx', 'xls', 'csv'], true) || $this->kilitliMi()) {
             return false;
         }
 
         $tam = Storage::disk('public')->path($parca['tablo']);
 
         try {
-            $bulgular = SahaBulguExcelOkuyucu::oku($tam)['bulgular'];
+            $bulgular = SahaBulguExcelOkuyucu::oku($tam, $parca['uzanti'])['bulgular'];
         } catch (\Throwable) {
             return false;
         }
@@ -1034,7 +1066,7 @@ class AiSahaAnalizi extends Page
         [$fotolar, $adlar] = $this->hazirRaporFotolariniTasi($parca, 'saha-analiz-foto');
 
         try {
-            $this->exceldenBulgulariEkle($tam, $fotolar, $adlar);
+            $this->exceldenBulgulariEkle($tam, $fotolar, $adlar, $parca['uzanti']);
         } finally {
             Storage::disk('public')->delete($parca['tablo']);
         }
@@ -1069,13 +1101,19 @@ class AiSahaAnalizi extends Page
                 ->icon('heroicon-o-table-cells')
                 ->color('gray')
                 ->visible(fn () => $this->firma !== null && ! $this->kilitliMi())
-                ->modalHeading('Excel\'den bulgu ekle')
-                ->modalDescription('Hazır İstemler sayfasındaki "Saha gözlem raporu" istemiyle Gemini\'de hazırladığınız tabloyu yükleyin. Gemini\'ye eklediğiniz fotoğrafları da aynı sırayla seçerseniz her fotoğraf, tablodaki Fotoğraf No\'ya göre kendi maddesine yerleşir.')
+                ->modalHeading('Excel / CSV veya tablodan bulgu ekle')
+                ->modalDescription('Hazır İstemler sayfasındaki "Saha gözlem raporu" istemiyle Gemini\'de hazırladığınız Excel/CSV dosyasını yükleyin ya da tablo/CSV metnini doğrudan yapıştırın. Gemini\'ye eklediğiniz fotoğrafları da aynı sırayla seçerseniz her fotoğraf, tablodaki Fotoğraf No\'ya göre kendi maddesine yerleşir.')
                 ->schema([
-                    DosyaKabul::uygula(FileUpload::make('dosya')
-                        ->label('Excel dosyası (.xlsx)')
-                        ->disk('local')->directory('gecici'), ['xlsx', 'xls'])
-                        ->required(),
+                    DosyaKabul::uygula(FileUpload::make('dosya')->storeFileNamesIn('dosya_adi')
+                        ->label('Excel veya CSV dosyası (.xlsx, .xls, .csv)')
+                        ->disk('local')->directory('gecici'), ['xlsx', 'xls', 'csv'])
+                        ->required(fn (Get $get): bool => blank($get('metin')))
+                        ->validationMessages(['required' => 'Excel/CSV dosyası yükleyin veya aşağıdaki kutuya tablo metnini yapıştırın.']),
+                    Textarea::make('metin')
+                        ->label('Veya Tablo / CSV Metnini Yapıştır')
+                        ->rows(5)
+                        ->placeholder("Fotoğraf No,Bina / Bölge,Fotoğraftaki Konum,Kategori,Tespit,Öneriler,Yasal Gerekçe,Olasılık,Frekans,Şiddet,İşaret X,İşaret Y,İşaret Çap\n1,Ana Hol,orta alt,Ekipman Güvenliği,...")
+                        ->helperText('Dosya yüklemek yerine Gemini\'nin verdiği CSV ya da "|" Markdown tablosunu doğrudan buraya yapıştırabilirsiniz.'),
                     // 14.11.2026: Excel'le fotoğraf gelmiyordu. Eşleşme: Excel satırına yapıştırılan
                     // fotoğraf > dosya adındaki numara (1.jpg) > yükleme sırası (SahaBulguExcelOkuyucu::fotoEsle).
                     FileUpload::make('fotograflar')
@@ -1091,14 +1129,24 @@ class AiSahaAnalizi extends Page
                         ->disk('public')->directory('saha-analiz-foto'),
                 ])
                 ->action(function (array $data): void {
-                    try {
-                        $this->exceldenBulgulariEkle(
-                            Storage::disk('local')->path($data['dosya']),
-                            array_values(array_filter((array) ($data['fotograflar'] ?? []))),
-                            (array) ($data['fotograf_adlari'] ?? []),
-                        );
-                    } finally {
-                        Storage::disk('local')->delete($data['dosya']);
+                    $fotolar = array_values(array_filter((array) ($data['fotograflar'] ?? [])));
+                    $adlar = (array) ($data['fotograf_adlari'] ?? []);
+                    $dosya = (string) ($data['dosya'] ?? '');
+                    $metin = trim((string) ($data['metin'] ?? ''));
+
+                    if ($dosya !== '') {
+                        try {
+                            $uzanti = pathinfo((string) ($data['dosya_adi'] ?? $dosya), PATHINFO_EXTENSION) ?: null;
+                            $this->exceldenBulgulariEkle(Storage::disk('local')->path($dosya), $fotolar, $adlar, $uzanti);
+                        } finally {
+                            Storage::disk('local')->delete($dosya);
+                        }
+
+                        return;
+                    }
+
+                    if ($metin !== '') {
+                        $this->metindenBulgulariEkle($metin, $fotolar, $adlar);
                     }
                 }),
             $this->hazirRaporYukleAction(),

@@ -17,9 +17,11 @@ use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Textarea;
 use Illuminate\Support\Facades\Storage;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Filament\Schemas\Components\Utilities\Get;
 use Illuminate\Support\Collection;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Url;
@@ -668,14 +670,19 @@ class DofOlustur extends Page
     {
         $yol = (string) ($data['dosya'] ?? '');
         $adi = (string) ($data['dosya_adi'] ?? $yol);
+        $metin = trim((string) ($data['metin'] ?? ''));
 
         try {
-            $sonuc = DofTabloOkuyucu::oku(Storage::disk('local')->path($yol), pathinfo($adi, PATHINFO_EXTENSION));
+            $sonuc = $yol !== ''
+                ? DofTabloOkuyucu::oku(Storage::disk('local')->path($yol), pathinfo($adi, PATHINFO_EXTENSION))
+                : ($metin !== '' ? DofTabloOkuyucu::okuMetin($metin) : ['bilgi' => [], 'maddeler' => []]);
         } catch (\Throwable $e) {
             report($e);
             $sonuc = ['bilgi' => [], 'maddeler' => []];
         } finally {
-            Storage::disk('local')->delete($yol);
+            if ($yol !== '') {
+                Storage::disk('local')->delete($yol);
+            }
         }
 
         $fotolar = array_values(array_filter((array) ($data['fotograflar'] ?? [])));
@@ -961,17 +968,23 @@ class DofOlustur extends Page
                     ->label("Word/Excel'den Aktar")
                     ->icon('heroicon-o-table-cells')
                     ->color('gray')
-                    ->modalHeading("Word/Excel'deki DÖF tablosunu aktar")
-                    ->modalDescription('Bilgisayarda hazırladığınız DÖF tablosu (Tespit, Öncelik, Öneri, Sorumlu, Termin, Durum sütunları) madde madde listeye eklenir; üst bilgiler (Alan/Bölge, Gözetim Yapan...) doldurulur. Ardından fotoğrafları ekleyip sistemin DÖF raporu olarak çıktı alırsınız.')
+                    ->modalHeading("Word/Excel/CSV veya tablodan DÖF aktar")
+                    ->modalDescription('Bilgisayarda hazırladığınız Word/Excel/CSV dosyasını yükleyin ya da Gemini\'nin verdiği CSV / Markdown tabloyu doğrudan yapıştırın. Maddeler listeye eklenir, fotoğraflar Fotoğraf No\'ya göre eşleşir.')
                     ->modalSubmitActionLabel('Aktar')
                     ->stickyModalFooter()
                     ->schema([
                         // MIME yerine uzantı — gerekçe DosyaKabul'de.
                         \App\Filament\Support\DosyaKabul::uygula(FileUpload::make('dosya')->storeFileNamesIn('dosya_adi')
-                            ->label('Word (.docx) veya Excel (.xlsx/.xls) dosyası')
-                            ->disk('local')->directory('dof-aktarim'), ['docx', 'xlsx', 'xls'])
+                            ->label('Word (.docx), Excel (.xlsx/.xls) veya CSV (.csv) dosyası')
+                            ->disk('local')->directory('dof-aktarim'), ['docx', 'xlsx', 'xls', 'csv'])
                             ->maxSize(20480)
-                            ->required(),
+                            ->required(fn (Get $get): bool => blank($get('metin')))
+                            ->validationMessages(['required' => 'Word/Excel/CSV dosyası yükleyin veya aşağıdaki kutuya tablo metnini yapıştırın.']),
+                        Textarea::make('metin')
+                            ->label('Veya Tablo / CSV Metnini Yapıştır')
+                            ->rows(5)
+                            ->placeholder("Fotoğraf No,Tespit,Öneri,Öncelik,Sorumlu,Termin,Dayanak,İşaret X,İşaret Y,İşaret Çap\n1,Korkuluk eksik,Korkuluk kurulmalı,Kritik,İşveren,...")
+                            ->helperText('Dosya yüklemek yerine Gemini\'nin verdiği CSV ya da "|" Markdown tablosunu doğrudan buraya yapıştırabilirsiniz.'),
                         FileUpload::make('fotograflar')
                             ->label('Fotoğraflar (isteğe bağlı)')
                             ->helperText('Tablodaki "Fotoğraf No"ya göre maddelere yerleşir. Dosya adları numaralıysa (1.jpg, 2.jpg…) numaraya, değilse sıraya bakılır (sürükleyerek düzeltebilirsiniz). Fotoğrafı Excel/Word\'de maddenin satırına yapıştırdıysanız burayı boş bırakın.')

@@ -59,14 +59,27 @@
             </div>
         </div>
 
-        <div style="margin-top:1rem;display:flex;gap:.5rem;flex-wrap:wrap">
+        <div style="margin-top:1rem;display:flex;gap:.5rem;flex-wrap:wrap;align-items:center">
             @if ($this->aiAktif)
                 <x-filament::button color="primary" icon="heroicon-o-sparkles" wire:click="aiIleUret">AI ile 10 Soru Üret</x-filament::button>
             @else
                 <span style="font-size:.78rem;color:rgb(107 114 128)">AI devre dışı (GEMINI_API_KEY tanımlı değil) — aşağıdan elle soru ekleyin.</span>
             @endif
+            @if ($this->firma)
+                @if ($this->firmaOzelSoruSayisi > 0)
+                    <x-filament::button size="sm" color="warning" icon="heroicon-o-building-office-2" wire:click="firmayaOzelSorulariEkle">
+                        Firmaya Özel Soruları Ekle ({{ $this->firmaOzelSoruSayisi }})
+                    </x-filament::button>
+                @endif
+                <x-filament::button size="sm" color="gray" tag="a" icon="heroicon-o-plus-circle" href="{{ \App\Filament\Pages\SoruBankasi::getUrl(['firma' => $this->firma->id]) }}">
+                    Bu Firmaya Soru Ekle / Yükle
+                </x-filament::button>
+            @endif
             @if ($sorular)
-                <x-filament::button size="sm" color="success" icon="heroicon-o-archive-box-arrow-down" wire:click="bankayaKaydet">Soru Bankasına Kaydet</x-filament::button>
+                @if ($this->firma)
+                    <x-filament::button size="sm" color="success" icon="heroicon-o-check-badge" wire:click="firmayaOzelBankayaKaydet">Bu Firmaya Özel Kaydet (Onaylı)</x-filament::button>
+                @endif
+                <x-filament::button size="sm" color="gray" icon="heroicon-o-archive-box-arrow-down" wire:click="bankayaKaydet">Genel Havuza Taslak Kaydet</x-filament::button>
                 <x-filament::button size="sm" color="gray" wire:click="sifirla">Soruları Sıfırla</x-filament::button>
             @endif
         </div>

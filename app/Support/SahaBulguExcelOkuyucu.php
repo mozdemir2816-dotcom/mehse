@@ -41,13 +41,39 @@ class SahaBulguExcelOkuyucu
     /**
      * @return array{bulgular: array<int, array<string, mixed>>, atlanan: int}
      */
-    public static function oku(string $yol): array
+    public static function oku(string $yol, ?string $uzanti = null): array
     {
+        $uzanti = strtolower($uzanti ?: pathinfo($yol, PATHINFO_EXTENSION));
+
+        if ($uzanti === 'csv') {
+            return static::satirlardanOku(MetinTabloOkuyucu::dosyadan($yol));
+        }
+
         $sayfa = IOFactory::load($yol)->getSheet(0);
         $tablo = $sayfa->toArray(null, true, false, false);
         // Maddenin satırına yapıştırılmış fotoğraflar (satır no => yol).
         $resimler = DofTabloOkuyucu::satirResimleri($sayfa, 'saha-analiz-foto');
 
+        return static::satirlardanOku($tablo, $resimler);
+    }
+
+    /**
+     * Yapıştırılan CSV / TSV / Markdown tablosunu okur.
+     *
+     * @return array{bulgular: array<int, array<string, mixed>>, atlanan: int}
+     */
+    public static function okuMetin(string $metin): array
+    {
+        return static::satirlardanOku(MetinTabloOkuyucu::metinden($metin));
+    }
+
+    /**
+     * @param  array<int, array<int, mixed>>  $tablo
+     * @param  array<int, string>  $resimler
+     * @return array{bulgular: array<int, array<string, mixed>>, atlanan: int}
+     */
+    private static function satirlardanOku(array $tablo, array $resimler = []): array
+    {
         $harita = null;
         $bulgular = [];
         $atlanan = 0;

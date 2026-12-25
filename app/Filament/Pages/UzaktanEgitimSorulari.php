@@ -215,6 +215,7 @@ class UzaktanEgitimSorulari extends Page implements HasTable
 
                         $adaylar = SoruBankasiSorusu::query()
                             ->erisilebilir(Filament::auth()->id())
+                            ->genelHavuz()
                             ->onayli()
                             ->when(filled($data['konu'] ?? null), fn ($q) => $q->where('konu', $data['konu']))
                             ->inRandomOrder()

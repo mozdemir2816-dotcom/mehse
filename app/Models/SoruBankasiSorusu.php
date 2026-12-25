@@ -55,21 +55,55 @@ class SoruBankasiSorusu extends Model
 
     /**
      * Sınava uygun kapsam: ortak (sektör ve NACE boş) + seçili sektör +
-     * NACE ön eki firmanın koduyla eşleşen sorular.
+     * NACE ön eki firmanın koduyla eşleşen sorular + (verildiyse) yalnız o firmaya
+     * özel sorular. Başka firmalara ait özel sorular asla dönmez.
      */
-    public function scopeKapsamaUygun(Builder $q, ?string $sektor, ?string $nace = null): Builder
+    public function scopeKapsamaUygun(Builder $q, ?string $sektor, ?string $nace = null, ?int $firmaId = null): Builder
     {
         $onekler = static::naceOnEkleri($nace);
 
-        return $q->where(function (Builder $w) use ($sektor, $onekler) {
-            $w->where(fn (Builder $o) => $o->whereNull('sektor_anahtari')->whereNull('nace_onekleri'));
-            if ($sektor) {
-                $w->orWhere('sektor_anahtari', $sektor);
+        return $q->where(function (Builder $kapsam) use ($sektor, $onekler, $firmaId) {
+            if ($firmaId !== null) {
+                $kapsam->where('firma_id', $firmaId)
+                    ->orWhere(function (Builder $genel) use ($sektor, $onekler) {
+                        $genel->whereNull('firma_id')
+                            ->where(function (Builder $w) use ($sektor, $onekler) {
+                                $w->where(fn (Builder $o) => $o->whereNull('sektor_anahtari')->whereNull('nace_onekleri'));
+                                if ($sektor) {
+                                    $w->orWhere('sektor_anahtari', $sektor);
+                                }
+                                foreach ($onekler as $p) {
+                                    $w->orWhere('nace_onekleri', 'like', '%,'.$p.',%');
+                                }
+                            });
+                    });
+
+                return;
             }
-            foreach ($onekler as $p) {
-                $w->orWhere('nace_onekleri', 'like', '%,'.$p.',%');
-            }
+
+            $kapsam->whereNull('firma_id')
+                ->where(function (Builder $w) use ($sektor, $onekler) {
+                    $w->where(fn (Builder $o) => $o->whereNull('sektor_anahtari')->whereNull('nace_onekleri'));
+                    if ($sektor) {
+                        $w->orWhere('sektor_anahtari', $sektor);
+                    }
+                    foreach ($onekler as $p) {
+                        $w->orWhere('nace_onekleri', 'like', '%,'.$p.',%');
+                    }
+                });
         });
+    }
+
+    /** Yalnız belirli bir firmaya özel sorular. */
+    public function scopeFirmayaOzel(Builder $q, int $firmaId): Builder
+    {
+        return $q->where('firma_id', $firmaId);
+    }
+
+    /** Firma bağı olmayan genel / sektör / NACE soruları. */
+    public function scopeGenelHavuz(Builder $q): Builder
+    {
+        return $q->whereNull('firma_id');
     }
 
     /**
@@ -95,6 +129,11 @@ class SoruBankasiSorusu extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function firma(): BelongsTo
+    {
+        return $this->belongsTo(Firma::class);
     }
 
     /** Sistem havuzu (user_id NULL) + verilen uzmanın kendi soruları. */

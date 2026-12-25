@@ -16,6 +16,7 @@ use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Support\Collection;
@@ -157,7 +158,7 @@ class EgitimSorulari extends Page
         KomutaFirma::sec($this->firmaId);
         $this->kayitUnut();
 
-        unset($this->firma, $this->calisanlar, $this->gecmisSinavlar);
+        unset($this->firma, $this->calisanlar, $this->gecmisSinavlar, $this->bankaSayisi, $this->firmaOzelSoruSayisi);
     }
 
     /*
@@ -188,39 +189,87 @@ class EgitimSorulari extends Page
         Notification::make()->title(count($sorular).' soru üretildi')->success()->send();
     }
 
-    /** Onaylı soru bankasından, seçilen sektöre uygun rastgele soru çeker. */
+    /** Onaylı soru bankasından, seçilen firma + sektöre uygun toplam soru sayısı. */
     #[Computed]
     public function bankaSayisi(): int
     {
         return SoruBankasiSorusu::query()
             ->erisilebilir(Filament::auth()->id())
             ->onayli()
-            ->kapsamaUygun($this->sektorAnahtari, $this->firma?->nace_kodu)
+            ->kapsamaUygun($this->sektorAnahtari, $this->firma?->nace_kodu, $this->firma?->id)
             ->count();
     }
 
-    public function bankadanEkle(?string $konu, int $adet): void
+    /** Seçili firmaya özel onaylı soru sayısı. */
+    #[Computed]
+    public function firmaOzelSoruSayisi(): int
     {
-        $sorular = SoruBankasiSorusu::query()
+        if (! $this->firma) {
+            return 0;
+        }
+
+        return SoruBankasiSorusu::query()
             ->erisilebilir(Filament::auth()->id())
             ->onayli()
-            ->kapsamaUygun($this->sektorAnahtari, $this->firma?->nace_kodu)
+            ->firmayaOzel($this->firma->id)
+            ->count();
+    }
+
+    public function bankadanEkle(?string $konu, int $adet, bool $sadeceFirmayaOzel = false): void
+    {
+        $sorgu = SoruBankasiSorusu::query()
+            ->erisilebilir(Filament::auth()->id())
+            ->onayli();
+
+        if ($sadeceFirmayaOzel && $this->firma) {
+            $sorgu->firmayaOzel($this->firma->id);
+        } else {
+            $sorgu->kapsamaUygun($this->sektorAnahtari, $this->firma?->nace_kodu, $this->firma?->id);
+        }
+
+        $sorular = $sorgu
             ->when($konu, fn ($q) => $q->where('konu', $konu))
             ->inRandomOrder()
             ->limit(max(1, min(50, $adet)))
             ->get();
 
         if ($sorular->isEmpty()) {
-            Notification::make()->title('Bankada uygun soru bulunamadı')->body('Soru Bankası sayfasından bu sektör/konu için onaylı soru ekleyin.')->warning()->send();
+            Notification::make()->title('Bankada uygun soru bulunamadı')->body('Soru Bankası sayfasından bu firma/sektör için onaylı soru ekleyin.')->warning()->send();
 
             return;
         }
 
+        $mevcut = collect($this->sorular)
+            ->map(fn ($s) => mb_strtolower(trim((string) ($s['soru'] ?? '')), 'UTF-8'))
+            ->flip();
+
+        $eklenen = 0;
         foreach ($sorular as $s) {
+            $anahtar = mb_strtolower(trim((string) $s->soru), 'UTF-8');
+            if (isset($mevcut[$anahtar])) {
+                continue;
+            }
             $this->sorular[] = ['soru' => $s->soru, 'secenekler' => $s->secenekler, 'dogru_index' => $s->dogru_index];
+            $mevcut[$anahtar] = true;
+            $eklenen++;
         }
 
-        Notification::make()->title($sorular->count().' soru bankadan eklendi')->success()->send();
+        Notification::make()
+            ->title($eklenen > 0 ? $eklenen.' soru bankadan eklendi' : 'Seçilen sorular zaten sınav listesinde mevcut')
+            ->color($eklenen > 0 ? 'success' : 'info')
+            ->send();
+    }
+
+    /** Seçili firmanın tüm onaylı özel sorularını tek tıkla sınav listesine ekler. */
+    public function firmayaOzelSorulariEkle(): void
+    {
+        if (! $this->firma) {
+            Notification::make()->title('Önce firma seçin')->warning()->send();
+
+            return;
+        }
+
+        $this->bankadanEkle(null, 50, true);
     }
 
     public function soruEkle(): void
@@ -257,6 +306,23 @@ class EgitimSorulari extends Page
     /** Ekrandaki soruları merkezi Soru Bankasına taslak olarak kaydeder (aynı metinleri atlar). */
     public function bankayaKaydet(): void
     {
+        $this->bankayaKaydetIc(false);
+    }
+
+    /** Ekrandaki soruları seçili firmaya özel ve doğrudan onaylı olarak Soru Bankasına kaydeder. */
+    public function firmayaOzelBankayaKaydet(): void
+    {
+        if (! $this->firma) {
+            Notification::make()->title('Önce firma seçin')->warning()->send();
+
+            return;
+        }
+
+        $this->bankayaKaydetIc(true);
+    }
+
+    private function bankayaKaydetIc(bool $firmayaOzel): void
+    {
         if (! $this->sorular) {
             Notification::make()->title('Kaydedilecek soru yok')->warning()->send();
 
@@ -264,8 +330,10 @@ class EgitimSorulari extends Page
         }
 
         $userId = Filament::auth()->id();
+        $firmaId = $firmayaOzel ? $this->firma?->id : null;
         $mevcut = SoruBankasiSorusu::query()
             ->where('user_id', $userId)
+            ->when($firmaId !== null, fn ($q) => $q->where('firma_id', $firmaId), fn ($q) => $q->whereNull('firma_id'))
             ->pluck('soru')
             ->map(fn ($s) => mb_strtolower(trim((string) $s), 'UTF-8'))
             ->flip();
@@ -283,30 +351,38 @@ class EgitimSorulari extends Page
 
             SoruBankasiSorusu::create([
                 'user_id' => $userId,
+                'firma_id' => $firmaId,
                 'soru' => $metin,
                 'secenekler' => array_values($s['secenekler'] ?? []),
                 'dogru_index' => (int) ($s['dogru_index'] ?? 0),
-                'sektor_anahtari' => $this->sektorAnahtari ?: null,
-                'nace_onekleri' => $this->firma?->nace_kodu ? ','.$this->firma->nace_kodu.',' : null,
+                'sektor_anahtari' => $firmayaOzel ? null : ($this->sektorAnahtari ?: null),
+                'nace_onekleri' => $firmayaOzel ? null : ($this->firma?->nace_kodu ? ','.$this->firma->nace_kodu.',' : null),
                 'konu' => 'genel_isg',
                 'zorluk' => $zorluk,
-                'durum' => 'taslak',
+                'durum' => $firmayaOzel ? 'onaylandi' : 'taslak',
+                'onaylayan' => $firmayaOzel ? Filament::auth()->user()?->name : null,
+                'onay_tarihi' => $firmayaOzel ? now() : null,
+                'uretim_kaynagi' => 'manuel',
             ]);
             $mevcut[$anahtar] = true;
             $eklenen++;
         }
 
-        unset($this->bankaSayisi);
+        unset($this->bankaSayisi, $this->firmaOzelSoruSayisi);
 
         if ($eklenen === 0) {
-            Notification::make()->title('Tüm sorular zaten Soru Bankasında mevcut')->info()->send();
+            Notification::make()->title($firmayaOzel ? 'Tüm sorular bu firmanın özel havuzunda zaten mevcut' : 'Tüm sorular zaten Soru Bankasında mevcut')->info()->send();
 
             return;
         }
 
         Notification::make()
-            ->title($eklenen.' soru Soru Bankasına taslak olarak kaydedildi')
-            ->body('Soru Bankası sekmesinden inceleyip yayımlayabilirsiniz.')
+            ->title($firmayaOzel
+                ? $eklenen.' soru bu firmaya özel onaylı olarak kaydedildi'
+                : $eklenen.' soru Soru Bankasına taslak olarak kaydedildi')
+            ->body($firmayaOzel
+                ? 'Sadece bu firmanın sınavlarında hemen kullanılabilir.'
+                : 'Soru Bankası sekmesinden inceleyip yayımlayabilirsiniz.')
             ->success()
             ->send();
     }
@@ -392,8 +468,12 @@ class EgitimSorulari extends Page
                 ->label('Soru Bankasından Ekle')
                 ->icon('heroicon-o-rectangle-stack')
                 ->color('gray')
-                ->modalDescription(fn () => 'Seçili sektöre uygun, onaylı sorulardan rastgele çekilir. Havuzda uygun soru: '.$this->bankaSayisi())
+                ->modalDescription(fn () => 'Seçili firma ve sektöre uygun onaylı sorulardan çekilir. Havuzda uygun soru: '.$this->bankaSayisi().($this->firmaOzelSoruSayisi() > 0 ? ' (bu firmaya özel: '.$this->firmaOzelSoruSayisi().')' : ''))
                 ->schema([
+                    Toggle::make('sadece_firmaya_ozel')
+                        ->label(fn () => 'Yalnızca bu firmaya özel soruları getir ('.$this->firmaOzelSoruSayisi().' soru)')
+                        ->default(false)
+                        ->visible(fn () => $this->firma !== null && $this->firmaOzelSoruSayisi() > 0),
                     Select::make('konu')
                         ->label('Konu (opsiyonel)')
                         ->options(config('isg.soru_bankasi.konular'))
@@ -402,7 +482,7 @@ class EgitimSorulari extends Page
                         ->label('Soru sayısı')
                         ->numeric()->default(10)->minValue(1)->maxValue(50),
                 ])
-                ->action(fn (array $data) => $this->bankadanEkle($data['konu'] ?? null, (int) ($data['adet'] ?? 10))),
+                ->action(fn (array $data) => $this->bankadanEkle($data['konu'] ?? null, (int) ($data['adet'] ?? 10), (bool) ($data['sadece_firmaya_ozel'] ?? false))),
 
             Action::make('pdf')
                 ->label('PDF İndir (Kaydet)')

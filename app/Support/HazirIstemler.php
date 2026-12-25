@@ -121,8 +121,8 @@ class HazirIstemler
         if ($tur === 'saha_gozlem') {
             return [
                 "Gemini'de yeni bir sohbet açın, Pro (Düşünme) modelini seçin. Önce saha fotoğraflarını sohbete ekleyin (en fazla 10), sonra istemi yapıştırıp gönderin.",
-                "Gemini'nin verdiği tabloyu kopyalayıp boş bir Excel sayfasına A1 hücresinden yapıştırın, .xlsx olarak kaydedin.",
-                "Gemini fotoğrafları Excel'e koymaz, bu normaldir: fotoğrafları sisteme Excel'le BİRLİKTE siz seçersiniz. Yükleyin: {$yukle} (ya da 'Hazır Rapor Yükle'de Excel'i ve fotoğrafları birlikte seçin). Fotoğraflar için iki yol var: (a) dosyalara 1.jpg, 2.jpg… diye Gemini'deki sırayla ad verip aynı pencerede seçin — Fotoğraf No'ya göre maddelere yerleşir; (b) fotoğrafı Excel'de maddenin satırına yapıştırın. Her uygunsuzluğun yeri fotoğrafta kırmızı çemberle kendiliğinden işaretlenir ve raporda işaretli fotoğraf kullanılır. Maddeler onay bekler; her birini kontrol edin.",
+                "Gemini doğrudan indirilebilir .xlsx dosyası verirse indirin. Dosya yerine CSV ya da tablo metni verirse Excel açmanıza gerek yok — metni kopyalayıp doğrudan yükleme penceresindeki kutuya yapıştırabilirsiniz (isterseniz .csv/.xlsx de yükleyebilirsiniz).",
+                "Gemini fotoğrafları tabloya koymaz, bu normaldir: fotoğrafları sisteme tabloyla BİRLİKTE siz seçersiniz. Yükleyin: {$yukle} (ya da 'Hazır Rapor Yükle'de Excel/CSV'yi ve fotoğrafları birlikte seçin). Fotoğraflar için iki yol var: (a) dosyalara 1.jpg, 2.jpg… diye Gemini'deki sırayla ad verip aynı pencerede seçin — Fotoğraf No'ya göre maddelere yerleşir; (b) fotoğrafı Excel'de maddenin satırına yapıştırın. Her uygunsuzluğun yeri fotoğrafta kırmızı çemberle kendiliğinden işaretlenir ve raporda işaretli fotoğraf kullanılır. Maddeler onay bekler; her birini kontrol edin.",
             ];
         }
 
@@ -137,15 +137,15 @@ class HazirIstemler
         if ($tur === 'dof') {
             return [
                 "Gemini'de yeni bir sohbet açın, Pro (Düşünme) modelini seçin. Tespitlerinizi ek bilgiye yazın; isterseniz fotoğrafları da sohbete ekleyin, sonra istemi yapıştırın.",
-                "Gemini'nin verdiği tabloyu kopyalayıp boş bir Excel sayfasına A1 hücresinden yapıştırın, .xlsx olarak kaydedin.",
-                "Gemini fotoğrafları Excel'e koymaz, bu normaldir: fotoğrafları sisteme Excel'le BİRLİKTE siz seçersiniz. Yükleyin: {$yukle} (ya da 'Hazır Rapor Yükle'de Excel'i ve fotoğrafları birlikte seçin). Fotoğraf kullandıysanız: dosyalara 1.jpg, 2.jpg… diye ad verip aynı pencerede seçin (Fotoğraf No'ya göre yerleşir) ya da fotoğrafı Excel'de maddenin satırına yapıştırın. Her uygunsuzluğun yeri fotoğrafta madde numaralı kırmızı çemberle kendiliğinden işaretlenir. Sonra DÖF raporunu alın.",
+                "Gemini doğrudan indirilebilir .xlsx dosyası verirse indirin. Dosya yerine CSV ya da tablo metni verirse Excel açmanıza gerek yok — metni kopyalayıp doğrudan 'Word/Excel'den Aktar' penceresindeki kutuya yapıştırabilirsiniz.",
+                "Gemini fotoğrafları tabloya koymaz, bu normaldir: fotoğrafları sisteme tabloyla BİRLİKTE siz seçersiniz. Yükleyin: {$yukle} (ya da 'Hazır Rapor Yükle'de Excel/CSV'yi ve fotoğrafları birlikte seçin). Fotoğraf kullandıysanız: dosyalara 1.jpg, 2.jpg… diye ad verip aynı pencerede seçin (Fotoğraf No'ya göre yerleşir) ya da fotoğrafı Excel'de maddenin satırına yapıştırın. Her uygunsuzluğun yeri fotoğrafta madde numaralı kırmızı çemberle kendiliğinden işaretlenir. Sonra DÖF raporunu alın.",
             ];
         }
 
         return [
             "Gemini'de yeni bir sohbet açın, Pro (Düşünme) modelini seçin ve istemi yapıştırın.",
             $tur === 'talimat' || ! $parca
-                ? 'Gemini\'nin verdiği tabloyu kopyalayıp boş bir Excel sayfasına A1 hücresinden yapıştırın, .xlsx olarak kaydedin.'
+                ? 'Gemini doğrudan indirilebilir .xlsx Excel dosyası verirse indirin; tablo verirse boş bir Excel sayfasına A1 hücresinden yapıştırıp .xlsx olarak kaydedin.'
                 : 'Gemini tabloyu parça parça verir: ilk parçayı boş bir Excel sayfasına A1 hücresinden yapıştırın; "devam" yazıp gelen her parçayı bir öncekinin hemen altına yapıştırın. Araya giren başlık satırlarını silmenize gerek yok. "BİTTİ" yazınca .xlsx olarak kaydedin.',
             "Yükleyin: {$yukle}.",
         ];
@@ -214,7 +214,7 @@ class HazirIstemler
         - Termin sütununu BOŞ bırak (sistem risk düzeyine göre kendisi verir).
         - Mevzuat: ilgili yönetmelik ya da standart adı; emin olmadığın madde numarasını yazma.
         - Son puanlar: önerilen önlem uygulandıktan sonraki değerler; ilk puanlardan büyük olamaz (şiddet genelde aynı kalır, olasılık ve gerekirse frekans düşer).
-        ÇIKTI: Yalnız bir TABLO ver, açıklama ekleme. İlk satır başlık; sütunlar tam olarak şu sırada ve şu adlarla:
+        ÇIKTI: Mümkünse çıktıyı doğrudan indirilebilir .xlsx Excel dosyası olarak üret (tek sayfa, ilk satır başlık; üst bilgi satırı, özet sayfası ya da grafik ekleme). Dosya oluşturamıyorsan yalnız bir TABLO veya CSV ver, açıklama ekleme. İlk satır başlık; sütunlar tam olarak şu sırada ve şu adlarla:
         {$sutunlar}
         Hücrelerde satır sonu kullanma. Puan hücrelerine yalnız sayı yaz (ondalıkta virgül).
         {$parcaKurali}
@@ -236,7 +236,7 @@ class HazirIstemler
         - Tehlike: somut durum ya da kaynak. Risk: doğurabileceği sonuç (yaralanma, hastalık, ölüm), kısa; tehlikenin kopyası olmasın.
         - Mevcut Önlem sütununu BOŞ bırak.
         - Mevzuat: ilgili yönetmelik ya da standart adı; emin olmadığın madde numarasını yazma.
-        ÇIKTI: Yalnız bir TABLO ver, açıklama ekleme. İlk satır başlık; sütunlar tam olarak şu sırada ve şu adlarla:
+        ÇIKTI: Mümkünse çıktıyı doğrudan indirilebilir .xlsx Excel dosyası olarak üret (tek sayfa, ilk satır başlık; üst bilgi satırı, özet sayfası ya da grafik ekleme). Dosya oluşturamıyorsan yalnız bir TABLO veya CSV ver, açıklama ekleme. İlk satır başlık; sütunlar tam olarak şu sırada ve şu adlarla:
         Sıra | Kategori | Kod | Bölüm | Faaliyet | Tehlike | Risk | Mevcut Önlem | Mevzuat
         Hücrelerde satır sonu kullanma.
         {$parcaKurali}
@@ -274,7 +274,7 @@ class HazirIstemler
         - KKD'ler: gereken kişisel koruyucu donanımlar, virgülle ayrılmış (ör. Baret, Koruyucu gözlük, Çelik burunlu iş ayakkabısı).
         - Maddeler: 10–20 kısa, uygulanabilir madde; çalışma öncesi kontrol, çalışma sırası, bakım-temizlik (enerji kesme / kilitleme), acil durum ve yasaklar sırasıyla. Maddeleri birbirinden " • " (madde işareti) ile ayır; dik çizgi (|) KULLANMA, madde numarası yazma.
         - Mevzuata ve üretici kılavuzuna aykırı bir şey yazma; emin olmadığın sayısal değeri (basınç, mesafe) yazma.
-        ÇIKTI: Yalnız bir TABLO ver, açıklama ekleme. Her talimat bir satır. İlk satır başlık; sütunlar tam olarak şu sırada ve şu adlarla:
+        ÇIKTI: Mümkünse çıktıyı doğrudan indirilebilir .xlsx Excel dosyası olarak üret (tek sayfa, ilk satır başlık; üst bilgi satırı, özet sayfası ya da grafik ekleme). Dosya oluşturamıyorsan yalnız bir TABLO veya CSV ver, açıklama ekleme. Her talimat bir satır. İlk satır başlık; sütunlar tam olarak şu sırada ve şu adlarla:
         Başlık | Kategori | Açıklama | KKD'ler (virgülle ayırın) | Maddeler (her satırda bir madde)
         Hücrelerde satır sonu kullanma (maddeleri " • " ile ayır).
         METIN;
@@ -298,9 +298,9 @@ class HazirIstemler
         - Puanlar Fine-Kinney ölçeğinde, YALNIZ şu değerlerle — Olasılık: {$olcek('olasilik')} · Frekans: {$olcek('frekans')} · Şiddet: {$olcek('siddet')}. Gerçekçi puanla; her maddeyi en kötü senaryoyla puanlama.
         - İşaret X / İşaret Y: uygunsuzluğun fotoğrafta işaretlenecek alanının MERKEZİ, fotoğrafın sol üst köşesine göre yüzde (0–100; X soldan sağa, Y yukarıdan aşağı). Eksik olanı değil, eksikliğin görüldüğü yeri göster (ör. "merdiven kenarında korkuluk yok" → korkuluğun olması gereken merdiven kenarı). Sistem bu noktaya madde numaralı kırmızı çember çizip raporda o fotoğrafı kullanır; dikkatli ve doğru ver. Aynı fotoğrafta birden fazla uygunsuzluk varsa her biri kendi yerini göstersin; çemberler aynı noktaya konmasın.
         - İşaret Çap: çemberin içine alacağı alanın genişliği, fotoğraf genişliğinin yüzdesi (5–60; küçük nesne 8–15, merdiven/raf gibi büyük alan 25–45). Ek bilgiden gelen, fotoğrafı olmayan maddede üçünü de boş bırak.
-        ÇIKTI: Yalnız bir TABLO ver, açıklama ekleme. İlk satır başlık; sütunlar tam olarak şu sırada ve şu adlarla:
+        ÇIKTI: Mümkünse çıktıyı doğrudan indirilebilir .xlsx Excel dosyası olarak üret (tek sayfa, ilk satır başlık; üst bilgi satırı, özet/ekler sayfası ya da grafik ekleme). Dosya oluşturamıyorsan yalnız bir TABLO veya CSV ver, açıklama ekleme. İlk satır başlık; sütunlar tam olarak şu sırada ve şu adlarla:
         Fotoğraf No | Bina / Bölge | Fotoğraftaki Konum | Kategori | Tespit | Öneriler | Yasal Gerekçe | Olasılık | Frekans | Şiddet | İşaret X | İşaret Y | İşaret Çap
-        Başka sütun (Sıra No, Durum…), başlık satırı, özet sayfası ya da grafik ekleme; Excel dosyası istersem de tek sayfa, yalnız bu tablo. Fotoğrafları tabloya koymaya çalışma, Fotoğraf No yeterli. Hücrelerde satır sonu kullanma. Puan hücrelerine yalnız sayı yaz (ondalıkta virgül).
+        Başka sütun (Sıra No, Durum…), başlık satırı, özet sayfası, ekler sayfası ya da grafik ekleme; tek sayfa, yalnız bu tablo. Fotoğrafları tabloya veya ek sayfaya koymaya çalışma, Fotoğraf No yeterli. Hücrelerde satır sonu kullanma. Puan hücrelerine yalnız sayı yaz (ondalıkta virgül).
         METIN;
     }
 
@@ -323,9 +323,9 @@ class HazirIstemler
         - Fotoğraf No: uygunsuzluğun görüldüğü fotoğrafın bu sohbete eklenme sırası (1, 2, 3…); fotoğrafı olmayan maddede boş bırak.
         - İşaret X / İşaret Y: uygunsuzluğun fotoğrafta işaretlenecek alanının MERKEZİ, fotoğrafın sol üst köşesine göre yüzde (0–100; X soldan sağa, Y yukarıdan aşağı). Eksik olanı değil, eksikliğin görüldüğü yeri göster (ör. "merdiven kenarında korkuluk yok" → korkuluğun olması gereken merdiven kenarı). Sistem bu noktaya madde numaralı kırmızı çember çizer. Aynı fotoğrafta birden fazla uygunsuzluk varsa her biri kendi yerini göstersin; çemberler aynı noktaya konmasın.
         - İşaret Çap: çemberin içine alacağı alanın genişliği, fotoğraf genişliğinin yüzdesi (5–60; küçük nesne 8–15, merdiven/raf gibi büyük alan 25–45). Fotoğrafı olmayan maddede üçünü de boş bırak.
-        ÇIKTI: Yalnız bir TABLO ver, açıklama ekleme. İlk satır başlık; sütunlar tam olarak şu sırada ve şu adlarla:
+        ÇIKTI: Mümkünse çıktıyı doğrudan indirilebilir .xlsx Excel dosyası olarak üret (tek sayfa, ilk satır başlık; üst bilgi satırı, özet/ekler sayfası ya da grafik ekleme). Dosya oluşturamıyorsan yalnız bir TABLO veya CSV ver, açıklama ekleme. İlk satır başlık; sütunlar tam olarak şu sırada ve şu adlarla:
         Fotoğraf No | Tespit | Öneri | Öncelik | Sorumlu | Termin | Dayanak | İşaret X | İşaret Y | İşaret Çap
-        Başka sütun (Sıra No, Durum…), başlık satırı, özet sayfası ya da grafik ekleme; Excel dosyası istersem de tek sayfa, yalnız bu tablo. Fotoğrafları tabloya koymaya çalışma, Fotoğraf No yeterli. Hücrelerde satır sonu kullanma. İşaret hücrelerine yalnız sayı yaz.
+        Başka sütun (Sıra No, Durum…), başlık satırı, özet sayfası, ekler sayfası ya da grafik ekleme; tek sayfa, yalnız bu tablo. Fotoğrafları tabloya veya ek sayfaya koymaya çalışma, Fotoğraf No yeterli. Hücrelerde satır sonu kullanma. İşaret hücrelerine yalnız sayı yaz.
         METIN;
     }
 

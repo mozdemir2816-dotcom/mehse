@@ -22,13 +22,17 @@
             Eğitim Soruları ve Uzaktan Eğitim sınavları yalnızca <strong>yayımlanmış</strong> ve işyerinin sektörüne / NACE koduna uyan soruları kullanır.
         </div>
         <div style="display:flex;gap:.5rem;margin-top:.85rem;flex-wrap:wrap">
+            <button type="button" wire:click="mountAction('topluYukle')" style="display:inline-flex;align-items:center;gap:.35rem;padding:.4rem .85rem;border-radius:.5rem;border:1px solid rgba(255,255,255,.45);background:#EA580C;color:#fff;font-size:.78rem;font-weight:700;cursor:pointer">
+                <x-filament::icon icon="heroicon-o-arrow-up-tray" style="width:1rem;height:1rem;color:#fff" />
+                Toplu Soru Yükle (Excel / CSV / Metin / JSON)
+            </button>
+            <button type="button" wire:click="excelSablonu" style="display:inline-flex;align-items:center;gap:.35rem;padding:.4rem .8rem;border-radius:.5rem;border:1px solid rgba(255,255,255,.35);background:var(--mt-yuzey, #fff);color:var(--mt-metin-koyu, #0f172a);font-size:.78rem;font-weight:600;cursor:pointer">
+                <x-filament::icon icon="heroicon-o-table-cells" style="width:1rem;height:1rem;color:#059669" />
+                Excel şablonu
+            </button>
             <button type="button" wire:click="jsonSablonu" style="display:inline-flex;align-items:center;gap:.35rem;padding:.4rem .8rem;border-radius:.5rem;border:1px solid rgba(255,255,255,.35);background:var(--mt-yuzey, #fff);color:var(--mt-metin-koyu, #0f172a);font-size:.78rem;font-weight:600;cursor:pointer">
                 <x-filament::icon icon="heroicon-o-document-arrow-down" style="width:1rem;height:1rem;color:var(--mt-vurgu, #2563eb)" />
                 JSON şablonu
-            </button>
-            <button type="button" wire:click="mountAction('topluYukle')" style="display:inline-flex;align-items:center;gap:.35rem;padding:.4rem .8rem;border-radius:.5rem;border:1px solid rgba(255,255,255,.45);background:rgba(255,255,255,.16);color:#fff;font-size:.78rem;font-weight:600;cursor:pointer">
-                <x-filament::icon icon="heroicon-o-arrow-up-tray" style="width:1rem;height:1rem;color:#fff" />
-                Toplu taslak yükle
             </button>
         </div>
     </div>
@@ -101,8 +105,30 @@
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:1rem;align-items:start">
         {{-- YENİ SORU --}}
         <x-filament::section icon="heroicon-o-plus-circle" icon-color="primary" id="soru-formu">
-            <x-slot name="heading">{{ $duzenlenenId ? 'Taslağı düzenle' : 'Kaynaklı soru taslağı' }}</x-slot>
-            <x-slot name="description">Kaydedilen soru taslak olarak girer; yayımlamak için gerekçe ve en az bir doğrulanabilir kaynak gerekir.</x-slot>
+            <x-slot name="heading">{{ $duzenlenenId ? 'Soruyu düzenle' : ($yeniFirmaId ? 'Firmaya özel soru ekle' : 'Kaynaklı soru taslağı') }}</x-slot>
+            <x-slot name="description">
+                @if ($yeniFirmaId)
+                    Seçilen firmaya özel eklenen sorular başka firmalara karışmaz; gerekçe ve kaynak isteğe bağlıdır.
+                @else
+                    Kaydedilen genel sorular taslak olarak girer; yayımlamak için gerekçe ve en az bir doğrulanabilir kaynak gerekir.
+                @endif
+            </x-slot>
+
+            <div style="margin-bottom:.65rem;padding:.6rem .75rem;border-radius:.6rem;border:1px solid {{ $yeniFirmaId ? 'rgb(234 88 12 / .45)' : 'rgb(107 114 128 / .22)' }};background:{{ $yeniFirmaId ? 'rgb(234 88 12 / .06)' : 'transparent' }}">
+                <label style="{{ $lbl }}">Firma (Opsiyonel — Firmaya Özel Soru)</label>
+                <select wire:model.live="yeniFirmaId" style="{{ $inp }}">
+                    <option value="">— Genel havuz (tüm uygun firmalar için) —</option>
+                    @foreach ($this->firmalar as $fid => $fad)
+                        <option value="{{ $fid }}">{{ $fad }}</option>
+                    @endforeach
+                </select>
+                @if ($yeniFirmaId)
+                    <label style="display:flex;align-items:center;gap:.45rem;margin-top:.45rem;font-size:.8rem;font-weight:600;cursor:pointer;color:#9a3412">
+                        <input type="checkbox" wire:model.live="dogrudanOnayla">
+                        Doğrudan Onaylı Kaydet (hemen bu firmanın sınavlarında kullanılsın)
+                    </label>
+                @endif
+            </div>
 
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:.6rem">
                 <div><label style="{{ $lbl }}">Soru kodu</label><input type="text" wire:model="yeniKod" placeholder="Örn. NACE-30.11-001" style="{{ $inp }}"></div>
@@ -110,14 +136,18 @@
                     <select wire:model="yeniKonu" style="{{ $inp }}">@foreach ($this->konular as $a => $ad)<option value="{{ $a }}">{{ $ad }}</option>@endforeach</select></div>
                 <div><label style="{{ $lbl }}">Zorluk</label>
                     <select wire:model="yeniZorluk" style="{{ $inp }}">@foreach ($this->zorluklar as $a => $ad)<option value="{{ $a }}">{{ $ad }}</option>@endforeach</select></div>
-                <div><label style="{{ $lbl }}">Sektör kapsamı</label>
-                    <select wire:model="yeniSektor" style="{{ $inp }}">@foreach ($this->sektorler as $a => $ad)<option value="{{ $a }}">{{ $ad }}</option>@endforeach</select></div>
+                @if (! $yeniFirmaId)
+                    <div><label style="{{ $lbl }}">Sektör kapsamı</label>
+                        <select wire:model="yeniSektor" style="{{ $inp }}">@foreach ($this->sektorler as $a => $ad)<option value="{{ $a }}">{{ $ad }}</option>@endforeach</select></div>
+                @endif
             </div>
-            <div style="margin-top:.6rem">
-                <label style="{{ $lbl }}">NACE kapsamı</label>
-                <input type="text" wire:model="yeniNace" placeholder="Örn. 41, 43.21 — boşsa ortak / sektör sorusu" style="{{ $inp }}">
-                <div style="font-size:.75rem;color:rgb(107 114 128);margin-top:.2rem">NACE değeri alt faaliyetleri kapsar: "30.11" yazılırsa 30.11 ile başlayan tüm kodlara uygulanır. Virgülle birden çok girilebilir.</div>
-            </div>
+            @if (! $yeniFirmaId)
+                <div style="margin-top:.6rem">
+                    <label style="{{ $lbl }}">NACE kapsamı</label>
+                    <input type="text" wire:model="yeniNace" placeholder="Örn. 41, 43.21 — boşsa ortak / sektör sorusu" style="{{ $inp }}">
+                    <div style="font-size:.75rem;color:rgb(107 114 128);margin-top:.2rem">NACE değeri alt faaliyetleri kapsar: "30.11" yazılırsa 30.11 ile başlayan tüm kodlara uygulanır. Virgülle birden çok girilebilir.</div>
+                </div>
+            @endif
 
             <div style="margin-top:.6rem"><label style="{{ $lbl }}">Soru metni *</label>
                 <textarea wire:model="yeniSoru" rows="2" placeholder="Tek anlamlı, açık ve sektöre uygun soru yazın." style="{{ $inp }};font-family:inherit;font-size:.85rem"></textarea></div>
@@ -134,12 +164,12 @@
                 <div class="mehse-soluk">Doğru cevabın yanındaki yuvarlağı seçin. Seçenekler birbirinden farklı olmalıdır.</div>
             </div>
 
-            <div style="margin-top:.6rem"><label style="{{ $lbl }}">Doğru cevabın gerekçesi (yayım için zorunlu)</label>
+            <div style="margin-top:.6rem"><label style="{{ $lbl }}">Doğru cevabın gerekçesi {{ $yeniFirmaId ? '(opsiyonel)' : '(yayım için zorunlu)' }}</label>
                 <textarea wire:model="yeniAciklama" rows="2" placeholder="Neden doğru olduğunu mevzuat ve uygulama açısından açıklayın." style="{{ $inp }};font-family:inherit;font-size:.85rem"></textarea></div>
 
             <div style="margin-top:.6rem;{{ $kart }}">
                 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.3rem">
-                    <span style="{{ $lbl }}">Doğrulanabilir kaynaklar *</span>
+                    <span style="{{ $lbl }}">Doğrulanabilir kaynaklar {{ $yeniFirmaId ? '(opsiyonel)' : '*' }}</span>
                     <x-filament::button size="xs" color="gray" icon="heroicon-o-plus" wire:click="kaynakEkle">Kaynak ekle</x-filament::button>
                 </div>
                 @foreach ($yeniKaynaklar as $i => $k)
@@ -162,7 +192,13 @@
                 <textarea wire:model="yeniIncelemeNotu" rows="2" placeholder="Sınavı hazırlayan İSG uzmanının inceleme notu" style="{{ $inp }};font-family:inherit;font-size:.85rem"></textarea></div>
 
             <div style="margin-top:.75rem;display:flex;gap:.4rem">
-                <x-filament::button icon="heroicon-o-document-check" wire:click="soruEkle">{{ $duzenlenenId ? 'Taslağı güncelle' : 'Taslak olarak kaydet' }}</x-filament::button>
+                <x-filament::button icon="heroicon-o-document-check" wire:click="soruEkle">
+                    @if ($duzenlenenId)
+                        {{ ($yeniFirmaId && $dogrudanOnayla) ? 'Güncelle ve Yayımla' : 'Taslağı güncelle' }}
+                    @else
+                        {{ ($yeniFirmaId && $dogrudanOnayla) ? 'Firmaya Özel Onaylı Kaydet' : 'Taslak olarak kaydet' }}
+                    @endif
+                </x-filament::button>
                 <x-filament::button color="gray" wire:click="formuTemizle">Temizle</x-filament::button>
             </div>
         </x-filament::section>
@@ -178,9 +214,14 @@
                     <button type="button" wire:click="$set('durumFiltre', '{{ $a }}')" style="font-size:.75rem;font-weight:600;padding:.2rem .7rem;border-radius:9999px;border:1px solid rgb(107 114 128 / .3);{{ $durumFiltre === $a ? 'background:#0f2b46;color:#fff' : '' }}">{{ $ad }}</button>
                 @endforeach
             </div>
-            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:.4rem;margin-bottom:.6rem">
+            <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:.4rem;margin-bottom:.6rem">
+                <select wire:model.live="firmaFiltre" style="{{ $inp }};margin-top:0;font-size:.78rem">
+                    <option value="">Tüm firmalar (Genel + Özel)</option>
+                    @foreach ($this->firmalar as $fid => $fad)<option value="{{ $fid }}">{{ $fad }}</option>@endforeach
+                </select>
                 <select wire:model.live="sektorFiltre" style="{{ $inp }};margin-top:0;font-size:.78rem">
                     <option value="">Tüm kapsamlar</option>
+                    <option value="__firma__">Yalnız Firmaya Özel</option>
                     <option value="__ortak__">Ortak</option>
                     <option value="__nace__">NACE kapsamlı</option>
                     @foreach ($this->sektorler as $a => $ad)@if ($a !== '')<option value="{{ $a }}">{{ $ad }}</option>@endif @endforeach
@@ -209,11 +250,13 @@
                             <div style="font-weight:700;font-size:.86rem;margin:.2rem 0">{{ $s->soru }}</div>
                             <div style="display:flex;gap:.3rem;flex-wrap:wrap;align-items:center;font-size:.75rem;color:rgb(107 114 128)">
                                 <span>{{ $s->konuEtiketi() }} · {{ $s->zorlukEtiketi() }}</span>
-                                @if ($s->naceKapsami())<span style="border:1px solid rgb(13 148 136 / .4);border-radius:.3rem;padding:0 .3rem;color:rgb(15 118 110)">NACE: {{ implode(', ', $s->naceKapsami()) }}</span>
+                                @if ($s->firma_id)
+                                    <span style="border:1px solid rgb(234 88 12 / .45);background:rgb(234 88 12 / .1);border-radius:.3rem;padding:0 .38rem;color:#c2410c;font-weight:700">Firmaya Özel: {{ $s->firma?->unvan ?? '#'.$s->firma_id }}</span>
+                                @elseif ($s->naceKapsami())<span style="border:1px solid rgb(13 148 136 / .4);border-radius:.3rem;padding:0 .3rem;color:rgb(15 118 110)">NACE: {{ implode(', ', $s->naceKapsami()) }}</span>
                                 @elseif ($s->sektor_anahtari)<span style="border:1px solid rgb(107 114 128 / .3);border-radius:.3rem;padding:0 .3rem">Sektör: {{ $s->sektorEtiketi() }}</span>
                                 @else<span style="border:1px solid rgb(107 114 128 / .3);border-radius:.3rem;padding:0 .3rem">Ortak: *</span>@endif
                                 @if ($s->uretim_kaynagi === 'ai')<span style="color:var(--mt-vurgu, #2563eb)">✨ AI</span>@endif
-                                @if ($s->uretim_kaynagi === 'json')<span>JSON</span>@endif
+                                @if (in_array($s->uretim_kaynagi, ['json', 'excel', 'csv', 'metin'], true))<span>{{ strtoupper($s->uretim_kaynagi) }}</span>@endif
                                 @if ($s->user_id === null)<span>sistem havuzu</span>@endif
                                 <span style="margin-left:auto">Güncelleme: {{ $s->updated_at?->format('d.m.Y') }}</span>
                             </div>

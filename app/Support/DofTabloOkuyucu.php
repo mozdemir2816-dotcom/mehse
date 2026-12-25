@@ -67,6 +67,10 @@ class DofTabloOkuyucu
             return static::cozumle(static::wordTablolari($yol));
         }
 
+        if ($uzanti === 'csv') {
+            return static::metinSatirlariniCozumle(MetinTabloOkuyucu::dosyadan($yol));
+        }
+
         // Excel: maddelerin bulunduğu sayfadan sonraki sayfalar (Gemini'nin eklediği "Özet & Grafik"
         // gibi) okunmaz; yoksa oradaki "İşveren / İşveren Vekili | 3" satırı üst bilgiye karışıyordu (13.12.2026).
         $sonuc = ['bilgi' => [], 'maddeler' => []];
@@ -82,6 +86,34 @@ class DofTabloOkuyucu
         }
 
         return $sonuc;
+    }
+
+    /**
+     * Yapıştırılan CSV / TSV / Markdown tablosunu DÖF maddelerine çevirir.
+     *
+     * @return array{bilgi: array<string, string>, maddeler: array<int, array<string, mixed>>}
+     */
+    public static function okuMetin(string $metin): array
+    {
+        return static::metinSatirlariniCozumle(MetinTabloOkuyucu::metinden($metin));
+    }
+
+    /**
+     * @param  array<int, array<int, string>>  $satirlar
+     * @return array{bilgi: array<string, string>, maddeler: array<int, array<string, mixed>>}
+     */
+    private static function metinSatirlariniCozumle(array $satirlar): array
+    {
+        if (! $satirlar) {
+            return ['bilgi' => [], 'maddeler' => []];
+        }
+
+        $tablo = array_map(
+            fn (array $satir) => array_map(fn (string $h) => ['metin' => $h, 'resim' => null], $satir),
+            $satirlar,
+        );
+
+        return static::cozumle([$tablo]);
     }
 
     /**

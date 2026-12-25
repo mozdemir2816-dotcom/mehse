@@ -23,6 +23,7 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Filament\Schemas\Components\Utilities\Get;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Attributes\Computed;
@@ -1083,6 +1084,33 @@ class HizliSahaBulgusu extends Page
             Storage::disk('local')->delete($yol);
         }
 
+        return $this->sonucBulgulariniKaydet($sonuc, $fotolar, $fotoAdlari);
+    }
+
+    /**
+     * Yapıştırılan CSV / Markdown tablosundaki DÖF satırlarını bulgu olarak kaydeder.
+     *
+     * @return int eklenen bulgu sayısı
+     */
+    public function metindenAktar(string $metin, array $fotolar = [], array $fotoAdlari = []): int
+    {
+        abort_unless($this->firmaId && array_key_exists($this->firmaId, $this->firmalar), 403);
+
+        try {
+            $sonuc = DofTabloOkuyucu::okuMetin($metin);
+        } catch (\Throwable $e) {
+            report($e);
+            $sonuc = ['bilgi' => [], 'maddeler' => []];
+        }
+
+        return $this->sonucBulgulariniKaydet($sonuc, $fotolar, $fotoAdlari);
+    }
+
+    /**
+     * @param  array{bilgi: array<string, string>, maddeler: array<int, array<string, mixed>>}  $sonuc
+     */
+    private function sonucBulgulariniKaydet(array $sonuc, array $fotolar = [], array $fotoAdlari = []): int
+    {
         // 14.11.2026: Fotoğraf No'ya göre yüklenen fotoğraf bağlanır; Gemini işaret
         // verdiyse uygunsuzluğun yeri kopyada madde numarasıyla çemberlenir.
         $fotolar = array_values(array_filter($fotolar));
@@ -1173,14 +1201,20 @@ class HizliSahaBulgusu extends Page
                 ->icon('heroicon-o-document-arrow-up')
                 ->color('gray')
                 ->visible(fn () => $this->firmaId !== null)
-                ->modalHeading("Word/Excel'den bulgu aktar")
-                ->modalDescription('DÖF tablosu formatındaki dosya (Tespit / Öncelik / Öneri / Sorumlu / Termin / Durum / Foto sütunları) — her satır seçili işyerine ayrı bir bulgu olarak eklenir, fotoğraflar dahil.')
+                ->modalHeading("Word/Excel/CSV veya tablodan bulgu aktar")
+                ->modalDescription('DÖF tablosu formatındaki Word/Excel/CSV dosyasını yükleyin ya da Gemini\'nin verdiği CSV / Markdown tabloyu doğrudan yapıştırın — her satır seçili işyerine ayrı bir bulgu olarak eklenir, fotoğraflar dahil.')
                 ->schema([
                     DosyaKabul::uygula(FileUpload::make('dosya')->storeFileNamesIn('dosya_adi')
-                        ->label('Word (.docx) veya Excel (.xlsx/.xls) dosyası')
-                        ->disk('local')->directory('bulgu-aktarim'), ['docx', 'xlsx', 'xls'])
+                        ->label('Word (.docx), Excel (.xlsx/.xls) veya CSV (.csv) dosyası')
+                        ->disk('local')->directory('bulgu-aktarim'), ['docx', 'xlsx', 'xls', 'csv'])
                         ->maxSize(20480)
-                        ->required(),
+                        ->required(fn (Get $get): bool => blank($get('metin')))
+                        ->validationMessages(['required' => 'Word/Excel/CSV dosyası yükleyin veya aşağıdaki kutuya tablo metnini yapıştırın.']),
+                    Textarea::make('metin')
+                        ->label('Veya Tablo / CSV Metnini Yapıştır')
+                        ->rows(5)
+                        ->placeholder("Fotoğraf No,Tespit,Öneri,Öncelik,Sorumlu,Termin,Dayanak,İşaret X,İşaret Y,İşaret Çap\n1,Korkuluk eksik,Korkuluk kurulmalı,Kritik,İşveren,...")
+                        ->helperText('Dosya yüklemek yerine Gemini\'nin verdiği CSV ya da "|" Markdown tablosunu doğrudan buraya yapıştırabilirsiniz.'),
                     FileUpload::make('fotograflar')
                         ->label('Fotoğraflar (isteğe bağlı)')
                         ->helperText('Tablodaki "Fotoğraf No"ya göre maddelere yerleşir. Dosya adları numaralıysa (1.jpg, 2.jpg…) numaraya, değilse sıraya bakılır. Tabloda "İşaret X / Y / Çap" varsa uygunsuzluğun yeri fotoğrafta numaralı çemberle işaretlenir.')
@@ -1194,12 +1228,14 @@ class HizliSahaBulgusu extends Page
                         ->disk('public')->directory('saha-bulgu-foto'),
                 ])
                 ->action(function (array $data): void {
-                    $sayi = $this->dosyadanAktar(
-                        (string) $data['dosya'],
-                        (string) ($data['dosya_adi'] ?? $data['dosya']),
-                        (array) ($data['fotograflar'] ?? []),
-                        (array) ($data['fotograf_adlari'] ?? []),
-                    );
+                    $dosya = (string) ($data['dosya'] ?? '');
+                    $metin = trim((string) ($data['metin'] ?? ''));
+                    $fotolar = (array) ($data['fotograflar'] ?? []);
+                    $fotoAdlari = (array) ($data['fotograf_adlari'] ?? []);
+
+                    $sayi = $dosya !== ''
+                        ? $this->dosyadanAktar($dosya, (string) ($data['dosya_adi'] ?? $dosya), $fotolar, $fotoAdlari)
+                        : ($metin !== '' ? $this->metindenAktar($metin, $fotolar, $fotoAdlari) : 0);
 
                     $sayi > 0
                         ? Notification::make()->title($sayi.' bulgu eklendi')->body(($this->isaretlenen ? $this->isaretlenen.' maddede uygunsuzluğun yeri fotoğrafta numaralı çemberle işaretlendi. ' : '').'DÖF raporu için listeden seçip "Seçilenleri DÖF\'e Aktar"ı kullanın.')->success()->send()
