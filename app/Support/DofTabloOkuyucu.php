@@ -55,6 +55,7 @@ class DofTabloOkuyucu
         'sertifika' => 'gozetimYapanSertifikaNo',
         'sorumlu kişi' => 'sorumluKisi',
         'işveren vekili' => 'isverenVekiliAdi',
+        'öncelik' => 'varsayilanOncelik',
     ];
 
     /**
@@ -195,9 +196,70 @@ class DofTabloOkuyucu
                     $maddeler[] = $madde;
                 }
             }
+
+            // Başlıksız 2 sütunlu numaralı öneri tablosu ("1. Konu Başlığı | Öneri/Tedbir metni")
+            if ($harita === null && ($ikiSutun = static::numaraliIkiSutunluMaddeler($satirlar, $bilgi['varsayilanOncelik'] ?? ''))) {
+                array_push($maddeler, ...$ikiSutun);
+            }
         }
 
+        unset($bilgi['varsayilanOncelik']);
+
         return ['bilgi' => $bilgi, 'maddeler' => $maddeler];
+    }
+
+    /**
+     * Başlık satırı olmayan 2 sütunlu numaralı Word/Excel öneri tablolarını çözümler:
+     *   "1. Yüksekte Çalışma ve Panel Montajı" | "Çatı ve yan panel montajında..."
+     * En az 2 numaralı satır eşleşmedikçe boş döner (künye ve imza tablolarını asla yanlış okumaz).
+     *
+     * @param  array<int, array<int, array{metin: string, resim: ?string}>>  $satirlar
+     * @return array<int, array<string, mixed>>
+     */
+    private static function numaraliIkiSutunluMaddeler(array $satirlar, string $varsayilanOncelik = ''): array
+    {
+        $adaylar = [];
+        $oncelik = static::oncelik($varsayilanOncelik);
+
+        foreach ($satirlar as $satir) {
+            $hucreler = array_values($satir);
+            if (count($hucreler) !== 2) {
+                continue;
+            }
+
+            $sol = trim((string) ($hucreler[0]['metin'] ?? ''));
+            $sag = trim((string) ($hucreler[1]['metin'] ?? ''));
+
+            if ($sol === '' || mb_strlen($sol) > 200 || mb_strlen($sag) < 20) {
+                continue;
+            }
+
+            if (! preg_match('/^\d+\s*[\.\)\-:]\s*(.+)$/us', $sol, $m)) {
+                continue;
+            }
+
+            $tespit = trim($m[1]);
+            if ($tespit === '') {
+                continue;
+            }
+
+            $resim = $hucreler[0]['resim'] ?? $hucreler[1]['resim'] ?? null;
+
+            $adaylar[] = [
+                'tespit' => $tespit,
+                'oncelik' => $oncelik,
+                'oneri' => $sag,
+                'sorumlu' => null,
+                'termin' => null,
+                'durum' => 'acik',
+                'foto_yolu' => $resim,
+                'dayanak' => null,
+                'foto_no' => null,
+                'isaret' => null,
+            ];
+        }
+
+        return count($adaylar) >= 2 ? $adaylar : [];
     }
 
     /** @return array<string, int>|null sütun anahtarı => hücre indeksi */
@@ -309,7 +371,7 @@ class DofTabloOkuyucu
 
         return match (true) {
             $m === '' => 'orta',
-            str_contains($m, 'çok') || str_contains($m, 'kritik') || str_contains($m, 'acil') => 'kritik',
+            str_contains($m, 'çok') || str_contains($m, 'kritik') || str_contains($m, 'acil') || str_contains($m, 'derhal') => 'kritik',
             str_contains($m, 'yüksek') => 'yuksek',
             str_contains($m, 'düşük') => 'dusuk',
             default => 'orta',

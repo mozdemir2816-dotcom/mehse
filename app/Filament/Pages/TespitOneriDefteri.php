@@ -20,9 +20,11 @@ use Filament\Actions\ActionGroup;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Filament\Schemas\Components\Utilities\Get;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Url;
@@ -331,24 +333,34 @@ class TespitOneriDefteri extends Page
         Notification::make()->title('Not kaydedildi')->success()->send();
     }
 
-    /** Kullanıcının Word/Excel'de hazırladığı tespit-öneri tablosunu deftere ekler (DÖF ile aynı okuyucu). */
+    /** Kullanıcının Word/Excel/CSV veya yapıştırdığı metindeki tespit-öneri maddelerini deftere ekler. */
     public function wordAktar(array $data): void
     {
         $d = $this->defter();
         $yol = (string) ($data['dosya'] ?? '');
         $adi = (string) ($data['dosya_adi'] ?? $yol);
+        $metin = trim((string) ($data['metin'] ?? ''));
 
         $yazi = null;
 
         try {
-            $tam = Storage::disk('local')->path($yol);
-            $okunan = DofTabloOkuyucu::oku($tam, pathinfo($adi, PATHINFO_EXTENSION))['maddeler'];
-            $yazi = ! $okunan && strtolower(pathinfo($adi, PATHINFO_EXTENSION)) === 'docx' ? BilgilendirmeYazisiOkuyucu::oku($tam) : null;
+            if ($yol !== '') {
+                $tam = Storage::disk('local')->path($yol);
+                $uzanti = pathinfo($adi, PATHINFO_EXTENSION);
+                $okunan = DofTabloOkuyucu::oku($tam, $uzanti)['maddeler'];
+                $yazi = ! $okunan && strtolower($uzanti) === 'docx' ? BilgilendirmeYazisiOkuyucu::oku($tam) : null;
+            } elseif ($metin !== '') {
+                $okunan = DofTabloOkuyucu::okuMetin($metin)['maddeler'];
+            } else {
+                $okunan = [];
+            }
         } catch (\Throwable $e) {
             report($e);
             $okunan = [];
         } finally {
-            Storage::disk('local')->delete($yol);
+            if ($yol !== '') {
+                Storage::disk('local')->delete($yol);
+            }
         }
 
         // Tablo yoksa: tek bir bilgilendirme yazısı (firmaya önceden bildirilen tedbirler).
@@ -372,7 +384,7 @@ class TespitOneriDefteri extends Page
             'tespit' => $m['tespit'],
             'oneri' => $m['oneri'] ?? '',
             'dayanak' => $m['dayanak'] ?? null,
-            'oncelik' => $m['oncelik'] ?? 'orta',
+            'oncelik' => ($m['oncelik'] ?? 'orta') === 'kritik' ? 'yuksek' : ($m['oncelik'] ?? 'orta'),
             'foto_yolu' => $m['foto_yolu'] ?? null,
         ]);
 
@@ -498,16 +510,22 @@ class TespitOneriDefteri extends Page
                     ->icon('heroicon-o-document-arrow-up')
                     ->color('success')
                     ->visible(fn () => $this->defter() !== null)
-                    ->modalHeading('Hazırladığınız Word/Excel defterini ekle')
-                    ->modalDescription('Bilgisayarda hazırladığınız tablodaki her satır deftere madde olarak eklenir. Tablo ise her satır bir madde olur (sütunlar: Tespit, Öneri; isteğe bağlı Öncelik, Dayanak/Mevzuat, Fotoğraf). Tablosuz bilgilendirme yazısı ise tek madde olarak "Ön Bilgilendirme" şeklinde eklenir: konu, firmanın alması gereken önlemler ve dayanak. Mevcut maddeler silinmez.')
+                    ->modalHeading('Hazırladığınız Word / Excel / CSV defterini ekle')
+                    ->modalDescription('Bilgisayarda hazırladığınız Word (.docx), Excel (.xlsx/.xls) veya CSV dosyasını yükleyin ya da tabloyu doğrudan yapıştırın. "Tespit | Öneri" tabloları, 2 sütunlu numaralı öneri tabloları ("1. Başlık | Öneri") ve tablosuz bilgilendirme yazıları otomatik tanınır. Mevcut maddeler silinmez.')
                     ->modalSubmitActionLabel('Ekle')
                     ->schema([
                         // MIME yerine uzantı — gerekçe DosyaKabul'de.
                         DosyaKabul::uygula(FileUpload::make('dosya')->storeFileNamesIn('dosya_adi')
-                            ->label('Word (.docx) veya Excel (.xlsx/.xls) dosyası')
-                            ->disk('local')->directory('tespit-oneri-aktarim'), ['docx', 'xlsx', 'xls'])
+                            ->label('Word (.docx), Excel (.xlsx/.xls) veya CSV (.csv) dosyası')
+                            ->disk('local')->directory('tespit-oneri-aktarim'), ['docx', 'xlsx', 'xls', 'csv'])
                             ->maxSize(20480)
-                            ->required(),
+                            ->required(fn (Get $get): bool => blank($get('metin')))
+                            ->validationMessages(['required' => 'Dosya yükleyin veya aşağıdaki kutuya tablo metnini yapıştırın.']),
+                        Textarea::make('metin')
+                            ->label('Veya Tablo / CSV Metnini Yapıştır')
+                            ->rows(5)
+                            ->placeholder("Tespit | Öneri | Öncelik\nKorkuluk eksik | Standart kenar koruma kurulmalı | Kritik")
+                            ->helperText('Dosya yüklemek yerine CSV ya da "|" Markdown tablosunu doğrudan buraya yapıştırabilirsiniz.'),
                     ])
                     ->action(fn (array $data) => $this->wordAktar($data)),
             ])

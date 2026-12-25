@@ -337,4 +337,56 @@ class DofTabloAktarimTest extends TestCase
         $this->assertSame(0, \App\Models\ArsivDosya::count());   // arşive ZIP olarak gitmedi
     }
 
+    public function test_tespit_oneri_defteri_basliksiz_iki_sutunlu_numarali_word_tablosunu_aktarir(): void
+    {
+        $firma = Firma::factory()->for($this->uzman)->create(['unvan' => 'Elit Asbest']);
+
+        $word = new PhpWord;
+        $sec = $word->addSection();
+        $kunye = $sec->addTable();
+        $kunye->addRow();
+        $kunye->addCell()->addText('Öneri Süresi / Öncelik:');
+        $kunye->addCell()->addText('İşe devam eden ekipler için DERHAL');
+
+        $t = $sec->addTable();
+        $t->addRow();
+        $t->addCell()->addText('1. Yüksekte Çalışma ve Panel Montajı');
+        $t->addCell()->addText('Çatı ve yan panel montajında çalışan tüm personelin yaşam hattına bağlı çalışması sağlanmalıdır.');
+        $t->addRow();
+        $t->addCell()->addText('2. Manlift Güvenliği');
+        $t->addCell()->addText('Çalışma öncesinde zemin eğimi, üst engeller ve emniyet kemeri bağlantısı kontrol edilmelidir.');
+
+        $yol = tempnam(sys_get_temp_dir(), 'tod').'.docx';
+        WordIO::createWriter($word, 'Word2007')->save($yol);
+
+        try {
+            Livewire::test(\App\Filament\Pages\TespitOneriDefteri::class)
+                ->set('firmaId', $firma->id)
+                ->callAction('wordAktar', data: [
+                    'dosya' => UploadedFile::fake()->createWithContent('tespit-oneri.docx', file_get_contents($yol)),
+                ])
+                ->assertHasNoActionErrors()
+                ->assertNotified('2 madde deftere eklendi');
+        } finally {
+            @unlink($yol);
+        }
+
+        $defter = \App\Models\TespitOneriDefteri::query()->where('firma_id', $firma->id)->firstOrFail();
+        $this->assertCount(2, $defter->maddeler);
+        $this->assertSame('Yüksekte Çalışma ve Panel Montajı', $defter->maddeler[0]['tespit']);
+        $this->assertSame('yuksek', $defter->maddeler[0]['oncelik']);
+        $this->assertStringContainsString('yaşam hattına', $defter->maddeler[0]['oneri']);
+
+        // Metin yapıştırarak da eklenebilir
+        Livewire::test(\App\Filament\Pages\TespitOneriDefteri::class)
+            ->set('firmaId', $firma->id)
+            ->callAction('wordAktar', data: [
+                'metin' => "Tespit | Öneri | Öncelik\nBez sapan etiketi okunmuyor | Etiketsiz sapanı kullanım dışı bırak | Yüksek",
+            ])
+            ->assertHasNoActionErrors()
+            ->assertNotified('1 madde deftere eklendi');
+
+        $this->assertCount(3, $defter->fresh()->maddeler);
+    }
+
 }
