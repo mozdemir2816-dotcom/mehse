@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\Firma;
+use App\Models\SoruBankasiSorusu;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -223,11 +224,97 @@ class EgitimSinavKagidiUretici
     }
 
     /**
-     * 20 soruluk havuzdan firma + tarih + sınav türüne göre çeşitlendirilmiş N soru seçer (hep aynı sabit 10 soru çıkmaz).
+     * Firmanın Soru Bankası'ndaki onaylı, firmaya özel sorularını sınav kâğıdı biçiminde döndürür.
      *
      * @return array<int, array{soru: string, siklar: array{A: string, B: string, C: string, D: string}, dogru: string}>
      */
-    public static function soruSec(?Firma $firma = null, ?string $tarih = null, string $sinavTuru = '', int $adet = 10): array
+    public static function firmaOzelSorulari(?Firma $firma): array
+    {
+        if (! $firma || ! $firma->exists) {
+            return [];
+        }
+
+        $harfler = ['A', 'B', 'C', 'D'];
+
+        return SoruBankasiSorusu::query()
+            ->firmayaOzel($firma->id)
+            ->onayli()
+            ->orderBy('id')
+            ->get()
+            ->map(function (SoruBankasiSorusu $s) use ($harfler): ?array {
+                $sec = array_values(array_map(fn ($v) => trim((string) $v), (array) ($s->secenekler ?? [])));
+                if (blank($s->soru) || count($sec) < 4 || count(array_filter(array_slice($sec, 0, 4))) < 4) {
+                    return null;
+                }
+                $dogruIdx = max(0, min(3, (int) $s->dogru_index));
+
+                return [
+                    'soru' => trim($s->soru),
+                    'siklar' => [
+                        'A' => $sec[0],
+                        'B' => $sec[1],
+                        'C' => $sec[2],
+                        'D' => $sec[3],
+                    ],
+                    'dogru' => $harfler[$dogruIdx],
+                ];
+            })
+            ->filter()
+            ->values()
+            ->all();
+    }
+
+    /** Firmanın sınav kâğıdında kullanılabilecek onaylı, firmaya özel soru sayısı. */
+    public static function firmaOzelSoruSayisi(?Firma $firma): int
+    {
+        if (! $firma || ! $firma->exists) {
+            return 0;
+        }
+
+        return SoruBankasiSorusu::query()
+            ->firmayaOzel($firma->id)
+            ->onayli()
+            ->count();
+    }
+
+    /**
+     * Önce firmanın onaylı özel sorularını kullanır (20+ özel soruda Ön Test = ilk 10,
+     * Son Test = sonraki 10; 1–9 özel soruda tamamını alıp kalanını genel havuzdan tamamlar).
+     * Firmaya özel soru yoksa 20 soruluk genel havuzdan çeşitlendirilmiş N soru seçer.
+     *
+     * @return array<int, array{soru: string, siklar: array{A: string, B: string, C: string, D: string}, dogru: string}>
+     */
+    public static function soruSec(?Firma $firma = null, ?string $tarih = null, string $sinavTuru = '', int $adet = 10, bool $firmaOzelKullan = true): array
+    {
+        $ozel = $firmaOzelKullan ? static::firmaOzelSorulari($firma) : [];
+
+        if ($ozel !== []) {
+            $norm = mb_strtolower($sinavTuru, 'UTF-8');
+            $onTestMi = (bool) preg_match('/(?<!s)(?:ön|on)\s*test/u', $norm);
+            $sonTestMi = (bool) preg_match('/son\s*test/u', $norm) && ! $onTestMi;
+
+            if (count($ozel) >= $adet * 2 && $sonTestMi) {
+                return array_slice($ozel, $adet, $adet);
+            }
+
+            if (count($ozel) >= $adet) {
+                return array_slice($ozel, 0, $adet);
+            }
+
+            // 1..(adet-1) arası firmaya özel soru varsa tamamını başa al, kalanını genel havuzdan tamamla.
+            $eksik = $adet - count($ozel);
+            $tamamlayici = static::genelHavuzdanSec($firma, $tarih, $sinavTuru, $eksik);
+
+            return array_values([...$ozel, ...$tamamlayici]);
+        }
+
+        return static::genelHavuzdanSec($firma, $tarih, $sinavTuru, $adet);
+    }
+
+    /**
+     * @return array<int, array{soru: string, siklar: array{A: string, B: string, C: string, D: string}, dogru: string}>
+     */
+    private static function genelHavuzdanSec(?Firma $firma, ?string $tarih, string $sinavTuru, int $adet): array
     {
         $havuz = static::sorular();
         if (count($havuz) <= $adet) {
@@ -251,6 +338,7 @@ class EgitimSinavKagidiUretici
         ?string $tarih,
         array $katilimcilar = [],
         string $sinavTuru = 'Son Test (Değerlendirme Sınavı)',
+        bool $firmaOzelKullan = true,
     ): StreamedResponse {
         $liste = count($katilimcilar) > 0
             ? $katilimcilar
@@ -262,7 +350,7 @@ class EgitimSinavKagidiUretici
             'tarih' => $tarih ?: now()->format('d.m.Y'),
             'sinavTuru' => $sinavTuru,
             'katilimcilar' => $liste,
-            'sorular' => static::soruSec($firma, $tarih, $sinavTuru, 10),
+            'sorular' => static::soruSec($firma, $tarih, $sinavTuru, 10, $firmaOzelKullan),
         ])->setPaper('a4');
 
         $ad = 'isg-egitim-sinav-kagidi-'.Str::slug($firma ? ($firma->kisa_ad ?: $firma->unvan) : 'bos').'.pdf';

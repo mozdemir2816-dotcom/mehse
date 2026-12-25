@@ -7,7 +7,9 @@ use App\Filament\Pages\SoruBankasi;
 use App\Models\Firma;
 use App\Models\SoruBankasiSorusu;
 use App\Models\User;
+use App\Support\EgitimSinavKagidiUretici;
 use App\Support\SoruBankasiIceAktarici;
+use App\Support\YeniFirmaMatbuPaketi;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -356,5 +358,71 @@ class FirmayaOzelSoruBankasiTest extends TestCase
         $this->assertSame([1, 2, 1, 1], $sorular->pluck('dogru_index')->all());
         $this->assertSame('Paraşüt tipi emniyet kemeri', $sorular[0]->secenekler[1]);
         $this->assertSame('Korkuluklara basıp yükselmek', $sorular[1]->secenekler[2]);
+    }
+
+    public function test_matbu_evrak_paketi_firmaya_ozel_sorulari_kullanir_ve_20_soruda_on_son_test_ayirir(): void
+    {
+        $firmaA = Firma::factory()->for($this->uzman)->create(['unvan' => 'Elit Asbest']);
+        $firmaB = Firma::factory()->for($this->uzman)->create(['unvan' => 'Sıradan Firma']);
+
+        // 1) Firma A'da 4 özel soru varsa: ilk 4 özel + 6 genel = 10 soru, tek sınav PDF (Firmaya Özel)
+        foreach (range(1, 4) as $i) {
+            SoruBankasiSorusu::create([
+                'user_id' => $this->uzman->id,
+                'firma_id' => $firmaA->id,
+                'konu' => 'yuksekte_calisma',
+                'zorluk' => 'orta',
+                'soru' => "Elit Özel Soru {$i}?",
+                'secenekler' => ['Şık A', 'Şık B', 'Şık C', 'Şık D'],
+                'dogru_index' => 1,
+                'durum' => 'onaylandi',
+            ]);
+        }
+
+        $karisik = EgitimSinavKagidiUretici::soruSec($firmaA, '2026-12-25', 'Ön Test', 10);
+        $this->assertCount(10, $karisik);
+        $this->assertSame('Elit Özel Soru 1?', $karisik[0]['soru']);
+        $this->assertSame('Elit Özel Soru 4?', $karisik[3]['soru']);
+        $this->assertSame('B', $karisik[0]['dogru']);
+
+        $belgeler4 = YeniFirmaMatbuPaketi::belgeler($firmaA, ['egitim_katilim']);
+        $yollar4 = array_column($belgeler4, 'yol');
+        $this->assertContains('03-Egitim-ve-KKD-Zimmet/03-egitim-degerlendirme-sinav-kagidi.pdf', $yollar4);
+        $sinav4 = collect($belgeler4)->firstWhere('yol', '03-Egitim-ve-KKD-Zimmet/03-egitim-degerlendirme-sinav-kagidi.pdf');
+        $this->assertSame('Firmaya Özel', $sinav4['kaynak']);
+
+        // 2) Firma A'yı 20 özel soruya tamamla: Ön Test (1..10) ve Son Test (11..20) ayrı iki PDF çıkar
+        foreach (range(5, 20) as $i) {
+            SoruBankasiSorusu::create([
+                'user_id' => $this->uzman->id,
+                'firma_id' => $firmaA->id,
+                'konu' => 'yuksekte_calisma',
+                'zorluk' => 'orta',
+                'soru' => "Elit Özel Soru {$i}?",
+                'secenekler' => ['Şık A', 'Şık B', 'Şık C', 'Şık D'],
+                'dogru_index' => $i <= 10 ? 0 : 2,
+                'durum' => 'onaylandi',
+            ]);
+        }
+
+        $onTest = EgitimSinavKagidiUretici::soruSec($firmaA, '2026-12-25', 'Ön Test (Seviye Tespit Sınavı)', 10);
+        $sonTest = EgitimSinavKagidiUretici::soruSec($firmaA, '2026-12-25', 'Son Test (Değerlendirme Sınavı)', 10);
+        $this->assertSame('Elit Özel Soru 1?', $onTest[0]['soru']);
+        $this->assertSame('Elit Özel Soru 10?', $onTest[9]['soru']);
+        $this->assertSame('Elit Özel Soru 11?', $sonTest[0]['soru']);
+        $this->assertSame('Elit Özel Soru 20?', $sonTest[9]['soru']);
+        $this->assertSame('C', $sonTest[0]['dogru']);
+
+        $belgeler20 = YeniFirmaMatbuPaketi::belgeler($firmaA, ['egitim_katilim']);
+        $yollar20 = array_column($belgeler20, 'yol');
+        $this->assertContains('03-Egitim-ve-KKD-Zimmet/03a-egitim-on-test-sinav-kagidi.pdf', $yollar20);
+        $this->assertContains('03-Egitim-ve-KKD-Zimmet/03b-egitim-son-test-sinav-kagidi.pdf', $yollar20);
+
+        // 3) Firma B (özel sorusu yok): Firma A'nın soruları asla karışmaz, standart Matbu 10 soru gelir
+        $firmaBSorular = EgitimSinavKagidiUretici::soruSec($firmaB, '2026-12-25', 'Son Test', 10);
+        $this->assertFalse(collect($firmaBSorular)->pluck('soru')->contains('Elit Özel Soru 1?'));
+        $belgelerB = YeniFirmaMatbuPaketi::belgeler($firmaB, ['egitim_katilim']);
+        $sinavB = collect($belgelerB)->firstWhere('yol', '03-Egitim-ve-KKD-Zimmet/03-egitim-degerlendirme-sinav-kagidi.pdf');
+        $this->assertSame('Matbu', $sinavB['kaynak']);
     }
 }

@@ -66,7 +66,7 @@ class YeniFirmaMatbuPaketi
             'klasor' => '03-Egitim-ve-KKD-Zimmet',
             'grup' => '03. Eğitim & Zimmet (Matbu)',
             'ad' => 'İSG Eğitim Katılım, İşbaşı & Sınav Kâğıdı',
-            'aciklama' => 'Boş Temel İSG Katılım Formu (firmanın son eğitim formuyla aynı içerikte) + İşbaşı Eğitimi Formu + 10 Soruluk Sınav Kâğıdı.',
+            'aciklama' => 'Boş Temel İSG Katılım Formu (firmanın son eğitim formuyla aynı içerikte) + İşbaşı Eğitimi Formu + Sınav Kâğıdı (firmaya özel sorular varsa onlardan; 20+ soruda Ön Test ve Son Test ayrı üretilir).',
         ],
         'kkd_zimmet' => [
             'klasor' => '03-Egitim-ve-KKD-Zimmet',
@@ -409,14 +409,48 @@ class YeniFirmaMatbuPaketi
             ]));
             $ekle('03-Egitim-ve-KKD-Zimmet/02-isbasi-egitimi-katilim-formu.pdf', '03. Eğitim & Zimmet', 'İşbaşı Eğitimi Katılım Formu (Boş)', 'Matbu', $isbasiPdf);
 
-            $sinavPdf = self::streamIcerik(EgitimSinavKagidiUretici::pdf(
-                $firma,
-                'Temel İş Sağlığı ve Güvenliği Eğitimi',
-                $matbuTarih,
-                [],
-                'Ön Test / Son Test Değerlendirme Sınavı',
-            ));
-            $ekle('03-Egitim-ve-KKD-Zimmet/03-egitim-degerlendirme-sinav-kagidi.pdf', '03. Eğitim & Zimmet', 'Eğitim Değerlendirme Sınav Kâğıdı (10 Soru)', 'Matbu', $sinavPdf);
+            $ozelSoruSayisi = $kayitliVarsaKullan ? EgitimSinavKagidiUretici::firmaOzelSoruSayisi($firma) : 0;
+
+            if ($ozelSoruSayisi >= 20) {
+                $onTestPdf = self::streamIcerik(EgitimSinavKagidiUretici::pdf(
+                    $firma,
+                    'Temel İş Sağlığı ve Güvenliği Eğitimi',
+                    $matbuTarih,
+                    [],
+                    'Ön Test (Seviye Tespit Sınavı)',
+                    true,
+                ));
+                $ekle('03-Egitim-ve-KKD-Zimmet/03a-egitim-on-test-sinav-kagidi.pdf', '03. Eğitim & Zimmet', 'Eğitim Değerlendirme Sınav Kâğıdı — Ön Test (Firmaya Özel 10 Soru)', 'Firmaya Özel', $onTestPdf);
+
+                $sonTestPdf = self::streamIcerik(EgitimSinavKagidiUretici::pdf(
+                    $firma,
+                    'Temel İş Sağlığı ve Güvenliği Eğitimi',
+                    $matbuTarih,
+                    [],
+                    'Son Test (Değerlendirme Sınavı)',
+                    true,
+                ));
+                $ekle('03-Egitim-ve-KKD-Zimmet/03b-egitim-son-test-sinav-kagidi.pdf', '03. Eğitim & Zimmet', 'Eğitim Değerlendirme Sınav Kâğıdı — Son Test (Firmaya Özel 10 Soru)', 'Firmaya Özel', $sonTestPdf);
+            } else {
+                $sinavPdf = self::streamIcerik(EgitimSinavKagidiUretici::pdf(
+                    $firma,
+                    'Temel İş Sağlığı ve Güvenliği Eğitimi',
+                    $matbuTarih,
+                    [],
+                    'Ön Test / Son Test Değerlendirme Sınavı',
+                    $kayitliVarsaKullan,
+                ));
+                $sinavBaslik = $ozelSoruSayisi > 0
+                    ? 'Eğitim Değerlendirme Sınav Kâğıdı (Firmaya Özel 10 Soru)'
+                    : 'Eğitim Değerlendirme Sınav Kâğıdı (10 Soru)';
+                $ekle(
+                    '03-Egitim-ve-KKD-Zimmet/03-egitim-degerlendirme-sinav-kagidi.pdf',
+                    '03. Eğitim & Zimmet',
+                    $sinavBaslik,
+                    $ozelSoruSayisi > 0 ? 'Firmaya Özel' : 'Matbu',
+                    $sinavPdf,
+                );
+            }
         }
 
         // 03. Boş KKD Zimmet Tutanağı
