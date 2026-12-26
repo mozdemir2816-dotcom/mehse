@@ -155,6 +155,7 @@ class SayfaAileleri
                 [Pages\OrtamOlcumleri::class, 'Ortam Ölçümleri'],
                 [Pages\EkipmanAfisleri::class, 'Ekipman Afişleri'],
                 [Pages\TopluMakinePaketi::class, 'Toplu Makine Paketi'],
+                [Pages\KaldirmaPlani::class, 'Kaldırma Planı'],
             ],
             'dis_paydas' => [
                 [Pages\TaseronYonetimi::class, 'Taşeron / Alt İşveren'],
