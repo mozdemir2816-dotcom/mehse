@@ -49,6 +49,15 @@
     $sapan = $hesap['sapan'] ?? [];
     $kl = $plan->kontrol_listesi ?? [];
     $imz = $plan->imzalar ?? [];
+    $yd = $plan->ekVeriler()['yuk_degerlendirme'] ?? [];
+    $yukSekliAd = \App\Models\KaldirmaPlani::YUK_SEKILLERI[$yd['yuk_sekli'] ?? 'kutu_dikdortgen'] ?? 'Standart Kutu';
+    $boyutParca = [];
+    foreach (['uzunluk_m', 'genislik_m', 'yukseklik_m'] as $bk) {
+        if (filled($yd[$bk] ?? null) && (float) $yd[$bk] > 0) {
+            $boyutParca[] = number_format((float) $yd[$bk], 1, ',', '.');
+        }
+    }
+    $boyutMetin = count($boyutParca) > 0 ? implode(' × ', $boyutParca).' m' : null;
     $vincTipiAd = \App\Models\KaldirmaPlani::VINC_TIPLERI[$plan->vinc_tipi] ?? $plan->vinc_tipi;
     $sapanTipiAd = \App\Models\KaldirmaPlani::SAPAN_TIPLERI[$sapan['tip'] ?? ''] ?? ($sapan['tip'] ?? '—');
     $durumAd = \App\Models\KaldirmaPlani::DURUMLAR[$plan->durum] ?? $plan->durum;
@@ -94,8 +103,12 @@
     <tr>
         <td class="et">Çalışma Alanı</td>
         <td>{{ $plan->calisma_alani ?: '—' }}</td>
-        <td class="et">Yük Tanımı</td>
-        <td>{{ $plan->yuk_tanimi ?: '—' }}</td>
+        <td class="et">Yük Tanımı &amp; Şekli</td>
+        <td>
+            {{ $plan->yuk_tanimi ?: '—' }} · <strong>{{ $yukSekliAd }}</strong>@if ($boyutMetin) ({{ $boyutMetin }}) @endif
+            @if (! empty($yd['yuk_tarifi']))<br><span style="color:#475569">{{ $yd['yuk_tarifi'] }}</span>@endif
+            @if (! empty($yd['keskin_kenar']))<br><span style="color:#b45309;font-weight:bold">Keskin Kenar: Sapan koruyucu / köşe pedi zorunludur.</span>@endif
+        </td>
     </tr>
     <tr>
         <td class="et">Vinç Tipi / Adı</td>

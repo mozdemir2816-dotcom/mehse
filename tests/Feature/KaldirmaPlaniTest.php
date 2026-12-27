@@ -677,4 +677,121 @@ class KaldirmaPlaniTest extends TestCase
         $paketPdf = KaldirmaPlaniUretici::tamPaketPdfIcerik($plan);
         $this->assertStringStartsWith('%PDF', $paketPdf);
     }
+
+    public function test_yuk_sekilleri_cog_kaymasi_boyut_etiketi_ve_keskin_kenar_uyarisi(): void
+    {
+        // 6 farklı yük şekli geçerli ve birbirinden farklı 2B SVG üretir
+        $sekiller = ['kutu_dikdortgen', 'celik_kiris_makas', 'silindir_boru_tank', 'panel_levha', 'personel_sepeti', 'düzensiz_ozel'];
+        $svgs = [];
+        foreach ($sekiller as $sekil) {
+            $svg = KaldirmaPlaniSemaUretici::svg([
+                'vinc_tipi' => 'mobil',
+                'yuk_agirligi_kg' => 1500,
+                'dara_agirligi_kg' => 200,
+                'vinc_kapasitesi_kg' => 5000,
+                'calisma_yaricapi_m' => 10,
+                'bom_uzunlugu_m' => 18,
+                'kaldirma_yuksekligi_m' => 8.0,
+                'ek_veriler' => [
+                    'yuk_degerlendirme' => [
+                        'yuk_sekli' => $sekil,
+                        'uzunluk_m' => 12.0,
+                        'genislik_m' => 1.5,
+                        'yukseklik_m' => 2.0,
+                        'agirlik_merkezi' => 'simetrik',
+                        'keskin_kenar' => true,
+                    ],
+                ],
+            ]);
+            $dom = new DOMDocument;
+            $this->assertTrue($dom->loadXML($svg), "Yük şekli SVG hatası: {$sekil}");
+            $this->assertStringContainsString('H = 8,0 m', $svg);
+            if ($sekil !== 'personel_sepeti') {
+                $this->assertStringContainsString('12,0 × 1,5 × 2,0 m', $svg);
+                $this->assertStringContainsString('COG', $svg);
+            }
+            $svgs[$sekil] = $svg;
+        }
+        $this->assertCount(6, array_unique(array_values($svgs)));
+
+        // COG sola_kacik ve saga_kacik sembol konumunu farklılaştırır ve planı KRİTİK yapar
+        $taban = [
+            'vinc_tipi' => 'mobil',
+            'yuk_agirligi_kg' => 2000,
+            'dara_agirligi_kg' => 200,
+            'vinc_kapasitesi_kg' => 6000,
+            'calisma_yaricapi_m' => 10,
+            'bom_uzunlugu_m' => 18,
+            'kaldirma_yuksekligi_m' => 8.0,
+            'ek_veriler' => [
+                'yuk_degerlendirme' => [
+                    'yuk_sekli' => 'celik_kiris_makas',
+                    'agirlik_merkezi' => 'sola_kacik',
+                    'keskin_kenar' => true,
+                ],
+            ],
+        ];
+        $svgSol = KaldirmaPlaniSemaUretici::svg($taban);
+        $taban['ek_veriler']['yuk_degerlendirme']['agirlik_merkezi'] = 'saga_kacik';
+        $svgSag = KaldirmaPlaniSemaUretici::svg($taban);
+        $this->assertNotSame($svgSol, $svgSag);
+
+        $hesap = KaldirmaPlaniHesaplayici::hesapla($taban);
+        $this->assertSame('kritik', $hesap['kaldirma_sinifi']);
+        $this->assertTrue($hesap['keskin_kenar']);
+        $mesajlar = implode(' | ', array_column($hesap['uyarilar'], 'mesaj'));
+        $this->assertStringContainsString('Sapan koruyucu / köşe pedi zorunludur', $mesajlar);
+        $this->assertStringContainsString('sağa kaçık', $mesajlar);
+
+        // Livewire kaydı + 1s PDF (tek sayfa korunur) + Paket PDF + Word (.docx)
+        $firma = Firma::factory()->for($this->uzman)->create(['unvan' => 'Çelik Yapı A.Ş.']);
+        Livewire::test(KaldirmaPlaniSayfasi::class)
+            ->set('firmaId', $firma->id)
+            ->set('planAdi', '12 m Çelik Çatı Makası Kaldırma')
+            ->set('yukTanimi', 'Çatı Makası M-04')
+            ->set('yukAgirligiKg', 2800)
+            ->set('daraAgirligiKg', 250)
+            ->set('vincKapasitesiKg', 6000)
+            ->set('kaldirmaYuksekligiM', 8.0)
+            ->set('ekVeriler.yuk_degerlendirme.yuk_sekli', 'celik_kiris_makas')
+            ->set('ekVeriler.yuk_degerlendirme.uzunluk_m', 12.0)
+            ->set('ekVeriler.yuk_degerlendirme.genislik_m', 1.5)
+            ->set('ekVeriler.yuk_degerlendirme.yukseklik_m', 2.0)
+            ->set('ekVeriler.yuk_degerlendirme.yuk_tarifi', '12 m asimetrik çelik makas, sol uç daha ağır, 2 adet kaldırma kulağı kaynaklı')
+            ->set('ekVeriler.yuk_degerlendirme.agirlik_merkezi', 'sola_kacik')
+            ->set('ekVeriler.yuk_degerlendirme.cog_notu', 'Sol uçta birleşim plakası ağır')
+            ->set('ekVeriler.yuk_degerlendirme.keskin_kenar', true)
+            ->call('kaydet')
+            ->assertNotified('Kaldırma planı kaydedildi');
+
+        $plan = KaldirmaPlani::where('firma_id', $firma->id)->sole();
+        $yd = $plan->ekVeriler()['yuk_degerlendirme'];
+        $this->assertSame('celik_kiris_makas', $yd['yuk_sekli']);
+        $this->assertSame('sola_kacik', $yd['agirlik_merkezi']);
+        $this->assertTrue($yd['keskin_kenar']);
+
+        $sahaPdf = KaldirmaPlaniUretici::pdfIcerik($plan);
+        $this->assertStringStartsWith('%PDF', $sahaPdf);
+        preg_match_all('/\/Type\s*\/Page\b/', $sahaPdf, $sahaSayfa);
+        $this->assertSame(1, count($sahaSayfa[0]));
+
+        $paketPdf = KaldirmaPlaniUretici::tamPaketPdfIcerik($plan);
+        $this->assertStringStartsWith('%PDF', $paketPdf);
+
+        $docxBytes = KaldirmaPlaniWordUretici::docxIcerik($plan);
+        $tmp = tempnam(sys_get_temp_dir(), 'kld_sekil_docx_');
+        file_put_contents($tmp, $docxBytes);
+        try {
+            $zip = new ZipArchive;
+            $this->assertTrue($zip->open($tmp) === true);
+            $xml = (string) $zip->getFromName('word/document.xml');
+            $zip->close();
+            $this->assertStringContainsString('Çelik Kiriş / I-Profil / Çatı Makası', $xml);
+            $this->assertStringContainsString('12,0 m', $xml);
+            $this->assertStringContainsString('Sapan koruyucu / köşe pedi zorunludur', $xml);
+            $this->assertStringContainsString('12 m asimetrik çelik makas', $xml);
+        } finally {
+            @unlink($tmp);
+        }
+    }
 }

@@ -144,8 +144,20 @@ class KaldirmaPlani extends Model
         'kanca' => 'Kanca / Özel Kaldırma Aparatı',
     ];
 
+    /** F06.1 – Kaldırılacak parçanın geometrik şekli / yük tipi. */
+    public const YUK_SEKILLERI = [
+        'kutu_dikdortgen' => 'Standart Kutu / Makine / Pano',
+        'celik_kiris_makas' => 'Çelik Kiriş / I-Profil / Çatı Makası',
+        'silindir_boru_tank' => 'Silindirik Yük / Boru / Tank',
+        'panel_levha' => 'Sandviç Panel / Sac Levha / Paletli Yük',
+        'personel_sepeti' => 'Personel Kaldırma Sepeti (F04/F05)',
+        'duzensiz_ozel' => 'Düzensiz / Özel Şekil',
+    ];
+
     public const AGIRLIK_MERKEZI_SECENEKLERI = [
         'simetrik' => 'Simetrik / Merkezde',
+        'sola_kacik' => 'Sola Kaçık / Eksantrik (Sol Uç Ağır)',
+        'saga_kacik' => 'Sağa Kaçık / Eksantrik (Sağ Uç Ağır)',
         'eksantrik' => 'Eksantrik / Kayık (Özel Dengeleme Gerekli)',
         'bilinmiyor' => 'Belirsiz (Deneme Kaldırma ile Doğrulanacak)',
     ];
@@ -234,10 +246,14 @@ class KaldirmaPlani extends Model
         return [
             'ekipman_foto_yolu' => null,
             'yuk_degerlendirme' => [
+                'yuk_sekli' => 'kutu_dikdortgen',
+                'yuk_tarifi' => '',
                 'uzunluk_m' => '',
                 'genislik_m' => '',
                 'yukseklik_m' => '',
                 'agirlik_merkezi' => 'simetrik',
+                'cog_notu' => '',
+                'keskin_kenar' => false,
                 'kaldirma_noktasi_adedi' => 4,
                 'kaldirma_noktasi_durumu' => 'uygun',
                 'alis_yaricapi_m' => '',

@@ -36,6 +36,12 @@ class KaldirmaPlaniSemaUretici
         $sapanAci = (float) ($hesap['sapan']['sapan_acisi_derece'] ?? 45);
         $asiliSepet = ! empty($hesap['asili_sepet_modu']);
         $personelMakinesi = ! empty($hesap['personel_makinesi']);
+        $yukSekli = (string) ($hesap['yuk_sekli'] ?? 'kutu_dikdortgen');
+        $cogDurumu = (string) ($hesap['cog_durumu'] ?? 'simetrik');
+        $keskinKenar = ! empty($hesap['keskin_kenar']);
+        $ek = is_array($veri['ek_veriler'] ?? null) ? $veri['ek_veriler'] : [];
+        $yd = is_array($ek['yuk_degerlendirme'] ?? null) ? $ek['yuk_degerlendirme'] : [];
+        $boyutEtiketi = self::boyutEtiketi($yd);
 
         $renk = match ($hesap['risk_seviyesi']) {
             'kirmizi' => '#b91c1c',
@@ -118,6 +124,10 @@ class KaldirmaPlaniSemaUretici
                 $geo['yukY'],
                 $kolSayisi,
                 $asiliSepet,
+                $yukSekli,
+                $cogDurumu,
+                $keskinKenar,
+                $boyutEtiketi,
                 $renk,
                 $yukMetin,
                 $kapMetin
@@ -129,7 +139,8 @@ class KaldirmaPlaniSemaUretici
             $rY = $zeminY + 22;
             $rStr = number_format($yaricap, 1, ',', '.');
             $out[] = sprintf('<line x1="%d" y1="%d" x2="%d" y2="%d" stroke="#1d4ed8" stroke-width="1.5" stroke-dasharray="4,3"/>', $geo['pivotX'], $zeminY, $geo['pivotX'], $rY + 4);
-            $out[] = sprintf('<line x1="%d" y1="%d" x2="%d" y2="%d" stroke="#1d4ed8" stroke-width="1.5" stroke-dasharray="4,3"/>', $geo['kancaX'], min($zeminY, $geo['yukY'] + 38), $geo['kancaX'], $rY + 4);
+            $rDropStartY = $boyutEtiketi !== null ? min($zeminY, $geo['yukY'] + 49) : min($zeminY, $geo['yukY'] + 38);
+            $out[] = sprintf('<line x1="%d" y1="%d" x2="%d" y2="%d" stroke="#1d4ed8" stroke-width="1.5" stroke-dasharray="4,3"/>', $geo['kancaX'], $rDropStartY, $geo['kancaX'], $rY + 4);
             $out[] = sprintf('<line x1="%d" y1="%d" x2="%d" y2="%d" stroke="#1d4ed8" stroke-width="1.8"/>', $geo['pivotX'], $rY, $geo['kancaX'], $rY);
             $rEtiket = $pdfUyumlu ? "R = {$rStr} m" : "Çalışma Yarıçapı R = {$rStr} m";
             $out[] = sprintf('<text x="%d" y="%d" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="10.5" font-weight="bold" fill="#1d4ed8">%s</text>', (int) round(($geo['pivotX'] + $geo['kancaX']) / 2), $rY - 5, self::esc($rEtiket));
@@ -204,35 +215,217 @@ class KaldirmaPlaniSemaUretici
         $out[] = sprintf('<text x="%d" y="%d" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="8.5" font-weight="bold" fill="#0f172a">%s / %s</text>', $cx, $altY + 14, self::esc($yukMetin), self::esc($kapMetin));
     }
 
-    /** @param array<int, string> $out */
-    private static function cizAsiliYukVeyaSepet(array &$out, int $kancaX, int $yukY, int $kolSayisi, bool $asiliSepet, string $renk, string $yukMetin, string $kapMetin): void
+    /** @param array<string, mixed> $yd */
+    private static function boyutEtiketi(array $yd): ?string
     {
+        $parcalar = [];
+        foreach (['uzunluk_m', 'genislik_m', 'yukseklik_m'] as $k) {
+            if (isset($yd[$k]) && $yd[$k] !== '' && (float) $yd[$k] > 0) {
+                $parcalar[] = number_format((float) $yd[$k], 1, ',', '.');
+            }
+        }
+        if (count($parcalar) === 0) {
+            return null;
+        }
+        if (count($parcalar) === 3) {
+            return sprintf('%s × %s × %s m', $parcalar[0], $parcalar[1], $parcalar[2]);
+        }
+
+        return implode(' × ', $parcalar).' m';
+    }
+
+    /**
+     * Mühendislik Ağırlık Merkezi (COG) siyah-beyaz çeyrek daire + artı nişangah sembolü.
+     *
+     * @param  array<int, string>  $out
+     */
+    private static function cizCogIsaretcisi(array &$out, int $merkezX, int $merkezY, string $cogDurumu): void
+    {
+        $kayma = match ($cogDurumu) {
+            'sola_kacik' => -22,
+            'saga_kacik' => 22,
+            'eksantrik' => -14,
+            default => 0,
+        };
+        $cx = $merkezX + $kayma;
+        $cy = $merkezY;
+        $r = 5.5;
+
+        // Siyah-beyaz klasik COG dairesi (çapraz 2 siyah çeyrek dilim + artı çizgileri)
+        $out[] = sprintf('<circle cx="%d" cy="%d" r="%.1f" fill="#ffffff" stroke="#0f172a" stroke-width="1.2"/>', $cx, $cy, $r);
+        $out[] = sprintf('<path d="M %d %d L %d %.1f A %.1f %.1f 0 0 1 %.1f %d Z" fill="#0f172a"/>', $cx, $cy, $cx, $cy - $r, $r, $r, $cx + $r, $cy);
+        $out[] = sprintf('<path d="M %d %d L %d %.1f A %.1f %.1f 0 0 1 %.1f %d Z" fill="#0f172a"/>', $cx, $cy, $cx, $cy + $r, $r, $r, $cx - $r, $cy);
+        $out[] = sprintf('<line x1="%.1f" y1="%d" x2="%.1f" y2="%d" stroke="#0f172a" stroke-width="0.9"/>', $cx - $r - 2.5, $cy, $cx + $r + 2.5, $cy);
+        $out[] = sprintf('<line x1="%d" y1="%.1f" x2="%d" y2="%.1f" stroke="#0f172a" stroke-width="0.9"/>', $cx, $cy - $r - 2.5, $cx, $cy + $r + 2.5);
+        $out[] = sprintf('<text x="%d" y="%.1f" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="6.8" font-weight="bold" fill="#0f172a">COG</text>', $cx, $cy - $r - 3.5);
+    }
+
+    /** @param array<int, string> $out */
+    private static function cizAsiliYukVeyaSepet(
+        array &$out,
+        int $kancaX,
+        int $yukY,
+        int $kolSayisi,
+        bool $asiliSepet,
+        string $yukSekli,
+        string $cogDurumu,
+        bool $keskinKenar,
+        ?string $boyutEtiketi,
+        string $renk,
+        string $yukMetin,
+        string $kapMetin
+    ): void {
         $kancaY = $yukY - 34;
         $out[] = sprintf('<rect x="%d" y="%d" width="14" height="14" rx="2" fill="#facc15" stroke="#1e293b" stroke-width="1.5"/>', $kancaX - 7, $kancaY);
-        $yukUstY = $asiliSepet ? $yukY - 6 : $yukY;
+        $sepetCizilsin = $asiliSepet || $yukSekli === 'personel_sepeti';
+        $yukUstY = $sepetCizilsin ? $yukY - 6 : $yukY;
 
-        if ($kolSayisi === 1 && ! $asiliSepet) {
+        $sapanGen = match (true) {
+            $sepetCizilsin => 30,
+            $yukSekli === 'celik_kiris_makas' => 44,
+            $yukSekli === 'panel_levha' => 42,
+            $yukSekli === 'silindir_boru_tank' => 34,
+            default => 30,
+        };
+
+        if ($kolSayisi === 1 && ! $sepetCizilsin) {
             $out[] = sprintf('<line x1="%d" y1="%d" x2="%d" y2="%d" stroke="#0f766e" stroke-width="2.2"/>', $kancaX, $kancaY + 14, $kancaX, $yukUstY);
         } else {
-            $out[] = sprintf('<line x1="%d" y1="%d" x2="%d" y2="%d" stroke="#0f766e" stroke-width="2.2"/>', $kancaX, $kancaY + 14, $kancaX - 30, $yukUstY);
-            $out[] = sprintf('<line x1="%d" y1="%d" x2="%d" y2="%d" stroke="#0f766e" stroke-width="2.2"/>', $kancaX, $kancaY + 14, $kancaX + 30, $yukUstY);
-            if ($kolSayisi >= 3 || $asiliSepet) {
-                $out[] = sprintf('<line x1="%d" y1="%d" x2="%d" y2="%d" stroke="#0f766e" stroke-width="1.6" stroke-dasharray="3,2"/>', $kancaX, $kancaY + 14, $kancaX - 12, $yukUstY);
+            $out[] = sprintf('<line x1="%d" y1="%d" x2="%d" y2="%d" stroke="#0f766e" stroke-width="2.2"/>', $kancaX, $kancaY + 14, $kancaX - $sapanGen, $yukUstY);
+            $out[] = sprintf('<line x1="%d" y1="%d" x2="%d" y2="%d" stroke="#0f766e" stroke-width="2.2"/>', $kancaX, $kancaY + 14, $kancaX + $sapanGen, $yukUstY);
+            if ($kolSayisi >= 3 || $sepetCizilsin) {
+                $out[] = sprintf('<line x1="%d" y1="%d" x2="%d" y2="%d" stroke="#0f766e" stroke-width="1.6" stroke-dasharray="3,2"/>', $kancaX, $kancaY + 14, $kancaX - (int) round($sapanGen * 0.42), $yukUstY);
             }
-            if ($kolSayisi >= 4 || $asiliSepet) {
-                $out[] = sprintf('<line x1="%d" y1="%d" x2="%d" y2="%d" stroke="#0f766e" stroke-width="1.6" stroke-dasharray="3,2"/>', $kancaX, $kancaY + 14, $kancaX + 12, $yukUstY);
+            if ($kolSayisi >= 4 || $sepetCizilsin) {
+                $out[] = sprintf('<line x1="%d" y1="%d" x2="%d" y2="%d" stroke="#0f766e" stroke-width="1.6" stroke-dasharray="3,2"/>', $kancaX, $kancaY + 14, $kancaX + (int) round($sapanGen * 0.42), $yukUstY);
             }
         }
 
-        if ($asiliSepet) {
+        if ($sepetCizilsin) {
             self::cizPersonelSepeti($out, $kancaX, $yukY + 46, true, $renk, $yukMetin, $kapMetin);
-        } else {
-            $yukGen = 78;
-            $yukYuk = 36;
-            $out[] = sprintf('<rect x="%d" y="%d" width="%d" height="%d" rx="4" fill="%s" fill-opacity="0.16" stroke="%s" stroke-width="2"/>', $kancaX - ($yukGen / 2), $yukUstY, $yukGen, $yukYuk, $renk, $renk);
-            $out[] = sprintf('<text x="%d" y="%d" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" font-weight="bold" fill="#0f172a">%s</text>', $kancaX, $yukUstY + 16, self::esc($yukMetin));
-            $out[] = sprintf('<text x="%d" y="%d" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="8.5" fill="#475569">Kap: %s</text>', $kancaX, $yukUstY + 29, self::esc($kapMetin));
+
+            return;
         }
+
+        // Keskin kenar işaretliyse sapan temas köşelerine koruyucu turuncu ped çiz
+        if ($keskinKenar) {
+            $out[] = sprintf('<rect x="%d" y="%d" width="9" height="6" rx="1" fill="#f59e0b" stroke="#92400e" stroke-width="1"/>', $kancaX - $sapanGen - 4, $yukUstY - 3);
+            $out[] = sprintf('<rect x="%d" y="%d" width="9" height="6" rx="1" fill="#f59e0b" stroke="#92400e" stroke-width="1"/>', $kancaX + $sapanGen - 5, $yukUstY - 3);
+        }
+
+        $altEtiketY = match ($yukSekli) {
+            'celik_kiris_makas' => self::cizYukCelikKirisMakas($out, $kancaX, $yukUstY, $renk, $yukMetin, $kapMetin),
+            'silindir_boru_tank' => self::cizYukSilindirBoruTank($out, $kancaX, $yukUstY, $renk, $yukMetin, $kapMetin),
+            'panel_levha' => self::cizYukPanelLevha($out, $kancaX, $yukUstY, $renk, $yukMetin, $kapMetin),
+            'duzensiz_ozel' => self::cizYukDuzensizOzel($out, $kancaX, $yukUstY, $renk, $yukMetin, $kapMetin),
+            default => self::cizYukKutuStandart($out, $kancaX, $yukUstY, $renk, $yukMetin, $kapMetin),
+        };
+
+        // Ağırlık Merkezi (COG) sembolü — üst kenar hizasında net okunur
+        self::cizCogIsaretcisi($out, $kancaX, $yukUstY + 1, $cogDurumu);
+
+        // Yük boyut etiketi (U × G × Y) — varsa küçük beyaz kapsülde göster
+        if ($boyutEtiketi !== null) {
+            $out[] = sprintf('<rect x="%d" y="%d" width="98" height="13" rx="2.5" fill="#ffffff" stroke="#64748b" stroke-width="0.8"/>', $kancaX - 49, $altEtiketY + 2);
+            $out[] = sprintf('<text x="%d" y="%d" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="7.5" font-weight="bold" fill="#334155">%s</text>', $kancaX, $altEtiketY + 11, self::esc($boyutEtiketi));
+        }
+    }
+
+    /** @param array<int, string> $out */
+    private static function cizYukKutuStandart(array &$out, int $cx, int $y0, string $renk, string $yukMetin, string $kapMetin): int
+    {
+        $w = 82;
+        $h = 34;
+        $out[] = sprintf('<rect x="%d" y="%d" width="%d" height="%d" rx="4" fill="%s" fill-opacity="0.16" stroke="%s" stroke-width="2"/>', $cx - ($w / 2), $y0, $w, $h, $renk, $renk);
+        // Köşe kaldırma kulakları
+        $out[] = sprintf('<circle cx="%d" cy="%d" r="2.5" fill="#334155"/>', $cx - 30, $y0);
+        $out[] = sprintf('<circle cx="%d" cy="%d" r="2.5" fill="#334155"/>', $cx + 30, $y0);
+        $out[] = sprintf('<text x="%d" y="%d" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="10.5" font-weight="bold" fill="#0f172a">%s</text>', $cx, $y0 + 16, self::esc($yukMetin));
+        $out[] = sprintf('<text x="%d" y="%d" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="8" fill="#475569">Kap: %s</text>', $cx, $y0 + 28, self::esc($kapMetin));
+
+        return $y0 + $h;
+    }
+
+    /** Çelik Kiriş / I-Profil / Çatı Makası (çapraz kafes kiriş). @param array<int, string> $out */
+    private static function cizYukCelikKirisMakas(array &$out, int $cx, int $y0, string $renk, string $yukMetin, string $kapMetin): int
+    {
+        $w = 118;
+        $h = 28;
+        $x0 = $cx - (int) ($w / 2);
+        // Üst & alt çelik başlıklar (I-profil flanşları)
+        $out[] = sprintf('<rect x="%d" y="%d" width="%d" height="5" fill="#334155" stroke="%s" stroke-width="1"/>', $x0, $y0, $w, $renk);
+        $out[] = sprintf('<rect x="%d" y="%d" width="%d" height="5" fill="#334155" stroke="%s" stroke-width="1"/>', $x0, $y0 + $h - 5, $w, $renk);
+        // Kafes gövde & çapraz diyagonaller
+        $out[] = sprintf('<rect x="%d" y="%d" width="%d" height="%d" fill="%s" fill-opacity="0.12" stroke="%s" stroke-width="1.2"/>', $x0 + 2, $y0 + 5, $w - 4, $h - 10, $renk, $renk);
+        for ($i = 0; $i < 6; $i++) {
+            $ax = $x0 + 4 + ($i * 18);
+            $bx = $ax + 18;
+            $out[] = sprintf('<line x1="%d" y1="%d" x2="%d" y2="%d" stroke="#475569" stroke-width="1.2"/>', $ax, $y0 + 5, $bx, $y0 + $h - 5);
+            $out[] = sprintf('<line x1="%d" y1="%d" x2="%d" y2="%d" stroke="#475569" stroke-width="1.2"/>', $bx, $y0 + 5, $ax, $y0 + $h - 5);
+        }
+        $out[] = sprintf('<rect x="%d" y="%d" width="70" height="14" rx="2" fill="#ffffff" fill-opacity="0.9"/>', $cx - 35, $y0 + 7);
+        $out[] = sprintf('<text x="%d" y="%d" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="8.5" font-weight="bold" fill="#0f172a">%s / %s</text>', $cx, $y0 + 17, self::esc($yukMetin), self::esc($kapMetin));
+
+        return $y0 + $h;
+    }
+
+    /** Silindirik Yük / Boru / Tank (yatay silindir + bomba uç kapaklar). @param array<int, string> $out */
+    private static function cizYukSilindirBoruTank(array &$out, int $cx, int $y0, string $renk, string $yukMetin, string $kapMetin): int
+    {
+        $w = 104;
+        $h = 32;
+        $x0 = $cx - (int) ($w / 2);
+        $cy = $y0 + (int) ($h / 2);
+        // Gövde + bombe uç kapaklar
+        $out[] = sprintf('<rect x="%d" y="%d" width="%d" height="%d" rx="14" fill="%s" fill-opacity="0.16" stroke="%s" stroke-width="2"/>', $x0, $y0, $w, $h, $renk, $renk);
+        $out[] = sprintf('<ellipse cx="%d" cy="%d" rx="8" ry="%d" fill="#ffffff" fill-opacity="0.35" stroke="%s" stroke-width="1.3"/>', $x0 + 11, $cy, (int) ($h / 2) - 1, $renk);
+        $out[] = sprintf('<ellipse cx="%d" cy="%d" rx="8" ry="%d" fill="%s" fill-opacity="0.1" stroke="%s" stroke-width="1.3"/>', $x0 + $w - 11, $cy, (int) ($h / 2) - 1, $renk, $renk);
+        // Sapan kuşak bantları
+        $out[] = sprintf('<line x1="%d" y1="%d" x2="%d" y2="%d" stroke="#0f766e" stroke-width="2.2"/>', $cx - 34, $y0, $cx - 34, $y0 + $h);
+        $out[] = sprintf('<line x1="%d" y1="%d" x2="%d" y2="%d" stroke="#0f766e" stroke-width="2.2"/>', $cx + 34, $y0, $cx + 34, $y0 + $h);
+        $out[] = sprintf('<text x="%d" y="%d" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="9.5" font-weight="bold" fill="#0f172a">%s</text>', $cx, $y0 + 15, self::esc($yukMetin));
+        $out[] = sprintf('<text x="%d" y="%d" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="7.8" fill="#475569">Kap: %s</text>', $cx, $y0 + 26, self::esc($kapMetin));
+
+        return $y0 + $h;
+    }
+
+    /** Sandviç Panel / Sac Levha / Paletli Yük (yatay katmanlı istif). @param array<int, string> $out */
+    private static function cizYukPanelLevha(array &$out, int $cx, int $y0, string $renk, string $yukMetin, string $kapMetin): int
+    {
+        $w = 112;
+        $h = 30;
+        $x0 = $cx - (int) ($w / 2);
+        // 4 katmanlı levha istifi + palet altlığı
+        for ($i = 0; $i < 4; $i++) {
+            $ly = $y0 + ($i * 6);
+            $out[] = sprintf('<rect x="%d" y="%d" width="%d" height="5" fill="%s" fill-opacity="0.18" stroke="%s" stroke-width="1.1"/>', $x0, $ly, $w, $renk, $renk);
+        }
+        // Alt ahşap palet blokları
+        $out[] = sprintf('<rect x="%d" y="%d" width="%d" height="5" fill="#92400e" stroke="#451a03" stroke-width="0.9"/>', $x0 + 4, $y0 + 25, $w - 8);
+        $out[] = sprintf('<rect x="%d" y="%d" width="74" height="14" rx="2" fill="#ffffff" fill-opacity="0.92"/>', $cx - 37, $y0 + 6);
+        $out[] = sprintf('<text x="%d" y="%d" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="8.5" font-weight="bold" fill="#0f172a">%s / %s</text>', $cx, $y0 + 16, self::esc($yukMetin), self::esc($kapMetin));
+
+        return $y0 + $h;
+    }
+
+    /** Düzensiz / Özel Şekil (asimetrik çokgen + kesikli zarf). @param array<int, string> $out */
+    private static function cizYukDuzensizOzel(array &$out, int $cx, int $y0, string $renk, string $yukMetin, string $kapMetin): int
+    {
+        $h = 34;
+        $pts = sprintf(
+            '%d,%d %d,%d %d,%d %d,%d %d,%d',
+            $cx - 42, $y0 + 6,
+            $cx - 10, $y0,
+            $cx + 44, $y0 + 4,
+            $cx + 36, $y0 + $h,
+            $cx - 38, $y0 + $h - 2
+        );
+        $out[] = sprintf('<rect x="%d" y="%d" width="90" height="%d" fill="none" stroke="#94a3b8" stroke-width="0.9" stroke-dasharray="3,2"/>', $cx - 45, $y0, $h);
+        $out[] = sprintf('<polygon points="%s" fill="%s" fill-opacity="0.18" stroke="%s" stroke-width="2"/>', $pts, $renk, $renk);
+        $out[] = sprintf('<text x="%d" y="%d" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="10" font-weight="bold" fill="#0f172a">%s</text>', $cx, $y0 + 17, self::esc($yukMetin));
+        $out[] = sprintf('<text x="%d" y="%d" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="7.8" fill="#475569">Özel · %s</text>', $cx, $y0 + 28, self::esc($kapMetin));
+
+        return $y0 + $h;
     }
 
     /**

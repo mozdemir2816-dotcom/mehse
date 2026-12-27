@@ -47,6 +47,15 @@ class KaldirmaPlaniHesaplayici
         };
     }
 
+    /** Alternatif yük şekli anahtarlarını kanonik anahtara normalize eder. */
+    public static function yukSekliNormalize(string $sekil): string
+    {
+        return match ($sekil) {
+            'düzensiz_ozel' => 'duzensiz_ozel',
+            default => $sekil,
+        };
+    }
+
     /** Sapan doluluğunu <= %85 tutacak bir üst standart tek kol WLL sınıfını önerir (örn. "4 t (4.000 kg)"). */
     public static function onerilenWllSinifi(float $toplamYuk, float $katsayi, float $mevcutTekKolWll): ?string
     {
@@ -168,11 +177,13 @@ class KaldirmaPlaniHesaplayici
         $ek = is_array($veri['ek_veriler'] ?? null) ? $veri['ek_veriler'] : [];
         $yd = is_array($ek['yuk_degerlendirme'] ?? null) ? $ek['yuk_degerlendirme'] : [];
         $sepet = is_array($ek['personel_sepeti'] ?? null) ? $ek['personel_sepeti'] : [];
+        $yukSekli = self::yukSekliNormalize((string) ($yd['yuk_sekli'] ?? 'kutu_dikdortgen'));
+        $keskinKenar = ! empty($yd['keskin_kenar']);
         $vincTipi = self::vincTipiNormalize((string) ($veri['vinc_tipi'] ?? 'mobil'));
         $personelMakinesi = in_array($vincTipi, ['sepetli_vinc', 'eklemli_manlift', 'makasli_platform'], true);
-        $personelSepetiAktif = ! empty($sepet['aktif']) || $personelMakinesi;
+        $personelSepetiAktif = ! empty($sepet['aktif']) || $yukSekli === 'personel_sepeti' || $personelMakinesi;
         // Vinç kancasına asılı sepet istisnasında Ek-III %50 derating geçerlidir; EN 280 platformlarda nominal SWL (%100).
-        $asiliSepetModu = ! empty($sepet['aktif']) && ! $personelMakinesi;
+        $asiliSepetModu = (! empty($sepet['aktif']) || $yukSekli === 'personel_sepeti') && ! $personelMakinesi;
 
         $netYuk = max(0.0, (float) ($veri['yuk_agirligi_kg'] ?? 0));
         $dara = max(0.0, (float) ($veri['dara_agirligi_kg'] ?? 0));
@@ -215,8 +226,15 @@ class KaldirmaPlaniHesaplayici
         } elseif ($personelMakinesi) {
             $kritikNedenler[] = 'EN 280 personel yükseltici platform (yüksekte çalışma)';
         }
-        if (($yd['agirlik_merkezi'] ?? 'simetrik') === 'eksantrik') {
-            $kritikNedenler[] = 'Eksantrik / kayık ağırlık merkezi (COG)';
+        $cogDurumu = (string) ($yd['agirlik_merkezi'] ?? 'simetrik');
+        $eksantrikCog = in_array($cogDurumu, ['eksantrik', 'sola_kacik', 'saga_kacik'], true);
+        if ($eksantrikCog) {
+            $yon = match ($cogDurumu) {
+                'sola_kacik' => 'Sola kaçık',
+                'saga_kacik' => 'Sağa kaçık',
+                default => 'Eksantrik / kayık',
+            };
+            $kritikNedenler[] = "{$yon} ağırlık merkezi (COG)";
         }
 
         $kritikEtiketMap = [
@@ -305,10 +323,22 @@ class KaldirmaPlaniHesaplayici
             }
         }
 
-        if (($yd['agirlik_merkezi'] ?? 'simetrik') === 'eksantrik') {
+        if ($eksantrikCog) {
+            $yonMetin = match ($cogDurumu) {
+                'sola_kacik' => 'sola kaçık (sol uç ağır)',
+                'saga_kacik' => 'sağa kaçık (sağ uç ağır)',
+                default => 'eksantrik (kayık)',
+            };
             $uyarilar[] = [
                 'seviye' => 'sari',
-                'mesaj' => 'Yük ağırlık merkezi eksantrik (kayık). Kanca ağırlık merkezinin dikey eksenine hizalanmalı ve deneme kaldırmada (20–30 cm) denge doğrulanmalıdır.',
+                'mesaj' => "Yük ağırlık merkezi {$yonMetin}. Kanca ağırlık merkezinin dikey eksenine hizalanmalı ve deneme kaldırmada (20–30 cm) denge doğrulanmalıdır.",
+            ];
+        }
+
+        if ($keskinKenar) {
+            $uyarilar[] = [
+                'seviye' => 'sari',
+                'mesaj' => 'Keskin kenar işaretli — Sapan koruyucu / köşe pedi zorunludur (EN 1492 / F03).',
             ];
         }
 
@@ -538,6 +568,9 @@ class KaldirmaPlaniHesaplayici
             'personel_sepeti_aktif' => $personelSepetiAktif,
             'personel_makinesi' => $personelMakinesi,
             'asili_sepet_modu' => $asiliSepetModu,
+            'yuk_sekli' => $yukSekli,
+            'keskin_kenar' => $keskinKenar,
+            'cog_durumu' => $cogDurumu,
             'sepet_kapasite_engel' => $sepetKapasiteEngel,
             'sepet_ruzgar_engel' => $sepetRuzgarEngel,
             'sepet_kontroller_etkin' => $sepetKontrollerEtkin,

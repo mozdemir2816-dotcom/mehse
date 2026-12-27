@@ -147,9 +147,21 @@
                     <div style="{{ $kutu }}">
                         <div style="font-weight:700;font-size:.88rem;margin-bottom:.6rem;color:#0f294a">2. Yük, Kapasite, Geometri &amp; Zemin Değerlendirmesi (F06)</div>
                         <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:.6rem">
-                            <div style="grid-column:1/-1">
+                            <div style="grid-column:span 2">
                                 <label style="{{ $etiket }}">Kaldırılacak Yük Tanımı</label>
                                 <input type="text" wire:model.live="yukTanimi" placeholder="Örn. CNC İşleme Merkezi Gövdesi / IPE 300 Çelik Kiriş" style="{{ $girdi }}">
+                            </div>
+                            <div>
+                                <label style="{{ $etiket }}">Yük Şekli / Tipi (2B Şema)</label>
+                                <select wire:model.live="ekVeriler.yuk_degerlendirme.yuk_sekli" style="{{ $girdi }}">
+                                    @foreach (\App\Models\KaldirmaPlani::YUK_SEKILLERI as $k => $ad)
+                                        <option value="{{ $k }}">{{ $ad }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div style="grid-column:1/-1">
+                                <label style="{{ $etiket }}">Şekil / Özel Tarif (Kaldırma Kulağı, Ağırlık Dağılımı vb.)</label>
+                                <input type="text" wire:model.live="ekVeriler.yuk_degerlendirme.yuk_tarifi" placeholder="Örn. 12 m uzunluğunda asimetrik çelik makas, sol uç daha ağır, 2 adet kaldırma kulağı kaynaklı" style="{{ $girdi }}">
                             </div>
                             <div>
                                 <label style="{{ $etiket }}">Net Yük Ağırlığı (kg)</label>
@@ -206,6 +218,16 @@
                                         <option value="{{ $k }}">{{ $ad }}</option>
                                     @endforeach
                                 </select>
+                            </div>
+                            <div style="grid-column:span 2">
+                                <label style="{{ $etiket }}">COG / Kaldırma Noktası Notu (Opsiyonel)</label>
+                                <input type="text" wire:model.live="ekVeriler.yuk_degerlendirme.cog_notu" placeholder="Örn. Sol uçta redüktör mevcut, sol kol kısaltılacak" style="{{ $girdi }}">
+                            </div>
+                            <div style="grid-column:1/-1">
+                                <label style="display:flex;align-items:center;gap:.45rem;font-size:.78rem;font-weight:600;color:{{ ! empty($ekVeriler['yuk_degerlendirme']['keskin_kenar']) ? '#b45309' : 'rgb(51 65 85)' }};cursor:pointer;padding:.38rem .55rem;border-radius:.45rem;background:{{ ! empty($ekVeriler['yuk_degerlendirme']['keskin_kenar']) ? '#fffbeb' : 'rgb(107 114 128 / .04)' }};border:1px solid {{ ! empty($ekVeriler['yuk_degerlendirme']['keskin_kenar']) ? '#fbbf24' : 'rgb(107 114 128 / .2)' }}">
+                                    <input type="checkbox" wire:model.live="ekVeriler.yuk_degerlendirme.keskin_kenar">
+                                    <span>Keskin Kenar Mevcut — Sapan Koruyucu / Köşe Pedi Zorunludur (F03 &amp; F06 PDF'e işlenir)</span>
+                                </label>
                             </div>
                             <div>
                                 <label style="{{ $etiket }}">Kaldırma Noktası / Mapa Adedi</label>

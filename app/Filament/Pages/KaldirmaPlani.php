@@ -197,6 +197,14 @@ class KaldirmaPlani extends Page
 
         if (in_array($this->vincTipi, KaldirmaPlaniModel::PERSONEL_MAKINE_TIPLERI, true)) {
             $this->ekVeriler['personel_sepeti']['aktif'] = true;
+            $this->ekVeriler['yuk_degerlendirme']['yuk_sekli'] = 'personel_sepeti';
+        }
+    }
+
+    public function updatedEkVerilerYukDegerlendirmeYukSekli($value): void
+    {
+        if (KaldirmaPlaniHesaplayici::yukSekliNormalize((string) $value) === 'personel_sepeti') {
+            $this->ekVeriler['personel_sepeti']['aktif'] = true;
         }
     }
 
@@ -939,14 +947,23 @@ class KaldirmaPlani extends Page
             ? mb_substr($fotoYolu, 0, 200)
             : null;
 
+        $yukSekli = KaldirmaPlaniHesaplayici::yukSekliNormalize((string) ($yd['yuk_sekli'] ?? 'kutu_dikdortgen'));
+        if (! array_key_exists($yukSekli, KaldirmaPlaniModel::YUK_SEKILLERI)) {
+            $yukSekli = 'kutu_dikdortgen';
+        }
+
         return [
             'ekipman_foto_yolu' => $fotoYoluTemiz,
             'yuk_degerlendirme' => [
+                'yuk_sekli' => $yukSekli,
+                'yuk_tarifi' => mb_substr(trim((string) ($yd['yuk_tarifi'] ?? '')), 0, 320),
                 'uzunluk_m' => $yd['uzunluk_m'] !== '' && $yd['uzunluk_m'] !== null ? round(max(0, (float) $yd['uzunluk_m']), 2) : '',
                 'genislik_m' => $yd['genislik_m'] !== '' && $yd['genislik_m'] !== null ? round(max(0, (float) $yd['genislik_m']), 2) : '',
                 'yukseklik_m' => $yd['yukseklik_m'] !== '' && $yd['yukseklik_m'] !== null ? round(max(0, (float) $yd['yukseklik_m']), 2) : '',
                 'agirlik_merkezi' => array_key_exists((string) ($yd['agirlik_merkezi'] ?? ''), KaldirmaPlaniModel::AGIRLIK_MERKEZI_SECENEKLERI)
                     ? (string) $yd['agirlik_merkezi'] : 'simetrik',
+                'cog_notu' => mb_substr(trim((string) ($yd['cog_notu'] ?? '')), 0, 160),
+                'keskin_kenar' => ! empty($yd['keskin_kenar']),
                 'kaldirma_noktasi_adedi' => max(1, min(16, (int) ($yd['kaldirma_noktasi_adedi'] ?? 4))),
                 'kaldirma_noktasi_durumu' => ($yd['kaldirma_noktasi_durumu'] ?? 'uygun') === 'ozel_aparat' ? 'ozel_aparat' : 'uygun',
                 'alis_yaricapi_m' => $yd['alis_yaricapi_m'] !== '' && $yd['alis_yaricapi_m'] !== null ? round(max(0, (float) $yd['alis_yaricapi_m']), 2) : '',

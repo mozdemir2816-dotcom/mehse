@@ -82,6 +82,7 @@ class KaldirmaPlaniWordUretici
         $durumAd = KaldirmaPlani::DURUMLAR[$plan->durum] ?? $plan->durum;
         $sinifAd = ($hesap['kaldirma_sinifi'] ?? 'standart') === 'kritik' ? 'KRİTİK KALDIRMA' : 'Standart Kaldırma';
         $iletisimAd = KaldirmaPlani::ILETISIM_YONTEMLERI[$ms['iletisim_yontemi'] ?? ''] ?? 'Telsiz + El İşaretleri';
+        $yukSekliAd = KaldirmaPlani::YUK_SEKILLERI[$yd['yuk_sekli'] ?? 'kutu_dikdortgen'] ?? 'Standart Kutu';
         $cogAd = KaldirmaPlani::AGIRLIK_MERKEZI_SECENEKLERI[$yd['agirlik_merkezi'] ?? 'simetrik'] ?? 'Simetrik';
         $zeminAd = KaldirmaPlani::ZEMIN_TIPLERI[$yd['zemin_tipi'] ?? 'beton'] ?? 'Beton';
 
@@ -160,11 +161,12 @@ class KaldirmaPlaniWordUretici
         $bolumEkle($sec, 'EK F06 — YÜK & KALDIRMA DEĞERLENDİRME FORMU (LIFT EVALUATION)');
         $f06 = $sec->addTable('MehseTablo');
         $f06Satir = [
-            ['Yük Tanımı', $plan->yuk_tanimi ?: '—', 'Yük Boyutları (U×G×Y)', (filled($yd['uzunluk_m'] ?? null) ? $yd['uzunluk_m'].' m' : '—').' × '.(filled($yd['genislik_m'] ?? null) ? $yd['genislik_m'].' m' : '—').' × '.(filled($yd['yukseklik_m'] ?? null) ? $yd['yukseklik_m'].' m' : '—')],
+            ['Yük Tanımı & Şekli', ($plan->yuk_tanimi ?: '—').' · '.$yukSekliAd, 'Yük Boyutları (U×G×Y)', (filled($yd['uzunluk_m'] ?? null) ? number_format((float) $yd['uzunluk_m'], 1, ',', '.').' m' : '—').' × '.(filled($yd['genislik_m'] ?? null) ? number_format((float) $yd['genislik_m'], 1, ',', '.').' m' : '—').' × '.(filled($yd['yukseklik_m'] ?? null) ? number_format((float) $yd['yukseklik_m'], 1, ',', '.').' m' : '—')],
+            ['Şekil / Özel Tarif', ($yd['yuk_tarifi'] ?? '') ?: '—', 'Keskin Kenar / Ped', ! empty($yd['keskin_kenar']) ? 'EVET — Sapan koruyucu / köşe pedi zorunludur' : 'Yok'],
             ['Net Yük / Dara', number_format($hesap['yuk_agirligi_kg'], 0, ',', '.').' kg + '.number_format($hesap['dara_agirligi_kg'], 0, ',', '.').' kg', 'Toplam Brüt Yük', number_format($hesap['toplam_yuk_kg'], 0, ',', '.').' kg'],
             ['Vinç Kapasitesi (Etkin R)', number_format($hesap['vinc_kapasitesi_kg'], 0, ',', '.').' kg', 'Doluluk Oranı', '%'.number_format($hesap['doluluk_orani'], 1, ',', '.').' (Maks. İzinli: %'.(int) $hesap['maks_izinli_doluluk'].')'],
             ['Alış / Bırakış / Etkin R', 'R1='.($yd['alis_yaricapi_m'] ?: $plan->calisma_yaricapi_m).' m · R2='.($yd['birakis_yaricapi_m'] ?: $plan->calisma_yaricapi_m).' m · Etkin R='.number_format((float) $hesap['etkin_yaricap_m'], 1, ',', '.').' m', 'Bom (L) / Yükseklik (H)', 'L='.number_format((float) $plan->bom_uzunlugu_m, 1, ',', '.').' m · H='.number_format((float) $plan->kaldirma_yuksekligi_m, 1, ',', '.').' m'.($hesap['bom_acisi_derece'] !== null ? ' · Açı='.number_format($hesap['bom_acisi_derece'], 1, ',', '.').'°' : '')],
-            ['Ağırlık Merkezi (COG)', $cogAd, 'Kaldırma Noktası', (int) ($yd['kaldirma_noktasi_adedi'] ?? 4).' adet'],
+            ['Ağırlık Merkezi (COG)', $cogAd.(! empty($yd['cog_notu']) ? ' — '.$yd['cog_notu'] : ''), 'Kaldırma Noktası', (int) ($yd['kaldirma_noktasi_adedi'] ?? 4).' adet'],
             ['Zemin Tipi', $zeminAd, 'Takoz / Dağıtıcı Plaka', $yd['takoz_plaka_ebat'] ?: 'Standart vinç takozu'],
             ['Ana Sapan Hesabı', $sapanTipiAd.' · '.($sapan['kol_sayisi'] ?? 2).' kol / '.($sapan['sapan_acisi_derece'] ?? 45).'° (M='.number_format((float) ($sapan['aci_katsayisi'] ?? 1), 1, ',', '.').')', 'Etkin Sapan WLL', number_format((float) ($sapan['etkin_kapasite_kg'] ?? 0), 0, ',', '.').' kg (%'.number_format((float) ($sapan['sapan_doluluk_orani'] ?? 0), 1, ',', '.').')'.(! empty($sapan['onerilen_wll_metin']) ? ' · Öneri: '.$sapan['onerilen_wll_metin'] : '')],
         ];
@@ -264,6 +266,9 @@ class KaldirmaPlaniWordUretici
             $f03->addCell(1600)->addText((string) (($ak['renk_kodu'] ?? '') ?: '—'), $metinFont);
             $f03->addCell(1600)->addText(! empty($ak['vize_tarihi']) ? Carbon::parse((string) $ak['vize_tarihi'])->format('d.m.Y') : '—', $metinFont);
             $f03->addCell(1600)->addText(($ak['durum'] ?? 'uygun') === 'uygun' ? 'Uygun' : 'UYGUN DEĞİL', $etFont);
+        }
+        if (! empty($yd['keskin_kenar'])) {
+            $sec->addText('F03 ZORUNLU AKSESUAR: Yük üzerinde keskin kenar bulunduğundan sapan koruyucu / köşe pedi zorunludur (TS EN 1492).', ['bold' => true, 'size' => 9, 'color' => 'B45309'], ['spaceBefore' => 60]);
         }
 
         // === SAHA ÖN KONTROL LİSTESİ ===

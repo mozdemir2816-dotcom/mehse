@@ -77,6 +77,7 @@
         default => 'YEŞİL',
     };
     $iletisimAd = \App\Models\KaldirmaPlani::ILETISIM_YONTEMLERI[$ms['iletisim_yontemi'] ?? ''] ?? 'Telsiz + El İşaretleri';
+    $yukSekliAd = \App\Models\KaldirmaPlani::YUK_SEKILLERI[$yd['yuk_sekli'] ?? 'kutu_dikdortgen'] ?? 'Standart Kutu';
     $cogAd = \App\Models\KaldirmaPlani::AGIRLIK_MERKEZI_SECENEKLERI[$yd['agirlik_merkezi'] ?? 'simetrik'] ?? 'Simetrik';
     $zeminAd = \App\Models\KaldirmaPlani::ZEMIN_TIPLERI[$yd['zemin_tipi'] ?? 'beton'] ?? 'Beton';
     $toplamSayfa = ! empty($sepet['aktif']) ? 4 : 3;
@@ -211,18 +212,27 @@
 <div class="bolum">F06.1 YÜK ÖZELLİKLERİ, GEOMETRİ VE ZEMİN KOŞULLARI</div>
 <table class="tablo">
     <tr>
-        <td class="et">Yük Tanımı</td>
-        <td style="width:31%">{{ $plan->yuk_tanimi ?: '—' }}</td>
+        <td class="et">Yük Tanımı &amp; Şekli</td>
+        <td style="width:31%">{{ $plan->yuk_tanimi ?: '—' }}<br><strong>Şekil:</strong> {{ $yukSekliAd }}</td>
         <td class="et">Yük Boyutları (U×G×Y)</td>
         <td>
-            {{ filled($yd['uzunluk_m'] ?? null) ? $yd['uzunluk_m'].' m' : '—' }} ×
-            {{ filled($yd['genislik_m'] ?? null) ? $yd['genislik_m'].' m' : '—' }} ×
-            {{ filled($yd['yukseklik_m'] ?? null) ? $yd['yukseklik_m'].' m' : '—' }}
+            {{ filled($yd['uzunluk_m'] ?? null) ? number_format((float) $yd['uzunluk_m'], 1, ',', '.').' m' : '—' }} ×
+            {{ filled($yd['genislik_m'] ?? null) ? number_format((float) $yd['genislik_m'], 1, ',', '.').' m' : '—' }} ×
+            {{ filled($yd['yukseklik_m'] ?? null) ? number_format((float) $yd['yukseklik_m'], 1, ',', '.').' m' : '—' }}
+            @if (! empty($yd['keskin_kenar']))
+                <br><span style="color:#b45309;font-weight:bold">Keskin Kenar: Sapan koruyucu / köşe pedi zorunludur</span>
+            @endif
         </td>
     </tr>
+    @if (! empty($yd['yuk_tarifi']))
+        <tr>
+            <td class="et">Şekil / Özel Tarif</td>
+            <td colspan="3">{{ $yd['yuk_tarifi'] }}</td>
+        </tr>
+    @endif
     <tr>
         <td class="et">Ağırlık Merkezi (COG)</td>
-        <td>{{ $cogAd }}</td>
+        <td>{{ $cogAd }}@if (! empty($yd['cog_notu'])) <br><span style="color:#475569">{{ $yd['cog_notu'] }}</span> @endif</td>
         <td class="et">Kaldırma Noktası / Mapa</td>
         <td>{{ (int) ($yd['kaldirma_noktasi_adedi'] ?? 4) }} adet ({{ ($yd['kaldirma_noktasi_durumu'] ?? 'uygun') === 'ozel_aparat' ? 'Özel Aparat / Travers' : 'Standart Kaldırma Kulağı' }})</td>
     </tr>
@@ -422,6 +432,11 @@
         </tr>
     @endforelse
 </table>
+@if (! empty($yd['keskin_kenar']))
+    <div class="uyari-kutu uyari-sari">
+        <strong>F03 KORUYUCU AKSESUAR ZORUNLULUĞU:</strong> Yük üzerinde keskin kenar bulunduğundan tüm sapan temas noktalarında <strong>sapan koruyucu / köşe pedi zorunludur</strong> (TS EN 1492).
+    </div>
+@endif
 
 <div class="bolum">SAHA ÖN KONTROL LİSTESİ &amp; ÖZEL NOTLAR</div>
 <table class="tablo">
