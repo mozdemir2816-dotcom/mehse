@@ -29,8 +29,15 @@ class KaldirmaPlaniWordUretici
         $vincKontrol = $ek['vinc_kontrol'];
         $ms = $ek['metot_beyani'];
         $sepet = $ek['personel_sepeti'];
-        $kl = $plan->kontrol_listesi ?? [];
-        $imz = $plan->imzalar ?? [];
+        $kl = is_array($plan->kontrol_listesi) ? $plan->kontrol_listesi : [];
+        $imz = array_merge([
+            'operator_ad' => '',
+            'operator_belge' => '',
+            'isaretci_ad' => '',
+            'sorumlu_ad' => '',
+            'igu_ad' => '',
+            'isveren_ad' => '',
+        ], is_array($plan->imzalar) ? $plan->imzalar : []);
         $sapan = $hesap['sapan'] ?? [];
 
         Settings::setOutputEscapingEnabled(true);
@@ -224,9 +231,9 @@ class KaldirmaPlaniWordUretici
         foreach ($satirlar as $ak) {
             $f03->addRow();
             $f03->addCell(1600)->addText(KaldirmaPlani::AKSESUAR_TURLERI[$ak['tur'] ?? ''] ?? (string) ($ak['tur'] ?? '—'), $metinFont);
-            $f03->addCell(1600)->addText((string) ($ak['etiket_no'] ?: '—'), $metinFont);
+            $f03->addCell(1600)->addText((string) (($ak['etiket_no'] ?? '') ?: '—'), $metinFont);
             $f03->addCell(1600)->addText(! empty($ak['wll_kg']) ? number_format((float) $ak['wll_kg'], 0, ',', '.').' kg' : '—', $metinFont);
-            $f03->addCell(1600)->addText((string) ($ak['renk_kodu'] ?: '—'), $metinFont);
+            $f03->addCell(1600)->addText((string) (($ak['renk_kodu'] ?? '') ?: '—'), $metinFont);
             $f03->addCell(1600)->addText(! empty($ak['vize_tarihi']) ? Carbon::parse((string) $ak['vize_tarihi'])->format('d.m.Y') : '—', $metinFont);
             $f03->addCell(1600)->addText(($ak['durum'] ?? 'uygun') === 'uygun' ? 'Uygun' : 'UYGUN DEĞİL', $etFont);
         }

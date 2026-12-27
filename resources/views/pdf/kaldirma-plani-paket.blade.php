@@ -51,8 +51,15 @@
     $belgeHash = $plan->belgeHash();
     $riskSinif = 'r-'.($hesap['risk_seviyesi'] ?? 'yesil');
     $sapan = $hesap['sapan'] ?? [];
-    $kl = $plan->kontrol_listesi ?? [];
-    $imz = $plan->imzalar ?? [];
+    $kl = is_array($plan->kontrol_listesi) ? $plan->kontrol_listesi : [];
+    $imz = array_merge([
+        'operator_ad' => '',
+        'operator_belge' => '',
+        'isaretci_ad' => '',
+        'sorumlu_ad' => '',
+        'igu_ad' => '',
+        'isveren_ad' => '',
+    ], is_array($plan->imzalar) ? $plan->imzalar : []);
     $yd = $ek['yuk_degerlendirme'] ?? [];
     $akListe = $ek['aksesuar_sicili'] ?? [];
     $vincKontrol = $ek['vinc_kontrol'] ?? [];
@@ -371,9 +378,9 @@
     @forelse ($akListe as $ak)
         <tr>
             <td>{{ \App\Models\KaldirmaPlani::AKSESUAR_TURLERI[$ak['tur'] ?? ''] ?? ($ak['tur'] ?? '—') }}</td>
-            <td>{{ $ak['etiket_no'] ?: '—' }}</td>
+            <td>{{ ($ak['etiket_no'] ?? '') ?: '—' }}</td>
             <td>{{ ! empty($ak['wll_kg']) ? number_format((float) $ak['wll_kg'], 0, ',', '.').' kg' : '—' }}</td>
-            <td>{{ $ak['renk_kodu'] ?: '—' }}</td>
+            <td>{{ ($ak['renk_kodu'] ?? '') ?: '—' }}</td>
             <td>{{ ! empty($ak['vize_tarihi']) ? \Illuminate\Support\Carbon::parse($ak['vize_tarihi'])->format('d.m.Y') : '—' }}</td>
             <td class="kl-durum {{ ($ak['durum'] ?? 'uygun') === 'uygun' ? 'ok' : 'no' }}">
                 {{ ($ak['durum'] ?? 'uygun') === 'uygun' ? '✓ Uygun' : '✗ Uygun Değil' }}
