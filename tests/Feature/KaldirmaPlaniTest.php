@@ -7,6 +7,7 @@ use App\Models\Firma;
 use App\Models\IsEkipmani;
 use App\Models\KaldirmaPlani;
 use App\Models\User;
+use App\Support\KaldirmaPlaniGrafikUretici;
 use App\Support\KaldirmaPlaniHesaplayici;
 use App\Support\KaldirmaPlaniSemaUretici;
 use App\Support\KaldirmaPlaniUretici;
@@ -14,6 +15,8 @@ use App\Support\KaldirmaPlaniWordUretici;
 use App\Support\SayfaAileleri;
 use DOMDocument;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use InvalidArgumentException;
 use Livewire\Livewire;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -497,5 +500,181 @@ class KaldirmaPlaniTest extends TestCase
         } finally {
             @unlink($tmp);
         }
+    }
+
+    public function test_personel_makineleri_yuk_diyagrami_interpolasyonu_ve_kaldirma_grafigi_svg(): void
+    {
+        // Lineer interpolasyon kontrolü (8m: 10000 kg, 12m: 6000 kg -> 10m: 8000 kg; 15m -> 0.0 erişim dışı)
+        $diyagram = [
+            ['yaricap_m' => 8, 'kapasite_kg' => 10000],
+            ['yaricap_m' => 12, 'kapasite_kg' => 6000],
+        ];
+        $this->assertSame(8000.0, KaldirmaPlaniHesaplayici::diyagramdanKapasite($diyagram, 10.0));
+        $this->assertSame(0.0, KaldirmaPlaniHesaplayici::diyagramdanKapasite($diyagram, 15.0));
+
+        // Tüm yeni personel makineleri + asılı sepet modu geçerli 2B SVG + Kaldırma Grafiği SVG üretir
+        foreach (['sepetli_vinc', 'eklemli_manlift', 'makasli_platform', 'mobil'] as $tip) {
+            $veri = [
+                'vinc_tipi' => $tip,
+                'yuk_agirligi_kg' => 180,
+                'dara_agirligi_kg' => $tip === 'mobil' ? 400 : 0,
+                'vinc_kapasitesi_kg' => $tip === 'mobil' ? 4000 : 230,
+                'calisma_yaricapi_m' => $tip === 'makasli_platform' ? 1 : 10,
+                'bom_uzunlugu_m' => 18,
+                'kaldirma_yuksekligi_m' => 10,
+                'ek_veriler' => [
+                    'personel_sepeti' => ['aktif' => true],
+                    'yuk_diyagrami' => KaldirmaPlani::VARSAYILAN_YUK_DIYAGRAMLARI[$tip],
+                ],
+            ];
+
+            $dom1 = new DOMDocument;
+            $this->assertTrue($dom1->loadXML(KaldirmaPlaniSemaUretici::svg($veri)), "2B şema XML hatası: {$tip}");
+            $dom2 = new DOMDocument;
+            $this->assertTrue($dom2->loadXML(KaldirmaPlaniGrafikUretici::svg($veri)), "Kaldırma grafiği XML hatası: {$tip}");
+        }
+
+        // EN 280 Sepetli Vinç nominal %100 kapasite kuralını kullanır (180/230 = %78,3 -> onaylanabilir)
+        $firma = Firma::factory()->for($this->uzman)->create();
+        Livewire::test(KaldirmaPlaniSayfasi::class)
+            ->set('firmaId', $firma->id)
+            ->call('personelMakinesiSec', 'sepetli_vinc')
+            ->assertSet('vincTipi', 'sepetli_vinc')
+            ->assertSet('ekVeriler.personel_sepeti.aktif', true)
+            ->set('planAdi', 'Dış Cephe Aydınlatma Bakımı')
+            ->set('durum', 'onaylandi')
+            ->call('kaydet')
+            ->assertNotified('Kaldırma planı kaydedildi');
+
+        $kayit = KaldirmaPlani::where('firma_id', $firma->id)->sole();
+        $this->assertSame('sepetli_vinc', $kayit->vinc_tipi);
+        $this->assertSame('onaylandi', $kayit->durum);
+        $this->assertGreaterThanOrEqual(4, count($kayit->ekVeriler()['yuk_diyagrami']));
+    }
+
+    public function test_f04_f05_f06_otomatik_engel_senkronizasyonu_sepet_tutarsizligi_ve_sapan_ust_sinif_wll(): void
+    {
+        $firma = Firma::factory()->for($this->uzman)->create(['unvan' => 'Denetim Test A.Ş.']);
+
+        // Örnek senaryo: Personel sepeti aktif, net 3500 + dara 350 = 3850 kg / 6000 kg = %64,2 (>%50)
+        // Sapan: 2 kol 45° (M=1.4) x 3000 kg = 4200 kg -> 3850 / 4200 = %91,7 (>%85)
+        $ek = KaldirmaPlani::varsayilanEkVeriler('mobil');
+        $ek['personel_sepeti']['aktif'] = true;
+        $ek['personel_sepeti']['kontroller']['kapasite_elli'] = 'uygun'; // zorla uygun verilse bile kilitlenmeli
+
+        $plan = KaldirmaPlani::create([
+            'firma_id' => $firma->id,
+            'user_id' => $this->uzman->id,
+            'plan_adi' => 'Sepet Engel Senkronizasyon Testi',
+            'plan_tarihi' => now()->toDateString(),
+            'durum' => 'taslak',
+            'vinc_tipi' => 'mobil',
+            'yuk_agirligi_kg' => 3500,
+            'dara_agirligi_kg' => 350,
+            'vinc_kapasitesi_kg' => 6000,
+            'calisma_yaricapi_m' => 10,
+            'bom_uzunlugu_m' => 18,
+            'kaldirma_yuksekligi_m' => 8.0,
+            'sapan_bilgisi' => [
+                'tip' => 'polyester_bez',
+                'kol_sayisi' => 2,
+                'sapan_acisi_derece' => 45,
+                'tek_kol_wll_kg' => 3000,
+                'kilit_mapa_wll_kg' => 3250,
+            ],
+            'ek_veriler' => $ek,
+        ]);
+
+        $hesap = $plan->hesapOzeti();
+        $this->assertSame(64.2, $hesap['doluluk_orani']);
+        $this->assertTrue($hesap['kaldirma_yasak']);
+        $this->assertTrue($hesap['sepet_kapasite_engel']);
+        $this->assertSame('uygun_degil', $hesap['sepet_kontroller_etkin']['kapasite_elli']);
+        $this->assertSame('uygun_degil', $plan->fresh()->ekVeriler()['personel_sepeti']['kontroller']['kapasite_elli']);
+
+        // Sepet + ağır malzeme tutarsızlığı ve >%85 sapan üst sınıf WLL önerisi
+        $mesajlar = implode(' | ', array_column($hesap['uyarilar'], 'mesaj'));
+        $this->assertStringContainsString('Personel sepeti ile aynı anda ağır malzeme yükü kaldırılamaz', $mesajlar);
+        $this->assertSame(91.7, $hesap['sapan']['sapan_doluluk_orani']);
+        $this->assertNotNull($hesap['sapan']['onerilen_wll_metin']);
+        $this->assertStringContainsString('4 t', $hesap['sapan']['onerilen_wll_metin']);
+
+        // H = 8,0 m etiketi (H = 80 m kayması olmadan)
+        $svg = KaldirmaPlaniSemaUretici::svg($plan->toArray(), true);
+        $this->assertStringContainsString('H = 8,0 m', $svg);
+        $this->assertStringNotContainsString('H = 80 m', $svg);
+
+        // Tam Paket PDF ve Word (.docx) F04 ONAYLANAMAZ + F05 ENGEL içerir
+        $paketPdf = KaldirmaPlaniUretici::tamPaketPdfIcerik($plan);
+        $this->assertStringStartsWith('%PDF', $paketPdf);
+
+        $docxBytes = KaldirmaPlaniWordUretici::docxIcerik($plan);
+        $tmp = tempnam(sys_get_temp_dir(), 'kld_engel_docx_');
+        file_put_contents($tmp, $docxBytes);
+        try {
+            $zip = new ZipArchive;
+            $this->assertTrue($zip->open($tmp) === true);
+            $xml = (string) $zip->getFromName('word/document.xml');
+            $zip->close();
+            $this->assertStringContainsString('ONAYLANAMAZ', $xml);
+            $this->assertStringContainsString('UYGUN DEĞİL / ENGEL', $xml);
+            $this->assertStringContainsString('Belirtilmedi / Doldurulmadı', $xml);
+        } finally {
+            @unlink($tmp);
+        }
+    }
+
+    public function test_dinamik_svg_ekipman_tipleri_ve_ekipman_referans_fotografi_pdf_gomme(): void
+    {
+        Storage::fake('public');
+
+        // 5 ekipman tipi için geçerli ve birbirinden farklı 2B SVG üretimi
+        $svgMap = [];
+        foreach (['mobil_vinc', 'hiyap_kamyon_ustu', 'paletli_vinc', 'kule_vinc', 'manlift_platform'] as $tip) {
+            $svg = KaldirmaPlaniSemaUretici::svg([
+                'vinc_tipi' => $tip,
+                'yuk_agirligi_kg' => 1500,
+                'dara_agirligi_kg' => 200,
+                'vinc_kapasitesi_kg' => 5000,
+                'calisma_yaricapi_m' => 10,
+                'bom_uzunlugu_m' => 18,
+                'kaldirma_yuksekligi_m' => 8.0,
+            ]);
+            $dom = new DOMDocument;
+            $this->assertTrue($dom->loadXML($svg), "SVG geçersiz XML: {$tip}");
+            $this->assertStringContainsString('H = 8,0 m', $svg);
+            $svgMap[$tip] = $svg;
+        }
+        $this->assertCount(5, array_unique(array_values($svgMap)));
+        $this->assertStringContainsString('Hiyap L =', $svgMap['hiyap_kamyon_ustu']);
+        $this->assertStringContainsString('Kafes Bom', $svgMap['paletli_vinc']);
+
+        // Gerçek PNG referans fotoğrafı yükleme ve PDF'e gömme
+        $firma = Firma::factory()->for($this->uzman)->create();
+        $pngBytes = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=');
+        $foto = UploadedFile::fake()->createWithContent('vinc-saha.png', $pngBytes);
+
+        Livewire::test(KaldirmaPlaniSayfasi::class)
+            ->set('firmaId', $firma->id)
+            ->set('vincTipi', 'paletli')
+            ->set('planAdi', 'Paletli Vinç Fotoğraflı Plan')
+            ->set('ekipmanFoto', $foto)
+            ->call('kaydet')
+            ->assertNotified('Kaldırma planı kaydedildi');
+
+        $plan = KaldirmaPlani::where('firma_id', $firma->id)->sole();
+        $fotoYol = $plan->ekVeriler()['ekipman_foto_yolu'];
+        $this->assertNotNull($fotoYol);
+        Storage::disk('public')->assertExists($fotoYol);
+        $this->assertStringStartsWith('data:image/png;base64,', (string) KaldirmaPlaniUretici::fotoDataUri($plan));
+
+        // Hem 1 sayfa saha PDF'i hem Tam Paket PDF fotoğraf gömülü şekilde hatasız üretilir
+        $sahaPdf = KaldirmaPlaniUretici::pdfIcerik($plan);
+        $this->assertStringStartsWith('%PDF', $sahaPdf);
+        preg_match_all('/\/Type\s*\/Page\b/', $sahaPdf, $sahaSayfa);
+        $this->assertSame(1, count($sahaSayfa[0]));
+
+        $paketPdf = KaldirmaPlaniUretici::tamPaketPdfIcerik($plan);
+        $this->assertStringStartsWith('%PDF', $paketPdf);
     }
 }

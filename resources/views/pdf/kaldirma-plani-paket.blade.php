@@ -35,6 +35,8 @@
     .ok { color: #15803d; }
     .no { color: #b91c1c; }
     .muaf { color: #64748b; }
+    .eksik { color: #9a3412; font-style: italic; }
+    .engel-damga { margin-top: 5px; padding: 6px 9px; background: #fee2e2; border: 2px solid #b91c1c; color: #991b1b; font-weight: bold; font-size: 8.5px; text-align: center; border-radius: 4px; }
     .imza { margin-top: 7px; }
     .imza td { border: 1px solid #94a3b8; width: 20%; height: 56px; padding: 4px; vertical-align: top; text-align: center; font-size: 7.4px; }
     .imza .rol { font-weight: bold; color: #0f294a; border-bottom: 1px dashed #cbd5e1; padding-bottom: 2px; margin-bottom: 3px; }
@@ -90,8 +92,8 @@
         </td>
         <td class="meta">
             <strong>Belge No:</strong> {{ $belgeNo }}<br>
-            <strong>Plan Tarihi:</strong> {{ $plan->plan_tarihi?->format('d.m.Y') ?? '—' }}<br>
-            <strong>Durum:</strong> {{ $durumAd }} · <strong>Sınıf:</strong> {{ $kaldirmaSinifi === 'kritik' ? 'KRİTİK' : 'Standart' }}
+            <strong>Plan Tarihi:</strong> {{ $plan->plan_tarihi?->format('d.m.Y') ?? 'Belirtilmedi' }}<br>
+            <strong>Durum:</strong> @if ($hesap['kaldirma_yasak'])<span class="no"><strong>ONAYLANAMAZ</strong></span>@else{{ $durumAd }}@endif · <strong>Sınıf:</strong> {{ $kaldirmaSinifi === 'kritik' ? 'KRİTİK' : 'Standart' }}
         </td>
     </tr>
 </table>
@@ -146,22 +148,22 @@
     </tr>
     <tr>
         <td><strong>Atanmış Kişi (Appointed Person)</strong></td>
-        <td>{{ $ms['atanmis_kisi_ad'] ?: ($imz['sorumlu_ad'] ?: '—') }}</td>
+        <td>@if ($ms['atanmis_kisi_ad'] ?: $imz['sorumlu_ad']){{ $ms['atanmis_kisi_ad'] ?: $imz['sorumlu_ad'] }}@else<span class="eksik">Belirtilmedi / Doldurulmadı</span>@endif</td>
         <td>Kaldırma planını hazırlar, vinç/sapan kapasitelerini ve zemin koşullarını doğrular; kritik kaldırma onayını verir.</td>
     </tr>
     <tr>
         <td><strong>Kaldırma Sorumlusu (Lift Supervisor)</strong></td>
-        <td>{{ $imz['sorumlu_ad'] ?: '—' }}</td>
+        <td>@if ($imz['sorumlu_ad']){{ $imz['sorumlu_ad'] }}@else<span class="eksik">Belirtilmedi / Doldurulmadı</span>@endif</td>
         <td>Sahadaki uygulamayı plana birebir uygun yönetir, işbaşı konuşmasını yapar; güvensiz koşulda işi durdurur.</td>
     </tr>
     <tr>
         <td><strong>Vinç Operatörü</strong></td>
-        <td>{{ $imz['operator_ad'] ?: '—' }}@if (! empty($imz['operator_belge'])) ({{ $imz['operator_belge'] }})@endif</td>
+        <td>@if ($imz['operator_ad']){{ $imz['operator_ad'] }}@if (! empty($imz['operator_belge'])) ({{ $imz['operator_belge'] }})@endif @else<span class="eksik">Belirtilmedi / Doldurulmadı</span>@endif</td>
         <td>F02 mekanik/LMI kontrollerini yapar, yalnızca yetkili işaretçinin komutlarına uyar, aşırı yük/rüzgarda durdurur.</td>
     </tr>
     <tr>
         <td><strong>İşaretçi / Sapan Bağlayıcı (Rigger)</strong></td>
-        <td>{{ $imz['isaretci_ad'] ?: '—' }}</td>
+        <td>@if ($imz['isaretci_ad']){{ $imz['isaretci_ad'] }}@else<span class="eksik">Belirtilmedi / Doldurulmadı</span>@endif</td>
         <td>F03 sertifikalı aksesuarları seçer, yükü dengeli bağlar, kılavuz halatları yönetir ve operatörle kesintisiz iletişim kurar.</td>
     </tr>
     <tr>
@@ -281,6 +283,9 @@
             Etkin Sapan WLL: <strong>{{ number_format((float) ($sapan['etkin_kapasite_kg'] ?? 0), 0, ',', '.') }} kg</strong>
             @if (($sapan['etkin_kapasite_kg'] ?? 0) > 0) (%{{ number_format((float) ($sapan['sapan_doluluk_orani'] ?? 0), 1, ',', '.') }})@endif
             @if (($sapan['kilit_mapa_wll_kg'] ?? 0) > 0) · Kilit/Mapa WLL: {{ number_format((float) $sapan['kilit_mapa_wll_kg'], 0, ',', '.') }} kg @endif
+            @if (! empty($sapan['onerilen_wll_metin']))
+                <br><span class="no"><strong>Bir Üst Sınıf Sapan WLL Önerisi:</strong> {{ $sapan['onerilen_wll_metin'] }}</span>
+            @endif
         </td>
     </tr>
 </table>
@@ -291,9 +296,27 @@
     </div>
 @endforeach
 
-<div class="bolum">F06.3 2B YAN KESİT KALDIRMA ŞEMASI — {{ $vincTipiAd }}</div>
-<div class="sema-kutu">
-    <img src="{{ $semaUri }}" alt="2B Kaldırma Şeması">
+<div class="bolum">F06.3 2B YAN KESİT KALDIRMA ŞEMASI &amp; KALDIRMA GRAFİĞİ (YÜK DİYAGRAMI) — {{ $vincTipiAd }}</div>
+<div class="sema-kutu" style="padding:4px 5px">
+    @if (! empty($fotoUri))
+        <table style="width:100%;border-collapse:collapse">
+            <tr>
+                <td style="width:66%;padding:0 4px 0 0;vertical-align:middle;border:0">
+                    <img src="{{ $semaUri }}" alt="2B Kaldırma Şeması" style="width:100%;max-height:172px;height:auto">
+                </td>
+                <td style="width:34%;padding:0 0 0 4px;vertical-align:middle;text-align:center;border-left:1px dashed #cbd5e1">
+                    <div style="font-size:7px;font-weight:bold;color:#0f294a;margin-bottom:3px">Saha / Ekipman Referans Fotoğrafı</div>
+                    <img src="{{ $fotoUri }}" alt="Ekipman Fotoğrafı" style="max-width:100%;max-height:156px;height:auto;border:1px solid #cbd5e1;border-radius:3px">
+                </td>
+            </tr>
+        </table>
+    @else
+        <img src="{{ $semaUri }}" alt="2B Kaldırma Şeması" style="width:94%;max-height:178px;height:auto">
+    @endif
+    @if (! empty($grafikUri))
+        <div style="border-top:1px dashed #cbd5e1;margin:5px 0 4px"></div>
+        <img src="{{ $grafikUri }}" alt="Kaldırma Grafiği / Yük Diyagramı" style="width:94%;max-height:152px;height:auto">
+    @endif
 </div>
 
 <div class="alt-hash">
@@ -329,14 +352,16 @@
     </tr>
     <tr>
         <td>{{ $vincTipiAd }}</td>
-        <td>{{ $plan->vinc_adi ?: '—' }}</td>
-        <td>{{ $plan->vinc_seri_no ?: '—' }}</td>
-        <td>{{ $plan->vinc_vize_tarihi?->format('d.m.Y') ?? 'Belirtilmedi' }}</td>
+        <td>@if ($plan->vinc_adi){{ $plan->vinc_adi }}@else<span class="eksik">Belirtilmedi / Doldurulmadı</span>@endif</td>
+        <td>@if ($plan->vinc_seri_no){{ $plan->vinc_seri_no }}@else<span class="eksik">Belirtilmedi / Doldurulmadı</span>@endif</td>
+        <td>@if ($plan->vinc_vize_tarihi){{ $plan->vinc_vize_tarihi->format('d.m.Y') }}@else<span class="eksik">Belirtilmedi / Doldurulmadı</span>@endif</td>
         <td>
             @if (in_array($plan->vinc_vize_durumu, ['dolmus', 'uygun_degil'], true))
                 <span class="no"><strong>GEÇERSİZ / DOLMUŞ</strong></span>
             @elseif ($plan->vinc_vize_durumu === 'yaklasan')
                 <span style="color:#b45309;font-weight:bold">Vize Yaklaşıyor</span>
+            @elseif (! $plan->vinc_vize_tarihi)
+                <span class="eksik">Doğrulanmadı</span>
             @else
                 <span class="ok"><strong>Geçerli</strong></span>
             @endif
@@ -430,17 +455,17 @@
     <tr>
         <td>
             <div class="rol">Vinç Operatörü</div>
-            {{ $imz['operator_ad'] ?? '........................' }}<br>
+            @if (! empty($imz['operator_ad'])){{ $imz['operator_ad'] }}@else<span class="eksik">Belirtilmedi / Doldurulmadı</span>@endif<br>
             <span style="color:#64748b">{{ ! empty($imz['operator_belge']) ? 'Belge: '.$imz['operator_belge'] : 'İmza' }}</span>
         </td>
         <td>
             <div class="rol">İşaretçi / Sapan Bağlayıcı</div>
-            {{ $imz['isaretci_ad'] ?? '........................' }}<br>
+            @if (! empty($imz['isaretci_ad'])){{ $imz['isaretci_ad'] }}@else<span class="eksik">Belirtilmedi / Doldurulmadı</span>@endif<br>
             <span style="color:#64748b">İmza</span>
         </td>
         <td>
             <div class="rol">Kaldırma Sorumlusu / AP</div>
-            {{ $imz['sorumlu_ad'] ?? '........................' }}<br>
+            @if (! empty($imz['sorumlu_ad'])){{ $imz['sorumlu_ad'] }}@else<span class="eksik">Belirtilmedi / Doldurulmadı</span>@endif<br>
             <span style="color:#64748b">İmza</span>
         </td>
         <td>
@@ -483,23 +508,29 @@
     <strong>YASAL İSTİSNA UYARISI:</strong> Vinç ile personel kaldırma yalnızca iskele, mobil yükseltici platform (manlift) veya başka güvenli erişim yönteminin teknik olarak mümkün olmadığı istisnai durumlarda, İşveren + İGU + Atanmış Kişi ortak yazılı izniyle yapılabilir. Vinç doluluk oranı <strong>%50'yi</strong>, rüzgar hızı <strong>7 m/s'yi</strong> aşamaz.
 </div>
 
+@if ($hesap['kaldirma_yasak'] || ! empty($hesap['sepet_kapasite_engel']))
+    <div class="engel-damga">
+        ONAYLANAMAZ — KALDIRMA YAPILAMAZ (ENGEL MEVCUT): Vinç doluluk oranı %{{ number_format($hesap['doluluk_orani'], 1, ',', '.') }} (&gt; %{{ (int) $hesap['maks_izinli_doluluk'] }}). F04 nihai izin onayı kilitlidir!
+    </div>
+@endif
+
 <div class="bolum">F04 — PERSONEL SEPETİ TEKNİK BİLGİLERİ VE KURTARMA PLANI</div>
 <table class="tablo">
     <tr>
         <td class="et">Sepet Seri / Sertifika No</td>
-        <td style="width:31%">{{ $sepet['sepet_seri_no'] ?: '—' }}</td>
+        <td style="width:31%">@if (! empty($sepet['sepet_seri_no'])){{ $sepet['sepet_seri_no'] }}@else<span class="eksik">Belirtilmedi / Doldurulmadı</span>@endif</td>
         <td class="et">Sepet Darası &amp; Kişi Sayısı</td>
         <td>{{ number_format((float) ($sepet['sepet_agirligi_kg'] ?? 0), 0, ',', '.') }} kg · Maks. {{ (int) ($sepet['kisi_sayisi'] ?? 2) }} personel</td>
     </tr>
     <tr>
         <td class="et">Toplam Yük / Kapasite</td>
-        <td>{{ number_format($hesap['toplam_yuk_kg'], 0, ',', '.') }} kg / {{ number_format($hesap['vinc_kapasitesi_kg'], 0, ',', '.') }} kg (<strong>%{{ number_format($hesap['doluluk_orani'], 1, ',', '.') }}</strong>)</td>
+        <td>{{ number_format($hesap['toplam_yuk_kg'], 0, ',', '.') }} kg / {{ number_format($hesap['vinc_kapasitesi_kg'], 0, ',', '.') }} kg (<strong class="{{ ! empty($hesap['sepet_kapasite_engel']) ? 'no' : '' }}">%{{ number_format($hesap['doluluk_orani'], 1, ',', '.') }}</strong>)</td>
         <td class="et">Rüzgar Hızı (≤ 7 m/s)</td>
         <td>{{ filled($kl['ruzgar_hizi_ms'] ?? null) ? $kl['ruzgar_hizi_ms'].' m/s' : 'Operasyon öncesi ölçülecek' }}</td>
     </tr>
     <tr>
         <td class="et">Acil Kurtarma Planı</td>
-        <td colspan="3">{{ $sepet['kurtarma_plani'] ?: '—' }}</td>
+        <td colspan="3">{{ $sepet['kurtarma_plani'] ?: 'Belirtilmedi / Doldurulmadı' }}</td>
     </tr>
 </table>
 
@@ -508,27 +539,40 @@
     <tr>
         <th style="width:6%">No</th>
         <th>Kontrol Maddesi</th>
-        <th style="width:16%;text-align:center">Durum</th>
+        <th style="width:22%;text-align:center">Durum</th>
     </tr>
-    @php $i = 1; @endphp
+    @php
+        $i = 1;
+        $etkinSepetKontrol = ! empty($hesap['sepet_kontroller_etkin']) ? $hesap['sepet_kontroller_etkin'] : ($sepet['kontroller'] ?? []);
+    @endphp
     @foreach (\App\Models\KaldirmaPlani::SEPET_KONTROL_MADDELERI as $anahtar => $metin)
-        @php $d = ($sepet['kontroller'][$anahtar] ?? 'uygun'); @endphp
+        @php
+            $d = $etkinSepetKontrol[$anahtar] ?? 'uygun';
+            $otomatikEngel = ($anahtar === 'kapasite_elli' && ! empty($hesap['sepet_kapasite_engel']))
+                || ($anahtar === 'ruzgar_yedi' && ! empty($hesap['sepet_ruzgar_engel']));
+        @endphp
         <tr>
             <td style="text-align:center">{{ $i++ }}</td>
             <td>{{ $metin }}</td>
-            <td class="kl-durum {{ $d === 'uygun' ? 'ok' : 'no' }}">{{ $d === 'uygun' ? '✓ Uygun' : '✗ Uygun Değil' }}</td>
+            <td class="kl-durum {{ $d === 'uygun' ? 'ok' : 'no' }}">
+                @if ($otomatikEngel)
+                    ✗ Uygun Değil / ENGEL
+                @else
+                    {{ $d === 'uygun' ? '✓ Uygun' : '✗ Uygun Değil' }}
+                @endif
+            </td>
         </tr>
     @endforeach
 </table>
 
-<div class="bolum">F04 ÖZEL PERSONEL KALDIRMA İZNİ ONAYI</div>
+<div class="bolum">F04 ÖZEL PERSONEL KALDIRMA İZNİ ONAYI @if ($hesap['kaldirma_yasak']) — KİLİTLİ (ONAYLANAMAZ) @endif</div>
 <table class="imza">
     <tr>
         <td><div class="rol">Sepet Görevli Personel 1</div>........................<br><span style="color:#64748b">İmza</span></td>
         <td><div class="rol">Sepet Görevli Personel 2</div>........................<br><span style="color:#64748b">İmza</span></td>
-        <td><div class="rol">Vinç Operatörü</div>{{ $imz['operator_ad'] ?: '........................' }}<br><span style="color:#64748b">İmza</span></td>
-        <td><div class="rol">İSG Uzmanı (İGU)</div>{{ $imz['igu_ad'] ?: '........................' }}<br><span style="color:#64748b">İzin Onayı</span></td>
-        <td><div class="rol">İşveren / Proje Müdürü</div>{{ $imz['isveren_ad'] ?: '........................' }}<br><span style="color:#64748b">Nihai İzin</span></td>
+        <td><div class="rol">Vinç Operatörü</div>@if ($imz['operator_ad']){{ $imz['operator_ad'] }}@else<span class="eksik">Belirtilmedi</span>@endif<br><span style="color:#64748b">İmza</span></td>
+        <td><div class="rol">İSG Uzmanı (İGU)</div>@if ($imz['igu_ad']){{ $imz['igu_ad'] }}@else<span class="eksik">Belirtilmedi</span>@endif<br><span style="color:#64748b">{{ $hesap['kaldirma_yasak'] ? 'ONAYLANAMAZ' : 'İzin Onayı' }}</span></td>
+        <td><div class="rol">İşveren / Proje Müdürü</div>@if ($imz['isveren_ad']){{ $imz['isveren_ad'] }}@else<span class="eksik">Belirtilmedi</span>@endif<br><span style="color:#64748b">{{ $hesap['kaldirma_yasak'] ? 'ONAYLANAMAZ' : 'Nihai İzin' }}</span></td>
     </tr>
 </table>
 

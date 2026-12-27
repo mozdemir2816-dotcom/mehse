@@ -7,6 +7,7 @@ use App\Models\Calisan;
 use App\Models\Firma;
 use App\Models\IsEkipmani;
 use App\Models\KaldirmaPlani as KaldirmaPlaniModel;
+use App\Support\KaldirmaPlaniGrafikUretici;
 use App\Support\KaldirmaPlaniHesaplayici;
 use App\Support\KaldirmaPlaniSemaUretici;
 use App\Support\KaldirmaPlaniUretici;
@@ -19,8 +20,11 @@ use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Support\Enums\Width;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Url;
+use Livewire\WithFileUploads;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use UnitEnum;
 
@@ -34,6 +38,7 @@ use UnitEnum;
 class KaldirmaPlani extends Page
 {
     use SinirliErisim;
+    use WithFileUploads;
 
     protected Width|string|null $maxContentWidth = Width::Full;
 
@@ -127,6 +132,9 @@ class KaldirmaPlani extends Page
 
     public ?int $eklenecekAksesuarId = null;
 
+    /** Saha / ekipman referans fotoğrafı (opsiyonel yükleme). */
+    public $ekipmanFoto = null;
+
     public function mount(): void
     {
         $id = request()->integer('firma') ?: KomutaFirma::baslangic($this->firmalar);
@@ -139,6 +147,160 @@ class KaldirmaPlani extends Page
         KomutaFirma::sec($this->firmaId);
         $this->seciliId = null;
         $this->formuSifirla();
+    }
+
+    public function updatedEkipmanFoto(): void
+    {
+        if (! $this->firma || ! $this->ekipmanFoto) {
+            return;
+        }
+
+        $this->validate([
+            'ekipmanFoto' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
+        ], [
+            'ekipmanFoto.image' => 'Yalnızca geçerli bir görsel dosyası (JPG, PNG, WEBP) yüklenebilir.',
+            'ekipmanFoto.max' => 'Referans fotoğrafı en fazla 4 MB olabilir.',
+        ]);
+
+        $eskiYol = $this->ekVeriler['ekipman_foto_yolu'] ?? null;
+        $ext = strtolower($this->ekipmanFoto->getClientOriginalExtension() ?: 'jpg');
+        if (! in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true)) {
+            $ext = 'jpg';
+        }
+        $dosyaAdi = 'kld-'.$this->firma->id.'-'.now()->format('YmdHis').'-'.Str::random(6).'.'.$ext;
+        $yeniYol = $this->ekipmanFoto->storeAs('kaldirma-plani-foto', $dosyaAdi, 'public');
+
+        if ($eskiYol && is_string($eskiYol) && str_starts_with($eskiYol, 'kaldirma-plani-foto/')) {
+            Storage::disk('public')->delete($eskiYol);
+        }
+
+        $this->ekVeriler['ekipman_foto_yolu'] = $yeniYol;
+        $this->ekipmanFoto = null;
+
+        Notification::make()->title('Referans fotoğrafı eklendi — planı kaydetmeyi unutmayın')->success()->send();
+    }
+
+    public function ekipmanFotoSil(): void
+    {
+        $eskiYol = $this->ekVeriler['ekipman_foto_yolu'] ?? null;
+        if ($eskiYol && is_string($eskiYol) && str_starts_with($eskiYol, 'kaldirma-plani-foto/')) {
+            Storage::disk('public')->delete($eskiYol);
+        }
+        $this->ekVeriler['ekipman_foto_yolu'] = null;
+        $this->ekipmanFoto = null;
+    }
+
+    public function updatedVincTipi(): void
+    {
+        $this->ekVeriler['yuk_diyagrami'] = KaldirmaPlaniModel::VARSAYILAN_YUK_DIYAGRAMLARI[$this->vincTipi]
+            ?? KaldirmaPlaniModel::VARSAYILAN_YUK_DIYAGRAMLARI['mobil'];
+
+        if (in_array($this->vincTipi, KaldirmaPlaniModel::PERSONEL_MAKINE_TIPLERI, true)) {
+            $this->ekVeriler['personel_sepeti']['aktif'] = true;
+        }
+    }
+
+    /** Personel sepeti / adam kaldırma için makine, kapasite, geometri ve yük diyagramını tek tıkla uygular. */
+    public function personelMakinesiSec(string $tip): void
+    {
+        $sablonlar = [
+            'sepetli_vinc' => [
+                'vincTipi' => 'sepetli_vinc',
+                'yukTanimi' => 'Personel Sepeti (2 Personel + El Aleti)',
+                'yukAgirligiKg' => 180,
+                'daraAgirligiKg' => 0,
+                'vincKapasitesiKg' => 230,
+                'calismaYaricapiM' => 12,
+                'bomUzunluguM' => 20,
+                'kaldirmaYuksekligiM' => 16,
+            ],
+            'eklemli_manlift' => [
+                'vincTipi' => 'eklemli_manlift',
+                'yukTanimi' => 'Eklemli Manlift Platformu (2 Personel + Ekipman)',
+                'yukAgirligiKg' => 180,
+                'daraAgirligiKg' => 0,
+                'vincKapasitesiKg' => 230,
+                'calismaYaricapiM' => 8,
+                'bomUzunluguM' => 14,
+                'kaldirmaYuksekligiM' => 12,
+            ],
+            'makasli_platform' => [
+                'vincTipi' => 'makasli_platform',
+                'yukTanimi' => 'Makaslı Platform (2 Personel + Malzeme)',
+                'yukAgirligiKg' => 220,
+                'daraAgirligiKg' => 0,
+                'vincKapasitesiKg' => 320,
+                'calismaYaricapiM' => 1,
+                'bomUzunluguM' => 12,
+                'kaldirmaYuksekligiM' => 10,
+            ],
+            'mobil' => [
+                'vincTipi' => 'mobil',
+                'yukTanimi' => 'Asılı Personel Sepeti (2 Personel + Alet)',
+                'yukAgirligiKg' => 200,
+                'daraAgirligiKg' => 450,
+                'vincKapasitesiKg' => 5500,
+                'calismaYaricapiM' => 14,
+                'bomUzunluguM' => 22,
+                'kaldirmaYuksekligiM' => 14,
+            ],
+        ];
+
+        $s = $sablonlar[$tip] ?? $sablonlar['sepetli_vinc'];
+        $this->vincTipi = $s['vincTipi'];
+        $this->yukTanimi = $s['yukTanimi'];
+        $this->yukAgirligiKg = $s['yukAgirligiKg'];
+        $this->daraAgirligiKg = $s['daraAgirligiKg'];
+        $this->vincKapasitesiKg = $s['vincKapasitesiKg'];
+        $this->calismaYaricapiM = $s['calismaYaricapiM'];
+        $this->bomUzunluguM = $s['bomUzunluguM'];
+        $this->kaldirmaYuksekligiM = $s['kaldirmaYuksekligiM'];
+        $this->bomAcisiDerece = '';
+        $this->ekVeriler['personel_sepeti']['aktif'] = true;
+        $this->ekVeriler['yuk_diyagrami'] = KaldirmaPlaniModel::VARSAYILAN_YUK_DIYAGRAMLARI[$this->vincTipi]
+            ?? KaldirmaPlaniModel::VARSAYILAN_YUK_DIYAGRAMLARI['mobil'];
+    }
+
+    public function diyagramSatirEkle(): void
+    {
+        $liste = is_array($this->ekVeriler['yuk_diyagrami'] ?? null) ? $this->ekVeriler['yuk_diyagrami'] : [];
+        $son = end($liste);
+        $yeniR = is_array($son) ? ((float) ($son['yaricap_m'] ?? 10) + 4) : 10;
+        $yeniK = is_array($son) ? max(100, round(((float) ($son['kapasite_kg'] ?? 2000)) * 0.75, -1)) : 2000;
+        $this->ekVeriler['yuk_diyagrami'][] = ['yaricap_m' => $yeniR, 'kapasite_kg' => $yeniK];
+    }
+
+    public function diyagramSatirSil(int $index): void
+    {
+        if (isset($this->ekVeriler['yuk_diyagrami'][$index])) {
+            unset($this->ekVeriler['yuk_diyagrami'][$index]);
+            $this->ekVeriler['yuk_diyagrami'] = array_values($this->ekVeriler['yuk_diyagrami']);
+        }
+    }
+
+    public function diyagramVarsayilanYukle(): void
+    {
+        $this->ekVeriler['yuk_diyagrami'] = KaldirmaPlaniModel::VARSAYILAN_YUK_DIYAGRAMLARI[$this->vincTipi]
+            ?? KaldirmaPlaniModel::VARSAYILAN_YUK_DIYAGRAMLARI['mobil'];
+    }
+
+    public function grafiktenKapasiteAl(): void
+    {
+        $kap = $this->hesap['diyagram_kapasitesi_kg'] ?? null;
+        if ($kap !== null && $kap > 0) {
+            $this->vincKapasitesiKg = $kap;
+            Notification::make()
+                ->title('Kapasite yük diyagramından güncellendi')
+                ->body(number_format((float) $kap, 0, ',', '.').' kg olarak uygulandı.')
+                ->success()
+                ->send();
+        } else {
+            Notification::make()
+                ->title('Yük diyagramı aralığı dışında')
+                ->body('Çalışma yarıçapı/yüksekliği diyagram sınırlarının dışında olduğu için kapasite çekilemedi.')
+                ->warning()
+                ->send();
+        }
     }
 
     public function updatedIsEkipmaniId(): void
@@ -238,6 +400,12 @@ class KaldirmaPlani extends Page
     public function semaSvg(): string
     {
         return KaldirmaPlaniSemaUretici::svg($this->formVerisi());
+    }
+
+    #[Computed]
+    public function grafikSvg(): string
+    {
+        return KaldirmaPlaniGrafikUretici::svg($this->formVerisi());
     }
 
     public function aksesuarSatirEkle(): void
@@ -379,6 +547,11 @@ class KaldirmaPlani extends Page
 
         if (! $plan) {
             return;
+        }
+
+        $fotoYol = $plan->ek_veriler['ekipman_foto_yolu'] ?? null;
+        if (is_string($fotoYol) && str_starts_with($fotoYol, 'kaldirma-plani-foto/')) {
+            Storage::disk('public')->delete($fotoYol);
         }
 
         $plan->delete();
@@ -556,6 +729,9 @@ class KaldirmaPlani extends Page
     {
         return [
             'vinc_tipi' => $this->vincTipi,
+            'vinc_adi' => $this->vincAdi,
+            'vinc_seri_no' => $this->vincSeriNo,
+            'vinc_vize_tarihi' => $this->vincVizeTarihi,
             'yuk_agirligi_kg' => (float) ($this->yukAgirligiKg ?: 0),
             'dara_agirligi_kg' => (float) ($this->daraAgirligiKg ?: 0),
             'vinc_kapasitesi_kg' => (float) ($this->vincKapasitesiKg ?: 0),
@@ -573,6 +749,7 @@ class KaldirmaPlani extends Page
                 'aksesuar_ekipman_id' => $this->sapanAksesuarId,
             ],
             'kontrol_listesi' => $this->kontrolListesi,
+            'imzalar' => $this->imzalar,
             'ek_veriler' => $this->ekVeriler,
         ];
     }
@@ -608,6 +785,7 @@ class KaldirmaPlani extends Page
         $this->ozelNotlar = '';
         $this->ekVeriler = KaldirmaPlaniModel::varsayilanEkVeriler();
         $this->eklenecekAksesuarId = null;
+        $this->ekipmanFoto = null;
     }
 
     /** @return array<string, mixed> */
@@ -714,7 +892,30 @@ class KaldirmaPlani extends Page
             array_keys(KaldirmaPlaniModel::KRITIK_KRITERLER)
         ));
 
+        $diyagramTemiz = [];
+        $hamDiyagram = is_array($this->ekVeriler['yuk_diyagrami'] ?? null) ? $this->ekVeriler['yuk_diyagrami'] : [];
+        foreach ($hamDiyagram as $n) {
+            if (! is_array($n)) {
+                continue;
+            }
+            $r = round(max(0, (float) ($n['yaricap_m'] ?? 0)), 2);
+            $k = round(max(0, (float) ($n['kapasite_kg'] ?? 0)), 1);
+            if ($r > 0 && $k > 0) {
+                $diyagramTemiz[] = ['yaricap_m' => $r, 'kapasite_kg' => $k];
+            }
+            if (count($diyagramTemiz) >= 16) {
+                break;
+            }
+        }
+        usort($diyagramTemiz, fn (array $a, array $b): int => $a['yaricap_m'] <=> $b['yaricap_m']);
+
+        $fotoYolu = $this->ekVeriler['ekipman_foto_yolu'] ?? null;
+        $fotoYoluTemiz = is_string($fotoYolu) && str_starts_with($fotoYolu, 'kaldirma-plani-foto/') && ! str_contains($fotoYolu, '..')
+            ? mb_substr($fotoYolu, 0, 200)
+            : null;
+
         return [
+            'ekipman_foto_yolu' => $fotoYoluTemiz,
             'yuk_degerlendirme' => [
                 'uzunluk_m' => $yd['uzunluk_m'] !== '' && $yd['uzunluk_m'] !== null ? round(max(0, (float) $yd['uzunluk_m']), 2) : '',
                 'genislik_m' => $yd['genislik_m'] !== '' && $yd['genislik_m'] !== null ? round(max(0, (float) $yd['genislik_m']), 2) : '',
@@ -730,6 +931,9 @@ class KaldirmaPlani extends Page
                 'takoz_plaka_ebat' => mb_substr(trim((string) ($yd['takoz_plaka_ebat'] ?? '')), 0, 140),
                 'kritik_kriterler' => $kritikSecili,
             ],
+            'yuk_diyagrami' => count($diyagramTemiz) > 0
+                ? $diyagramTemiz
+                : (KaldirmaPlaniModel::VARSAYILAN_YUK_DIYAGRAMLARI[$this->vincTipi] ?? KaldirmaPlaniModel::VARSAYILAN_YUK_DIYAGRAMLARI['mobil']),
             'aksesuar_sicili' => $aksesuarTemiz,
             'vinc_kontrol' => $vincKontrolTemiz,
             'metot_beyani' => [
@@ -758,6 +962,10 @@ class KaldirmaPlani extends Page
         $m = mb_strtolower($metin, 'UTF-8');
 
         return match (true) {
+            str_contains($m, 'palet') || str_contains($m, 'crawler') || str_contains($m, 'kafes bom') => 'paletli',
+            str_contains($m, 'makas') || str_contains($m, 'scissor') => 'makasli_platform',
+            str_contains($m, 'manlift') || str_contains($m, 'eklemli') || str_contains($m, 'mewp') => 'eklemli_manlift',
+            str_contains($m, 'sepetli') => 'sepetli_vinc',
             str_contains($m, 'tavan') || str_contains($m, 'köprü') || str_contains($m, 'kopru') || str_contains($m, 'caraskal') => 'koprulu_tavan',
             str_contains($m, 'kule') => 'kule',
             str_contains($m, 'hiyap') || str_contains($m, 'hiab') || str_contains($m, 'araç üstü') => 'hiyap',

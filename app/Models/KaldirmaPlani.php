@@ -47,10 +47,84 @@ class KaldirmaPlani extends Model
 
     public const VINC_TIPLERI = [
         'mobil' => 'Mobil Vinç',
+        'paletli' => 'Paletli Vinç (Kafes Bomlu)',
         'kule' => 'Kule Vinç',
         'koprulu_tavan' => 'Köprülü / Tavan Vinci',
-        'hiyap' => 'Hiyap (Araç Üstü Vinç)',
+        'hiyap' => 'Hiyap (Kamyon Üstü Vinç)',
         'teleskopik' => 'Teleskopik Yükleyici (Manitou)',
+        'sepetli_vinc' => 'Sepetli Vinç (Araç Üstü Platform)',
+        'eklemli_manlift' => 'Eklemli / Teleskopik Manlift (MEWP)',
+        'makasli_platform' => 'Makaslı Platform (Scissor Lift)',
+    ];
+
+    /** Doğrudan insan kaldırmak üzere üretilmiş EN 280 personel yükseltici makineler. */
+    public const PERSONEL_MAKINE_TIPLERI = [
+        'sepetli_vinc',
+        'eklemli_manlift',
+        'makasli_platform',
+    ];
+
+    /** Makine tipine göre örnek Kaldırma Grafiği (Yük Diyagramı: R [m] -> Kapasite [kg]). */
+    public const VARSAYILAN_YUK_DIYAGRAMLARI = [
+        'mobil' => [
+            ['yaricap_m' => 4, 'kapasite_kg' => 25000],
+            ['yaricap_m' => 8, 'kapasite_kg' => 11500],
+            ['yaricap_m' => 12, 'kapasite_kg' => 6800],
+            ['yaricap_m' => 16, 'kapasite_kg' => 4300],
+            ['yaricap_m' => 20, 'kapasite_kg' => 2800],
+            ['yaricap_m' => 24, 'kapasite_kg' => 1800],
+        ],
+        'paletli' => [
+            ['yaricap_m' => 6, 'kapasite_kg' => 45000],
+            ['yaricap_m' => 12, 'kapasite_kg' => 24000],
+            ['yaricap_m' => 18, 'kapasite_kg' => 14500],
+            ['yaricap_m' => 24, 'kapasite_kg' => 9500],
+            ['yaricap_m' => 30, 'kapasite_kg' => 6500],
+        ],
+        'kule' => [
+            ['yaricap_m' => 10, 'kapasite_kg' => 8000],
+            ['yaricap_m' => 20, 'kapasite_kg' => 5200],
+            ['yaricap_m' => 30, 'kapasite_kg' => 3400],
+            ['yaricap_m' => 40, 'kapasite_kg' => 2300],
+            ['yaricap_m' => 50, 'kapasite_kg' => 1500],
+        ],
+        'koprulu_tavan' => [
+            ['yaricap_m' => 2, 'kapasite_kg' => 10000],
+            ['yaricap_m' => 6, 'kapasite_kg' => 10000],
+            ['yaricap_m' => 10, 'kapasite_kg' => 10000],
+            ['yaricap_m' => 14, 'kapasite_kg' => 10000],
+        ],
+        'hiyap' => [
+            ['yaricap_m' => 4, 'kapasite_kg' => 8000],
+            ['yaricap_m' => 8, 'kapasite_kg' => 4200],
+            ['yaricap_m' => 12, 'kapasite_kg' => 2400],
+            ['yaricap_m' => 16, 'kapasite_kg' => 1400],
+        ],
+        'teleskopik' => [
+            ['yaricap_m' => 3, 'kapasite_kg' => 4000],
+            ['yaricap_m' => 6, 'kapasite_kg' => 2500],
+            ['yaricap_m' => 9, 'kapasite_kg' => 1500],
+            ['yaricap_m' => 12, 'kapasite_kg' => 900],
+        ],
+        'sepetli_vinc' => [
+            ['yaricap_m' => 4, 'kapasite_kg' => 300],
+            ['yaricap_m' => 8, 'kapasite_kg' => 280],
+            ['yaricap_m' => 12, 'kapasite_kg' => 230],
+            ['yaricap_m' => 16, 'kapasite_kg' => 180],
+            ['yaricap_m' => 20, 'kapasite_kg' => 120],
+        ],
+        'eklemli_manlift' => [
+            ['yaricap_m' => 2, 'kapasite_kg' => 250],
+            ['yaricap_m' => 5, 'kapasite_kg' => 250],
+            ['yaricap_m' => 8, 'kapasite_kg' => 230],
+            ['yaricap_m' => 11, 'kapasite_kg' => 200],
+        ],
+        'makasli_platform' => [
+            ['yaricap_m' => 4, 'kapasite_kg' => 450],
+            ['yaricap_m' => 8, 'kapasite_kg' => 350],
+            ['yaricap_m' => 10, 'kapasite_kg' => 320],
+            ['yaricap_m' => 12, 'kapasite_kg' => 250],
+        ],
     ];
 
     public const SAPAN_TIPLERI = [
@@ -146,7 +220,7 @@ class KaldirmaPlani extends Model
     ];
 
     /** Varsayılan `ek_veriler` şeması (eski kayıtlar dahil her yerde güvenli). */
-    public static function varsayilanEkVeriler(): array
+    public static function varsayilanEkVeriler(string $vincTipi = 'mobil'): array
     {
         $vincKontrol = [];
         foreach (array_keys(self::VINC_KONTROL_MADDELERI) as $k) {
@@ -158,6 +232,7 @@ class KaldirmaPlani extends Model
         }
 
         return [
+            'ekipman_foto_yolu' => null,
             'yuk_degerlendirme' => [
                 'uzunluk_m' => '',
                 'genislik_m' => '',
@@ -171,6 +246,7 @@ class KaldirmaPlani extends Model
                 'takoz_plaka_ebat' => '100 × 100 × 5 cm çelik / sert ahşap dağıtıcı plaka',
                 'kritik_kriterler' => [],
             ],
+            'yuk_diyagrami' => self::VARSAYILAN_YUK_DIYAGRAMLARI[$vincTipi] ?? self::VARSAYILAN_YUK_DIYAGRAMLARI['mobil'],
             'aksesuar_sicili' => [],
             'vinc_kontrol' => $vincKontrol,
             'metot_beyani' => [
@@ -196,11 +272,15 @@ class KaldirmaPlani extends Model
     /** Kayıtlı `ek_veriler` ile varsayılanları derinlemesine birleştirir. */
     public function ekVeriler(): array
     {
-        $v = self::varsayilanEkVeriler();
+        $v = self::varsayilanEkVeriler((string) ($this->vinc_tipi ?: 'mobil'));
         $m = is_array($this->ek_veriler) ? $this->ek_veriler : [];
 
-        return [
+        $sonuc = [
+            'ekipman_foto_yolu' => is_string($m['ekipman_foto_yolu'] ?? null) && $m['ekipman_foto_yolu'] !== '' ? $m['ekipman_foto_yolu'] : null,
             'yuk_degerlendirme' => array_merge($v['yuk_degerlendirme'], is_array($m['yuk_degerlendirme'] ?? null) ? $m['yuk_degerlendirme'] : []),
+            'yuk_diyagrami' => is_array($m['yuk_diyagrami'] ?? null) && count($m['yuk_diyagrami']) > 0
+                ? array_values($m['yuk_diyagrami'])
+                : $v['yuk_diyagrami'],
             'aksesuar_sicili' => is_array($m['aksesuar_sicili'] ?? null) ? array_values($m['aksesuar_sicili']) : [],
             'vinc_kontrol' => array_merge($v['vinc_kontrol'], is_array($m['vinc_kontrol'] ?? null) ? $m['vinc_kontrol'] : []),
             'metot_beyani' => array_merge($v['metot_beyani'], is_array($m['metot_beyani'] ?? null) ? $m['metot_beyani'] : []),
@@ -215,6 +295,27 @@ class KaldirmaPlani extends Model
                 ]
             ),
         ];
+
+        // Otomatik F05 engel senkronizasyonu: asılı sepet > %50 ise kapasite_elli her zaman uygun_degil
+        $hesap = KaldirmaPlaniHesaplayici::hesapla([
+            'vinc_tipi' => $this->vinc_tipi,
+            'yuk_agirligi_kg' => $this->yuk_agirligi_kg,
+            'dara_agirligi_kg' => $this->dara_agirligi_kg,
+            'vinc_kapasitesi_kg' => $this->vinc_kapasitesi_kg,
+            'calisma_yaricapi_m' => $this->calisma_yaricapi_m,
+            'bom_uzunlugu_m' => $this->bom_uzunlugu_m,
+            'kaldirma_yuksekligi_m' => $this->kaldirma_yuksekligi_m,
+            'bom_acisi_derece' => $this->bom_acisi_derece,
+            'vinc_vize_durumu' => $this->vinc_vize_durumu,
+            'sapan_bilgisi' => $this->sapan_bilgisi ?? [],
+            'kontrol_listesi' => $this->kontrol_listesi ?? [],
+            'ek_veriler' => $sonuc,
+        ]);
+        if (! empty($hesap['sepet_kontroller_etkin'])) {
+            $sonuc['personel_sepeti']['kontroller'] = $hesap['sepet_kontroller_etkin'];
+        }
+
+        return $sonuc;
     }
 
     protected static function booted(): void
@@ -240,6 +341,13 @@ class KaldirmaPlani extends Model
             $plan->kaldirma_sinifi = $hesap['kaldirma_sinifi'];
             $plan->bom_acisi_derece = $hesap['bom_acisi_derece'];
             $plan->sapan_bilgisi = $hesap['sapan'];
+
+            // F05 otomatik engel senkronizasyonu: personel sepetinde kapasite/rüzgar ihlali varsa 'uygun' kaydedilemez
+            if (! empty($hesap['sepet_kontroller_etkin']) && is_array($plan->ek_veriler)) {
+                $ekGuncel = $plan->ek_veriler;
+                $ekGuncel['personel_sepeti']['kontroller'] = $hesap['sepet_kontroller_etkin'];
+                $plan->ek_veriler = $ekGuncel;
+            }
 
             if (! array_key_exists($plan->durum, self::DURUMLAR)) {
                 $plan->durum = 'taslak';

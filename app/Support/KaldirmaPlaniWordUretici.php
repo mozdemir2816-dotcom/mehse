@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\KaldirmaPlani;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use PhpOffice\PhpWord\IOFactory;
 use PhpOffice\PhpWord\PhpWord;
@@ -165,7 +166,7 @@ class KaldirmaPlaniWordUretici
             ['Alış / Bırakış / Etkin R', 'R1='.($yd['alis_yaricapi_m'] ?: $plan->calisma_yaricapi_m).' m · R2='.($yd['birakis_yaricapi_m'] ?: $plan->calisma_yaricapi_m).' m · Etkin R='.number_format((float) $hesap['etkin_yaricap_m'], 1, ',', '.').' m', 'Bom (L) / Yükseklik (H)', 'L='.number_format((float) $plan->bom_uzunlugu_m, 1, ',', '.').' m · H='.number_format((float) $plan->kaldirma_yuksekligi_m, 1, ',', '.').' m'.($hesap['bom_acisi_derece'] !== null ? ' · Açı='.number_format($hesap['bom_acisi_derece'], 1, ',', '.').'°' : '')],
             ['Ağırlık Merkezi (COG)', $cogAd, 'Kaldırma Noktası', (int) ($yd['kaldirma_noktasi_adedi'] ?? 4).' adet'],
             ['Zemin Tipi', $zeminAd, 'Takoz / Dağıtıcı Plaka', $yd['takoz_plaka_ebat'] ?: 'Standart vinç takozu'],
-            ['Ana Sapan Hesabı', $sapanTipiAd.' · '.($sapan['kol_sayisi'] ?? 2).' kol / '.($sapan['sapan_acisi_derece'] ?? 45).'° (M='.number_format((float) ($sapan['aci_katsayisi'] ?? 1), 1, ',', '.').')', 'Etkin Sapan WLL', number_format((float) ($sapan['etkin_kapasite_kg'] ?? 0), 0, ',', '.').' kg (%'.number_format((float) ($sapan['sapan_doluluk_orani'] ?? 0), 1, ',', '.').')'],
+            ['Ana Sapan Hesabı', $sapanTipiAd.' · '.($sapan['kol_sayisi'] ?? 2).' kol / '.($sapan['sapan_acisi_derece'] ?? 45).'° (M='.number_format((float) ($sapan['aci_katsayisi'] ?? 1), 1, ',', '.').')', 'Etkin Sapan WLL', number_format((float) ($sapan['etkin_kapasite_kg'] ?? 0), 0, ',', '.').' kg (%'.number_format((float) ($sapan['sapan_doluluk_orani'] ?? 0), 1, ',', '.').')'.(! empty($sapan['onerilen_wll_metin']) ? ' · Öneri: '.$sapan['onerilen_wll_metin'] : '')],
         ];
         foreach ($f06Satir as [$k1, $v1, $k2, $v2]) {
             $f06->addRow();
@@ -186,6 +187,23 @@ class KaldirmaPlaniWordUretici
             );
         }
 
+        // Yük Diyagramı (Load Chart) tablosu
+        $diyagram = is_array($ek['yuk_diyagrami'] ?? null) ? $ek['yuk_diyagrami'] : [];
+        if (count($diyagram) > 0) {
+            $sec->addText('Kaldırma Grafiği / Yük Diyagramı Değerleri ('.($plan->vinc_tipi === 'makasli_platform' ? 'Yükseklik H → Kapasite' : 'Yarıçap R → Kapasite').'):', $etFont, ['spaceBefore' => 90, 'spaceAfter' => 40]);
+            $dgT = $sec->addTable('MehseTablo');
+            $dgT->addRow();
+            $dgT->addCell(2400, ['bgColor' => $acikGri])->addText($plan->vinc_tipi === 'makasli_platform' ? 'Yükseklik H (m)' : 'Yarıçap R (m)', $thFont);
+            foreach ($diyagram as $n) {
+                $dgT->addCell(1200, ['bgColor' => $acikGri])->addText(number_format((float) ($n['yaricap_m'] ?? 0), 1, ',', '.').' m', $thFont, ['alignment' => Jc::CENTER]);
+            }
+            $dgT->addRow();
+            $dgT->addCell(2400, ['bgColor' => $acikGri])->addText('Kapasite (kg)', $thFont);
+            foreach ($diyagram as $n) {
+                $dgT->addCell(1200)->addText(number_format((float) ($n['kapasite_kg'] ?? 0), 0, ',', '.').' kg', $metinFont, ['alignment' => Jc::CENTER]);
+            }
+        }
+
         // === EK F01: VİNÇ MUAYENE ÖZETİ ===
         $bolumEkle($sec, 'EK F01 — VİNÇ VE PERİYODİK MUAYENE ÖZETİ');
         $f01 = $sec->addTable('MehseTablo');
@@ -195,10 +213,20 @@ class KaldirmaPlaniWordUretici
         }
         $f01->addRow();
         $f01->addCell(1920)->addText($vincTipiAd, $metinFont);
-        $f01->addCell(1920)->addText((string) ($plan->vinc_adi ?: '—'), $metinFont);
-        $f01->addCell(1920)->addText((string) ($plan->vinc_seri_no ?: '—'), $metinFont);
-        $f01->addCell(1920)->addText($plan->vinc_vize_tarihi?->format('d.m.Y') ?? 'Belirtilmedi', $metinFont);
-        $f01->addCell(1920)->addText(in_array($plan->vinc_vize_durumu, ['dolmus', 'uygun_degil'], true) ? 'GEÇERSİZ / DOLMUŞ' : ($plan->vinc_vize_durumu === 'yaklasan' ? 'Yaklaşıyor' : 'Geçerli'), $etFont);
+        $f01->addCell(1920)->addText((string) ($plan->vinc_adi ?: 'Belirtilmedi / Doldurulmadı'), $metinFont);
+        $f01->addCell(1920)->addText((string) ($plan->vinc_seri_no ?: 'Belirtilmedi / Doldurulmadı'), $metinFont);
+        $f01->addCell(1920)->addText($plan->vinc_vize_tarihi?->format('d.m.Y') ?? 'Belirtilmedi / Doldurulmadı', $metinFont);
+        $f01->addCell(1920)->addText(in_array($plan->vinc_vize_durumu, ['dolmus', 'uygun_degil'], true) ? 'GEÇERSİZ / DOLMUŞ' : ($plan->vinc_vize_durumu === 'yaklasan' ? 'Yaklaşıyor' : ($plan->vinc_vize_tarihi ? 'Geçerli' : 'Doğrulanmadı')), $etFont);
+
+        $fotoYol = $ek['ekipman_foto_yolu'] ?? null;
+        if (is_string($fotoYol) && str_starts_with($fotoYol, 'kaldirma-plani-foto/') && Storage::disk('public')->exists($fotoYol)) {
+            $tamYol = Storage::disk('public')->path($fotoYol);
+            $ext = strtolower(pathinfo($tamYol, PATHINFO_EXTENSION));
+            if (in_array($ext, ['jpg', 'jpeg', 'png'], true) && is_file($tamYol)) {
+                $sec->addText('Saha / Ekipman Referans Fotoğrafı:', $etFont, ['spaceBefore' => 80, 'spaceAfter' => 40]);
+                $sec->addImage($tamYol, ['width' => 230, 'alignment' => Jc::CENTER]);
+            }
+        }
 
         // === EK F02: VİNÇ KONTROL LİSTESİ ===
         $bolumEkle($sec, 'EK F02 — VİNÇ OPERASYON ÖNCESİ MEKANİK & EMNİYET KONTROL LİSTESİ');
@@ -252,14 +280,23 @@ class KaldirmaPlaniWordUretici
         if (! empty($sepet['aktif'])) {
             $sec->addPageBreak();
             $bolumEkle($sec, 'EK F04 & F05 — PERSONEL SEPETİ (MAN BASKET) İZNİ VE KONTROL LİSTESİ');
-            $sec->addText('Sepet Seri No: '.($sepet['sepet_seri_no'] ?: '—').' · Sepet Ağırlığı: '.number_format((float) ($sepet['sepet_agirligi_kg'] ?? 0), 0, ',', '.').' kg · Maks. Kişi: '.(int) ($sepet['kisi_sayisi'] ?? 2), $etFont, ['spaceBefore' => 80]);
-            $sec->addText('Kurtarma Planı: '.($sepet['kurtarma_plani'] ?: '—'), $metinFont, ['spaceAfter' => 80]);
+            if ($hesap['kaldirma_yasak'] || ! empty($hesap['sepet_kapasite_engel'])) {
+                $sec->addText(
+                    'ONAYLANAMAZ — KALDIRMA YAPILAMAZ (ENGEL MEVCUT): Doluluk oranı %'.number_format($hesap['doluluk_orani'], 1, ',', '.').' (> %'.(int) $hesap['maks_izinli_doluluk'].'). F04 nihai onayı kilitlidir!',
+                    ['bold' => true, 'size' => 10, 'color' => 'B91C1C'],
+                    ['spaceBefore' => 80, 'spaceAfter' => 60]
+                );
+            }
+            $sec->addText('Sepet Seri No: '.($sepet['sepet_seri_no'] ?: 'Belirtilmedi / Doldurulmadı').' · Sepet Ağırlığı: '.number_format((float) ($sepet['sepet_agirligi_kg'] ?? 0), 0, ',', '.').' kg · Maks. Kişi: '.(int) ($sepet['kisi_sayisi'] ?? 2), $etFont, ['spaceBefore' => 80]);
+            $sec->addText('Kurtarma Planı: '.($sepet['kurtarma_plani'] ?: 'Belirtilmedi / Doldurulmadı'), $metinFont, ['spaceAfter' => 80]);
+            $etkinSepet = ! empty($hesap['sepet_kontroller_etkin']) ? $hesap['sepet_kontroller_etkin'] : ($sepet['kontroller'] ?? []);
             $f05 = $sec->addTable('MehseTablo');
             foreach (KaldirmaPlani::SEPET_KONTROL_MADDELERI as $k => $metin) {
-                $d = $sepet['kontroller'][$k] ?? 'uygun';
+                $d = $etkinSepet[$k] ?? 'uygun';
+                $engel = ($k === 'kapasite_elli' && ! empty($hesap['sepet_kapasite_engel'])) || ($k === 'ruzgar_yedi' && ! empty($hesap['sepet_ruzgar_engel']));
                 $f05->addRow();
-                $f05->addCell(8000)->addText($metin, $metinFont);
-                $f05->addCell(1600)->addText($d === 'uygun' ? 'Uygun' : 'UYGUN DEĞİL', ['bold' => true, 'size' => 9, 'color' => $d === 'uygun' ? '15803D' : 'B91C1C']);
+                $f05->addCell(7800)->addText($metin, $metinFont);
+                $f05->addCell(1800)->addText($engel ? 'UYGUN DEĞİL / ENGEL' : ($d === 'uygun' ? 'Uygun' : 'UYGUN DEĞİL'), ['bold' => true, 'size' => 9, 'color' => $d === 'uygun' ? '15803D' : 'B91C1C']);
             }
         }
 

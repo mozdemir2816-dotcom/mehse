@@ -32,6 +32,7 @@
     .ok { color: #15803d; }
     .no { color: #b91c1c; }
     .muaf { color: #64748b; }
+    .eksik { color: #9a3412; font-style: italic; }
     .imza { margin-top: 6px; }
     .imza td { border: 1px solid #94a3b8; width: 20%; height: 54px; padding: 4px; vertical-align: top; text-align: center; font-size: 7.3px; }
     .imza .rol { font-weight: bold; color: #0f294a; border-bottom: 1px dashed #cbd5e1; padding-bottom: 2px; margin-bottom: 3px; }
@@ -71,7 +72,13 @@
         <td class="meta">
             <strong>Belge No:</strong> {{ $belgeNo }}<br>
             <strong>Plan Tarihi:</strong> {{ $plan->plan_tarihi?->format('d.m.Y') ?? '—' }}<br>
-            <strong>Durum:</strong> {{ $durumAd }} · <strong>Sınıf:</strong> {{ $kaldirmaSinifi === 'kritik' ? 'KRİTİK' : 'Standart' }}
+            <strong>Durum:</strong>
+            @if ($hesap['kaldirma_yasak'])
+                <span class="no"><strong>ONAYLANAMAZ (ENGEL)</strong></span>
+            @else
+                {{ $durumAd }}
+            @endif
+            · <strong>Sınıf:</strong> {{ $kaldirmaSinifi === 'kritik' ? 'KRİTİK' : 'Standart' }}
         </td>
     </tr>
 </table>
@@ -92,11 +99,11 @@
     </tr>
     <tr>
         <td class="et">Vinç Tipi / Adı</td>
-        <td>{{ $vincTipiAd }}@if ($plan->vinc_adi) — {{ $plan->vinc_adi }}@endif</td>
+        <td>{{ $vincTipiAd }} — @if ($plan->vinc_adi){{ $plan->vinc_adi }}@else<span class="eksik">Belirtilmedi / Doldurulmadı</span>@endif</td>
         <td class="et">Seri No / Vize</td>
         <td>
-            {{ $plan->vinc_seri_no ?: '—' }} ·
-            Vize: {{ $plan->vinc_vize_tarihi?->format('d.m.Y') ?? 'Belirtilmedi' }}
+            @if ($plan->vinc_seri_no){{ $plan->vinc_seri_no }}@else<span class="eksik">Belirtilmedi</span>@endif ·
+            Vize: @if ($plan->vinc_vize_tarihi){{ $plan->vinc_vize_tarihi->format('d.m.Y') }}@else<span class="eksik">Belirtilmedi / Doldurulmadı</span>@endif
             @if (in_array($plan->vinc_vize_durumu, ['dolmus', 'uygun_degil'], true))
                 <span class="no">(GEÇERSİZ!)</span>
             @endif
@@ -140,6 +147,9 @@
                 · Etkin WLL: <strong>{{ number_format((float) $sapan['etkin_kapasite_kg'], 0, ',', '.') }} kg</strong>
                 (%{{ number_format((float) ($sapan['sapan_doluluk_orani'] ?? 0), 1, ',', '.') }})
             @endif
+            @if (! empty($sapan['onerilen_wll_metin']))
+                <br><span class="no"><strong>Üst Sınıf Öneri:</strong> {{ $sapan['onerilen_wll_metin'] }}</span>
+            @endif
         </td>
     </tr>
 </table>
@@ -150,9 +160,23 @@
     </div>
 @endforeach
 
-<div class="bolum">3. 2B YAN KESİT KALDIRMA ŞEMASI — {{ $vincTipiAd }}</div>
+<div class="bolum">3. 2B YAN KESİT KALDIRMA ŞEMASI — {{ $vincTipiAd }} @if (! empty($fotoUri)) &amp; SAHA REFERANS FOTOĞRAFI @endif</div>
 <div class="sema-kutu">
-    <img src="{{ $semaUri }}" alt="2B Kaldırma Şeması">
+    @if (! empty($fotoUri))
+        <table style="width:100%;border-collapse:collapse">
+            <tr>
+                <td style="width:68%;padding:0 4px 0 0;vertical-align:middle;border:0">
+                    <img src="{{ $semaUri }}" alt="2B Kaldırma Şeması" style="width:100%;max-height:185px;height:auto">
+                </td>
+                <td style="width:32%;padding:0 0 0 4px;vertical-align:middle;text-align:center;border-left:1px dashed #cbd5e1">
+                    <div style="font-size:7px;font-weight:bold;color:#0f294a;margin-bottom:3px">Saha / Ekipman Referans Fotoğrafı</div>
+                    <img src="{{ $fotoUri }}" alt="Ekipman Fotoğrafı" style="max-width:100%;max-height:168px;height:auto;border:1px solid #cbd5e1;border-radius:3px">
+                </td>
+            </tr>
+        </table>
+    @else
+        <img src="{{ $semaUri }}" alt="2B Kaldırma Şeması">
+    @endif
 </div>
 
 <div class="bolum">4. SAHA ÖN KONTROL LİSTESİ (Rüzgar Hızı: {{ filled($kl['ruzgar_hizi_ms'] ?? null) ? $kl['ruzgar_hizi_ms'].' m/s' : 'Ölçülmedi' }})</div>
@@ -190,17 +214,17 @@
     <tr>
         <td>
             <div class="rol">Vinç Operatörü</div>
-            {{ $imz['operator_ad'] ?? '........................' }}<br>
+            @if (! empty($imz['operator_ad'])){{ $imz['operator_ad'] }}@else<span class="eksik">Belirtilmedi / Doldurulmadı</span>@endif<br>
             <span style="color:#64748b">{{ ! empty($imz['operator_belge']) ? 'Belge: '.$imz['operator_belge'] : 'İmza' }}</span>
         </td>
         <td>
             <div class="rol">İşaretçi / Sapan Bağlayıcı</div>
-            {{ $imz['isaretci_ad'] ?? '........................' }}<br>
+            @if (! empty($imz['isaretci_ad'])){{ $imz['isaretci_ad'] }}@else<span class="eksik">Belirtilmedi / Doldurulmadı</span>@endif<br>
             <span style="color:#64748b">İmza</span>
         </td>
         <td>
             <div class="rol">Kaldırma Sorumlusu</div>
-            {{ $imz['sorumlu_ad'] ?? '........................' }}<br>
+            @if (! empty($imz['sorumlu_ad'])){{ $imz['sorumlu_ad'] }}@else<span class="eksik">Belirtilmedi / Doldurulmadı</span>@endif<br>
             <span style="color:#64748b">İmza</span>
         </td>
         <td>

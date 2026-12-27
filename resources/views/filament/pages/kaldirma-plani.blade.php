@@ -89,12 +89,21 @@
                                 </select>
                             </div>
                             <div>
-                                <label style="{{ $etiket }}">Vinç Tipi</label>
+                                <label style="{{ $etiket }}">Vinç / İş Makinesi Tipi</label>
                                 <select wire:model.live="vincTipi" style="{{ $girdi }}">
                                     @foreach (\App\Models\KaldirmaPlani::VINC_TIPLERI as $k => $ad)
                                         <option value="{{ $k }}">{{ $ad }}</option>
                                     @endforeach
                                 </select>
+                            </div>
+                            <div style="grid-column:1/-1;padding:.45rem .6rem;border-radius:.45rem;background:rgb(15 41 74 / .04);border:1px dashed rgb(15 41 74 / .22);display:flex;align-items:center;justify-content:space-between;gap:.45rem;flex-wrap:wrap">
+                                <span style="font-size:.73rem;font-weight:700;color:#0f294a">Adam Kaldırma / Personel Sepeti Hızlı Şablon:</span>
+                                <div style="display:flex;gap:.3rem;flex-wrap:wrap">
+                                    <button type="button" wire:click="personelMakinesiSec('sepetli_vinc')" style="{{ $btn }};font-size:.72rem;border-color:#0284c7;color:#0369a1">Sepetli Vinç</button>
+                                    <button type="button" wire:click="personelMakinesiSec('eklemli_manlift')" style="{{ $btn }};font-size:.72rem;border-color:#ea580c;color:#c2410c">Eklemli Manlift</button>
+                                    <button type="button" wire:click="personelMakinesiSec('makasli_platform')" style="{{ $btn }};font-size:.72rem;border-color:#ca8a04;color:#a16207">Makaslı Platform</button>
+                                    <button type="button" wire:click="personelMakinesiSec('mobil')" style="{{ $btn }};font-size:.72rem;border-color:#b91c1c;color:#b91c1c">Vinç + Asılı Sepet (≤%50)</button>
+                                </div>
                             </div>
                             <div>
                                 <label style="{{ $etiket }}">Vinç Adı / Marka-Model</label>
@@ -117,6 +126,19 @@
                                         </option>
                                     @endforeach
                                 </select>
+                            </div>
+                            <div style="grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex-wrap:wrap;padding:.45rem .6rem;border-radius:.45rem;border:1px solid rgb(107 114 128 / .25);background:rgb(107 114 128 / .03)">
+                                <div style="flex:1;min-width:210px">
+                                    <label style="{{ $etiket }}">Saha / Ekipman Referans Fotoğrafı (Opsiyonel · JPG/PNG/WEBP, maks. 4 MB)</label>
+                                    <input type="file" wire:model="ekipmanFoto" accept="image/jpeg,image/png,image/webp" style="font-size:.76rem">
+                                    @error('ekipmanFoto')<div style="color:#b91c1c;font-size:.72rem;margin-top:.2rem">{{ $message }}</div>@enderror
+                                </div>
+                                @if (! empty($ekVeriler['ekipman_foto_yolu']))
+                                    <div style="display:flex;align-items:center;gap:.5rem">
+                                        <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($ekVeriler['ekipman_foto_yolu']) }}" alt="Ekipman Fotoğrafı" style="height:46px;width:68px;object-fit:cover;border-radius:.35rem;border:1px solid rgb(107 114 128 / .35)">
+                                        <button type="button" wire:click="ekipmanFotoSil" style="{{ $btn }};color:#b91c1c;font-size:.72rem">Fotoğrafı Kaldır</button>
+                                    </div>
+                                @endif
                             </div>
                         </div>
                     </div>
@@ -204,6 +226,38 @@
                         </div>
 
                         <div style="margin-top:.65rem;padding-top:.6rem;border-top:1px dashed rgb(107 114 128 / .25)">
+                            <div style="display:flex;justify-content:space-between;align-items:center;gap:.45rem;flex-wrap:wrap;margin-bottom:.4rem">
+                                <div style="font-size:.75rem;font-weight:700;color:#0f294a">
+                                    Kaldırma Grafiği / Yük Diyagramı ({{ $vincTipi === 'makasli_platform' ? 'Yükseklik H → Kapasite' : 'Yarıçap R → Kapasite' }})
+                                </div>
+                                <div style="display:flex;gap:.3rem;flex-wrap:wrap">
+                                    <button type="button" wire:click="grafiktenKapasiteAl" style="{{ $btn }};font-size:.72rem;border-color:#15803d;color:#15803d;font-weight:600">Grafikten Kapasiteyi Al</button>
+                                    <button type="button" wire:click="diyagramVarsayilanYukle" style="{{ $btn }};font-size:.72rem">Makine Varsayılanı</button>
+                                    <button type="button" wire:click="diyagramSatirEkle" style="{{ $btn }};font-size:.72rem">+ Nokta</button>
+                                </div>
+                            </div>
+                            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:.35rem">
+                                @foreach ($ekVeriler['yuk_diyagrami'] ?? [] as $dIdx => $dn)
+                                    <div wire:key="dg-{{ $dIdx }}" style="display:flex;gap:.25rem;align-items:center;padding:.25rem .35rem;border-radius:.38rem;background:rgb(107 114 128 / .05)">
+                                        <input type="number" step="0.5" min="0.5" wire:model.live="ekVeriler.yuk_diyagrami.{{ $dIdx }}.yaricap_m" title="{{ $vincTipi === 'makasli_platform' ? 'Yükseklik (m)' : 'Yarıçap (m)' }}" placeholder="m" style="width:54px;padding:.22rem .3rem;border-radius:.32rem;border:1px solid rgb(107 114 128 / .35);font-size:.74rem">
+                                        <span style="font-size:.7rem;color:rgb(100 116 139)">m:</span>
+                                        <input type="number" step="50" min="50" wire:model.live="ekVeriler.yuk_diyagrami.{{ $dIdx }}.kapasite_kg" title="Kapasite (kg)" placeholder="kg" style="flex:1;min-width:58px;padding:.22rem .3rem;border-radius:.32rem;border:1px solid rgb(107 114 128 / .35);font-size:.74rem">
+                                        <span style="font-size:.68rem;color:rgb(100 116 139)">kg</span>
+                                        @if (count($ekVeriler['yuk_diyagrami'] ?? []) > 2)
+                                            <button type="button" wire:click="diyagramSatirSil({{ $dIdx }})" style="border:0;background:transparent;color:#b91c1c;cursor:pointer;font-size:.76rem;padding:0 .15rem">×</button>
+                                        @endif
+                                    </div>
+                                @endforeach
+                            </div>
+                            @if ($hesap['diyagram_kapasitesi_kg'] !== null)
+                                <div style="margin-top:.32rem;font-size:.72rem;color:rgb(71 85 105)">
+                                    Diyagramda mevcut çalışma noktası için okunan kapasite:
+                                    <strong>{{ $hesap['diyagram_kapasitesi_kg'] > 0 ? number_format((float) $hesap['diyagram_kapasitesi_kg'], 0, ',', '.').' kg' : 'Erişim Dışı (0 kg)' }}</strong>
+                                </div>
+                            @endif
+                        </div>
+
+                        <div style="margin-top:.65rem;padding-top:.6rem;border-top:1px dashed rgb(107 114 128 / .25)">
                             <div style="font-size:.75rem;font-weight:700;color:#0f294a;margin-bottom:.35rem">İlave Kritik Kaldırma Kriterleri (Seçiliyse Plan Otomatik KRİTİK Olur)</div>
                             <div style="display:grid;grid-template-columns:1fr 1fr;gap:.35rem">
                                 @foreach (\App\Models\KaldirmaPlani::KRITIK_KRITERLER as $k => $ad)
@@ -254,6 +308,9 @@
                             <span>Açı Katsayısı (M): <strong>{{ number_format((float) $hesap['sapan']['aci_katsayisi'], 1, ',', '.') }}</strong></span>
                             <span>Etkin Sapan WLL: <strong>{{ number_format((float) $hesap['sapan']['etkin_kapasite_kg'], 0, ',', '.') }} kg</strong></span>
                             <span>Sapan Doluluk: <strong style="color:{{ $hesap['sapan']['sapan_risk'] === 'kirmizi' ? '#b91c1c' : ($hesap['sapan']['sapan_risk'] === 'sari' ? '#b45309' : '#15803d') }}">%{{ number_format((float) $hesap['sapan']['sapan_doluluk_orani'], 1, ',', '.') }}</strong></span>
+                            @if (! empty($hesap['sapan']['onerilen_wll_metin']))
+                                <span style="width:100%;color:#b45309;font-weight:700">Üst Sınıf Sapan Önerisi (&gt;%85): Tek kol için {{ $hesap['sapan']['onerilen_wll_metin'] }} kullanın.</span>
+                            @endif
                         </div>
                     </div>
 
@@ -444,7 +501,19 @@
 
                         @if (! empty($ekVeriler['personel_sepeti']['aktif']))
                             <div style="margin-top:.6rem;padding:.5rem .65rem;border-radius:.45rem;background:#fef2f2;border:1px solid #fca5a5;font-size:.76rem;color:#991b1b">
-                                <strong>Otomatik Emniyet Kilidi Aktif:</strong> Personel sepeti seçildiğinde vinç doluluk oranı <strong>%50'yi aşarsa</strong> plan "Onaylandı" olarak kaydedilemez; rüzgar durdurma sınırı <strong>7 m/s</strong> olur ve Tam Paket PDF / Word çıktısına F04–F05 özel izin bölümü eklenir.
+                                <strong>Makineye Göre Otomatik Emniyet Kuralı:</strong>
+                                @if ($hesap['personel_makinesi'])
+                                    Seçili makine (<strong>{{ \App\Models\KaldirmaPlani::VINC_TIPLERI[$vincTipi] ?? $vincTipi }}</strong>) EN 280 personel yükseltici platformdur; nominal sepet kapasitesi (%100) ve <strong>12,5 m/s</strong> rüzgar sınırı uygulanır.
+                                @else
+                                    Vinç kancasına asılı personel sepetinde doluluk oranı <strong>%50'yi aşarsa</strong> plan "Onaylandı" olarak kaydedilemez; rüzgar durdurma sınırı <strong>7 m/s</strong> olur.
+                                @endif
+                            </div>
+                            <div style="margin-top:.55rem;display:flex;gap:.35rem;flex-wrap:wrap;align-items:center">
+                                <span style="font-size:.73rem;font-weight:600;color:rgb(71 85 105)">Makine &amp; Grafik Seç:</span>
+                                <button type="button" wire:click="personelMakinesiSec('sepetli_vinc')" style="{{ $btn }};font-size:.73rem">Sepetli Vinç</button>
+                                <button type="button" wire:click="personelMakinesiSec('eklemli_manlift')" style="{{ $btn }};font-size:.73rem">Eklemli Manlift</button>
+                                <button type="button" wire:click="personelMakinesiSec('makasli_platform')" style="{{ $btn }};font-size:.73rem">Makaslı Platform</button>
+                                <button type="button" wire:click="personelMakinesiSec('mobil')" style="{{ $btn }};font-size:.73rem">Mobil Vinç + Asılı Sepet</button>
                             </div>
                             <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:.6rem;margin-top:.65rem">
                                 <div>
@@ -467,12 +536,20 @@
                             <div style="margin-top:.65rem;display:flex;flex-direction:column;gap:.35rem">
                                 <div style="font-size:.76rem;font-weight:700;color:#0f294a">F05 — Personel Sepeti Ön Kontrol Listesi</div>
                                 @foreach (\App\Models\KaldirmaPlani::SEPET_KONTROL_MADDELERI as $k => $metin)
-                                    <div style="display:flex;justify-content:space-between;align-items:center;gap:.5rem;padding:.3rem .5rem;border-radius:.4rem;background:rgb(107 114 128 / .05)">
-                                        <span style="font-size:.77rem">{{ $metin }}</span>
-                                        <select wire:model.live="ekVeriler.personel_sepeti.kontroller.{{ $k }}" style="width:128px;padding:.24rem .4rem;border-radius:.38rem;border:1px solid rgb(107 114 128 / .35);font-size:.75rem">
-                                            <option value="uygun">✓ Uygun</option>
-                                            <option value="uygun_degil">✗ Uygun Değil</option>
-                                        </select>
+                                    @php
+                                        $kilitliEngel = ($k === 'kapasite_elli' && ! empty($hesap['sepet_kapasite_engel']))
+                                            || ($k === 'ruzgar_yedi' && ! empty($hesap['sepet_ruzgar_engel']));
+                                    @endphp
+                                    <div style="display:flex;justify-content:space-between;align-items:center;gap:.5rem;padding:.3rem .5rem;border-radius:.4rem;background:{{ $kilitliEngel ? '#fee2e2' : 'rgb(107 114 128 / .05)' }};border:{{ $kilitliEngel ? '1px solid #f87171' : '0' }}">
+                                        <span style="font-size:.77rem;color:{{ $kilitliEngel ? '#991b1b' : 'inherit' }};font-weight:{{ $kilitliEngel ? '700' : '400' }}">{{ $metin }}</span>
+                                        @if ($kilitliEngel)
+                                            <span style="font-size:.72rem;font-weight:800;color:#b91c1c;white-space:nowrap">✗ Uygun Değil / ENGEL (Kilitli)</span>
+                                        @else
+                                            <select wire:model.live="ekVeriler.personel_sepeti.kontroller.{{ $k }}" style="width:128px;padding:.24rem .4rem;border-radius:.38rem;border:1px solid rgb(107 114 128 / .35);font-size:.75rem">
+                                                <option value="uygun">✓ Uygun</option>
+                                                <option value="uygun_degil">✗ Uygun Değil</option>
+                                            </select>
+                                        @endif
                                     </div>
                                 @endforeach
                             </div>
@@ -530,6 +607,11 @@
                             @endforeach
                         </div>
                     @endif
+                    @if (! empty($hesap['eksik_alanlar']))
+                        <div style="margin-top:.45rem;padding:.35rem .5rem;border-radius:.4rem;font-size:.72rem;background:#fff7ed;color:#9a3412;border:1px solid #fdba74">
+                            <strong>Onay Öncesi Eksik F01–F03 Alanları:</strong> {{ implode(', ', $hesap['eksik_alanlar']) }}
+                        </div>
+                    @endif
                 </div>
 
                 {{-- Canlı 2B SVG Yan Kesit Şeması --}}
@@ -537,6 +619,14 @@
                     <div style="font-weight:700;font-size:.84rem;margin-bottom:.45rem;color:#0f294a">Canlı 2B Yan Kesit Şeması</div>
                     <div style="width:100%;overflow:hidden;border-radius:.5rem">
                         {!! $this->semaSvg !!}
+                    </div>
+                </div>
+
+                {{-- Canlı Kaldırma Grafiği / Yük Diyagramı --}}
+                <div style="{{ $kutu }}">
+                    <div style="font-weight:700;font-size:.84rem;margin-bottom:.45rem;color:#0f294a">Canlı Kaldırma Grafiği (Yük Diyagramı)</div>
+                    <div style="width:100%;overflow:hidden;border-radius:.5rem">
+                        {!! $this->grafikSvg !!}
                     </div>
                 </div>
 
