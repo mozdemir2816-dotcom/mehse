@@ -8,9 +8,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use InvalidArgumentException;
 
 /**
- * Tek vinçli Kaldırma Planı (Lifting Plan) — İş Ekipmanları Yön. Ek-III Md. 2.2.
+ * Tek vinçli Kaldırma Planı (Lifting Plan) & Metot Beyanı (F01–F06).
  *
- * Doluluk oranı > %100 olduğunda durum 'onaylandi' olarak kaydedilemez.
+ * - Doluluk oranı > %100 olduğunda (Personel Sepeti aktifse > %50)
+ *   durum 'onaylandi' olarak kaydedilemez.
  */
 class KaldirmaPlani extends Model
 {
@@ -33,6 +34,7 @@ class KaldirmaPlani extends Model
         'sapan_bilgisi' => 'array',
         'kontrol_listesi' => 'array',
         'imzalar' => 'array',
+        'ek_veriler' => 'array',
     ];
 
     public const DURUMLAR = [
@@ -58,6 +60,44 @@ class KaldirmaPlani extends Model
         'travers' => 'Kaldırma Traversi / Kirişi',
     ];
 
+    /** F03 – Rigging Register aksesuar türleri. */
+    public const AKSESUAR_TURLERI = [
+        'bez_sapan' => 'Polyester Bez Sapan (EN 1492)',
+        'celik_halat' => 'Çelik Halat Sapan (EN 13414)',
+        'zincir' => 'Alaşım Zincir Sapan (EN 818)',
+        'kilit_mapa' => 'Kilit / Mapa (Shackle)',
+        'travers' => 'Kaldırma Traversi / Spreader Beam',
+        'kanca' => 'Kanca / Özel Kaldırma Aparatı',
+    ];
+
+    public const AGIRLIK_MERKEZI_SECENEKLERI = [
+        'simetrik' => 'Simetrik / Merkezde',
+        'eksantrik' => 'Eksantrik / Kayık (Özel Dengeleme Gerekli)',
+        'bilinmiyor' => 'Belirsiz (Deneme Kaldırma ile Doğrulanacak)',
+    ];
+
+    public const ZEMIN_TIPLERI = [
+        'beton' => 'Betonarme / Endüstriyel Beton Zemin',
+        'sikistirilmis_stabilize' => 'Sıkıştırılmış Stabilize / Mıcır',
+        'asfalt' => 'Asfalt Kaplama',
+        'toprak_yumusak' => 'Toprak / Yumuşak Zemin (Çelik Plaka Zorunlu)',
+    ];
+
+    public const ILETISIM_YONTEMLERI = [
+        'el_isaretleri' => 'Standart El İşaretleri (Görüş Hattı Açık)',
+        'telsiz_ve_el' => 'Telsiz (Özel Kanal) + Standart El İşaretleri',
+        'ozel_kanal' => 'Kesintisiz Telsiz İletişimi (Kör Bölge / Yüksek Mesafe)',
+    ];
+
+    /** F06 – Doluluk > %75 dışındaki ilave Kritik Kaldırma tetikleyicileri. */
+    public const KRITIK_KRITERLER = [
+        'enerji_hatti_yakini' => 'Havai enerji hattı / tesisat yakınında çalışma',
+        'kor_nokta' => 'Operatör görüş dışı (kör nokta) kaldırma',
+        'eksantrik_yuk' => 'Asimetrik / dengesiz yük geometrisi',
+        'tehlikeli_yuk' => 'Yanıcı, kimyasal veya hassas/yüksek değerli yük',
+        'tandem_ozel' => 'Özel mühendislik / kısıtlı alan kaldırması',
+    ];
+
     /** Saha ön kontrol maddeleri — her biri 'uygun' | 'uygun_degil' | 'muaf'. */
     public const KONTROL_MADDELERI = [
         'zemin_takoz' => 'Zemin taşıma gücü uygun, denge ayakları tam açık ve takozlu',
@@ -69,6 +109,113 @@ class KaldirmaPlani extends Model
         'iletisim' => 'Görevli işaretçi atandı; el işaretleri / telsiz kanalı teyit edildi',
         'kacis_alani' => 'Yük altında insan bulunmaması ve acil kaçış alanı doğrulandı',
     ];
+
+    /** F02 – Vinç Operasyon Öncesi Mekanik & Emniyet Cihazı Kontrol Listesi. */
+    public const VINC_KONTROL_MADDELERI = [
+        'lmi' => 'Yük momenti sınırlayıcı (LMI / aşırı yük göstergesi) faal ve kalibreli',
+        'anti_two_block' => 'Üst limit şalteri (Anti-Two-Block) çalışır durumda',
+        'kanca_mandali' => 'Kanca bloğu, makaralar ve emniyet mandalı sağlam',
+        'halat_tambur' => 'Çelik halatta tel kopması/ezilme yok; tambur sarımı düzgün',
+        'hidrolik' => 'Hidrolik hortum, silindir ve bağlantılarda sızıntı/kaçak yok',
+        'denge_ayaklari' => 'Denge ayakları tam açık, su terazisi yatay (%1 tolerans içinde)',
+        'fren_donus' => 'Yürüyüş, dönüş (slew) ve kaldırma frenleri test edildi',
+        'acil_stop' => 'Acil durdurma butonu, korna ve sesli/ışıklı ikazlar faal',
+        'anemometre' => 'Rüzgar ölçer (anemometre) ve yük diyagramı kabinde mevcut',
+        'yangin_tupu' => 'Kabinde geçerli tarihli yangın söndürme cihazı ve ilk yardım çantası var',
+    ];
+
+    /** F05 – Personel Sepeti (Man Basket / Workbox) Kontrol Listesi. */
+    public const SEPET_KONTROL_MADDELERI = [
+        'sertifika_test' => 'Sepet üretici sertifikası, net ağırlığı ve son periyodik testi mevcut',
+        'korkuluk_kapi' => 'Çevre korkulukları (≥110 cm), içe açılan kilitli kapı ve tekmelik sağlam',
+        'emniyet_kemeri' => 'Sepetteki her personel paraşüt tipi emniyet kemeriyle ayrı ankraja bağlı',
+        'ust_koruma' => 'Düşen cisim tehlikesine karşı üst koruma tavanı mevcut',
+        'anti_two_block_sepet' => 'Vinç üst limit şalteri (Anti-Two-Block) ve kontrollü indirme devrede',
+        'kapasite_elli' => 'Toplam sepet + personel + ekipman yükü vinç kapasitesinin ≤ %50\'si',
+        'ruzgar_yedi' => 'Rüzgar hızı ≤ 7 m/s ve görüş mesafesi tamamen açık',
+        'deneme_kurtarma' => 'Boş deneme kaldırma yapıldı; acil kurtarma ekibi ve iletişim hazır',
+    ];
+
+    /** Metot Beyanı standart mevzuat ve mühendislik referansları. */
+    public const YASAL_REFERANSLAR = [
+        '6331 Sayılı İş Sağlığı ve Güvenliği Kanunu',
+        'İş Ekipmanlarının Kullanımında Sağlık ve Güvenlik Şartları Yönetmeliği (Ek-III Md. 2.2)',
+        'Yapı İşlerinde İş Sağlığı ve Güvenliği Yönetmeliği',
+        'TS EN 1492 (Tekstil Sapanlar) · TS EN 13414 (Çelik Halat Sapanlar) · TS EN 818 (Zincir Sapanlar)',
+        'BS 7121 / ISO 12480-1 (Vinçlerin Güvenli Kullanımı ve Kaldırma Planlaması)',
+    ];
+
+    /** Varsayılan `ek_veriler` şeması (eski kayıtlar dahil her yerde güvenli). */
+    public static function varsayilanEkVeriler(): array
+    {
+        $vincKontrol = [];
+        foreach (array_keys(self::VINC_KONTROL_MADDELERI) as $k) {
+            $vincKontrol[$k] = 'uygun';
+        }
+        $sepetKontrol = [];
+        foreach (array_keys(self::SEPET_KONTROL_MADDELERI) as $k) {
+            $sepetKontrol[$k] = 'uygun';
+        }
+
+        return [
+            'yuk_degerlendirme' => [
+                'uzunluk_m' => '',
+                'genislik_m' => '',
+                'yukseklik_m' => '',
+                'agirlik_merkezi' => 'simetrik',
+                'kaldirma_noktasi_adedi' => 4,
+                'kaldirma_noktasi_durumu' => 'uygun',
+                'alis_yaricapi_m' => '',
+                'birakis_yaricapi_m' => '',
+                'zemin_tipi' => 'beton',
+                'takoz_plaka_ebat' => '100 × 100 × 5 cm çelik / sert ahşap dağıtıcı plaka',
+                'kritik_kriterler' => [],
+            ],
+            'aksesuar_sicili' => [],
+            'vinc_kontrol' => $vincKontrol,
+            'metot_beyani' => [
+                'amac' => 'Bu Metot Beyanı ve Kaldırma Planı; belirtilen yükün seçili vinç ve sertifikalı kaldırma aksesuarları ile 6331 sayılı Kanun, İş Ekipmanları Yönetmeliği Ek-III ve BS 7121 / ISO 12480-1 kurallarına uygun olarak sıfır kaza hedefiyle kaldırılıp yerleştirilmesini sağlamak amacıyla hazırlanmıştır.',
+                'kapsam' => 'Operasyon öncesi saha hazırlığı, vinç kurulumu, aksesuar doğrulaması, deneme kaldırma, yükün taşınması/konumlandırılması, iletişim protokolü ve acil durum müdahale adımlarını kapsar.',
+                'iletisim_yontemi' => 'telsiz_ve_el',
+                'telsiz_kanali' => 'Kanal 4 (Kaldırma Özel)',
+                'atanmis_kisi_ad' => '',
+                'uygulama_adimlari' => "1. Operasyon öncesi ekip ile işbaşı (toolbox) konuşması yapılır; görev dağılımı ve durdurma yetkisi teyit edilir.\n2. Kaldırma ve salınım alanı emniyet şeridi/bariyer ile kapatılır; yetkisiz personel alandan çıkarılır.\n3. Vinç kurulumu, denge ayakları, takoz plakaları, su terazisi ve F02 mekanik emniyet cihazları doğrulanır.\n4. F03 aksesuar sicilindeki sapan, kilit ve mapalar görsel kontrolden geçirilir; yük dengeli şekilde bağlanır.\n5. Yük zeminden 20–30 cm kaldırılarak deneme kaldırma (trial lift) yapılır; frenler, denge ve sapan oturması kontrol edilir.\n6. Kılavuz halatlar (tag-line) ile yük kontrol altında tutulur; insan üzerinden geçirilmeden hedef konuma indirilir.\n7. Yük güvenli şekilde oturtulup takozlanmadan sapanlar gevşetilmez; operasyon sonrası saha normale döndürülür.",
+                'acil_durum_plani' => 'Ani rüzgar artışı (>14 m/s; personel sepetinde >7 m/s), zemin çökmesi, LMI alarmı veya ekipman arızasında işaretçi/operatör operasyonu derhal durdurur; yük mümkünse kontrollü biçimde zemine indirilir, alan boşaltılır ve 112 / şantiye acil durum ekibi bilgilendirilir.',
+            ],
+            'personel_sepeti' => [
+                'aktif' => false,
+                'sepet_seri_no' => '',
+                'sepet_agirligi_kg' => 350,
+                'kisi_sayisi' => 2,
+                'kurtarma_plani' => 'Vinç güç/hidrolik arızası halinde manuel kontrollü indirme valfi veya yedek kurtarma platformu devreye alınır; kurtarma ekibi telsizle sürekli irtibatta kalır.',
+                'kontroller' => $sepetKontrol,
+            ],
+        ];
+    }
+
+    /** Kayıtlı `ek_veriler` ile varsayılanları derinlemesine birleştirir. */
+    public function ekVeriler(): array
+    {
+        $v = self::varsayilanEkVeriler();
+        $m = is_array($this->ek_veriler) ? $this->ek_veriler : [];
+
+        return [
+            'yuk_degerlendirme' => array_merge($v['yuk_degerlendirme'], is_array($m['yuk_degerlendirme'] ?? null) ? $m['yuk_degerlendirme'] : []),
+            'aksesuar_sicili' => is_array($m['aksesuar_sicili'] ?? null) ? array_values($m['aksesuar_sicili']) : [],
+            'vinc_kontrol' => array_merge($v['vinc_kontrol'], is_array($m['vinc_kontrol'] ?? null) ? $m['vinc_kontrol'] : []),
+            'metot_beyani' => array_merge($v['metot_beyani'], is_array($m['metot_beyani'] ?? null) ? $m['metot_beyani'] : []),
+            'personel_sepeti' => array_merge(
+                $v['personel_sepeti'],
+                is_array($m['personel_sepeti'] ?? null) ? $m['personel_sepeti'] : [],
+                [
+                    'kontroller' => array_merge(
+                        $v['personel_sepeti']['kontroller'],
+                        is_array($m['personel_sepeti']['kontroller'] ?? null) ? $m['personel_sepeti']['kontroller'] : []
+                    ),
+                ]
+            ),
+        ];
+    }
 
     protected static function booted(): void
     {
@@ -84,6 +231,7 @@ class KaldirmaPlani extends Model
                 'vinc_vize_durumu' => $plan->vinc_vize_durumu,
                 'sapan_bilgisi' => $plan->sapan_bilgisi ?? [],
                 'kontrol_listesi' => $plan->kontrol_listesi ?? [],
+                'ek_veriler' => $plan->ek_veriler ?? [],
             ]);
 
             $plan->toplam_yuk_kg = $hesap['toplam_yuk_kg'];
@@ -97,9 +245,10 @@ class KaldirmaPlani extends Model
                 $plan->durum = 'taslak';
             }
 
-            // Kesin güvenlik kilidi: > %100 dolulukta plan onaylanamaz.
+            // Kesin güvenlik kilidi: > %100 dolulukta (Personel Sepetinde > %50) plan onaylanamaz.
             if ($plan->durum === 'onaylandi' && $hesap['kaldirma_yasak']) {
-                throw new InvalidArgumentException('Doluluk oranı %100\'ü aştığı için kaldırma planı "Onaylandı" olarak kaydedilemez.');
+                $limit = (int) $hesap['maks_izinli_doluluk'];
+                throw new InvalidArgumentException("Doluluk oranı %{$limit} sınırını aştığı için kaldırma planı \"Onaylandı\" olarak kaydedilemez.");
             }
         });
     }
@@ -133,6 +282,7 @@ class KaldirmaPlani extends Model
             'vinc_vize_durumu' => $this->vinc_vize_durumu,
             'sapan_bilgisi' => $this->sapan_bilgisi ?? [],
             'kontrol_listesi' => $this->kontrol_listesi ?? [],
+            'ek_veriler' => $this->ek_veriler ?? [],
         ]);
     }
 

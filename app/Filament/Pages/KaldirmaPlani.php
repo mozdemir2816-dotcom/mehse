@@ -10,6 +10,7 @@ use App\Models\KaldirmaPlani as KaldirmaPlaniModel;
 use App\Support\KaldirmaPlaniHesaplayici;
 use App\Support\KaldirmaPlaniSemaUretici;
 use App\Support\KaldirmaPlaniUretici;
+use App\Support\KaldirmaPlaniWordUretici;
 use App\Support\KomutaFirma;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -24,8 +25,10 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 use UnitEnum;
 
 /**
- * Kaldırma Planı Hazırlama (Lifting Plan) — tek vinçli kaldırma hesabı,
- * 1–4 kollu sapan açı kontrolü, canlı 2B SVG yan kesit şeması ve tek sayfa A4 PDF.
+ * Kaldırma Planı & Metot Beyanı (Lifting Plan & Method Statement — F01–F06):
+ * tek vinçli kaldırma hesabı, 1–4 kollu sapan açı kontrolü, aksesuar sicili,
+ * F02 vinç kontrolü, opsiyonel F04–F05 personel sepeti (%50 sınırı), canlı 2B SVG
+ * ve 3 çıktı formatı (1 sayfa saha PDF · Tam Paket PDF · Düzenlenebilir Word .docx).
  * Menüde gizlidir; Ekipman & Periyodik Kontroller (`ekipman`) sekme şeridinden açılır.
  */
 class KaldirmaPlani extends Page
@@ -55,6 +58,9 @@ class KaldirmaPlani extends Page
     public ?int $firmaId = null;
 
     public ?int $seciliId = null;
+
+    /** Form sekmeleri: 'plan' | 'ekipman_sicil' | 'metot_sepet' */
+    public string $aktifSekme = 'plan';
 
     // Genel & Vinç alanları
     public string $planAdi = '';
@@ -114,6 +120,12 @@ class KaldirmaPlani extends Page
     public array $imzalar = [];
 
     public string $ozelNotlar = '';
+
+    /** F01–F06 + Metot Beyanı + Personel Sepeti yapılandırılmış verileri. */
+    /** @var array<string, mixed> */
+    public array $ekVeriler = [];
+
+    public ?int $eklenecekAksesuarId = null;
 
     public function mount(): void
     {
@@ -228,9 +240,68 @@ class KaldirmaPlani extends Page
         return KaldirmaPlaniSemaUretici::svg($this->formVerisi());
     }
 
+    public function aksesuarSatirEkle(): void
+    {
+        $this->ekVeriler['aksesuar_sicili'][] = [
+            'ekipman_id' => null,
+            'tur' => 'bez_sapan',
+            'etiket_no' => '',
+            'wll_kg' => 3000,
+            'renk_kodu' => '',
+            'vize_tarihi' => '',
+            'durum' => 'uygun',
+        ];
+    }
+
+    public function ekipmandanAksesuarEkle(): void
+    {
+        if (! $this->firma || ! $this->eklenecekAksesuarId) {
+            return;
+        }
+
+        $ek = IsEkipmani::query()
+            ->where('firma_id', $this->firma->id)
+            ->find($this->eklenecekAksesuarId);
+
+        if (! $ek) {
+            return;
+        }
+
+        $m = mb_strtolower($ek->ekipman_adi.' '.$ek->tip, 'UTF-8');
+        $tur = match (true) {
+            str_contains($m, 'zincir') => 'zincir',
+            str_contains($m, 'halat') => 'celik_halat',
+            str_contains($m, 'mapa') || str_contains($m, 'kilit') || str_contains($m, 'shackle') => 'kilit_mapa',
+            str_contains($m, 'travers') || str_contains($m, 'kiriş') => 'travers',
+            str_contains($m, 'kanca') => 'kanca',
+            default => 'bez_sapan',
+        };
+
+        $this->ekVeriler['aksesuar_sicili'][] = [
+            'ekipman_id' => $ek->id,
+            'tur' => $tur,
+            'etiket_no' => trim(($ek->seri_no ?: $ek->ekipman_adi)),
+            'wll_kg' => $this->kapasiteCozKg($ek->kapasite) ?? 0,
+            'renk_kodu' => '',
+            'vize_tarihi' => $ek->sonraki_vize_tarihi?->toDateString() ?? '',
+            'durum' => in_array($ek->vizeDurumu(), ['dolmus', 'uygun_degil'], true) ? 'uygun_degil' : 'uygun',
+        ];
+
+        $this->eklenecekAksesuarId = null;
+    }
+
+    public function aksesuarSatirSil(int $index): void
+    {
+        if (isset($this->ekVeriler['aksesuar_sicili'][$index])) {
+            unset($this->ekVeriler['aksesuar_sicili'][$index]);
+            $this->ekVeriler['aksesuar_sicili'] = array_values($this->ekVeriler['aksesuar_sicili']);
+        }
+    }
+
     public function yeniPlan(): void
     {
         $this->seciliId = null;
+        $this->aktifSekme = 'plan';
         $this->formuSifirla();
     }
 
@@ -281,6 +352,7 @@ class KaldirmaPlani extends Page
         $this->kontrolListesi = array_merge($this->varsayilanKontrolListesi(), $plan->kontrol_listesi ?? []);
         $this->imzalar = array_merge($this->varsayilanImzalar(), $plan->imzalar ?? []);
         $this->ozelNotlar = (string) ($plan->ozel_notlar ?? '');
+        $this->ekVeriler = $plan->ekVeriler();
     }
 
     public function planCogalt(int $id): void
@@ -335,11 +407,14 @@ class KaldirmaPlani extends Page
         $veri = $this->formVerisi();
         $hesap = KaldirmaPlaniHesaplayici::hesapla($veri);
 
-        // Kesin emniyet kuralı: > %100 dolulukta "Onaylandı" olarak kaydedilemez.
+        // Kesin emniyet kuralı: > %100 (Personel Sepetinde > %50) dolulukta "Onaylandı" engellenir.
         if ($this->durum === 'onaylandi' && $hesap['kaldirma_yasak']) {
+            $limit = (int) $hesap['maks_izinli_doluluk'];
             Notification::make()
                 ->title('Kaldırma Yapılamaz — Onay Engellendi')
-                ->body('Doluluk oranı %100\'ü aştığı (veya vinç kapasitesi girilmediği) için plan "Onaylandı" olarak kaydedilemez.')
+                ->body($hesap['personel_sepeti_aktif']
+                    ? "Personel sepeti aktifken doluluk oranı %{$limit} sınırını aştığı için plan \"Onaylandı\" olarak kaydedilemez."
+                    : "Doluluk oranı %{$limit} sınırını aştığı (veya vinç kapasitesi girilmediği) için plan \"Onaylandı\" olarak kaydedilemez.")
                 ->danger()
                 ->send();
 
@@ -381,6 +456,7 @@ class KaldirmaPlani extends Page
             'kontrol_listesi' => $this->temizKontrolListesi(),
             'imzalar' => $this->temizImzalar(),
             'ozel_notlar' => mb_substr(trim($this->ozelNotlar), 0, 1000) ?: null,
+            'ek_veriler' => $this->temizEkVeriler(),
         ]);
 
         $plan->save();
@@ -399,6 +475,27 @@ class KaldirmaPlani extends Page
     }
 
     public function pdfIndir(?int $id = null): ?StreamedResponse
+    {
+        $plan = $this->ciktiPlaniBul($id);
+
+        return $plan ? KaldirmaPlaniUretici::pdf($plan) : null;
+    }
+
+    public function tamPaketPdfIndir(?int $id = null): ?StreamedResponse
+    {
+        $plan = $this->ciktiPlaniBul($id);
+
+        return $plan ? KaldirmaPlaniUretici::tamPaketPdf($plan) : null;
+    }
+
+    public function wordIndir(?int $id = null): ?StreamedResponse
+    {
+        $plan = $this->ciktiPlaniBul($id);
+
+        return $plan ? KaldirmaPlaniWordUretici::docx($plan) : null;
+    }
+
+    private function ciktiPlaniBul(?int $id): ?KaldirmaPlaniModel
     {
         if (! $this->firma) {
             return null;
@@ -421,7 +518,7 @@ class KaldirmaPlani extends Page
             return null;
         }
 
-        return KaldirmaPlaniUretici::pdf($plan);
+        return $plan;
     }
 
     protected function getHeaderActions(): array
@@ -434,11 +531,23 @@ class KaldirmaPlani extends Page
                 ->visible(fn () => $this->firma !== null)
                 ->action(fn () => $this->yeniPlan()),
             Action::make('pdf')
-                ->label('A4 PDF İndir')
+                ->label('Saha Formu (1s PDF)')
                 ->icon('heroicon-o-document-arrow-down')
-                ->color('primary')
+                ->color('gray')
                 ->visible(fn () => $this->firma !== null && $this->seciliId !== null)
                 ->action(fn () => $this->pdfIndir()),
+            Action::make('paket_pdf')
+                ->label('Tam Paket PDF (MS+F01–F06)')
+                ->icon('heroicon-o-document-text')
+                ->color('primary')
+                ->visible(fn () => $this->firma !== null && $this->seciliId !== null)
+                ->action(fn () => $this->tamPaketPdfIndir()),
+            Action::make('word')
+                ->label('Word (.docx)')
+                ->icon('heroicon-o-arrow-down-tray')
+                ->color('success')
+                ->visible(fn () => $this->firma !== null && $this->seciliId !== null)
+                ->action(fn () => $this->wordIndir()),
         ];
     }
 
@@ -464,6 +573,7 @@ class KaldirmaPlani extends Page
                 'aksesuar_ekipman_id' => $this->sapanAksesuarId,
             ],
             'kontrol_listesi' => $this->kontrolListesi,
+            'ek_veriler' => $this->ekVeriler,
         ];
     }
 
@@ -496,6 +606,8 @@ class KaldirmaPlani extends Page
         $this->kontrolListesi = $this->varsayilanKontrolListesi();
         $this->imzalar = $this->varsayilanImzalar();
         $this->ozelNotlar = '';
+        $this->ekVeriler = KaldirmaPlaniModel::varsayilanEkVeriler();
+        $this->eklenecekAksesuarId = null;
     }
 
     /** @return array<string, mixed> */
@@ -551,6 +663,94 @@ class KaldirmaPlani extends Page
         }
 
         return $cikti;
+    }
+
+    /** @return array<string, mixed> */
+    private function temizEkVeriler(): array
+    {
+        $v = KaldirmaPlaniModel::varsayilanEkVeriler();
+        $yd = is_array($this->ekVeriler['yuk_degerlendirme'] ?? null) ? $this->ekVeriler['yuk_degerlendirme'] : [];
+        $ms = is_array($this->ekVeriler['metot_beyani'] ?? null) ? $this->ekVeriler['metot_beyani'] : [];
+        $vk = is_array($this->ekVeriler['vinc_kontrol'] ?? null) ? $this->ekVeriler['vinc_kontrol'] : [];
+        $ak = is_array($this->ekVeriler['aksesuar_sicili'] ?? null) ? $this->ekVeriler['aksesuar_sicili'] : [];
+        $sp = is_array($this->ekVeriler['personel_sepeti'] ?? null) ? $this->ekVeriler['personel_sepeti'] : [];
+
+        $izinliDurum = ['uygun', 'uygun_degil', 'muaf'];
+        $vincKontrolTemiz = [];
+        foreach (array_keys(KaldirmaPlaniModel::VINC_KONTROL_MADDELERI) as $k) {
+            $val = (string) ($vk[$k] ?? 'uygun');
+            $vincKontrolTemiz[$k] = in_array($val, $izinliDurum, true) ? $val : 'uygun';
+        }
+
+        $sepetKontrolTemiz = [];
+        $spKontrol = is_array($sp['kontroller'] ?? null) ? $sp['kontroller'] : [];
+        foreach (array_keys(KaldirmaPlaniModel::SEPET_KONTROL_MADDELERI) as $k) {
+            $val = (string) ($spKontrol[$k] ?? 'uygun');
+            $sepetKontrolTemiz[$k] = in_array($val, ['uygun', 'uygun_degil'], true) ? $val : 'uygun';
+        }
+
+        $aksesuarTemiz = [];
+        foreach ($ak as $satir) {
+            if (! is_array($satir)) {
+                continue;
+            }
+            $tur = (string) ($satir['tur'] ?? 'bez_sapan');
+            $aksesuarTemiz[] = [
+                'ekipman_id' => ! empty($satir['ekipman_id']) ? (int) $satir['ekipman_id'] : null,
+                'tur' => array_key_exists($tur, KaldirmaPlaniModel::AKSESUAR_TURLERI) ? $tur : 'bez_sapan',
+                'etiket_no' => mb_substr(trim((string) ($satir['etiket_no'] ?? '')), 0, 80),
+                'wll_kg' => max(0, (float) ($satir['wll_kg'] ?? 0)),
+                'renk_kodu' => mb_substr(trim((string) ($satir['renk_kodu'] ?? '')), 0, 40),
+                'vize_tarihi' => ! empty($satir['vize_tarihi']) ? mb_substr(trim((string) $satir['vize_tarihi']), 0, 10) : '',
+                'durum' => ($satir['durum'] ?? 'uygun') === 'uygun_degil' ? 'uygun_degil' : 'uygun',
+            ];
+            if (count($aksesuarTemiz) >= 30) {
+                break;
+            }
+        }
+
+        $kritikSecili = array_values(array_intersect(
+            is_array($yd['kritik_kriterler'] ?? null) ? $yd['kritik_kriterler'] : [],
+            array_keys(KaldirmaPlaniModel::KRITIK_KRITERLER)
+        ));
+
+        return [
+            'yuk_degerlendirme' => [
+                'uzunluk_m' => $yd['uzunluk_m'] !== '' && $yd['uzunluk_m'] !== null ? round(max(0, (float) $yd['uzunluk_m']), 2) : '',
+                'genislik_m' => $yd['genislik_m'] !== '' && $yd['genislik_m'] !== null ? round(max(0, (float) $yd['genislik_m']), 2) : '',
+                'yukseklik_m' => $yd['yukseklik_m'] !== '' && $yd['yukseklik_m'] !== null ? round(max(0, (float) $yd['yukseklik_m']), 2) : '',
+                'agirlik_merkezi' => array_key_exists((string) ($yd['agirlik_merkezi'] ?? ''), KaldirmaPlaniModel::AGIRLIK_MERKEZI_SECENEKLERI)
+                    ? (string) $yd['agirlik_merkezi'] : 'simetrik',
+                'kaldirma_noktasi_adedi' => max(1, min(16, (int) ($yd['kaldirma_noktasi_adedi'] ?? 4))),
+                'kaldirma_noktasi_durumu' => ($yd['kaldirma_noktasi_durumu'] ?? 'uygun') === 'ozel_aparat' ? 'ozel_aparat' : 'uygun',
+                'alis_yaricapi_m' => $yd['alis_yaricapi_m'] !== '' && $yd['alis_yaricapi_m'] !== null ? round(max(0, (float) $yd['alis_yaricapi_m']), 2) : '',
+                'birakis_yaricapi_m' => $yd['birakis_yaricapi_m'] !== '' && $yd['birakis_yaricapi_m'] !== null ? round(max(0, (float) $yd['birakis_yaricapi_m']), 2) : '',
+                'zemin_tipi' => array_key_exists((string) ($yd['zemin_tipi'] ?? ''), KaldirmaPlaniModel::ZEMIN_TIPLERI)
+                    ? (string) $yd['zemin_tipi'] : 'beton',
+                'takoz_plaka_ebat' => mb_substr(trim((string) ($yd['takoz_plaka_ebat'] ?? '')), 0, 140),
+                'kritik_kriterler' => $kritikSecili,
+            ],
+            'aksesuar_sicili' => $aksesuarTemiz,
+            'vinc_kontrol' => $vincKontrolTemiz,
+            'metot_beyani' => [
+                'amac' => mb_substr(trim((string) ($ms['amac'] ?? $v['metot_beyani']['amac'])), 0, 1200),
+                'kapsam' => mb_substr(trim((string) ($ms['kapsam'] ?? $v['metot_beyani']['kapsam'])), 0, 1200),
+                'iletisim_yontemi' => array_key_exists((string) ($ms['iletisim_yontemi'] ?? ''), KaldirmaPlaniModel::ILETISIM_YONTEMLERI)
+                    ? (string) $ms['iletisim_yontemi'] : 'telsiz_ve_el',
+                'telsiz_kanali' => mb_substr(trim((string) ($ms['telsiz_kanali'] ?? '')), 0, 60),
+                'atanmis_kisi_ad' => mb_substr(trim((string) ($ms['atanmis_kisi_ad'] ?? '')), 0, 120),
+                'uygulama_adimlari' => mb_substr(trim((string) ($ms['uygulama_adimlari'] ?? $v['metot_beyani']['uygulama_adimlari'])), 0, 3000),
+                'acil_durum_plani' => mb_substr(trim((string) ($ms['acil_durum_plani'] ?? $v['metot_beyani']['acil_durum_plani'])), 0, 1500),
+            ],
+            'personel_sepeti' => [
+                'aktif' => ! empty($sp['aktif']),
+                'sepet_seri_no' => mb_substr(trim((string) ($sp['sepet_seri_no'] ?? '')), 0, 80),
+                'sepet_agirligi_kg' => max(0, (float) ($sp['sepet_agirligi_kg'] ?? 350)),
+                'kisi_sayisi' => max(1, min(6, (int) ($sp['kisi_sayisi'] ?? 2))),
+                'kurtarma_plani' => mb_substr(trim((string) ($sp['kurtarma_plani'] ?? $v['personel_sepeti']['kurtarma_plani'])), 0, 1000),
+                'kontroller' => $sepetKontrolTemiz,
+            ],
+        ];
     }
 
     private function vincTipiTahminEt(string $metin): string

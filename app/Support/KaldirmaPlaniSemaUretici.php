@@ -23,7 +23,7 @@ class KaldirmaPlaniSemaUretici
     {
         $hesap = KaldirmaPlaniHesaplayici::hesapla($veri);
         $vincTipi = (string) ($veri['vinc_tipi'] ?? 'mobil');
-        $yaricap = max(1.0, (float) ($veri['calisma_yaricapi_m'] ?? 10));
+        $yaricap = max(1.0, (float) ($hesap['etkin_yaricap_m'] ?: ($veri['calisma_yaricapi_m'] ?? 10)));
         $bom = max($yaricap, (float) ($veri['bom_uzunlugu_m'] ?? 18));
         $yukseklik = max(1.0, (float) ($veri['kaldirma_yuksekligi_m'] ?? 8));
         $aci = $hesap['bom_acisi_derece'] ?? round(rad2deg(acos(min(0.98, max(0.15, $yaricap / max(1.0, $bom))))), 1);
@@ -41,12 +41,14 @@ class KaldirmaPlaniSemaUretici
             default => '#dcfce7',
         };
         $durumMetni = $hesap['kaldirma_yasak']
-            ? 'KALDIRMA YAPILAMAZ'
-            : match ($hesap['risk_seviyesi']) {
-                'kirmizi' => $pdfUyumlu ? 'YUKSEK RISK (>%85)' : 'YÜKSEK RİSK (>%85)',
-                'sari' => $pdfUyumlu ? 'KRITIK (%75-%85)' : 'KRİTİK (%75–%85)',
-                default => $pdfUyumlu ? 'GUVENLI (<=%75)' : 'GÜVENLİ (≤%75)',
-            };
+            ? ($hesap['personel_sepeti_aktif'] ? 'SEPET >%50 YASAK' : 'KALDIRMA YAPILAMAZ')
+            : ($hesap['personel_sepeti_aktif']
+                ? ($pdfUyumlu ? 'PERSONEL SEPETI (<=%50)' : 'PERSONEL SEPETİ (≤%50)')
+                : match ($hesap['risk_seviyesi']) {
+                    'kirmizi' => $pdfUyumlu ? 'YUKSEK RISK (>%85)' : 'YÜKSEK RİSK (>%85)',
+                    'sari' => $pdfUyumlu ? 'KRITIK (%75-%85)' : 'KRİTİK (%75–%85)',
+                    default => $pdfUyumlu ? 'GUVENLI (<=%75)' : 'GÜVENLİ (≤%75)',
+                });
 
         $esc = fn (string $s): string => htmlspecialchars($s, ENT_XML1 | ENT_QUOTES, 'UTF-8');
         $yukMetin = $hesap['toplam_yuk_kg'] >= 1000

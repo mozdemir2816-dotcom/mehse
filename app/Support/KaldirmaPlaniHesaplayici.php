@@ -2,11 +2,15 @@
 
 namespace App\Support;
 
+use Illuminate\Support\Carbon;
+
 /**
  * Tek vinçli kaldırma planı (Lifting Plan) hesaplama ve emniyet kontrol motoru.
  *
  * - Doluluk oranı eşikleri: <= %75 yeşil (standart), %75,1–%85 sarı (kritik),
  *   > %85 kırmızı (yüksek risk), > %100 kesin kaldırma yasağı (onaylanamaz).
+ * - Personel Sepeti (Man Basket / F04–F05) aktifse vinç kapasite sınırı <= %50'dir
+ *   ve > %50 durumunda onay engellenir; rüzgar durdurma sınırı 7 m/s olur.
  * - Sapan açı çarpanları: EN 818-4 / EN 1492 / EN 13414 simetrik yük tablosu.
  */
 class KaldirmaPlaniHesaplayici
@@ -17,9 +21,13 @@ class KaldirmaPlaniHesaplayici
 
     public const ESIK_YASAK = 100.0;
 
+    public const ESIK_PERSONEL_SEPETI = 50.0;
+
     public const RUZGAR_DIKKAT_MS = 10.0;
 
     public const RUZGAR_DURDUR_MS = 14.0;
+
+    public const RUZGAR_SEPET_DURDUR_MS = 7.0;
 
     /**
      * Sapan açı ve kol sayısına göre mod katsayısı (EN 818 / EN 1492 / EN 13414).
@@ -53,10 +61,14 @@ class KaldirmaPlaniHesaplayici
      *     toplam_yuk_kg: float,
      *     vinc_kapasitesi_kg: float,
      *     doluluk_orani: float,
+     *     maks_izinli_doluluk: float,
      *     risk_seviyesi: 'yesil'|'sari'|'kirmizi',
      *     risk_etiketi: string,
      *     kaldirma_sinifi: 'standart'|'kritik',
+     *     kritik_nedenler: array<int, string>,
+     *     personel_sepeti_aktif: bool,
      *     kaldirma_yasak: bool,
+     *     etkin_yaricap_m: float,
      *     bom_acisi_derece: ?float,
      *     sapan: array<string, mixed>,
      *     uyarilar: array<int, array{seviye: 'kirmizi'|'sari', mesaj: string}>
@@ -64,6 +76,11 @@ class KaldirmaPlaniHesaplayici
      */
     public static function hesapla(array $veri): array
     {
+        $ek = is_array($veri['ek_veriler'] ?? null) ? $veri['ek_veriler'] : [];
+        $yd = is_array($ek['yuk_degerlendirme'] ?? null) ? $ek['yuk_degerlendirme'] : [];
+        $sepet = is_array($ek['personel_sepeti'] ?? null) ? $ek['personel_sepeti'] : [];
+        $personelSepetiAktif = ! empty($sepet['aktif']);
+
         $netYuk = max(0.0, (float) ($veri['yuk_agirligi_kg'] ?? 0));
         $dara = max(0.0, (float) ($veri['dara_agirligi_kg'] ?? 0));
         $toplamYuk = round($netYuk + $dara, 2);
@@ -73,26 +90,62 @@ class KaldirmaPlaniHesaplayici
             ? round(($toplamYuk / $vincKapasitesi) * 100, 1)
             : ($toplamYuk > 0.0 ? 999.9 : 0.0);
 
-        $kaldirmaYasak = $doluluk > self::ESIK_YASAK || ($toplamYuk > 0.0 && $vincKapasitesi <= 0.0);
+        $maksIzinliDoluluk = $personelSepetiAktif ? self::ESIK_PERSONEL_SEPETI : self::ESIK_YASAK;
+        $sepetLimitAsimi = $personelSepetiAktif && $doluluk > self::ESIK_PERSONEL_SEPETI;
+        $kaldirmaYasak = $doluluk > self::ESIK_YASAK || $sepetLimitAsimi || ($toplamYuk > 0.0 && $vincKapasitesi <= 0.0);
 
         $riskSeviyesi = match (true) {
-            $doluluk > self::ESIK_KRITIK => 'kirmizi',
+            $sepetLimitAsimi || $doluluk > self::ESIK_KRITIK => 'kirmizi',
             $doluluk > self::ESIK_STANDART => 'sari',
             default => 'yesil',
         };
 
         $riskEtiketi = match (true) {
+            $sepetLimitAsimi => 'Kaldırma Yapılamaz (Personel Sepeti Kapasite Sınırı > %50)',
             $kaldirmaYasak => 'Kaldırma Yapılamaz (Kapasite Aşımı > %100)',
             $riskSeviyesi === 'kirmizi' => 'Yüksek Risk (> %85 — Mühendislik Onayı / Daha Büyük Vinç Gerekli)',
             $riskSeviyesi === 'sari' => 'Kritik Kaldırma (%75–%85 — İlave Gözetim ve Onay Gerekir)',
-            default => 'Standart / Güvenli Kaldırma (≤ %75)',
+            default => $personelSepetiAktif
+                ? 'Personel Sepeti İzni (≤ %50 Kapasite — Kritik Kaldırma)'
+                : 'Standart / Güvenli Kaldırma (≤ %75)',
         };
 
-        $kaldirmaSinifi = $doluluk > self::ESIK_STANDART ? 'kritik' : 'standart';
+        // Genişletilmiş Kritik Kaldırma Nedenleri (F06 – Lift Evaluation)
+        $kritikNedenler = [];
+        if ($doluluk > self::ESIK_STANDART) {
+            $kritikNedenler[] = sprintf('Vinç doluluk oranı > %%75 (%%%.1f)', $doluluk);
+        }
+        if ($personelSepetiAktif) {
+            $kritikNedenler[] = 'Personel kaldırma sepeti (Man Basket / F04–F05)';
+        }
+        if (($yd['agirlik_merkezi'] ?? 'simetrik') === 'eksantrik') {
+            $kritikNedenler[] = 'Eksantrik / kayık ağırlık merkezi (COG)';
+        }
 
-        // Bom açısı: elle girilmemişse ve bomlu vinçse R / L oranından hesapla
+        $kritikEtiketMap = [
+            'enerji_hatti_yakini' => 'Havai enerji hattı yakınında çalışma',
+            'kor_nokta' => 'Operatör görüş dışı / kör nokta kaldırma',
+            'eksantrik_yuk' => 'Asimetrik / dengesiz yük geometrisi',
+            'tehlikeli_yuk' => 'Yanıcı, kimyasal veya hassas/yüksek değerli yük',
+            'personel_sepeti' => 'Personel sepeti / insan kaldırma istisnası',
+            'tandem_ozel' => 'Çoklu vinç / özel mühendislik kaldırması',
+        ];
+        $seciliKriterler = is_array($yd['kritik_kriterler'] ?? null) ? $yd['kritik_kriterler'] : [];
+        foreach ($seciliKriterler as $k) {
+            if (is_string($k) && isset($kritikEtiketMap[$k]) && ! in_array($kritikEtiketMap[$k], $kritikNedenler, true)) {
+                $kritikNedenler[] = $kritikEtiketMap[$k];
+            }
+        }
+
+        $kaldirmaSinifi = count($kritikNedenler) > 0 ? 'kritik' : 'standart';
+
+        // Etkin çalışma yarıçapı: alış (R1), bırakış (R2) ve ana yarıçaptan en kritiği
         $vincTipi = (string) ($veri['vinc_tipi'] ?? 'mobil');
         $yaricap = max(0.0, (float) ($veri['calisma_yaricapi_m'] ?? 0));
+        $alisR = max(0.0, (float) ($yd['alis_yaricapi_m'] ?? 0));
+        $birakisR = max(0.0, (float) ($yd['birakis_yaricapi_m'] ?? 0));
+        $etkinYaricap = max($yaricap, $alisR, $birakisR);
+
         $bomUzunlugu = max(0.0, (float) ($veri['bom_uzunlugu_m'] ?? 0));
         $bomAcisi = isset($veri['bom_acisi_derece']) && $veri['bom_acisi_derece'] !== '' && $veri['bom_acisi_derece'] !== null
             ? round(max(0.0, min(89.0, (float) $veri['bom_acisi_derece'])), 1)
@@ -100,7 +153,12 @@ class KaldirmaPlaniHesaplayici
 
         $uyarilar = [];
 
-        if ($kaldirmaYasak) {
+        if ($sepetLimitAsimi) {
+            $uyarilar[] = [
+                'seviye' => 'kirmizi',
+                'mesaj' => sprintf('Personel sepeti operasyonunda vinç doluluk oranı %%%.1f (> %%50). İş Ekipmanları Yön. Ek-III ve BS 7121 gereği kaldırma yapılamaz ve onaylanamaz.', $doluluk),
+            ];
+        } elseif ($kaldirmaYasak) {
             $uyarilar[] = [
                 'seviye' => 'kirmizi',
                 'mesaj' => $vincKapasitesi <= 0.0
@@ -119,15 +177,29 @@ class KaldirmaPlaniHesaplayici
             ];
         }
 
-        if (in_array($vincTipi, ['mobil', 'hiyap', 'teleskopik'], true) && $bomUzunlugu > 0.0 && $yaricap > 0.0) {
-            if ($yaricap > $bomUzunlugu) {
+        if (in_array($vincTipi, ['mobil', 'hiyap', 'teleskopik'], true) && $bomUzunlugu > 0.0 && $etkinYaricap > 0.0) {
+            if ($etkinYaricap > $bomUzunlugu) {
                 $uyarilar[] = [
                     'seviye' => 'kirmizi',
-                    'mesaj' => sprintf('Çalışma yarıçapı (%.1f m), bom uzunluğundan (%.1f m) büyük olamaz.', $yaricap, $bomUzunlugu),
+                    'mesaj' => sprintf('Etkin çalışma yarıçapı (%.1f m), bom uzunluğundan (%.1f m) büyük olamaz.', $etkinYaricap, $bomUzunlugu),
                 ];
             } elseif ($bomAcisi === null) {
-                $bomAcisi = round(rad2deg(acos(min(1.0, $yaricap / $bomUzunlugu))), 1);
+                $bomAcisi = round(rad2deg(acos(min(1.0, $etkinYaricap / $bomUzunlugu))), 1);
             }
+        }
+
+        if (($yd['agirlik_merkezi'] ?? 'simetrik') === 'eksantrik') {
+            $uyarilar[] = [
+                'seviye' => 'sari',
+                'mesaj' => 'Yük ağırlık merkezi eksantrik (kayık). Kanca ağırlık merkezinin dikey eksenine hizalanmalı ve deneme kaldırmada (20–30 cm) denge doğrulanmalıdır.',
+            ];
+        }
+
+        if (($yd['zemin_tipi'] ?? '') === 'toprak_yumusak') {
+            $uyarilar[] = [
+                'seviye' => 'sari',
+                'mesaj' => 'Zemin tipi "Toprak / Yumuşak Zemin" seçili. Geniş alanlı çelik/ahşap dağıtıcı plaka ve zemin taşıma gücü onayı zorunludur.',
+            ];
         }
 
         // Sapan / aksesuar açı hesabı
@@ -188,10 +260,66 @@ class KaldirmaPlaniHesaplayici
             ];
         }
 
+        // F03 – Aksesuar Sicili (Rigging Register) muayene & uygunluk kontrolü
+        $aksesuarlar = is_array($ek['aksesuar_sicili'] ?? null) ? $ek['aksesuar_sicili'] : [];
+        $bugun = Carbon::today();
+        foreach ($aksesuarlar as $ak) {
+            if (! is_array($ak)) {
+                continue;
+            }
+            $etiket = trim((string) ($ak['etiket_no'] ?? '')) ?: 'İsimsiz Aksesuar';
+            if (($ak['durum'] ?? 'uygun') === 'uygun_degil') {
+                $uyarilar[] = [
+                    'seviye' => 'kirmizi',
+                    'mesaj' => sprintf('Aksesuar sicilindeki "%s" görsel/teknik kontrolde "Uygun Değil" işaretli — hizmet dışına alınmalıdır.', $etiket),
+                ];
+            } elseif (! empty($ak['vize_tarihi'])) {
+                try {
+                    if (Carbon::parse((string) $ak['vize_tarihi'])->lt($bugun)) {
+                        $uyarilar[] = [
+                            'seviye' => 'kirmizi',
+                            'mesaj' => sprintf('Aksesuar sicilindeki "%s" periyodik muayene vizesi (%s) dolmuş.', $etiket, (string) $ak['vize_tarihi']),
+                        ];
+                    }
+                } catch (\Throwable) {
+                    // Geçersiz tarih yoksayılır
+                }
+            }
+        }
+
+        // F02 – Vinç operasyon öncesi kritik emniyet cihazı kontrolü
+        $vincKontrol = is_array($ek['vinc_kontrol'] ?? null) ? $ek['vinc_kontrol'] : [];
+        $kritikVincCihazlari = ['lmi', 'anti_two_block', 'kanca_mandali', 'halat_tambur', 'denge_ayaklari', 'acil_stop'];
+        foreach ($kritikVincCihazlari as $c) {
+            if (($vincKontrol[$c] ?? 'uygun') === 'uygun_degil') {
+                $uyarilar[] = [
+                    'seviye' => 'kirmizi',
+                    'mesaj' => 'F02 Vinç Kontrol Listesinde kritik emniyet donanımı "Uygun Değil" işaretli — arıza giderilmeden operasyona başlanamaz.',
+                ];
+                break;
+            }
+        }
+
+        // F05 – Personel Sepeti kontrol listesi uygunsuzluk uyarısı
+        if ($personelSepetiAktif) {
+            $sepetKontroller = is_array($sepet['kontroller'] ?? null) ? $sepet['kontroller'] : [];
+            if (in_array('uygun_degil', $sepetKontroller, true)) {
+                $uyarilar[] = [
+                    'seviye' => 'kirmizi',
+                    'mesaj' => 'F05 Personel Sepeti Kontrol Listesinde "Uygun Değil" madde mevcut — personel kaldırmaya izin verilemez.',
+                ];
+            }
+        }
+
         // Saha kontrol listesi (rüzgar hızı & enerji hattı)
         $kl = is_array($veri['kontrol_listesi'] ?? null) ? $veri['kontrol_listesi'] : [];
         $ruzgar = isset($kl['ruzgar_hizi_ms']) && $kl['ruzgar_hizi_ms'] !== '' ? (float) $kl['ruzgar_hizi_ms'] : null;
-        if ($ruzgar !== null && $ruzgar > self::RUZGAR_DURDUR_MS) {
+        if ($personelSepetiAktif && $ruzgar !== null && $ruzgar > self::RUZGAR_SEPET_DURDUR_MS) {
+            $uyarilar[] = [
+                'seviye' => 'kirmizi',
+                'mesaj' => sprintf('Rüzgar hızı %.1f m/s (> %.0f m/s). Personel sepeti ile kaldırma operasyonu kesinlikle durdurulmalıdır.', $ruzgar, self::RUZGAR_SEPET_DURDUR_MS),
+            ];
+        } elseif ($ruzgar !== null && $ruzgar > self::RUZGAR_DURDUR_MS) {
             $uyarilar[] = [
                 'seviye' => 'kirmizi',
                 'mesaj' => sprintf('Rüzgar hızı %.1f m/s (> %.0f m/s). Kaldırma operasyonu durdurulmalıdır.', $ruzgar, self::RUZGAR_DURDUR_MS),
@@ -216,10 +344,14 @@ class KaldirmaPlaniHesaplayici
             'toplam_yuk_kg' => $toplamYuk,
             'vinc_kapasitesi_kg' => round($vincKapasitesi, 2),
             'doluluk_orani' => $doluluk,
+            'maks_izinli_doluluk' => $maksIzinliDoluluk,
             'risk_seviyesi' => $riskSeviyesi,
             'risk_etiketi' => $riskEtiketi,
             'kaldirma_sinifi' => $kaldirmaSinifi,
+            'kritik_nedenler' => $kritikNedenler,
+            'personel_sepeti_aktif' => $personelSepetiAktif,
             'kaldirma_yasak' => $kaldirmaYasak,
+            'etkin_yaricap_m' => round($etkinYaricap, 2),
             'bom_acisi_derece' => $bomAcisi,
             'sapan' => [
                 'tip' => (string) ($s['tip'] ?? 'polyester_bez'),

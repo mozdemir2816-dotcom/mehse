@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Support\KaldirmaPlaniHesaplayici;
 use App\Support\KaldirmaPlaniSemaUretici;
 use App\Support\KaldirmaPlaniUretici;
+use App\Support\KaldirmaPlaniWordUretici;
 use App\Support\SayfaAileleri;
 use DOMDocument;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -17,6 +18,7 @@ use InvalidArgumentException;
 use Livewire\Livewire;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Tests\TestCase;
+use ZipArchive;
 
 class KaldirmaPlaniTest extends TestCase
 {
@@ -343,5 +345,157 @@ class KaldirmaPlaniTest extends TestCase
             ->call('planYukle', $plan->id)
             ->call('pdfIndir')
             ->assertFileDownloaded();
+    }
+
+    public function test_f06_kritik_kriterler_etkin_yaricap_ve_f02_f03_uyarilari(): void
+    {
+        $h = KaldirmaPlaniHesaplayici::hesapla([
+            'vinc_tipi' => 'mobil',
+            'yuk_agirligi_kg' => 3000,
+            'dara_agirligi_kg' => 200,
+            'vinc_kapasitesi_kg' => 10000, // %32 (normalde standart)
+            'calisma_yaricapi_m' => 8,
+            'bom_uzunlugu_m' => 20,
+            'ek_veriler' => [
+                'yuk_degerlendirme' => [
+                    'alis_yaricapi_m' => 10,
+                    'birakis_yaricapi_m' => 14,
+                    'agirlik_merkezi' => 'eksantrik',
+                    'zemin_tipi' => 'toprak_yumusak',
+                    'kritik_kriterler' => ['kor_nokta'],
+                ],
+                'aksesuar_sicili' => [
+                    ['tur' => 'bez_sapan', 'etiket_no' => 'SPN-01', 'wll_kg' => 3000, 'vize_tarihi' => '2020-01-01', 'durum' => 'uygun'],
+                    ['tur' => 'kilit_mapa', 'etiket_no' => 'MP-09', 'wll_kg' => 3250, 'durum' => 'uygun_degil'],
+                ],
+                'vinc_kontrol' => [
+                    'lmi' => 'uygun_degil',
+                ],
+            ],
+        ]);
+
+        // Etkin yarıçap = max(8, 10, 14) = 14 m; %32 dolulukta dahi eksantrik COG + kör nokta ile KRİTİK olur
+        $this->assertSame(14.0, $h['etkin_yaricap_m']);
+        $this->assertSame('kritik', $h['kaldirma_sinifi']);
+        $this->assertNotEmpty($h['kritik_nedenler']);
+
+        $mesajlar = implode(' | ', array_column($h['uyarilar'], 'mesaj'));
+        $this->assertStringContainsString('eksantrik', $mesajlar);
+        $this->assertStringContainsString('Yumuşak Zemin', $mesajlar);
+        $this->assertStringContainsString('SPN-01', $mesajlar);
+        $this->assertStringContainsString('MP-09', $mesajlar);
+        $this->assertStringContainsString('F02 Vinç Kontrol', $mesajlar);
+    }
+
+    public function test_personel_sepeti_elli_yuzde_siniri_ve_yedi_ms_ruzgar_kilidi(): void
+    {
+        $firma = Firma::factory()->for($this->uzman)->create();
+
+        // 1) Personel sepeti aktif + %55 doluluk -> modelde onaylandi engellenir
+        $this->expectException(InvalidArgumentException::class);
+        try {
+            KaldirmaPlani::create([
+                'firma_id' => $firma->id,
+                'user_id' => $this->uzman->id,
+                'plan_adi' => 'Sepetle Cephe Bakımı',
+                'plan_tarihi' => now()->toDateString(),
+                'durum' => 'onaylandi',
+                'vinc_tipi' => 'mobil',
+                'yuk_agirligi_kg' => 500,
+                'dara_agirligi_kg' => 600,
+                'vinc_kapasitesi_kg' => 2000, // %55 > %50
+                'ek_veriler' => ['personel_sepeti' => ['aktif' => true]],
+            ]);
+        } finally {
+            $this->assertSame(0, KaldirmaPlani::where('firma_id', $firma->id)->count());
+
+            // 2) Livewire UI'da %55 dolulukta onay engellenir
+            Livewire::test(KaldirmaPlaniSayfasi::class)
+                ->set('firmaId', $firma->id)
+                ->set('planAdi', 'Sepetle Cephe Bakımı')
+                ->set('yukAgirligiKg', 500)
+                ->set('daraAgirligiKg', 600)
+                ->set('vincKapasitesiKg', 2000)
+                ->set('ekVeriler.personel_sepeti.aktif', true)
+                ->set('durum', 'onaylandi')
+                ->call('kaydet')
+                ->assertNotified('Kaldırma Yapılamaz — Onay Engellendi');
+
+            // 3) Kapasite 3000 kg yapılınca (%36,7 <= %50) onaylanabilir; 8 m/s rüzgarda kırmızı sepet uyarısı verir
+            $h = KaldirmaPlaniHesaplayici::hesapla([
+                'yuk_agirligi_kg' => 500,
+                'dara_agirligi_kg' => 600,
+                'vinc_kapasitesi_kg' => 3000,
+                'kontrol_listesi' => ['ruzgar_hizi_ms' => 8.0],
+                'ek_veriler' => ['personel_sepeti' => ['aktif' => true]],
+            ]);
+            $this->assertFalse($h['kaldirma_yasak']);
+            $this->assertSame(50.0, $h['maks_izinli_doluluk']);
+            $this->assertSame('kritik', $h['kaldirma_sinifi']);
+            $this->assertStringContainsString('7 m/s', implode(' | ', array_column($h['uyarilar'], 'mesaj')));
+        }
+    }
+
+    public function test_aksesuar_sicili_tam_paket_pdf_ve_duzenlenebilir_word_docx_uretilir(): void
+    {
+        $firma = Firma::factory()->for($this->uzman)->create(['unvan' => 'Anadolu Çelik Montaj A.Ş.']);
+        $sapanEk = IsEkipmani::create([
+            'firma_id' => $firma->id,
+            'user_id' => $this->uzman->id,
+            'kategori' => 'kaldirma_iletme',
+            'tip' => 'sapan',
+            'ekipman_adi' => 'Polyester Bez Sapan 4T',
+            'seri_no' => 'SPN-2026-11',
+            'kapasite' => '4 ton',
+            'periyot_ay' => 12,
+            'sonraki_vize_tarihi' => now()->addMonths(8)->toDateString(),
+            'sonuc' => 'uygun',
+            'aktif' => true,
+        ]);
+
+        Livewire::test(KaldirmaPlaniSayfasi::class)
+            ->set('firmaId', $firma->id)
+            ->set('planAdi', 'Kazan Dairesi Eşanjör Montajı')
+            ->set('yukAgirligiKg', 1200)
+            ->set('daraAgirligiKg', 300)
+            ->set('vincKapasitesiKg', 4000) // %37,5 (sepetle de uygun)
+            ->set('eklenecekAksesuarId', $sapanEk->id)
+            ->call('ekipmandanAksesuarEkle')
+            ->set('ekVeriler.personel_sepeti.aktif', true)
+            ->set('ekVeriler.personel_sepeti.sepet_seri_no', 'MB-2026-07')
+            ->set('durum', 'onaylandi')
+            ->call('kaydet')
+            ->assertNotified('Kaldırma planı kaydedildi')
+            ->call('tamPaketPdfIndir')
+            ->assertFileDownloaded()
+            ->call('wordIndir')
+            ->assertFileDownloaded();
+
+        $plan = KaldirmaPlani::where('firma_id', $firma->id)->sole();
+        $this->assertCount(1, $plan->ekVeriler()['aksesuar_sicili']);
+        $this->assertSame('SPN-2026-11', $plan->ekVeriler()['aksesuar_sicili'][0]['etiket_no']);
+
+        // Tam Paket PDF: 4 sayfa (Metot Beyanı + F06 + F01/F02/F03 + F04/F05 Personel Sepeti)
+        $paketPdf = KaldirmaPlaniUretici::tamPaketPdfIcerik($plan);
+        $this->assertStringStartsWith('%PDF', $paketPdf);
+        preg_match_all('/\/Type\s*\/Page\b/', $paketPdf, $sayfalar);
+        $this->assertSame(4, count($sayfalar[0]));
+
+        // Düzenlenebilir Word (.docx): geçerli ZIP + word/document.xml içeriği
+        $docxBytes = KaldirmaPlaniWordUretici::docxIcerik($plan);
+        $this->assertStringStartsWith('PK', $docxBytes);
+        $tmp = tempnam(sys_get_temp_dir(), 'kld_docx_test_');
+        file_put_contents($tmp, $docxBytes);
+        try {
+            $zip = new ZipArchive;
+            $this->assertTrue($zip->open($tmp) === true);
+            $xml = (string) $zip->getFromName('word/document.xml');
+            $zip->close();
+            $this->assertStringContainsString('KALDIRMA OPERASYONU METOT BEYANI', $xml);
+            $this->assertStringContainsString('SPN-2026-11', $xml);
+            $this->assertStringContainsString('MB-2026-07', $xml);
+        } finally {
+            @unlink($tmp);
+        }
     }
 }
