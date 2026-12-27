@@ -133,9 +133,9 @@
                                     <input type="file" wire:model="ekipmanFoto" accept="image/jpeg,image/png,image/webp" style="font-size:.76rem">
                                     @error('ekipmanFoto')<div style="color:#b91c1c;font-size:.72rem;margin-top:.2rem">{{ $message }}</div>@enderror
                                 </div>
-                                @if (! empty($ekVeriler['ekipman_foto_yolu']))
+                                @if ($this->ekipmanFotoOnizlemeUri)
                                     <div style="display:flex;align-items:center;gap:.5rem">
-                                        <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($ekVeriler['ekipman_foto_yolu']) }}" alt="Ekipman Fotoğrafı" style="height:46px;width:68px;object-fit:cover;border-radius:.35rem;border:1px solid rgb(107 114 128 / .35)">
+                                        <img src="{{ $this->ekipmanFotoOnizlemeUri }}" alt="Ekipman Fotoğrafı" style="height:46px;width:68px;object-fit:cover;border-radius:.35rem;border:1px solid rgb(107 114 128 / .35)">
                                         <button type="button" wire:click="ekipmanFotoSil" style="{{ $btn }};color:#b91c1c;font-size:.72rem">Fotoğrafı Kaldır</button>
                                     </div>
                                 @endif

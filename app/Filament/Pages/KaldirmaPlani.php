@@ -408,6 +408,31 @@ class KaldirmaPlani extends Page
         return KaldirmaPlaniGrafikUretici::svg($this->formVerisi());
     }
 
+    /** cPanel'de symlink kapalı olsa dahi form önizlemesinin kırılmaması için base64 Data URI döner. */
+    #[Computed]
+    public function ekipmanFotoOnizlemeUri(): ?string
+    {
+        $yol = $this->ekVeriler['ekipman_foto_yolu'] ?? null;
+        if (! is_string($yol) || ! str_starts_with($yol, 'kaldirma-plani-foto/') || str_contains($yol, '..')) {
+            return null;
+        }
+        if (! Storage::disk('public')->exists($yol)) {
+            return null;
+        }
+        $bytes = Storage::disk('public')->get($yol);
+        if (! $bytes) {
+            return null;
+        }
+        $ext = strtolower(pathinfo($yol, PATHINFO_EXTENSION));
+        $mime = match ($ext) {
+            'png' => 'image/png',
+            'webp' => 'image/webp',
+            default => 'image/jpeg',
+        };
+
+        return 'data:'.$mime.';base64,'.base64_encode($bytes);
+    }
+
     public function aksesuarSatirEkle(): void
     {
         $this->ekVeriler['aksesuar_sicili'][] = [
