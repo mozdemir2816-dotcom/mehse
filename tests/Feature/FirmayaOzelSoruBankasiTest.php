@@ -531,5 +531,12 @@ class FirmayaOzelSoruBankasiTest extends TestCase
         ])->render();
         $this->assertStringContainsString('Yüz yüze soru bir?', $html);
         $this->assertStringNotContainsString('CEVAP ANAHTARI', $html);
+
+        // 3) Excel/CSV tablosunda "Soru No" sütunu "Soru" sütununun önüne gelse de doğru sütun eşleşir
+        $csv = "Soru No;Soru;A;B;C;D;Doğru Cevap\n1;Yüksekte çalışma sınır yüksekliği kaç metredir?;0.5 m;2 m;5 m;10 m;B";
+        $tablo = SoruBankasiIceAktarici::metindenCozumle($csv, true);
+        $this->assertCount(1, $tablo['kayitlar']);
+        $this->assertSame('Yüksekte çalışma sınır yüksekliği kaç metredir?', $tablo['kayitlar'][0]['soru']);
+        $this->assertSame(1, $tablo['kayitlar'][0]['dogru_index']);
     }
 }

@@ -751,7 +751,7 @@ class SoruBankasiIceAktarici
             $gerekce = trim((string) ($r['gerekce'] ?? $r['aciklama'] ?? ''));
 
             $hata = match (true) {
-                blank($r['soru'] ?? null) => 'soru metni boş',
+                blank($r['soru'] ?? null) || preg_match('/^\d+[\.\)]?$/', trim((string) ($r['soru'] ?? ''))) => 'soru metni boş veya geçersiz',
                 count($sec) !== 4 || count(array_filter($sec)) !== 4 => '4 dolu seçenek gerekli',
                 count(array_unique(array_map('mb_strtolower', $sec))) !== 4 => 'seçenekler birbirinden farklı olmalı',
                 ! $kaynakOpsiyonel && ($dogruIndex === null || $dogruIndex < 0 || $dogruIndex > 3) => 'doğru cevap A-D olmalı',
@@ -932,6 +932,7 @@ class SoruBankasiIceAktarici
             }
 
             $esles = match (true) {
+                in_array($n, ['soruno', 'sorunumarasi', 'sorusira', 'sorusirano', 'sira', 'sirano', 'no'], true) => null,
                 $n === 'sorukodu' || $n === 'kod' => 'kod',
                 str_contains($n, 'soru') => 'soru',
                 in_array($n, ['a', 'sika', 'asikki', 'seceneka', 'asecenegi', 'secenek1', 'sik1'], true) => 'a',
