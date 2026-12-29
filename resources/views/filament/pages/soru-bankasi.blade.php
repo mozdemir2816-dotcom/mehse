@@ -153,7 +153,7 @@
                 <textarea wire:model="yeniSoru" rows="2" placeholder="Tek anlamlı, açık ve sektöre uygun soru yazın." style="{{ $inp }};font-family:inherit;font-size:.85rem"></textarea></div>
 
             <div style="margin-top:.6rem;{{ $kart }}">
-                <div style="{{ $lbl }};margin-bottom:.3rem">Cevap seçenekleri ve doğru cevap *</div>
+                <div style="{{ $lbl }};margin-bottom:.3rem">Cevap seçenekleri {{ $yeniFirmaId ? '(doğru şık opsiyonel)' : 've doğru cevap *' }}</div>
                 @foreach (range(0, 3) as $i)
                     <label style="display:flex;align-items:center;gap:.5rem;font-size:.82rem;margin-bottom:.3rem">
                         <input type="radio" wire:model="yeniDogruIndex" value="{{ $i }}" title="Doğru şık">
@@ -161,6 +161,12 @@
                         <input type="text" wire:model="yeniSecenekler.{{ $i }}" placeholder="{{ chr(65 + $i) }} seçeneği" style="flex:1;padding:.4rem .6rem;border-radius:.4rem;border:1px solid rgb(107 114 128 / .3);background:transparent">
                     </label>
                 @endforeach
+                @if ($yeniFirmaId)
+                    <label style="display:flex;align-items:center;gap:.45rem;font-size:.78rem;margin-top:.25rem;color:rgb(107 114 128);cursor:pointer">
+                        <input type="radio" wire:model="yeniDogruIndex" value="">
+                        Doğru şık belirtme (yalnız yüz yüze sınav kağıdı için)
+                    </label>
+                @endif
                 <div class="mehse-soluk">Doğru cevabın yanındaki yuvarlağı seçin. Seçenekler birbirinden farklı olmalıdır.</div>
             </div>
 
@@ -268,6 +274,9 @@
                                         <li style="{{ $si === $s->dogru_index ? 'color:var(--mt-basari-koyu, #047857);font-weight:600' : '' }}">{{ $sec }}{{ $si === $s->dogru_index ? ' ✓' : '' }}</li>
                                     @endforeach
                                 </ol>
+                                @if ($s->dogru_index === null)
+                                    <div style="font-size:.73rem;color:rgb(107 114 128);margin-bottom:.25rem">Cevap anahtarı: belirtilmemiş (yüz yüze sınav)</div>
+                                @endif
                                 <div style="font-size:.75rem"><strong>Gerekçe:</strong> {!! $s->aciklama ? e($s->aciklama) : '<span style="color:rgb(185 28 28)">girilmemiş</span>' !!}</div>
                                 <div style="font-size:.75rem;margin-top:.2rem"><strong>Kaynaklar:</strong>
                                     @forelse ($kaynaklar as $k)

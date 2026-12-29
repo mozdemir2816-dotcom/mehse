@@ -226,7 +226,7 @@ class EgitimSinavKagidiUretici
     /**
      * Firmanın Soru Bankası'ndaki onaylı, firmaya özel sorularını sınav kâğıdı biçiminde döndürür.
      *
-     * @return array<int, array{soru: string, siklar: array{A: string, B: string, C: string, D: string}, dogru: string}>
+     * @return array<int, array{soru: string, siklar: array{A: string, B: string, C: string, D: string}, dogru: ?string}>
      */
     public static function firmaOzelSorulari(?Firma $firma): array
     {
@@ -246,7 +246,9 @@ class EgitimSinavKagidiUretici
                 if (blank($s->soru) || count($sec) < 4 || count(array_filter(array_slice($sec, 0, 4))) < 4) {
                     return null;
                 }
-                $dogruIdx = max(0, min(3, (int) $s->dogru_index));
+                $dogru = ($s->dogru_index !== null && isset($harfler[(int) $s->dogru_index]))
+                    ? $harfler[(int) $s->dogru_index]
+                    : null;
 
                 return [
                     'soru' => trim($s->soru),
@@ -256,7 +258,7 @@ class EgitimSinavKagidiUretici
                         'C' => $sec[2],
                         'D' => $sec[3],
                     ],
-                    'dogru' => $harfler[$dogruIdx],
+                    'dogru' => $dogru,
                 ];
             })
             ->filter()

@@ -530,6 +530,19 @@ class SoruBankasiIceAktarici
                 continue;
             }
 
+            // Başlıksız satır içi cevap anahtarı: "1-C | 2-B | 3-B ..." veya "1-C, 2-B, 3-B..."
+            if (! $cevapBolumu
+                && ($aktif === null || count(array_filter($aktif['secenekler'])) >= 4)
+                && preg_match('/^(?:\s*\d+\s*[\.\)\-:]\s*[A-Da-d]\s*(?:[\|,;\/\s]+|$)){2,}$/u', $satir)) {
+                $kapat();
+                preg_match_all('/(\d+)\s*[\.\)\-:]\s*([A-Da-d])\b/u', $satir, $matches, PREG_SET_ORDER);
+                foreach ($matches as $cm) {
+                    $cevapAnahtari['genel'][(int) $cm[1]] = strtoupper($cm[2]);
+                }
+
+                continue;
+            }
+
             if ($cevapBolumu) {
                 $norm = static::norm($satir);
                 if (preg_match('/(?<!s)ontest/', $norm) && str_contains($norm, 'sontest')) {
@@ -741,7 +754,8 @@ class SoruBankasiIceAktarici
                 blank($r['soru'] ?? null) => 'soru metni boş',
                 count($sec) !== 4 || count(array_filter($sec)) !== 4 => '4 dolu seçenek gerekli',
                 count(array_unique(array_map('mb_strtolower', $sec))) !== 4 => 'seçenekler birbirinden farklı olmalı',
-                $dogruIndex === null || $dogruIndex < 0 || $dogruIndex > 3 => 'doğru cevap A-D olmalı',
+                ! $kaynakOpsiyonel && ($dogruIndex === null || $dogruIndex < 0 || $dogruIndex > 3) => 'doğru cevap A-D olmalı',
+                $kaynakOpsiyonel && $dogruIndex !== null && ($dogruIndex < 0 || $dogruIndex > 3) => 'doğru cevap A-D olmalı',
                 ! $kaynakOpsiyonel && $gerekce === '' => 'doğru cevabın gerekçesi boş',
                 ! $kaynakOpsiyonel && $kaynaklar === [] => 'en az bir doğrulanabilir kaynak gerekli',
                 filled($r['konu'] ?? null) && ! array_key_exists($r['konu'], $konular) => 'bilinmeyen konu: '.$r['konu'],

@@ -464,4 +464,72 @@ class FirmayaOzelSoruBankasiTest extends TestCase
         $this->assertSame([1 => 'C', 2 => 'B', 3 => 'A'], SoruBankasiIceAktarici::cevapAnahtariMetniniCoz('1C 2B 3A')['genel']);
         $this->assertSame([1 => 'C', 2 => 'B', 3 => 'B'], SoruBankasiIceAktarici::cevapAnahtariMetniniCoz("CEVAP ANAHTARI:\nC B B")['genel']);
     }
+
+    public function test_firmaya_ozel_yuz_yuze_soru_cevapsiz_veya_basliksiz_satir_ici_anahtarla_yuklenir(): void
+    {
+        $firma = Firma::factory()->for($this->uzman)->create(['unvan' => 'Ecevit Kahraman Asansör']);
+
+        // 1) Başlıksız satır içi anahtar ("1-C | 2-B") Word içinde otomatik okunur
+        $w1 = new PhpWord;
+        $s1 = $w1->addSection();
+        $s1->addText("1.Kuyu aydınlatması nasıl olmalı?\nA) Karanlık\nB) Yetersiz\nC) Standartlara uygun\nD) Kapalı");
+        $s1->addText("2.Merdiven kuralı nedir?\nA) 1'e 1\nB) 4'e 1\nC) Yatay\nD) Sabitlemesiz");
+        $s1->addText('1-C | 2-B');
+        $yol1 = tempnam(sys_get_temp_dir(), 'sb_inline').'.docx';
+        WordIO::createWriter($w1, 'Word2007')->save($yol1);
+
+        try {
+            Livewire::test(SoruBankasi::class)
+                ->callAction('topluYukle', data: [
+                    'firma_id' => $firma->id,
+                    'dogrudan_onayla' => true,
+                    'varsayilan_konu' => 'genel_isg',
+                    'dosya' => UploadedFile::fake()->createWithContent('inline-key.docx', file_get_contents($yol1)),
+                ])
+                ->assertHasNoActionErrors();
+        } finally {
+            @unlink($yol1);
+        }
+
+        $eklenen = SoruBankasiSorusu::query()->where('firma_id', $firma->id)->orderBy('id')->get();
+        $this->assertCount(2, $eklenen);
+        $this->assertSame([2, 1], $eklenen->pluck('dogru_index')->all());
+
+        // 2) Hiç cevap anahtarı olmayan boş yüz yüze sınav da firmaya özel olarak 0 hatayla yüklenir
+        $firma2 = Firma::factory()->for($this->uzman)->create(['unvan' => 'Cevapsız Yüz Yüze Firma']);
+        $w2 = new PhpWord;
+        $s2 = $w2->addSection();
+        $s2->addText("1.Yüz yüze soru bir?\nA) Şık 1\nB) Şık 2\nC) Şık 3\nD) Şık 4");
+        $yol2 = tempnam(sys_get_temp_dir(), 'sb_blank').'.docx';
+        WordIO::createWriter($w2, 'Word2007')->save($yol2);
+
+        try {
+            Livewire::test(SoruBankasi::class)
+                ->callAction('topluYukle', data: [
+                    'firma_id' => $firma2->id,
+                    'dogrudan_onayla' => true,
+                    'varsayilan_konu' => 'genel_isg',
+                    'dosya' => UploadedFile::fake()->createWithContent('bos-sinav.docx', file_get_contents($yol2)),
+                ])
+                ->assertHasNoActionErrors();
+        } finally {
+            @unlink($yol2);
+        }
+
+        $cevapsiz = SoruBankasiSorusu::query()->where('firma_id', $firma2->id)->firstOrFail();
+        $this->assertNull($cevapsiz->dogru_index);
+        $this->assertSame('onaylandi', $cevapsiz->durum);
+
+        // Yüz yüze sınav kâğıdı PDF'inde tüm sorular cevapsızsa boş CEVAP ANAHTARI sayfası basılmaz
+        $html = view('pdf.egitim-sinav-kagidi', [
+            'firma' => $firma2,
+            'egitimBasligi' => 'Temel İSG',
+            'tarih' => '29.12.2026',
+            'sinavTuru' => 'Son Test',
+            'katilimcilar' => [['ad_soyad' => 'Ali', 'tc' => '', 'gorev' => '']],
+            'sorular' => EgitimSinavKagidiUretici::firmaOzelSorulari($firma2),
+        ])->render();
+        $this->assertStringContainsString('Yüz yüze soru bir?', $html);
+        $this->assertStringNotContainsString('CEVAP ANAHTARI', $html);
+    }
 }

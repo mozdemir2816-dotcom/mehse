@@ -130,6 +130,7 @@ class EditEgitimPaketi extends EditRecord
         return SoruBankasiSorusu::query()
             ->erisilebilir(Filament::auth()->id())
             ->onayli()
+            ->whereNotNull('dogru_index')
             ->kapsamaUygun($paket->sektor);
     }
 

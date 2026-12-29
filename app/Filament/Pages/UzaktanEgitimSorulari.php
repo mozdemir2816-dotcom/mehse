@@ -217,6 +217,7 @@ class UzaktanEgitimSorulari extends Page implements HasTable
                             ->erisilebilir(Filament::auth()->id())
                             ->genelHavuz()
                             ->onayli()
+                            ->whereNotNull('dogru_index')
                             ->when(filled($data['konu'] ?? null), fn ($q) => $q->where('konu', $data['konu']))
                             ->inRandomOrder()
                             ->limit(max(1, min(50, (int) ($data['adet'] ?? 10))) * 2)

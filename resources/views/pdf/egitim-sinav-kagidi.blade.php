@@ -76,7 +76,9 @@
     </div>
 @endforeach
 
-{{-- CEVAP ANAHTARI SAYFASI --}}
+{{-- CEVAP ANAHTARI SAYFASI (en az bir sorunun doğru cevabı tanımlıysa basılır) --}}
+@php $cevapAnahtariVar = collect($sorular)->contains(fn ($s) => filled($s['dogru'] ?? null)); @endphp
+@if ($cevapAnahtariVar)
 <div class="sayfa">
     <div class="baslik">
         <h1>İSG EĞİTİMİ DEĞERLENDİRME SINAVI — CEVAP ANAHTARI</h1>
@@ -95,11 +97,12 @@
         </tr>
         <tr>
             @foreach ($sorular as $s)
-                <td style="font-weight:bold;font-size:12px">{{ $s['dogru'] }}</td>
+                <td style="font-weight:bold;font-size:12px">{{ $s['dogru'] ?: '—' }}</td>
             @endforeach
         </tr>
     </table>
 </div>
+@endif
 
 </body>
 </html>

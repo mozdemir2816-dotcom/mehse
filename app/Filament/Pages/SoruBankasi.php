@@ -90,7 +90,7 @@ class SoruBankasi extends Page
     /** @var array<int, string> */
     public array $yeniSecenekler = ['', '', '', ''];
 
-    public int $yeniDogruIndex = 0;
+    public int|string|null $yeniDogruIndex = 0;
 
     public ?string $yeniAciklama = null;
 
@@ -347,7 +347,9 @@ class SoruBankasi extends Page
             'zorluk' => $this->yeniZorluk,
             'soru' => trim($this->yeniSoru),
             'secenekler' => array_values($secenekler),
-            'dogru_index' => max(0, min(3, $this->yeniDogruIndex)),
+            'dogru_index' => ($firmayaOzel && ($this->yeniDogruIndex === '' || $this->yeniDogruIndex === null))
+                ? null
+                : max(0, min(3, (int) $this->yeniDogruIndex)),
             'aciklama' => filled($this->yeniAciklama) ? trim($this->yeniAciklama) : null,
             'kaynaklar' => $kaynaklar ?: null,
             'kaynak' => $kaynaklar[0]['ad'] ?? null,
@@ -403,7 +405,7 @@ class SoruBankasi extends Page
         $this->yeniKod = $s->soru_kodu;
         $this->yeniSoru = $s->soru;
         $this->yeniSecenekler = array_pad(array_values($s->secenekler ?? []), 4, '');
-        $this->yeniDogruIndex = (int) $s->dogru_index;
+        $this->yeniDogruIndex = $s->dogru_index !== null ? (int) $s->dogru_index : '';
         $this->yeniAciklama = $s->aciklama;
         $this->yeniKaynak = null;
         $this->yeniKaynaklar = collect($s->kaynakListesi())->map(fn ($k) => ['ad' => $k['ad'], 'url' => (string) $k['url'], 'madde' => (string) $k['madde'], 'tarih' => (string) $k['tarih']])->all()
@@ -719,9 +721,9 @@ class SoruBankasi extends Page
                     ->required(fn (Get $get): bool => blank($get('metin')))
                     ->validationMessages(['required' => 'Dosya yükleyin veya aşağıdaki kutuya soruları yapıştırın.']),
                 TextInput::make('cevap_anahtari')
-                    ->label('Cevap Anahtarı (boş sınav kağıdı yüklüyorsanız buraya yazın)')
+                    ->label('Cevap Anahtarı (opsiyonel)')
                     ->placeholder('Örn: C B B B B C B B C B  veya  1-C, 2-B, 3-B, 4-B, 5-B')
-                    ->helperText('Dosyanın içinde zaten doğru cevaplar varsa boş bırakın; boş sınav kağıdında şıkları sırayla girin.'),
+                    ->helperText('Firma seçiliyse (yüz yüze sınav) cevap anahtarı zorunlu değildir — boş bırakabilirsiniz; genel/online havuz için dosyada yoksa buraya yazın.'),
                 Textarea::make('metin')
                     ->label('Veya Soruları Doğrudan Yapıştır (Düz Metin / CSV / JSON)')
                     ->rows(6)

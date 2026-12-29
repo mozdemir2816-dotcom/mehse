@@ -78,7 +78,8 @@
         <table class="anahtar">
             <tr><th style="width:10%">Soru</th><th>Doğru Cevap</th></tr>
             @foreach (($sinav->sorular ?? []) as $i => $s)
-                <tr><td>{{ $i + 1 }}</td><td>{{ chr(65 + ($s['dogru_index'] ?? 0)) }}) {{ $s['secenekler'][$s['dogru_index'] ?? 0] ?? '—' }}</td></tr>
+                @php $dIdx = $s['dogru_index'] ?? null; @endphp
+                <tr><td>{{ $i + 1 }}</td><td>{{ $dIdx !== null ? chr(65 + (int) $dIdx).') '.($s['secenekler'][(int) $dIdx] ?? '—') : '—' }}</td></tr>
             @endforeach
         </table>
     </div>

@@ -149,7 +149,7 @@ class SoruBankasiSorusu extends Model
 
     public function dogruSecenek(): ?string
     {
-        return $this->secenekler[$this->dogru_index] ?? null;
+        return $this->dogru_index !== null ? ($this->secenekler[$this->dogru_index] ?? null) : null;
     }
 
     public function sektorEtiketi(): string
@@ -177,7 +177,7 @@ class SoruBankasiSorusu extends Model
     /**
      * Eğitim Soruları / LMS sınav biçimine indirger.
      *
-     * @return array{soru: string, secenekler: array<int, string>, dogru_index: int, kaynak: ?string, aciklama: ?string}
+     * @return array{soru: string, secenekler: array<int, string>, dogru_index: ?int, kaynak: ?string, aciklama: ?string}
      */
     public function sinavBicimi(): array
     {
