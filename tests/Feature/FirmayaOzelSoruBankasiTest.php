@@ -425,4 +425,42 @@ class FirmayaOzelSoruBankasiTest extends TestCase
         $sinavB = collect($belgelerB)->firstWhere('yol', '03-Egitim-ve-KKD-Zimmet/03-egitim-degerlendirme-sinav-kagidi.pdf');
         $this->assertSame('Matbu', $sinavB['kaynak']);
     }
+
+    public function test_cevap_anahtarsiz_word_sinavi_modal_cevap_anahtari_kutusuyla_ice_aktarilir(): void
+    {
+        $firma = Firma::factory()->for($this->uzman)->create(['unvan' => 'Ecevit Kahraman Asansör']);
+
+        $word = new PhpWord;
+        $sec = $word->addSection();
+        $sec->addText('Temel İSG Sınavı');
+        $sec->addText("1.Kabin üstü çalışmalarda düşmeye karşı hangi KKD kullanılmalıdır?\nA) Eldiven\nB) Paraşüt tipi emniyet kemeri\nC) Toz maskesi\nD) Kulak tıkacı");
+        $sec->addText("2.Asansör kuyusunda su bulunması durumunda ne yapılmalıdır?\nA) Çalışmaya devam edilir\nB) Suya rağmen elektrikli alet kullanılır\nC) Su tahliye edilmeden çalışmaya başlanmaz\nD) Sadece uyarı levhası konur");
+        $sec->addText("3.Merdiven kullanımında doğru olan hangisidir?\nA) 1'e 1 kuralı\nB) 4'e 1 kuralı\nC) Yatay kullanım\nD) Sabitlemeye gerek yok");
+
+        $yol = tempnam(sys_get_temp_dir(), 'sb_no_key').'.docx';
+        WordIO::createWriter($word, 'Word2007')->save($yol);
+
+        try {
+            Livewire::test(SoruBankasi::class)
+                ->callAction('topluYukle', data: [
+                    'firma_id' => $firma->id,
+                    'dogrudan_onayla' => true,
+                    'varsayilan_konu' => 'yuksekte_calisma',
+                    'dosya' => UploadedFile::fake()->createWithContent('asansor-sinavi.docx', file_get_contents($yol)),
+                    'cevap_anahtari' => 'B C B',
+                ])
+                ->assertHasNoActionErrors();
+        } finally {
+            @unlink($yol);
+        }
+
+        $sorular = SoruBankasiSorusu::query()->where('firma_id', $firma->id)->orderBy('id')->get();
+        $this->assertCount(3, $sorular);
+        $this->assertSame([1, 2, 1], $sorular->pluck('dogru_index')->all());
+        $this->assertSame(['onaylandi', 'onaylandi', 'onaylandi'], $sorular->pluck('durum')->all());
+
+        // Numaralı biçim de ("1-C, 2-B, 3-A") aynı şekilde çözülür
+        $harita = SoruBankasiIceAktarici::cevapAnahtariMetniniCoz('1-C, 2-B, 3-A');
+        $this->assertSame([1 => 'C', 2 => 'B', 3 => 'A'], $harita['genel']);
+    }
 }

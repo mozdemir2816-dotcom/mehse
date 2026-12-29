@@ -99,12 +99,12 @@ class SoruBankasiIceAktarici
      *
      * @return array{kayitlar: array<int, array<string, mixed>>, hatalar: array<int, string>, bicim: string}
      */
-    public static function dosyadanCozumle(string $yol, ?string $uzanti = null, bool $kaynakOpsiyonel = false, string $varsayilanKonu = 'genel_isg'): array
+    public static function dosyadanCozumle(string $yol, ?string $uzanti = null, bool $kaynakOpsiyonel = false, string $varsayilanKonu = 'genel_isg', ?string $cevapAnahtariMetni = null): array
     {
         $uzanti = strtolower($uzanti ?: pathinfo($yol, PATHINFO_EXTENSION));
 
         if ($uzanti === 'docx') {
-            return static::worddenCozumle($yol, $kaynakOpsiyonel, $varsayilanKonu) + ['bicim' => 'word'];
+            return static::worddenCozumle($yol, $kaynakOpsiyonel, $varsayilanKonu, $cevapAnahtariMetni) + ['bicim' => 'word'];
         }
 
         if ($uzanti === 'json') {
@@ -112,7 +112,7 @@ class SoruBankasiIceAktarici
         }
 
         if ($uzanti === 'csv') {
-            return static::tablodanCozumle(MetinTabloOkuyucu::dosyadan($yol), $kaynakOpsiyonel, $varsayilanKonu) + ['bicim' => 'csv'];
+            return static::tablodanCozumle(MetinTabloOkuyucu::dosyadan($yol), $kaynakOpsiyonel, $varsayilanKonu, $cevapAnahtariMetni) + ['bicim' => 'csv'];
         }
 
         if (in_array($uzanti, ['xlsx', 'xls'], true)) {
@@ -122,10 +122,50 @@ class SoruBankasiIceAktarici
                 $sayfa->toArray(null, true, false, false),
             );
 
-            return static::tablodanCozumle($satirlar, $kaynakOpsiyonel, $varsayilanKonu) + ['bicim' => 'excel'];
+            return static::tablodanCozumle($satirlar, $kaynakOpsiyonel, $varsayilanKonu, $cevapAnahtariMetni) + ['bicim' => 'excel'];
         }
 
-        return static::metindenCozumle((string) file_get_contents($yol), $kaynakOpsiyonel, $varsayilanKonu);
+        return static::metindenCozumle((string) file_get_contents($yol), $kaynakOpsiyonel, $varsayilanKonu, $cevapAnahtariMetni);
+    }
+
+    /**
+     * Dışarıdan girilen cevap anahtarı metnini soru no => harf (A-D) haritasına çevirir.
+     * Desteklenen biçimler:
+     *  - "1-C, 2-B, 3-B, ..." / "1. C\n2. B" / "1:C 2:B"
+     *  - "C B B B B C B B C B" / "C,B,B,B,B,C,B,B,C,B" / "CBBBBCBBCB"
+     *
+     * @return array{genel: array<int, string>, on_test: array<int, string>, son_test: array<int, string>}
+     */
+    public static function cevapAnahtariMetniniCoz(?string $metin): array
+    {
+        $bos = ['genel' => [], 'on_test' => [], 'son_test' => []];
+        $ham = trim((string) $metin);
+        if ($ham === '') {
+            return $bos;
+        }
+
+        if (preg_match_all('/(\d+)\s*[\.\)\-:\s]\s*([A-Da-d])\b/u', $ham, $matches, PREG_SET_ORDER)) {
+            foreach ($matches as $m) {
+                $no = (int) $m[1];
+                if ($no >= 1) {
+                    $bos['genel'][$no] = strtoupper($m[2]);
+                }
+            }
+
+            if ($bos['genel'] !== []) {
+                return $bos;
+            }
+        }
+
+        // Numarasız düz harf dizisi: "C B B B B C B B C B" veya "CBBBBCBBCB"
+        $sadeceHarfler = preg_replace('/[\s,;\/\|\-\.]+/u', '', $ham) ?? '';
+        if ($sadeceHarfler !== '' && preg_match('/^[A-Da-d]+$/', $sadeceHarfler)) {
+            foreach (str_split(strtoupper($sadeceHarfler)) as $i => $harf) {
+                $bos['genel'][$i + 1] = $harf;
+            }
+        }
+
+        return $bos;
     }
 
     /**
@@ -136,7 +176,7 @@ class SoruBankasiIceAktarici
      *
      * @return array{kayitlar: array<int, array<string, mixed>>, hatalar: array<int, string>}
      */
-    public static function worddenCozumle(string $yol, bool $kaynakOpsiyonel = false, string $varsayilanKonu = 'genel_isg'): array
+    public static function worddenCozumle(string $yol, bool $kaynakOpsiyonel = false, string $varsayilanKonu = 'genel_isg', ?string $cevapAnahtariMetni = null): array
     {
         $zip = new ZipArchive;
         if ($zip->open($yol) !== true) {
@@ -241,7 +281,7 @@ class SoruBankasiIceAktarici
 
             // 1) Excel benzeri soru tablosu (Soru | A | B | C | D | Doğru Cevap)?
             if (static::tabloBaslikHaritasi($matris[0]) !== null) {
-                $sonuc = static::tablodanCozumle($matris, $kaynakOpsiyonel, $varsayilanKonu);
+                $sonuc = static::tablodanCozumle($matris, $kaynakOpsiyonel, $varsayilanKonu, $cevapAnahtariMetni);
                 array_push($tabloKayitlari, ...$sonuc['kayitlar']);
                 array_push($tabloHatalari, ...$sonuc['hatalar']);
 
@@ -275,6 +315,10 @@ class SoruBankasiIceAktarici
             }
         }
 
+        // Kullanıcı modalda ek cevap anahtarı girdiyse belge içi anahtarda eksik kalanları tamamlar.
+        $disAnahtar = static::cevapAnahtariMetniniCoz($cevapAnahtariMetni);
+        $cevapAnahtari['genel'] += $disAnahtar['genel'];
+
         $duzSonuc = $satirlar !== []
             ? static::duzMetinCozumle(implode("\n", $satirlar), $kaynakOpsiyonel, $varsayilanKonu, $cevapAnahtari)
             : ['kayitlar' => [], 'hatalar' => []];
@@ -299,12 +343,14 @@ class SoruBankasiIceAktarici
      *
      * @return array{kayitlar: array<int, array<string, mixed>>, hatalar: array<int, string>, bicim: string}
      */
-    public static function metindenCozumle(string $metin, bool $kaynakOpsiyonel = false, string $varsayilanKonu = 'genel_isg'): array
+    public static function metindenCozumle(string $metin, bool $kaynakOpsiyonel = false, string $varsayilanKonu = 'genel_isg', ?string $cevapAnahtariMetni = null): array
     {
         $temiz = trim(preg_replace('/^\xEF\xBB\xBF/', '', $metin) ?? $metin);
         if ($temiz === '') {
             return ['kayitlar' => [], 'hatalar' => ['Yapıştırılan metin boş.'], 'bicim' => 'metin'];
         }
+
+        $disAnahtar = static::cevapAnahtariMetniniCoz($cevapAnahtariMetni);
 
         // 1) JSON veya ```json kod bloğu
         if (str_starts_with($temiz, '[') || str_starts_with($temiz, '{') || preg_match('/```json\s*\n/i', $temiz)) {
@@ -316,20 +362,20 @@ class SoruBankasiIceAktarici
 
         // 2) Düz metin çoktan seçmeli soru listesi (A) / B) / C) / D) satırları içeriyorsa)
         if (static::duzMetinSoruListesiMi($temiz)) {
-            return static::duzMetinCozumle($temiz, $kaynakOpsiyonel, $varsayilanKonu) + ['bicim' => 'metin'];
+            return static::duzMetinCozumle($temiz, $kaynakOpsiyonel, $varsayilanKonu, $disAnahtar) + ['bicim' => 'metin'];
         }
 
         // 3) CSV / TSV / Markdown tablo
         $satirlar = MetinTabloOkuyucu::metinden($temiz);
         if (count($satirlar) >= 2) {
-            $tabloSonuc = static::tablodanCozumle($satirlar, $kaynakOpsiyonel, $varsayilanKonu);
+            $tabloSonuc = static::tablodanCozumle($satirlar, $kaynakOpsiyonel, $varsayilanKonu, $cevapAnahtariMetni);
             if ($tabloSonuc['kayitlar'] !== [] || ! str_contains($tabloSonuc['hatalar'][0] ?? '', 'başlık satırı bulunamadı')) {
                 return $tabloSonuc + ['bicim' => 'csv'];
             }
         }
 
         // 4) Son deneme: düz metin olarak çözümle
-        return static::duzMetinCozumle($temiz, $kaynakOpsiyonel, $varsayilanKonu) + ['bicim' => 'metin'];
+        return static::duzMetinCozumle($temiz, $kaynakOpsiyonel, $varsayilanKonu, $disAnahtar) + ['bicim' => 'metin'];
     }
 
     /**
@@ -338,10 +384,11 @@ class SoruBankasiIceAktarici
      * @param  array<int, array<int, string>>  $satirlar
      * @return array{kayitlar: array<int, array<string, mixed>>, hatalar: array<int, string>}
      */
-    public static function tablodanCozumle(array $satirlar, bool $kaynakOpsiyonel = false, string $varsayilanKonu = 'genel_isg'): array
+    public static function tablodanCozumle(array $satirlar, bool $kaynakOpsiyonel = false, string $varsayilanKonu = 'genel_isg', ?string $cevapAnahtariMetni = null): array
     {
         $harita = null;
         $hamKayitlar = [];
+        $disGenel = static::cevapAnahtariMetniniCoz($cevapAnahtariMetni)['genel'];
 
         foreach ($satirlar as $satir) {
             $hucreler = array_map(fn ($h) => trim((string) $h), $satir);
@@ -367,6 +414,9 @@ class SoruBankasiIceAktarici
             $secenekler = [$al('a'), $al('b'), $al('c'), $al('d')];
             $dogruHam = $al('dogru');
             $dogru = static::dogruIndeksCoz($dogruHam, $secenekler);
+            if ($dogru === null && isset($disGenel[count($hamKayitlar) + 1])) {
+                $dogru = static::dogruIndeksCoz($disGenel[count($hamKayitlar) + 1], $secenekler);
+            }
 
             $kaynakHam = $al('kaynak');
             $kaynaklar = $kaynakHam !== ''

@@ -261,4 +261,32 @@ class TespitOneriDefteriTest extends TestCase
         $this->assertStringContainsString('Ön Bilgilendirme — 15.10.2026', $html);
         $this->assertStringContainsString('Firmanın alması gereken önlemler', $html);
     }
+
+    public function test_alti_uzun_maddeli_defter_otomatik_tek_sayfaya_sigar_ve_imza_kopmaz(): void
+    {
+        $firma = Firma::factory()->for($this->uzman)->create([
+            'unvan' => 'Ecevit Kahraman Asansör Montaj Ltd. Şti.',
+            'tehlike_sinifi' => 'cok_tehlikeli',
+        ]);
+        $defter = TespitOneriDefteri::firmaIcin($firma);
+
+        $maddeler = [];
+        for ($i = 1; $i <= 6; $i++) {
+            $maddeler[] = [
+                'tespit' => "Asansör Montaj ve Bakım Tedbiri {$i}",
+                'oneri' => 'Tüm katlardaki asansör kuyusu açıklıklarında standart korkuluk ve topukluk bulunmalı, enerji kesilip kilitleme-etiketleme uygulanmadan müdahale edilmemeli, yüksekte çalışma ve KKD kontrolleri eksiksiz sürdürülmelidir.',
+                'dayanak' => null,
+                'oncelik' => 'orta',
+                'foto_yolu' => null,
+            ];
+        }
+        $defter->update(['maddeler' => $maddeler]);
+
+        $dompdf = TespitOneriDefteriUretici::dompdf($defter);
+        $this->assertSame(1, $dompdf->getCanvas()->get_page_count());
+
+        $html = view('pdf.tespit-oneri-defteri', ['defter' => $defter, 'firma' => $firma, 'yogunluk' => 1])->render();
+        $this->assertStringContainsString('class="son-blok"', $html);
+        $this->assertStringContainsString('class="imza-blok"', $html);
+    }
 }

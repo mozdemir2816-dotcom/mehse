@@ -720,6 +720,10 @@ class SoruBankasi extends Page
                     ->rows(7)
                     ->placeholder("1. Yüksekte çalışmada öncelikli önlem hangisidir?\nA) Toplu koruma (korkuluk, ağ)\nB) Yalnızca kemer\nC) Sözlü uyarı\nD) Hızlı çalışma\nCevap: A")
                     ->helperText('Word/Not Defteri/Gemini\'den kopyaladığınız A-D şıklı metin, virgüllü CSV veya JSON doğrudan tanınır.'),
+                TextInput::make('cevap_anahtari')
+                    ->label('Cevap Anahtarı (opsiyonel — dosyada yoksa)')
+                    ->placeholder('Örn: 1-C, 2-B, 3-B, 4-B, 5-B  veya  C B B B B')
+                    ->helperText('Boş sınav kağıdı yüklüyorsanız doğru şıkları sırayla buraya yazabilirsiniz; dosyada zaten cevap anahtarı varsa boş bırakın.'),
             ])
             ->action(function (array $data): void {
                 $firmaId = $this->gecerliFirmaId($data['firma_id'] ?? null);
@@ -728,11 +732,12 @@ class SoruBankasi extends Page
                 $konu = (string) ($data['varsayilan_konu'] ?? 'genel_isg');
                 $dosya = is_array($data['dosya'] ?? null) ? (string) reset($data['dosya']) : (string) ($data['dosya'] ?? '');
                 $metin = trim((string) ($data['metin'] ?? ''));
+                $cevapAnahtari = trim((string) ($data['cevap_anahtari'] ?? '')) ?: null;
 
                 if ($dosya !== '') {
                     try {
                         $uzanti = pathinfo((string) ($data['dosya_adi'] ?? $dosya), PATHINFO_EXTENSION) ?: null;
-                        $sonuc = SoruBankasiIceAktarici::dosyadanCozumle(Storage::disk('local')->path($dosya), $uzanti, $kaynakOpsiyonel, $konu);
+                        $sonuc = SoruBankasiIceAktarici::dosyadanCozumle(Storage::disk('local')->path($dosya), $uzanti, $kaynakOpsiyonel, $konu, $cevapAnahtari);
                     } finally {
                         Storage::disk('local')->delete($dosya);
                     }
@@ -743,7 +748,7 @@ class SoruBankasi extends Page
                 }
 
                 if ($metin !== '') {
-                    $sonuc = SoruBankasiIceAktarici::metindenCozumle($metin, $kaynakOpsiyonel, $konu);
+                    $sonuc = SoruBankasiIceAktarici::metindenCozumle($metin, $kaynakOpsiyonel, $konu, $cevapAnahtari);
                     $this->topluKayitlariIsle($sonuc, $firmaId, $dogrudanOnayla, $sonuc['bicim'] ?? 'metin');
                 }
             });
