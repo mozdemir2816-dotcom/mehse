@@ -144,7 +144,11 @@ class SoruBankasiIceAktarici
             return $bos;
         }
 
-        if (preg_match_all('/(\d+)\s*[\.\)\-:\s]\s*([A-Da-d])\b/u', $ham, $matches, PREG_SET_ORDER)) {
+        // Başta "CEVAP ANAHTARI:" / "Cevaplar:" gibi başlık varsa ayıkla
+        $ham = trim((string) preg_replace('/^(?:doğru\s+)?(?:cevap\s*anahtarı|cevap\s*anahtari|cevaplar|yanıtlar|yanitlar)\s*[:\-–—]?\s*/iu', '', $ham));
+
+        // Numaralı çiftler: "1-C, 2-B", "1. C", "1) C", "1:C", "1 C", "1C 2B"
+        if (preg_match_all('/(\d+)\s*[\.\)\-:\s]?\s*([A-Da-d])(?=$|[\s,;\/\.\)\-\|])/u', $ham, $matches, PREG_SET_ORDER)) {
             foreach ($matches as $m) {
                 $no = (int) $m[1];
                 if ($no >= 1) {
@@ -157,8 +161,8 @@ class SoruBankasiIceAktarici
             }
         }
 
-        // Numarasız düz harf dizisi: "C B B B B C B B C B" veya "CBBBBCBBCB"
-        $sadeceHarfler = preg_replace('/[\s,;\/\|\-\.]+/u', '', $ham) ?? '';
+        // Numarasız düz harf dizisi: "C B B B B C B B C B", "C,B,B..." veya "CBBBBCBBCB"
+        $sadeceHarfler = preg_replace('/[\s,;\/\|\-\.\(\)]+/u', '', $ham) ?? '';
         if ($sadeceHarfler !== '' && preg_match('/^[A-Da-d]+$/', $sadeceHarfler)) {
             foreach (str_split(strtoupper($sadeceHarfler)) as $i => $harf) {
                 $bos['genel'][$i + 1] = $harf;

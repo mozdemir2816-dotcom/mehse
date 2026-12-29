@@ -459,8 +459,9 @@ class FirmayaOzelSoruBankasiTest extends TestCase
         $this->assertSame([1, 2, 1], $sorular->pluck('dogru_index')->all());
         $this->assertSame(['onaylandi', 'onaylandi', 'onaylandi'], $sorular->pluck('durum')->all());
 
-        // Numaralı biçim de ("1-C, 2-B, 3-A") aynı şekilde çözülür
-        $harita = SoruBankasiIceAktarici::cevapAnahtariMetniniCoz('1-C, 2-B, 3-A');
-        $this->assertSame([1 => 'C', 2 => 'B', 3 => 'A'], $harita['genel']);
+        // Numaralı, bitişik ve başlıklı biçimler de çözülür
+        $this->assertSame([1 => 'C', 2 => 'B', 3 => 'A'], SoruBankasiIceAktarici::cevapAnahtariMetniniCoz('1-C, 2-B, 3-A')['genel']);
+        $this->assertSame([1 => 'C', 2 => 'B', 3 => 'A'], SoruBankasiIceAktarici::cevapAnahtariMetniniCoz('1C 2B 3A')['genel']);
+        $this->assertSame([1 => 'C', 2 => 'B', 3 => 'B'], SoruBankasiIceAktarici::cevapAnahtariMetniniCoz("CEVAP ANAHTARI:\nC B B")['genel']);
     }
 }

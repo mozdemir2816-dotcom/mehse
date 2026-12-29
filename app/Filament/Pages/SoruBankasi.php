@@ -673,6 +673,9 @@ class SoruBankasi extends Page
         }
         if ($sonuc['hatalar']) {
             $satirlar[] = implode("\n", array_slice($sonuc['hatalar'], 0, 10)).(count($sonuc['hatalar']) > 10 ? "\n…" : '');
+            if ($eklenen === 0 && collect($sonuc['hatalar'])->contains(fn (string $h) => str_contains($h, 'doğru cevap A-D olmalı'))) {
+                $satirlar[] = 'İpucu: Boş sınav kağıdı yüklüyorsanız dosya alanının hemen altındaki "Cevap Anahtarı" kutusuna sırayla şıkları yazın (örn: C B B B B C B B C B).';
+            }
         }
 
         $bildirim = Notification::make()
@@ -715,15 +718,15 @@ class SoruBankasi extends Page
                     ->maxSize(4096)
                     ->required(fn (Get $get): bool => blank($get('metin')))
                     ->validationMessages(['required' => 'Dosya yükleyin veya aşağıdaki kutuya soruları yapıştırın.']),
+                TextInput::make('cevap_anahtari')
+                    ->label('Cevap Anahtarı (boş sınav kağıdı yüklüyorsanız buraya yazın)')
+                    ->placeholder('Örn: C B B B B C B B C B  veya  1-C, 2-B, 3-B, 4-B, 5-B')
+                    ->helperText('Dosyanın içinde zaten doğru cevaplar varsa boş bırakın; boş sınav kağıdında şıkları sırayla girin.'),
                 Textarea::make('metin')
                     ->label('Veya Soruları Doğrudan Yapıştır (Düz Metin / CSV / JSON)')
-                    ->rows(7)
+                    ->rows(6)
                     ->placeholder("1. Yüksekte çalışmada öncelikli önlem hangisidir?\nA) Toplu koruma (korkuluk, ağ)\nB) Yalnızca kemer\nC) Sözlü uyarı\nD) Hızlı çalışma\nCevap: A")
                     ->helperText('Word/Not Defteri/Gemini\'den kopyaladığınız A-D şıklı metin, virgüllü CSV veya JSON doğrudan tanınır.'),
-                TextInput::make('cevap_anahtari')
-                    ->label('Cevap Anahtarı (opsiyonel — dosyada yoksa)')
-                    ->placeholder('Örn: 1-C, 2-B, 3-B, 4-B, 5-B  veya  C B B B B')
-                    ->helperText('Boş sınav kağıdı yüklüyorsanız doğru şıkları sırayla buraya yazabilirsiniz; dosyada zaten cevap anahtarı varsa boş bırakın.'),
             ])
             ->action(function (array $data): void {
                 $firmaId = $this->gecerliFirmaId($data['firma_id'] ?? null);
@@ -733,6 +736,11 @@ class SoruBankasi extends Page
                 $dosya = is_array($data['dosya'] ?? null) ? (string) reset($data['dosya']) : (string) ($data['dosya'] ?? '');
                 $metin = trim((string) ($data['metin'] ?? ''));
                 $cevapAnahtari = trim((string) ($data['cevap_anahtari'] ?? '')) ?: null;
+
+                // Kullanıcı dosya yükleyip cevap anahtarını yanlışlıkla alttaki "metin" kutusuna yapıştırdıysa otomatik algıla.
+                if ($dosya !== '' && $cevapAnahtari === null && $metin !== '' && SoruBankasiIceAktarici::cevapAnahtariMetniniCoz($metin)['genel'] !== []) {
+                    $cevapAnahtari = $metin;
+                }
 
                 if ($dosya !== '') {
                     try {
