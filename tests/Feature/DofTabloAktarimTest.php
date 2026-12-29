@@ -389,4 +389,43 @@ class DofTabloAktarimTest extends TestCase
         $this->assertCount(3, $defter->fresh()->maddeler);
     }
 
+    public function test_tespit_oneri_defteri_sira_no_ve_baslik_iki_nokta_oneri_word_tablosunu_aktarir(): void
+    {
+        $firma = Firma::factory()->for($this->uzman)->create(['unvan' => 'Ecevit Kahraman Asansör']);
+
+        $word = new PhpWord;
+        $sec = $word->addSection();
+        $t = $sec->addTable();
+        $t->addRow();
+        $t->addCell()->addText('No');
+        $t->addCell()->addText('Öneri / Alınması Gereken İSG Önlemi ve Tedbirler');
+        $t->addRow();
+        $t->addCell()->addText('1');
+        $t->addCell()->addText('Kuyu ve Yüksekte Çalışma Güvenliği: Tüm katlardaki asansör kuyusu açıklıklarında standart korkuluk kurulmalıdır.');
+        $t->addRow();
+        $t->addCell()->addText('2');
+        $t->addCell()->addText('Elektrik Güvenliği ve LOTO: Enerji altındaki bakım öncesi kilitleme ve etiketleme prosedürü uygulanmalıdır.');
+
+        $yol = tempnam(sys_get_temp_dir(), 'tod_no').'.docx';
+        WordIO::createWriter($word, 'Word2007')->save($yol);
+
+        try {
+            Livewire::test(\App\Filament\Pages\TespitOneriDefteri::class)
+                ->set('firmaId', $firma->id)
+                ->callAction('wordAktar', data: [
+                    'dosya' => UploadedFile::fake()->createWithContent('asansor-oneri.docx', file_get_contents($yol)),
+                ])
+                ->assertHasNoActionErrors()
+                ->assertNotified('2 madde deftere eklendi');
+        } finally {
+            @unlink($yol);
+        }
+
+        $defter = \App\Models\TespitOneriDefteri::query()->where('firma_id', $firma->id)->firstOrFail();
+        $this->assertCount(2, $defter->maddeler);
+        $this->assertSame('Kuyu ve Yüksekte Çalışma Güvenliği', $defter->maddeler[0]['tespit']);
+        $this->assertStringStartsWith('Tüm katlardaki asansör kuyusu', $defter->maddeler[0]['oneri']);
+        $this->assertSame('Elektrik Güvenliği ve LOTO', $defter->maddeler[1]['tespit']);
+        $this->assertStringStartsWith('Enerji altındaki bakım öncesi', $defter->maddeler[1]['oneri']);
+    }
 }

@@ -209,8 +209,9 @@ class DofTabloOkuyucu
     }
 
     /**
-     * Başlık satırı olmayan 2 sütunlu numaralı Word/Excel öneri tablolarını çözümler:
-     *   "1. Yüksekte Çalışma ve Panel Montajı" | "Çatı ve yan panel montajında..."
+     * 2 sütunlu numaralı Word/Excel öneri tablolarını çözümler:
+     *   1) "1. Yüksekte Çalışma ve Panel Montajı" | "Çatı ve yan panel montajında..."
+     *   2) "1" | "Kuyu ve Yüksekte Çalışma Güvenliği: Tüm katlardaki..."
      * En az 2 numaralı satır eşleşmedikçe boş döner (künye ve imza tablolarını asla yanlış okumaz).
      *
      * @param  array<int, array<int, array{metin: string, resim: ?string}>>  $satirlar
@@ -234,11 +235,22 @@ class DofTabloOkuyucu
                 continue;
             }
 
-            if (! preg_match('/^\d+\s*[\.\)\-:]\s*(.+)$/us', $sol, $m)) {
+            $tespit = '';
+            $oneri = $sag;
+
+            if (preg_match('/^\d+\s*[\.\)\-:]\s*(.+)$/us', $sol, $m)) {
+                $tespit = trim($m[1]);
+            } elseif (preg_match('/^\d+\s*[\.\)\-:]?$/u', $sol)) {
+                if (preg_match('/^([^:\n]{3,160}):\s*(.+)$/us', $sag, $cm)) {
+                    $tespit = trim($cm[1]);
+                    $oneri = trim($cm[2]);
+                } else {
+                    $tespit = Str::limit($sag, 120);
+                }
+            } else {
                 continue;
             }
 
-            $tespit = trim($m[1]);
             if ($tespit === '') {
                 continue;
             }
@@ -248,7 +260,7 @@ class DofTabloOkuyucu
             $adaylar[] = [
                 'tespit' => $tespit,
                 'oncelik' => $oncelik,
-                'oneri' => $sag,
+                'oneri' => $oneri,
                 'sorumlu' => null,
                 'termin' => null,
                 'durum' => 'acik',
