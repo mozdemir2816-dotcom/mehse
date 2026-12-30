@@ -2,14 +2,14 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Concerns\SinirliErisim;
 use App\Models\Firma;
 use App\Models\OrtamOlcumu as OrtamOlcumuModel;
 use App\Models\TespitOneriDefteri as TespitOneriDefteriModel;
-use App\Filament\Support\ImzaSecenegi;
+use App\Support\OrtamOlcumHesapMotoru;
 use App\Support\OrtamOlcumuUretici;
 use BackedEnum;
 use Filament\Actions\Action;
-use Filament\Facades\Filament;
 use Filament\Forms\Components\FileUpload;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -20,16 +20,15 @@ use Livewire\Attributes\Url;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use UnitEnum;
 
-use App\Filament\Concerns\SinirliErisim;
 /**
- * İş Hijyeni / Ortam Ölçümleri Takibi — işyerinde yapılması gereken ölçümler
- * (gürültü, toz, aydınlatma, termal konfor, kimyasal maruziyet vb.) listelenir;
- * her ölçüm için tarih, laboratuvar, ölçülen/sınır değer ve sonuç girilir.
- * Bir sonraki ölçüm tarihi periyoda göre otomatik hesaplanır.
+ * İş Hijyeni / Ortam Ölçümleri Takibi & Değerlendirme — işyerinde yapılması
+ * gereken ölçümler (gürültü, titreşim, toz, kimyasal, aydınlatma, WBGT, PMV vb.)
+ * mevzuat hesap motorlarıyla değerlendirilir, geçmiş/termin takibi yapılır ve
+ * PDF / Word (.docx) / Excel (.xlsx) çıktıları ile DÖF & Onaylı Defter aktarımı sağlanır.
  */
 class OrtamOlcumleri extends Page
 {
-    use \App\Filament\Concerns\SinirliErisim;
+    use SinirliErisim;
 
     protected string $view = 'filament.pages.ortam-olcumleri';
 
@@ -56,12 +55,89 @@ class OrtamOlcumleri extends Page
 
     public ?string $genelNot = null;
 
+    // Aktif çalışma sekmesi: liste | hesaplayici | degerlendirme
+    public string $aktifSekme = 'liste';
+
+    // Laboratuvar İSGÜM/TÜRKAK yeterlik belgesi kontrolü: evet | bilmiyorum | hayir
+    public string $labYetkiDurumu = 'evet';
+
+    // Rapora basılacak düzenlenebilir değerlendirme görüşü
+    public ?string $degerlendirmeGorusu = null;
+
     // Serbest ölçüm ekleme
     public ?string $yeniParametre = null;
 
     public ?string $yeniGrup = null;
 
     public int $yeniPeriyot = 24;
+
+    // İş Hijyeni Hesap Motoru (7 kategori) alanları
+    public string $hesapKategori = 'gurultu';
+
+    public ?string $hBolge = null;
+
+    public ?string $hCalisan = null;
+
+    public ?string $hOlcumTarihi = null;
+
+    public ?string $hLaboratuvar = null;
+
+    public ?string $hRaporNo = null;
+
+    public string $hSure = '8';
+
+    public ?string $hGurultuDb = null;
+
+    public ?string $hGurultuTepe = null;
+
+    public ?string $hGurultuKkd = null;
+
+    public string $hTitresimTip = 'el_kol';
+
+    public ?string $hTitresimMs2 = null;
+
+    public string $hTozKod = 'inert_solunabilir';
+
+    public ?string $hTozDeger = null;
+
+    public ?string $hTozOzelSinir = null;
+
+    public string $hKimyasalKod = 'toluen';
+
+    public string $hKimyasalBirim = 'mg/m³';
+
+    public ?string $hKimyasalDeger = null;
+
+    public ?string $hKimyasalStel = null;
+
+    public ?string $hKimyasalOzelSinir = null;
+
+    public string $hAydinlatmaKod = 'buro_calisma';
+
+    public ?string $hAydinlatmaLux = null;
+
+    public ?string $hAydinlatmaOzelHedef = null;
+
+    public string $hWbgtMod = 'dogrudan';
+
+    public ?string $hWbgtDogrudan = null;
+
+    public ?string $hWbgtYas = null;
+
+    public ?string $hWbgtKure = null;
+
+    public ?string $hWbgtHava = null;
+
+    public string $hWbgtIsYuku = 'orta';
+
+    public bool $hWbgtAlismis = true;
+
+    public ?string $hPmvDeger = null;
+
+    // Excel'den 3 sütun toplu yapıştır
+    public string $topluKategori = 'aydinlatma';
+
+    public string $topluMetin = '';
 
     public function mount(): void
     {
@@ -106,14 +182,37 @@ class OrtamOlcumleri extends Page
         return config('isg.ortam_olcum.sonuclar', []);
     }
 
+    #[Computed]
+    public function kimyasalSinerji(): array
+    {
+        return OrtamOlcumHesapMotoru::kimyasalToplamEtkiAnalizi($this->satirlar);
+    }
+
+    #[Computed]
+    public function kategoriOzeti(): array
+    {
+        return OrtamOlcumHesapMotoru::kategoriOzeti($this->satirlar);
+    }
+
+    #[Computed]
+    public function hesapOnizleme(): ?array
+    {
+        return $this->aktifHesaplamayiCalistir();
+    }
+
     public function updatedFirmaId(): void
     {
         \App\Support\KomutaFirma::sec($this->firmaId);
-        unset($this->firma, $this->olcum);
+        unset($this->firma, $this->olcum, $this->kimyasalSinerji, $this->kategoriOzeti);
 
         $olcum = $this->olcum();
         $this->satirlar = $olcum?->olcumler ?? [];
         $this->genelNot = $olcum?->genel_not;
+
+        // Mevcut satırlardan lab yetki durumu varsa oku, yoksa varsayılan 'evet'
+        $bulunanYetki = collect($this->satirlar)->pluck('lab_yetki_durumu')->filter()->first();
+        $this->labYetkiDurumu = in_array($bulunanYetki, ['evet', 'bilmiyorum', 'hayir'], true) ? $bulunanYetki : 'evet';
+        $this->degerlendirmeGorusu = null;
     }
 
     public function katalogdanEkle(string $grup, string $ad): void
@@ -138,6 +237,7 @@ class OrtamOlcumleri extends Page
             'birim' => $madde['birim'] ?? null,
             'sonuc' => 'bekliyor',
             'not' => null,
+            'lab_yetki_durumu' => $this->labYetkiDurumu,
         ];
     }
 
@@ -167,10 +267,207 @@ class OrtamOlcumleri extends Page
             'birim' => null,
             'sonuc' => 'bekliyor',
             'not' => null,
+            'lab_yetki_durumu' => $this->labYetkiDurumu,
         ];
 
         $this->reset('yeniParametre', 'yeniGrup', 'yeniPeriyot');
         $this->yeniPeriyot = 24;
+    }
+
+    /** Hesaplayıcıda üretilen sonucu tek tıkla firmanın ölçüm listesine aktarır. */
+    public function hesapSonucunuListeyeEkle(): void
+    {
+        $hesap = $this->aktifHesaplamayiCalistir();
+
+        if (! $hesap) {
+            Notification::make()->title('Önce geçerli bir ölçüm değeri girin')->warning()->send();
+
+            return;
+        }
+
+        $katBilgi = OrtamOlcumHesapMotoru::kategoriler()[$this->hesapKategori] ?? null;
+
+        $parametre = match ($this->hesapKategori) {
+            'gurultu' => 'Gürültü Maruziyeti (LEX,8h)',
+            'titresim' => $this->hTitresimTip === 'tum_vucut' ? 'Tüm Vücut Titreşimi (A(8))' : 'El-Kol Titreşimi (A(8))',
+            'toz' => (string) ($hesap['ad'] ?? 'Toz Maruziyeti'),
+            'kimyasal' => (string) ($hesap['ad'] ?? 'Kimyasal Maruziyet'),
+            'aydinlatma' => (string) ($hesap['ad'] ?? 'Aydınlatma Şiddeti'),
+            'wbgt' => 'Sıcak Ortam — WBGT (TS EN ISO 7243)',
+            'pmv' => 'Termal Konfor — PMV/PPD (TS EN ISO 7730)',
+            default => 'Ortam Ölçümü',
+        };
+
+        $this->satirlar[] = [
+            'parametre' => $parametre,
+            'grup' => $katBilgi['grup'] ?? 'Fiziksel Etkenler',
+            'kategori_kod' => $this->hesapKategori,
+            'olcum_tipi' => filled($this->hCalisan) ? 'kisisel' : 'ortam',
+            'bolge' => $this->hBolge ?: null,
+            'calisan_ad' => $this->hCalisan ?: null,
+            'periyot_ay' => ! empty($hesap['kanserojen']) ? 12 : 24,
+            'olcum_tarihi' => $this->hOlcumTarihi ?: null,
+            'sonraki_olcum_tarihi' => null,
+            'laboratuvar' => $this->hLaboratuvar ?: null,
+            'yetki_no' => null,
+            'rapor_no' => $this->hRaporNo ?: null,
+            'olculen_deger' => (string) $hesap['deger'],
+            'sinir_deger' => isset($hesap['sinir']) && $hesap['sinir'] !== null ? (string) $hesap['sinir'] : '—',
+            'birim' => (string) ($hesap['birim'] ?? ''),
+            'belirsizlik' => null,
+            'sonuc' => (string) ($hesap['sonuc'] ?? 'bekliyor'),
+            'not' => (string) ($hesap['aciklama'] ?? ''),
+            'lab_yetki_durumu' => $this->labYetkiDurumu,
+            'eylem_onlemler' => null,
+            'eylem_sorumlu' => null,
+            'eylem_termin' => null,
+        ];
+
+        $this->kaydet(sessiz: true);
+
+        Notification::make()
+            ->title('Hesaplanan ölçüm listeye eklendi')
+            ->body($parametre.' ('.$hesap['deger'].' '.$hesap['birim'].') — '.$hesap['etiket'])
+            ->success()
+            ->send();
+    }
+
+    /** Excel / metin yapıştırarak çoklu ölçüm satırı ekler. */
+    public function topluListedenEkle(): void
+    {
+        if (blank($this->topluMetin)) {
+            Notification::make()->title('Yapıştırılacak ölçüm satırı bulunamadı')->warning()->send();
+
+            return;
+        }
+
+        $yeniSatirlar = OrtamOlcumHesapMotoru::topluMetindenSatirlar($this->topluMetin, $this->topluKategori);
+
+        if ($yeniSatirlar === []) {
+            Notification::make()->title('Geçerli satır ayrıştırılamadı')->warning()->send();
+
+            return;
+        }
+
+        foreach ($yeniSatirlar as $sat) {
+            $sat['lab_yetki_durumu'] = $this->labYetkiDurumu;
+            $this->satirlar[] = $sat;
+        }
+
+        $this->topluMetin = '';
+        $this->kaydet(sessiz: true);
+
+        Notification::make()
+            ->title(count($yeniSatirlar).' ölçüm noktası eklendi')
+            ->success()
+            ->send();
+    }
+
+    /** Kategoriye özel önerilen önlem çipini ilgili satırın aksiyon listesine ekler. */
+    public function onlemCipiEkle(int $index, string $onlem): void
+    {
+        if (! isset($this->satirlar[$index])) {
+            return;
+        }
+
+        $mevcut = trim((string) ($this->satirlar[$index]['eylem_onlemler'] ?? ''));
+        if ($mevcut !== '' && str_contains($mevcut, $onlem)) {
+            return;
+        }
+
+        $this->satirlar[$index]['eylem_onlemler'] = $mevcut === '' ? $onlem : $mevcut."\n".$onlem;
+    }
+
+    public function otomatikGorusuDoldur(): void
+    {
+        $this->degerlendirmeGorusu = OrtamOlcumHesapMotoru::otomatikDegerlendirmeGorusu(
+            $this->satirlar,
+            $this->labYetkiDurumu,
+        );
+    }
+
+    private function aktifHesaplamayiCalistir(): ?array
+    {
+        $sure = OrtamOlcumHesapMotoru::sayiyaCevir($this->hSure) ?? 8.0;
+
+        return match ($this->hesapKategori) {
+            'gurultu' => ($db = OrtamOlcumHesapMotoru::sayiyaCevir($this->hGurultuDb)) !== null
+                ? OrtamOlcumHesapMotoru::gurultuHesapla(
+                    $db,
+                    $sure,
+                    OrtamOlcumHesapMotoru::sayiyaCevir($this->hGurultuTepe),
+                    OrtamOlcumHesapMotoru::sayiyaCevir($this->hGurultuKkd),
+                ) : null,
+
+            'titresim' => ($av = OrtamOlcumHesapMotoru::sayiyaCevir($this->hTitresimMs2)) !== null
+                ? OrtamOlcumHesapMotoru::titresimHesapla($av, $this->hTitresimTip, $sure)
+                : null,
+
+            'toz' => ($td = OrtamOlcumHesapMotoru::sayiyaCevir($this->hTozDeger)) !== null
+                ? OrtamOlcumHesapMotoru::tozHesapla(
+                    $td,
+                    $this->hTozKod,
+                    $sure,
+                    OrtamOlcumHesapMotoru::sayiyaCevir($this->hTozOzelSinir),
+                ) : null,
+
+            'kimyasal' => ($kd = OrtamOlcumHesapMotoru::sayiyaCevir($this->hKimyasalDeger)) !== null
+                ? OrtamOlcumHesapMotoru::kimyasalHesapla(
+                    $kd,
+                    $this->hKimyasalKod,
+                    $this->hKimyasalBirim,
+                    $sure,
+                    OrtamOlcumHesapMotoru::sayiyaCevir($this->hKimyasalStel),
+                    OrtamOlcumHesapMotoru::sayiyaCevir($this->hKimyasalOzelSinir),
+                ) : null,
+
+            'aydinlatma' => ($lx = OrtamOlcumHesapMotoru::sayiyaCevir($this->hAydinlatmaLux)) !== null
+                ? OrtamOlcumHesapMotoru::aydinlatmaHesapla(
+                    $lx,
+                    $this->hAydinlatmaKod,
+                    OrtamOlcumHesapMotoru::sayiyaCevir($this->hAydinlatmaOzelHedef),
+                ) : null,
+
+            'wbgt' => $this->wbgtOnizlemeHesapla(),
+
+            'pmv' => ($pmv = OrtamOlcumHesapMotoru::sayiyaCevir($this->hPmvDeger)) !== null
+                ? OrtamOlcumHesapMotoru::pmvHesapla($pmv)
+                : null,
+
+            default => null,
+        };
+    }
+
+    private function wbgtOnizlemeHesapla(): ?array
+    {
+        if ($this->hWbgtMod === 'dogrudan') {
+            $d = OrtamOlcumHesapMotoru::sayiyaCevir($this->hWbgtDogrudan);
+
+            return $d !== null
+                ? OrtamOlcumHesapMotoru::wbgtHesapla($d, $this->hWbgtIsYuku, $this->hWbgtAlismis)
+                : null;
+        }
+
+        $yas = OrtamOlcumHesapMotoru::sayiyaCevir($this->hWbgtYas);
+        $kure = OrtamOlcumHesapMotoru::sayiyaCevir($this->hWbgtKure);
+        $hava = OrtamOlcumHesapMotoru::sayiyaCevir($this->hWbgtHava);
+
+        if ($yas === null || $kure === null) {
+            return null;
+        }
+        if ($this->hWbgtMod === 'gunes' && $hava === null) {
+            return null;
+        }
+
+        return OrtamOlcumHesapMotoru::wbgtHesapla(
+            null,
+            $this->hWbgtIsYuku,
+            $this->hWbgtAlismis,
+            $this->hWbgtMod === 'gunes' ? 'gunes' : 'golge',
+            $yas,
+            $kure,
+            $hava,
+        );
     }
 
     /** Ölçülen / sınır değer değişince sonuç sayısal karşılaştırmadan otomatik güncellenir. */
@@ -330,6 +627,7 @@ class OrtamOlcumleri extends Page
                     ->addMonthsNoOverflow((int) $s['periyot_ay'])
                     ->toDateString();
             }
+            $s['lab_yetki_durumu'] = $this->labYetkiDurumu;
 
             return $s;
         }, $this->satirlar);
@@ -337,6 +635,7 @@ class OrtamOlcumleri extends Page
         $olcum->update(['olcumler' => $satirlar, 'genel_not' => $this->genelNot]);
 
         $this->satirlar = $olcum->fresh()->olcumler ?? [];
+        unset($this->kimyasalSinerji, $this->kategoriOzeti);
 
         if (! $sessiz) {
             Notification::make()->title('Ortam ölçümleri listesi kaydedildi')->success()->send();
@@ -372,8 +671,8 @@ class OrtamOlcumleri extends Page
                 'tespit' => $hazir['tespit'],
                 'oncelik' => 'yuksek',
                 'oneri' => $hazir['oneri'],
-                'sorumlu' => null,
-                'termin' => now()->addDays(15)->toDateString(),
+                'sorumlu' => filled($s['eylem_sorumlu'] ?? null) ? $s['eylem_sorumlu'] : null,
+                'termin' => filled($s['eylem_termin'] ?? null) ? $s['eylem_termin'] : now()->addDays(15)->toDateString(),
                 'durum' => 'acik',
             ];
         }, $hedef);
@@ -483,7 +782,10 @@ class OrtamOlcumleri extends Page
             .($bolge !== '' ? ' ('.$bolge.')' : '')
             .($detay !== [] ? ': '.implode(', ', $detay).'.' : '.');
 
-        $oneri = 'Aşımın kaynağı incelenerek mühendislik ve toplu koruma önlemleri (havalandırma, yalıtım, bakım, kaynak kontrolü) uygulanmalı; önlem tamamlanıncaya kadar maruz kalan çalışanlara uygun KKD kullandırılmalı ve akredite laboratuvar ile kontrol ölçümü tekrarlanmalıdır.';
+        $ozelOneri = trim((string) ($s['eylem_onlemler'] ?? ''));
+        $oneri = $ozelOneri !== ''
+            ? str_replace("\n", '; ', $ozelOneri).' — Önlem sonrası akredite laboratuvar ile kontrol ölçümü tekrarlanmalıdır.'
+            : 'Aşımın kaynağı incelenerek mühendislik ve toplu koruma önlemleri (havalandırma, yalıtım, bakım, kaynak kontrolü) uygulanmalı; önlem tamamlanıncaya kadar maruz kalan çalışanlara uygun KKD kullandırılmalı ve akredite laboratuvar ile kontrol ölçümü tekrarlanmalıdır.';
 
         return [
             'tespit' => $tespit,
@@ -509,14 +811,25 @@ class OrtamOlcumleri extends Page
                 ->action(fn () => $this->asimlariDofaAktar()),
 
             Action::make('pdf')
-                ->label('PDF (Takip Listesi)')
+                ->label('PDF Rapor')
                 ->icon('heroicon-o-document-arrow-down')
                 ->color('gray')
                 ->visible(fn () => filled($this->olcum()?->olcumler))
                 ->action(function () {
                     $this->kaydet(sessiz: true);
 
-                    return OrtamOlcumuUretici::pdf($this->olcum());
+                    return OrtamOlcumuUretici::pdf($this->olcum(), $this->degerlendirmeGorusu, $this->labYetkiDurumu);
+                }),
+
+            Action::make('word')
+                ->label('Word (.docx)')
+                ->icon('heroicon-o-document-text')
+                ->color('gray')
+                ->visible(fn () => filled($this->olcum()?->olcumler))
+                ->action(function () {
+                    $this->kaydet(sessiz: true);
+
+                    return OrtamOlcumuUretici::word($this->olcum(), $this->degerlendirmeGorusu, $this->labYetkiDurumu);
                 }),
 
             Action::make('excel')
