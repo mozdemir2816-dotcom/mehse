@@ -15,10 +15,44 @@
 
 import { Client } from 'basic-ftp';
 import crypto from 'node:crypto';
+import dns from 'node:dns/promises';
 import fs from 'node:fs';
+import https from 'node:https';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+
+/** Yerel ISP DNS eski IP önbellekliyorsa 1.1.1.1 üzerinden gerçek Cloudflare TLS ile çağırır. */
+async function guvenliHttpsGet(urlStr) {
+    try {
+        const y = await fetch(urlStr, { signal: AbortSignal.timeout(240_000) });
+        return { ok: y.ok, status: y.status, text: await y.text() };
+    } catch {
+        const u = new URL(urlStr);
+        const r = new dns.Resolver();
+        r.setServers(['1.1.1.1', '8.8.8.8']);
+        const [ip] = await r.resolve4(u.hostname);
+        return await new Promise((resolve, reject) => {
+            const req = https.request({
+                host: ip,
+                port: u.port || 443,
+                path: u.pathname + u.search,
+                method: 'GET',
+                servername: u.hostname,
+                headers: { Host: u.hostname },
+                timeout: 240_000,
+            }, (res) => {
+                let body = '';
+                res.setEncoding('utf8');
+                res.on('data', (c) => { body += c; });
+                res.on('end', () => resolve({ ok: res.statusCode >= 200 && res.statusCode < 300, status: res.statusCode, text: body }));
+            });
+            req.on('error', reject);
+            req.on('timeout', () => { req.destroy(new Error('timeout')); });
+            req.end();
+        });
+    }
+}
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -90,8 +124,8 @@ export async function onbellekYenile({ temizle = false, sessiz = false, ozelKomu
         }
         log(`[onbellek] php artisan ${komut} çalıştırılıyor...`);
 
-        const yanit = await fetch(`${site}/${dosya}?t=${anahtar}`, { signal: AbortSignal.timeout(240_000) });
-        const metin = await yanit.text();
+        const yanit = await guvenliHttpsGet(`${site}/${dosya}?t=${anahtar}`);
+        const metin = yanit.text;
         const basarili = yanit.ok && /SONUC=0/.test(metin);
         log(metin.split('\n').filter((s) => s.trim()).map((s) => '[onbellek]   ' + s.trim()).join('\n'));
         log(basarili ? '[onbellek] tamamlandı.' : ozelKomut
