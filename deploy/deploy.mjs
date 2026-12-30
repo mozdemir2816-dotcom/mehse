@@ -175,6 +175,12 @@ function collectFiles() {
         walk(krokiSembolDir, 'mehse-app/public/assets/kroki-sembolleri', files);
     }
 
+    // --- ISO 7010 Makine Güvenlik Kartı SVG piktogramları mehse-app/public/assets altına da ---
+    const makineSvgDir = path.join(ROOT, 'public', 'assets', 'iso7010-makine');
+    if (fs.existsSync(makineSvgDir)) {
+        walk(makineSvgDir, 'mehse-app/public/assets/iso7010-makine', files);
+    }
+
     return files;
 }
 
