@@ -6,7 +6,7 @@
     $inp = 'width:100%;padding:.5rem .7rem;border-radius:.5rem;border:1px solid rgb(107 114 128 / .32);background:transparent;font-size:.83rem;line-height:1.35';
     $lbl = 'display:block;font-size:.75rem;font-weight:700;margin-bottom:.28rem';
     $hint = 'display:block;font-size:.69rem;color:rgb(107 114 128);margin-top:.22rem;line-height:1.35';
-    $filtreAktif = $arama !== '' || $ek3Filtre !== '' || $yerFiltre !== '' || $exproofFiltre !== '' || $sonucFiltre !== '' || $eksikFiltre;
+    $filtreAktif = $arama !== '' || $ek3Filtre !== '' || $yerFiltre !== '' || $exproofFiltre !== '' || $sonucFiltre !== '' || $eksikFiltre || $eslesmeyenFiltre;
     $durumOnizleme = $this->onizlemeDurum;
     $durumTema = match ($durumOnizleme['kod']) {
         'tehlike' => ['bg' => '#b91c1c', 'soft' => 'rgb(220 38 38 / .10)', 'border' => 'rgb(220 38 38 / .45)', 'text' => '#b91c1c'],
@@ -241,10 +241,14 @@
                         <option value="bekliyor">Muayene bekliyor</option>
                     </select>
 
-                    <div style="display:flex;align-items:center;gap:.65rem;white-space:nowrap">
+                    <div style="display:flex;align-items:center;gap:.65rem;flex-wrap:wrap;white-space:nowrap">
                         <label style="display:inline-flex;align-items:center;gap:.38rem;font-size:.78rem;font-weight:600;cursor:pointer">
                             <input type="checkbox" wire:model.live="eksikFiltre">
                             Muayene bilgisi eksik
+                        </label>
+                        <label style="display:inline-flex;align-items:center;gap:.38rem;font-size:.78rem;font-weight:600;cursor:pointer;color:var(--mt-uyari, #b45309)">
+                            <input type="checkbox" wire:model.live="eslesmeyenFiltre">
+                            Eşleşmeyenler ({{ $this->eslesmeyenEkipmanlar->count() }})
                         </label>
                         @if ($filtreAktif)
                             <button type="button" wire:click="filtreTemizle"
@@ -255,6 +259,74 @@
                     </div>
                 </div>
             </div>
+
+            {{-- ARŞİVLE EŞLEŞMEYEN EKİPMANLAR UYARI BANDI --}}
+            @if ($this->eslesmeyenEkipmanlar->isNotEmpty())
+                <div style="{{ $kart }};border-color:rgb(217 119 6 / .48);background:rgb(217 119 6 / .06)">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:.75rem;flex-wrap:wrap">
+                        <button type="button" wire:click="$toggle('eslesmeyenPanelAcik')"
+                            style="display:flex;align-items:center;gap:.5rem;background:none;border:none;cursor:pointer;padding:0;color:inherit;text-align:left">
+                            <span style="font-weight:800;font-size:.88rem;color:var(--mt-uyari, #b45309)">
+                                {{ $eslesmeyenPanelAcik ? '▼' : '▶' }} ⚠ Arşivle Eşleşmeyen Ekipmanlar ({{ $this->eslesmeyenEkipmanlar->count() }})
+                            </span>
+                            <span style="font-size:.74rem;color:rgb(107 114 128)">
+                                Bir kez eşleştirdiğinizde Risk Analizi, Günlük Kontrol, Talimat ve Afiş otomatik bağlanır; özel ekipman adı korunur.
+                            </span>
+                        </button>
+
+                        <div style="display:flex;align-items:center;gap:.45rem;flex-wrap:wrap">
+                            <button type="button" wire:click="$toggle('eslesmeyenFiltre')"
+                                style="font-size:.74rem;font-weight:700;color:var(--mt-uyari, #b45309);background:#fff;border:1px solid rgb(217 119 6 / .4);border-radius:.45rem;padding:.28rem .65rem;cursor:pointer">
+                                {{ $eslesmeyenFiltre ? '✓ Tüm ekipmanları göster' : 'Listede sadece eşleşmeyenleri göster' }}
+                            </button>
+                            <button type="button" wire:click="$toggle('eslesmeyenPanelAcik')"
+                                style="font-size:.74rem;font-weight:700;color:#fff;background:var(--mt-uyari, #b45309);border:none;border-radius:.45rem;padding:.3rem .7rem;cursor:pointer">
+                                {{ $eslesmeyenPanelAcik ? 'Paneli gizle' : 'Tek tıkla eşleştir' }}
+                            </button>
+                        </div>
+                    </div>
+
+                    @if ($eslesmeyenPanelAcik)
+                        <div style="margin-top:.8rem;padding-top:.75rem;border-top:1px dashed rgb(217 119 6 / .35);display:flex;flex-direction:column;gap:.55rem">
+                            @foreach ($this->eslesmeyenEkipmanlar as $eslesmeyen)
+                                <div wire:key="eslesmeyen-ekp-{{ $eslesmeyen['id'] }}"
+                                    style="display:flex;justify-content:space-between;align-items:center;gap:.75rem;flex-wrap:wrap;padding:.55rem .7rem;border-radius:.55rem;background:var(--fi-body-bg, #fff);border:1px solid rgb(107 114 128 / .2)">
+                                    <div style="min-width:200px;flex:1">
+                                        <div style="font-weight:700;font-size:.82rem">{{ $eslesmeyen['ekipman_adi'] }}</div>
+                                        <div style="font-size:.7rem;color:rgb(107 114 128)">
+                                            @if (filled($eslesmeyen['tip'])) Mevcut tür: {{ $eslesmeyen['tip'] }} @else Katalog türü boş @endif
+                                            @if (filled($eslesmeyen['konum'])) · {{ $eslesmeyen['konum'] }} @endif
+                                        </div>
+                                        @if (! empty($eslesmeyen['oneriler']))
+                                            <div style="display:flex;flex-wrap:wrap;gap:.3rem;margin-top:.35rem">
+                                                @foreach ($eslesmeyen['oneriler'] as $oneri)
+                                                    <button type="button"
+                                                        wire:click="kaydiArsivleEsle({{ $eslesmeyen['id'] }}, '{{ addslashes($oneri['tip']) }}')"
+                                                        style="font-size:.71rem;font-weight:700;color:rgb(15 118 110);background:rgb(15 118 110 / .08);border:1px solid rgb(15 118 110 / .32);border-radius:.4rem;padding:.2rem .5rem;cursor:pointer">
+                                                        ↪ {{ $oneri['tip'] }}
+                                                    </button>
+                                                @endforeach
+                                            </div>
+                                        @endif
+                                    </div>
+                                    <div style="min-width:240px">
+                                        <select wire:change="kaydiArsivleEsle({{ $eslesmeyen['id'] }}, $event.target.value)" style="{{ $inp }};font-size:.76rem;padding:.38rem .55rem">
+                                            <option value="">— Arşivden seçerek eşleştir —</option>
+                                            @foreach ($this->arsivTipSecenekleri as $grupAdi => $grupTipleri)
+                                                <optgroup label="{{ $grupAdi }}">
+                                                    @foreach ($grupTipleri as $tipDeger => $tipEtiket)
+                                                        <option value="{{ $tipDeger }}">{{ $tipEtiket }}</option>
+                                                    @endforeach
+                                                </optgroup>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                </div>
+                            @endforeach
+                        </div>
+                    @endif
+                </div>
+            @endif
 
             {{-- 3. "+ YENİ EKİPMAN EKLE" (2 SÜTUNLU FORM + CANLI QR EMNİYET ETİKETİ ÖNİZLEMESİ) --}}
             <div style="{{ $kart }};border-color:{{ $duzenlenenId ? 'rgb(217 119 6 / .5)' : 'rgb(15 118 110 / .32)' }}">
@@ -312,6 +384,76 @@
                                             @endforeach
                                         </datalist>
                                     </div>
+
+                                    @php
+                                        $eslesme = $this->arsivEslesme;
+                                        $seciliArsivTip = $eslesme['bilgi']['tip'] ?? $ekipmanTuru;
+                                    @endphp
+
+                                    <div style="grid-column: span 2">
+                                        <label style="{{ $lbl }}">Arşivdeki makineyle eşleştir</label>
+                                        <select wire:change="arsivMakinesiEsle($event.target.value)" style="{{ $inp }}">
+                                            <option value="">— Arşivden makine seçerek eşleştir —</option>
+                                            @foreach ($this->arsivTipSecenekleri as $grupAdi => $grupTipleri)
+                                                <optgroup label="{{ $grupAdi }}">
+                                                    @foreach ($grupTipleri as $tipDeger => $tipEtiket)
+                                                        <option value="{{ $tipDeger }}" {{ $seciliArsivTip === $tipDeger ? 'selected' : '' }}>{{ $tipEtiket }}</option>
+                                                    @endforeach
+                                                </optgroup>
+                                            @endforeach
+                                        </select>
+                                        <span style="{{ $hint }}">Yazılan ad arşivde eşleşmezse buradan seçerek risk, talimat, kontrol formu ve afişi bağlayabilirsiniz.</span>
+                                    </div>
+
+                                    @if ($eslesme['durum'] === 'eslesti' && $eslesme['bilgi'])
+                                        <div style="grid-column: span 4;padding:.55rem .75rem;border-radius:.55rem;background:rgb(21 128 61 / .08);border:1px solid rgb(21 128 61 / .28);display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex-wrap:wrap">
+                                            <div style="font-size:.77rem;color:var(--mt-basari, #15803d)">
+                                                <strong>✓ Arşivle eşleşti:</strong> {{ $eslesme['bilgi']['tip'] }}
+                                                @if ($eslesme['otomatik'])
+                                                    <span style="opacity:.8"> (ekipman adından otomatik)</span>
+                                                @endif
+                                                @if (! empty($eslesme['bilgi']['belgeler']))
+                                                    <span style="display:inline-flex;gap:.3rem;margin-left:.4rem;flex-wrap:wrap">
+                                                        @foreach ($eslesme['bilgi']['belgeler'] as $belge)
+                                                            <span style="font-size:.67rem;font-weight:700;padding:.1rem .4rem;border-radius:999px;background:rgb(21 128 61 / .14)">{{ $belge }}</span>
+                                                        @endforeach
+                                                    </span>
+                                                @endif
+                                            </div>
+                                            @if ($eslesme['otomatik'])
+                                                <button type="button" wire:click="arsivMakinesiEsle('{{ addslashes($eslesme['bilgi']['tip']) }}')"
+                                                    style="font-size:.72rem;font-weight:700;color:var(--mt-basari, #15803d);background:#fff;border:1px solid rgb(21 128 61 / .35);border-radius:.4rem;padding:.2rem .55rem;cursor:pointer">
+                                                    Türü sabitle
+                                                </button>
+                                            @endif
+                                        </div>
+                                    @elseif ($eslesme['durum'] === 'eslesmedi')
+                                        <div style="grid-column: span 4;padding:.6rem .75rem;border-radius:.55rem;background:rgb(217 119 6 / .08);border:1px solid rgb(217 119 6 / .35)">
+                                            <div style="font-size:.77rem;font-weight:700;color:var(--mt-uyari, #b45309)">
+                                                ⚠ Yazılan ekipman arşivdeki bir makineyle doğrudan eşleşmedi.
+                                            </div>
+                                            @if (! empty($eslesme['oneriler']))
+                                                <div style="font-size:.73rem;color:rgb(107 114 128);margin-top:.25rem">
+                                                    Yakın arşiv makinelerinden birine tıklayarak hemen eşleştirebilirsiniz:
+                                                </div>
+                                                <div style="display:flex;flex-wrap:wrap;gap:.35rem;margin-top:.45rem">
+                                                    @foreach ($eslesme['oneriler'] as $oneri)
+                                                        <button type="button" wire:click="arsivMakinesiEsle('{{ addslashes($oneri['tip']) }}')"
+                                                            style="font-size:.73rem;font-weight:700;color:rgb(15 118 110);background:rgb(15 118 110 / .08);border:1px solid rgb(15 118 110 / .32);border-radius:.45rem;padding:.25rem .55rem;cursor:pointer">
+                                                            ↪ {{ $oneri['tip'] }}
+                                                            @if (! empty($oneri['belgeler']))
+                                                                <span style="font-weight:500;opacity:.75">({{ implode(' · ', $oneri['belgeler']) }})</span>
+                                                            @endif
+                                                        </button>
+                                                    @endforeach
+                                                </div>
+                                            @else
+                                                <div style="font-size:.73rem;color:rgb(107 114 128);margin-top:.2rem">
+                                                    Yukarıdaki <strong>"Arşivdeki makineyle eşleştir"</strong> listesinden ilgili makineyi seçebilir veya serbest adla kaydedebilirsiniz.
+                                                </div>
+                                            @endif
+                                        </div>
+                                    @endif
 
                                     <div>
                                         <label style="{{ $lbl }}">Exproof mu? (ATEX)</label>
@@ -456,6 +598,35 @@
                                 </div>
                             </div>
 
+                            {{-- BÖLÜM D: LOTO / ENERJİ İZOLASYONU & YETKİLİ PERSONEL --}}
+                            <div style="padding-top:.75rem;border-top:1px dashed rgb(107 114 128 / .22)">
+                                <div style="font-size:.71rem;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:rgb(180 83 9);margin-bottom:.55rem">
+                                    4 · LOTO / Enerji İzolasyonu & Yetkili Personel (Makine Güvenlik Kartı)
+                                </div>
+                                <div class="me-ekp-grid4">
+                                    <div>
+                                        <label style="{{ $lbl }}">Enerji kaynakları</label>
+                                        <input type="text" wire:model.live.debounce.250ms="enerjiKaynaklari" placeholder="380V Elektrik + 6 bar Pnömatik..." style="{{ $inp }}">
+                                    </div>
+                                    <div>
+                                        <label style="{{ $lbl }}">İzolasyon / şalter noktası</label>
+                                        <input type="text" wire:model.live.debounce.250ms="izolasyonNoktasi" placeholder="Pano P-04 Ana Şalter + Hava Vanası" style="{{ $inp }}">
+                                    </div>
+                                    <div>
+                                        <label style="{{ $lbl }}">Acil durdurma (E-Stop) konumu</label>
+                                        <input type="text" wire:model.live.debounce.250ms="acilDurdurma" placeholder="Ön kumanda paneli + sol yan kolon" style="{{ $inp }}">
+                                    </div>
+                                    <div>
+                                        <label style="{{ $lbl }}">Yetkili operatörler</label>
+                                        <input type="text" wire:model.live.debounce.250ms="yetkiliOperatorler" placeholder="A. Yılmaz, M. Demir (Belgeli)" style="{{ $inp }}">
+                                    </div>
+                                    <div style="grid-column: span 2">
+                                        <label style="{{ $lbl }}">Yetkili bakım / LOTO sorumlusu</label>
+                                        <input type="text" wire:model.live.debounce.250ms="yetkiliBakim" placeholder="Teknik Bakım Ekibi / Elektrik Birimi" style="{{ $inp }}">
+                                    </div>
+                                </div>
+                            </div>
+
                             {{-- KAYDET BUTONLARI --}}
                             <div style="display:flex;align-items:center;gap:.55rem;flex-wrap:wrap;padding-top:.4rem">
                                 <x-filament::button size="sm" color="success" icon="heroicon-o-check" wire:click="kaydet(false)">
@@ -556,8 +727,17 @@
                             ({{ $this->ekipmanlar->count() }} / {{ $ozet['toplam'] }})
                         </span>
                     </div>
-                    <div style="font-size:.74rem;color:rgb(107 114 128)">
-                        Satırdan tek tıkla <strong>QR Emniyet Pasaportu (PDF)</strong> indirebilirsiniz.
+                    <div style="display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;font-size:.74rem;color:rgb(107 114 128)">
+                        <span>Güvenlik Kartı ayarı:</span>
+                        <select wire:model.live="kartBoyut" aria-label="Kart boyutu" style="padding:.22rem .45rem;border-radius:.38rem;border:1px solid rgb(107 114 128 / .3);background:transparent;font-size:.74rem;font-weight:700">
+                            <option value="a4">A4 Dikey</option>
+                            <option value="a5">A5 Kompakt</option>
+                        </select>
+                        <select wire:model.live="kartDil" aria-label="Kart dili" style="padding:.22rem .45rem;border-radius:.38rem;border:1px solid rgb(107 114 128 / .3);background:transparent;font-size:.74rem;font-weight:700">
+                            <option value="tr">Türkçe (TR)</option>
+                            <option value="en">English (EN)</option>
+                            <option value="bi">Çift Dilli (TR/EN)</option>
+                        </select>
                     </div>
                 </div>
 
@@ -716,16 +896,24 @@
                                         </td>
 
                                         <td style="padding:.6rem .5rem;vertical-align:top;text-align:right;white-space:nowrap">
-                                            <button type="button" wire:click="qrPasaportIndir({{ $e->id }})"
-                                                style="font-size:.73rem;font-weight:700;padding:.24rem .5rem;border-radius:.4rem;border:1px solid rgb(15 118 110 / .35);background:rgb(15 118 110 / .08);color:rgb(15 118 110);cursor:pointer">
+                                            <button type="button" wire:click="guvenlikKartiIndir({{ $e->id }}, 'pdf')" title="Tek sayfa birleşik Makine Güvenlik Kartı (ISO 7010 + Vize + LOTO + QR)"
+                                                style="font-size:.73rem;font-weight:700;padding:.24rem .5rem;border-radius:.4rem;border:1px solid rgb(29 78 216 / .35);background:rgb(29 78 216 / .09);color:rgb(29 78 216);cursor:pointer">
+                                                🛡 Kart PDF
+                                            </button>
+                                            <button type="button" wire:click="guvenlikKartiIndir({{ $e->id }}, 'png')" title="WhatsApp paylaşımı için PNG indir"
+                                                style="font-size:.73rem;font-weight:700;padding:.24rem .48rem;border-radius:.4rem;border:1px solid rgb(21 128 61 / .35);background:rgb(21 128 61 / .08);color:rgb(21 128 61);cursor:pointer;margin-left:.2rem">
+                                                📱 PNG
+                                            </button>
+                                            <button type="button" wire:click="qrPasaportIndir({{ $e->id }})" title="Klasik A5 QR Emniyet Pasaportu"
+                                                style="font-size:.73rem;font-weight:700;padding:.24rem .5rem;border-radius:.4rem;border:1px solid rgb(15 118 110 / .35);background:rgb(15 118 110 / .08);color:rgb(15 118 110);cursor:pointer;margin-left:.2rem">
                                                 🪪 QR PDF
                                             </button>
                                             <button type="button" wire:click="duzenle({{ $e->id }})"
-                                                style="font-size:.73rem;font-weight:700;padding:.24rem .5rem;border-radius:.4rem;border:1px solid rgb(107 114 128 / .3);background:transparent;color:inherit;cursor:pointer;margin-left:.25rem">
+                                                style="font-size:.73rem;font-weight:700;padding:.24rem .5rem;border-radius:.4rem;border:1px solid rgb(107 114 128 / .3);background:transparent;color:inherit;cursor:pointer;margin-left:.2rem">
                                                 Düzenle
                                             </button>
                                             <button type="button" wire:click="sil({{ $e->id }})" wire:confirm="Bu ekipman ve muayene geçmişi silinsin mi?"
-                                                style="font-size:.73rem;font-weight:700;padding:.24rem .5rem;border-radius:.4rem;border:1px solid rgb(220 38 38 / .32);background:transparent;color:var(--mt-tehlike-koyu, #b91c1c);cursor:pointer;margin-left:.25rem">
+                                                style="font-size:.73rem;font-weight:700;padding:.24rem .5rem;border-radius:.4rem;border:1px solid rgb(220 38 38 / .32);background:transparent;color:var(--mt-tehlike-koyu, #b91c1c);cursor:pointer;margin-left:.2rem">
                                                 Sil
                                             </button>
                                         </td>

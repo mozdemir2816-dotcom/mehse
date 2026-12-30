@@ -6,6 +6,7 @@ use App\Filament\Concerns\SinirliErisim;
 use App\Models\Firma;
 use App\Models\KimyasalKutuphane;
 use App\Models\KimyasalUrun;
+use App\Support\KimyasalDepolamaMotoru;
 use App\Support\KimyasalEnvanterUretici;
 use App\Support\KimyasalKatalogVerisi;
 use BackedEnum;
@@ -79,6 +80,21 @@ class FirmaKimyasallari extends Page
 
     public bool $kaynakNotlariAcik = false;
 
+    // TRGS 510 (2021) Etkileşimli Depolama Uyumluluk Paneli
+    public bool $matrisPanelAcik = false;
+
+    public string $matrisSekme = 'yerlesim'; // yerlesim | matris | karsilastir | trgs510
+
+    public ?int $seciliHucreSatir = null;
+
+    public ?int $seciliHucreSutun = null;
+
+    public string $karsilastirA = '';
+
+    public string $karsilastirB = '';
+
+    public string $referansLgk = '3';
+
     // İndirme sütun seçici
     /** @var array<int, string> */
     public array $seciliSutunlar = [];
@@ -137,7 +153,11 @@ class FirmaKimyasallari extends Page
         $this->cekmece = [];
         $this->topluOzet = null;
         $this->topluHatalar = [];
-        unset($this->firma, $this->tumUrunler, $this->gosterilenUrunler, $this->ozet, $this->uyumsuzluklar);
+        $this->seciliHucreSatir = null;
+        $this->seciliHucreSutun = null;
+        $this->karsilastirA = '';
+        $this->karsilastirB = '';
+        unset($this->firma, $this->tumUrunler, $this->gosterilenUrunler, $this->ozet, $this->uyumsuzluklar, $this->depolamaAnalizi);
         $this->satirlariYukle();
     }
 
@@ -284,6 +304,98 @@ class FirmaKimyasallari extends Page
     public function uyumsuzluklar(): array
     {
         return KimyasalKatalogVerisi::depolamaUyumsuzluklari($this->tumUrunler->pluck('model'));
+    }
+
+    /** TRGS 510 (2021) 24 LGK sınıfı, N×N matris ve otomatik A–G depo yerleşim analizi. */
+    #[Computed]
+    public function depolamaAnalizi(): array
+    {
+        return KimyasalDepolamaMotoru::analizEt($this->tumUrunler->pluck('model'));
+    }
+
+    /** İki kimyasalı hızlı karşılaştırmak için firma envanteri + yerleşik katalog seçenekleri. */
+    #[Computed]
+    public function karsilastirmaSecenekleri(): array
+    {
+        $envanter = [];
+        foreach ($this->tumUrunler as $s) {
+            /** @var KimyasalUrun $m */
+            $m = $s['model'];
+            $p = KimyasalDepolamaMotoru::urunProfili($m, $s['detay']);
+            $envanter['u_'.$m->id] = $m->urun_adi.' [LGK '.$p['lgk'].']';
+        }
+
+        $katalog = [];
+        foreach (KimyasalKatalogVerisi::katalog() as $idx => $item) {
+            $p = KimyasalDepolamaMotoru::hamProfil([
+                'ad' => $item['ad'],
+                'cas' => $item['cas'] ?? '',
+                'hal' => $item['hal'] ?? '',
+                'ghs' => $item['ghs'] ?? [],
+                'h_kodlari' => array_column(KimyasalKatalogVerisi::hKodlariniCoz((string) ($item['h_ifadeleri'] ?? '')), 'kod'),
+                'uyumsuz' => $item['uyumsuz'] ?? '',
+                'zararlilik_sinifi' => $item['zararlilik_sinifi'] ?? '',
+            ]);
+            $katalog['k_'.$idx] = $item['ad'].' [LGK '.$p['lgk'].']';
+        }
+
+        return ['envanter' => $envanter, 'katalog' => $katalog];
+    }
+
+    /** Seçili iki kimyasalın canlı TRGS 510 + tepkime karşılaştırma sonucu. */
+    #[Computed]
+    public function ikiliKarsilastirmaSonucu(): ?array
+    {
+        $pA = $this->karsilastirmaProfiliCoz($this->karsilastirA);
+        $pB = $this->karsilastirmaProfiliCoz($this->karsilastirB);
+
+        if (! $pA || ! $pB) {
+            return null;
+        }
+
+        return [
+            'a' => $pA,
+            'b' => $pB,
+            'sonuc' => KimyasalDepolamaMotoru::ciftDegerlendir($pA, $pB),
+        ];
+    }
+
+    /** Seçili LGK sınıfı için 24 sınıflı TRGS 510 (2021) referans özeti. */
+    #[Computed]
+    public function trgs510Ref(): array
+    {
+        return KimyasalDepolamaMotoru::trgs510Referans($this->referansLgk);
+    }
+
+    private function karsilastirmaProfiliCoz(string $anahtar): ?array
+    {
+        if (str_starts_with($anahtar, 'u_')) {
+            $id = (int) substr($anahtar, 2);
+            $satir = $this->tumUrunler->first(fn ($s) => $s['model']->id === $id);
+
+            return $satir ? KimyasalDepolamaMotoru::urunProfili($satir['model'], $satir['detay']) : null;
+        }
+
+        if (str_starts_with($anahtar, 'k_')) {
+            $idx = (int) substr($anahtar, 2);
+            $item = KimyasalKatalogVerisi::katalog()[$idx] ?? null;
+            if (! $item) {
+                return null;
+            }
+
+            return KimyasalDepolamaMotoru::hamProfil([
+                'ad' => $item['ad'],
+                'cas' => $item['cas'] ?? '',
+                'depo' => 'Katalog Örneği',
+                'hal' => $item['hal'] ?? '',
+                'ghs' => $item['ghs'] ?? [],
+                'h_kodlari' => array_column(KimyasalKatalogVerisi::hKodlariniCoz((string) ($item['h_ifadeleri'] ?? '')), 'kod'),
+                'uyumsuz' => $item['uyumsuz'] ?? '',
+                'zararlilik_sinifi' => $item['zararlilik_sinifi'] ?? '',
+            ]);
+        }
+
+        return null;
     }
 
     /**
@@ -486,7 +598,7 @@ class FirmaKimyasallari extends Page
             $this->cekmeceAc($id);
         }
 
-        unset($this->tumUrunler, $this->gosterilenUrunler, $this->ozet, $this->uyumsuzluklar);
+        unset($this->tumUrunler, $this->gosterilenUrunler, $this->ozet, $this->uyumsuzluklar, $this->depolamaAnalizi);
     }
 
     public function tumSatirlariKaydet(): void
@@ -530,6 +642,7 @@ class FirmaKimyasallari extends Page
             'birim' => $d['birim'],
             'kullanim_alani' => (string) ($u->kullanim_alani ?? ''),
             'depolama_yeri' => $d['depolama_yeri'],
+            'lgk_sinifi' => $d['lgk_sinifi'],
             'depolama' => (string) ($u->depolama ?? ''),
             'uyumsuz' => $d['uyumsuz'],
             'sinyal_kelime' => $d['sinyal_kelime'],
@@ -622,6 +735,7 @@ class FirmaKimyasallari extends Page
             'miktar_sayi' => $c['miktar_sayi'] ?? '',
             'birim' => $c['birim'] ?? '',
             'depolama_yeri' => $c['depolama_yeri'] ?? '',
+            'lgk_sinifi' => $c['lgk_sinifi'] ?? '',
             'uyumsuz' => $c['uyumsuz'] ?? '',
             'sinyal_kelime' => $c['sinyal_kelime'] ?? '',
             'h_ifadeleri' => $c['h_ifadeleri'] ?? '',
@@ -935,6 +1049,19 @@ class FirmaKimyasallari extends Page
         return $liste;
     }
 
+    public function hucreSec(int $satir, int $sutun): void
+    {
+        if ($satir === $sutun) {
+            $this->seciliHucreSatir = null;
+            $this->seciliHucreSutun = null;
+
+            return;
+        }
+
+        $this->seciliHucreSatir = $satir;
+        $this->seciliHucreSutun = $sutun;
+    }
+
     public function depolamaMatrisiPdfIndir(): ?StreamedResponse
     {
         if (! $this->firma) {
@@ -944,9 +1071,63 @@ class FirmaKimyasallari extends Page
         return KimyasalEnvanterUretici::depolamaMatrisiPdf($this->firma);
     }
 
+    public function depolamaMatrisiExcelIndir(): ?StreamedResponse
+    {
+        if (! $this->firma) {
+            return null;
+        }
+
+        return KimyasalEnvanterUretici::depolamaMatrisiExcel($this->firma);
+    }
+
+    /** Kritik TRGS 510 depolama çakışmalarını tek tıkla DÖF Oluştur modülüne aktarır. */
+    public function depolamaCakismalariniDofeAktar()
+    {
+        if (! $this->firma) {
+            return null;
+        }
+
+        $analiz = $this->depolamaAnalizi;
+        $ciftler = $analiz['yasak_ciftler'];
+        if (empty($ciftler)) {
+            $ciftler = array_values(array_filter($analiz['sartli_ciftler'], fn (array $c) => $c['ayni_depo']));
+        }
+
+        if (empty($ciftler)) {
+            Notification::make()
+                ->title("DÖF'e aktarılacak kritik depolama çakışması bulunamadı.")
+                ->warning()
+                ->send();
+
+            return null;
+        }
+
+        $sorumlu = $this->firma->isveren_vekili ?: $this->firma->isveren_ad;
+        $maddeler = collect($ciftler)->take(20)->map(function (array $c) use ($sorumlu): array {
+            $etiket = $c['ayni_depo'] ? '[AYNI DEPO — ACİL] ' : '[TRGS 510] ';
+
+            return [
+                'tespit' => "{$etiket}{$c['a']} (LGK {$c['a_lgk']}, {$c['a_depo']}) ile {$c['b']} (LGK {$c['b_lgk']}, {$c['b_depo']}) depolama uyumsuzluğu: {$c['baslik']}. {$c['aciklama']}",
+                'oncelik' => $c['durum'] === 'yasak' ? 'yuksek' : 'orta',
+                'oneri' => $c['kosul']." ({$c['kural']})",
+                'sorumlu' => $sorumlu,
+                'termin' => now()->addDays($c['ayni_depo'] ? 7 : 15)->toDateString(),
+                'durum' => 'acik',
+            ];
+        })->values()->all();
+
+        session(['dof_aktarim' => [
+            'firma_id' => $this->firma->id,
+            'kaynak' => 'Kimyasal Depolama Uyumluluk Matrisi (TRGS 510)',
+            'maddeler' => $maddeler,
+        ]]);
+
+        return $this->redirect(DofOlustur::getUrl(['firma' => $this->firma->id]));
+    }
+
     private function yenile(): void
     {
-        unset($this->tumUrunler, $this->gosterilenUrunler, $this->ozet, $this->uyumsuzluklar);
+        unset($this->tumUrunler, $this->gosterilenUrunler, $this->ozet, $this->uyumsuzluklar, $this->depolamaAnalizi);
         $this->satirlariYukle();
     }
 }

@@ -197,4 +197,29 @@ class YanginGuvenligiDegerlendirmesi extends Model
     {
         return filled($this->kullanim_turu) || filled($this->riskler) || filled($this->bolumler);
     }
+
+    /**
+     * `ozel_kullanimlar['yangin_yuku']` içinde saklanan çoklu mahal kalorifik yangın yükü verisi
+     * (ek DB migration gerektirmez).
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function yanginYukuMahalleri(): array
+    {
+        $ham = $this->ozel_kullanimlar['yangin_yuku'] ?? [];
+
+        return is_array($ham) ? array_values($ham) : [];
+    }
+
+    /**
+     * Kayıtlı mahallerin hesaplanmış kalorifik yangın yükü özeti (mahal yoksa null).
+     *
+     * @return array<string, mixed>|null
+     */
+    public function yanginYukuAnalizi(): ?array
+    {
+        $mahaller = $this->yanginYukuMahalleri();
+
+        return $mahaller ? \App\Support\YanginYukuHesaplayici::tumAnaliz($mahaller) : null;
+    }
 }

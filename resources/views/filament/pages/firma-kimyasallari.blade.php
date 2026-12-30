@@ -72,8 +72,14 @@
                     <x-filament::button size="sm" color="gray" outlined icon="heroicon-o-arrow-down-tray" wire:click="$toggle('indirAcik')">
                         İndir ▾
                     </x-filament::button>
+                    <x-filament::button size="sm" color="warning" outlined icon="heroicon-o-beaker" wire:click="$toggle('matrisPanelAcik')">
+                        TRGS 510 Uyumluluk Paneli
+                    </x-filament::button>
                     <x-filament::button size="sm" color="warning" outlined icon="heroicon-o-table-cells" wire:click="depolamaMatrisiPdfIndir">
                         Depolama Matrisi (PDF)
+                    </x-filament::button>
+                    <x-filament::button size="sm" color="gray" outlined icon="heroicon-o-document-chart-bar" wire:click="depolamaMatrisiExcelIndir">
+                        Matris (Excel)
                     </x-filament::button>
                     <x-filament::button tag="a" size="sm" color="info" outlined icon="heroicon-o-shield-exclamation"
                         :href="\App\Filament\Pages\KimyasalRiskDegerlendirmesi::getUrl(['firma' => $firma->id])">
@@ -217,8 +223,20 @@
             {{-- ÇAPRAZ DEPOLAMA UYUMSUZLUĞU MOTORU (MEHSE FARKI!) --}}
             @if ($uyumsuzluklar)
                 <div style="border:1.5px solid rgb(220 38 38 / .55);border-radius:.85rem;padding:.85rem 1.05rem;background:rgb(220 38 38 / .06)">
-                    <div style="font-size:.82rem;font-weight:800;color:var(--mt-tehlike-koyu, #b91c1c);margin-bottom:.45rem">
-                        ⛔ ÇAPRAZ DEPOLAMA UYUMSUZLUĞU TESPİT EDİLDİ ({{ count($uyumsuzluklar) }} uyarı)
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:.6rem;flex-wrap:wrap;margin-bottom:.45rem">
+                        <div style="font-size:.82rem;font-weight:800;color:var(--mt-tehlike-koyu, #b91c1c)">
+                            ⛔ ÇAPRAZ DEPOLAMA UYUMSUZLUĞU TESPİT EDİLDİ ({{ count($uyumsuzluklar) }} uyarı)
+                        </div>
+                        <div style="display:flex;gap:.4rem;flex-wrap:wrap">
+                            <button type="button" wire:click="$set('matrisPanelAcik', true)"
+                                style="font-size:.73rem;font-weight:700;padding:.24rem .6rem;border-radius:.4rem;border:1px solid rgb(15 118 110 / .45);background:rgb(15 118 110 / .1);color:rgb(15 118 110);cursor:pointer">
+                                🧪 TRGS 510 Yerleşim &amp; Matris
+                            </button>
+                            <button type="button" wire:click="depolamaCakismalariniDofeAktar"
+                                style="font-size:.73rem;font-weight:700;padding:.24rem .6rem;border-radius:.4rem;border:1px solid rgb(220 38 38 / .5);background:rgb(220 38 38 / .12);color:var(--mt-tehlike-koyu, #b91c1c);cursor:pointer">
+                                ↗ Çakışmaları DÖF'e Aktar
+                            </button>
+                        </div>
                     </div>
                     <div style="display:flex;flex-direction:column;gap:.45rem">
                         @foreach ($uyumsuzluklar as $uy)
@@ -229,6 +247,323 @@
                             </div>
                         @endforeach
                     </div>
+                </div>
+            @endif
+
+            {{-- ETKİLEŞİMLİ TRGS 510 (2021) KİMYASAL DEPOLAMA UYUMLULUK & YERLEŞİM PANELİ --}}
+            @if ($matrisPanelAcik)
+                @php
+                    $analiz = $this->depolamaAnalizi;
+                    $dOzet = $analiz['ozet'];
+                    $mMaddeler = $analiz['maddeler'];
+                    $mHucreler = $analiz['hucreler'];
+                    $mDetaylar = $analiz['detaylar'];
+                    $seciliDetay = ($seciliHucreSatir !== null && $seciliHucreSutun !== null && isset($mDetaylar[$seciliHucreSatir][$seciliHucreSutun]))
+                        ? [
+                            'a' => $mMaddeler[$seciliHucreSatir],
+                            'b' => $mMaddeler[$seciliHucreSutun],
+                            'sonuc' => $mDetaylar[$seciliHucreSatir][$seciliHucreSutun],
+                        ]
+                        : null;
+                @endphp
+                <div style="{{ $kart }};border:1.5px solid rgb(15 118 110 / .55)">
+                    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:.75rem;flex-wrap:wrap;margin-bottom:.8rem;padding-bottom:.65rem;border-bottom:1px solid rgb(107 114 128 / .2)">
+                        <div>
+                            <div style="font-weight:800;font-size:.98rem;color:rgb(15 118 110)">🧪 TRGS 510 (2021) Kimyasal Depolama Uyumluluk &amp; Yerleşim Planlayıcısı</div>
+                            <div style="font-size:.75rem;color:rgb(107 114 128);margin-top:.15rem">
+                                24 resmi TRGS 510 depolama sınıfı (LGK 1–13) ·
+                                <strong>{{ $dOzet['bolge_sayisi'] }}</strong> önerilen bölüm ·
+                                <strong style="color:#b91c1c">{{ $dOzet['yasak_sayisi'] }}</strong> yasak çift
+                                @if ($dOzet['ayni_depo_sayisi'] > 0)
+                                    (<strong style="color:#dc2626">{{ $dOzet['ayni_depo_sayisi'] }} aynı depoda!</strong>)
+                                @endif
+                                · <strong style="color:#b45309">{{ $dOzet['sartli_sayisi'] }}</strong> şartlı çift
+                            </div>
+                        </div>
+                        <div style="display:flex;gap:.4rem;flex-wrap:wrap;align-items:center">
+                            <button type="button" wire:click="depolamaMatrisiPdfIndir"
+                                style="font-size:.74rem;font-weight:700;padding:.28rem .6rem;border-radius:.42rem;border:1px solid rgb(15 118 110 / .45);background:rgb(15 118 110 / .09);color:rgb(15 118 110);cursor:pointer">
+                                📄 Matris PDF
+                            </button>
+                            <button type="button" wire:click="depolamaMatrisiExcelIndir"
+                                style="font-size:.74rem;font-weight:700;padding:.28rem .6rem;border-radius:.42rem;border:1px solid rgb(21 128 61 / .45);background:rgb(21 128 61 / .09);color:#15803d;cursor:pointer">
+                                📊 Matris Excel (3 Sekme)
+                            </button>
+                            @if ($dOzet['yasak_sayisi'] > 0 || $dOzet['ayni_depo_sayisi'] > 0)
+                                <button type="button" wire:click="depolamaCakismalariniDofeAktar"
+                                    style="font-size:.74rem;font-weight:700;padding:.28rem .6rem;border-radius:.42rem;border:1px solid rgb(220 38 38 / .5);background:rgb(220 38 38 / .1);color:#b91c1c;cursor:pointer">
+                                    ↗ Çakışmaları DÖF'e Aktar
+                                </button>
+                            @endif
+                            <button type="button" wire:click="$set('matrisPanelAcik', false)"
+                                style="font-size:.74rem;font-weight:700;padding:.28rem .58rem;border-radius:.42rem;border:1px solid rgb(107 114 128 / .35);background:transparent;cursor:pointer">
+                                ✕ Kapat
+                            </button>
+                        </div>
+                    </div>
+
+                    {{-- 4 ALT SEKME --}}
+                    <div style="display:flex;gap:.45rem;flex-wrap:wrap;margin-bottom:.9rem">
+                        @foreach ([
+                            'yerlesim' => '🏗️ Depo Bölümleri (A–G)',
+                            'matris' => '📊 Canlı N×N Matris',
+                            'karsilastir' => '⚖️ İki Kimyasalı Karşılaştır',
+                            'trgs510' => '📚 TRGS 510 Tablosu (24 Sınıf)',
+                        ] as $sk => $sAd)
+                            <button type="button" wire:click="$set('matrisSekme', '{{ $sk }}')"
+                                style="font-size:.76rem;font-weight:800;padding:.38rem .75rem;border-radius:.5rem;cursor:pointer;
+                                    border:1.5px solid {{ $matrisSekme === $sk ? 'rgb(15 118 110)' : 'rgb(107 114 128 / .28)' }};
+                                    background:{{ $matrisSekme === $sk ? 'rgb(15 118 110)' : 'transparent' }};
+                                    color:{{ $matrisSekme === $sk ? '#fff' : 'inherit' }}">
+                                {{ $sAd }}
+                            </button>
+                        @endforeach
+                    </div>
+
+                    {{-- SEKME 1: OTOMATİK DEPO BÖLÜMLERİ (A–G) --}}
+                    @if ($matrisSekme === 'yerlesim')
+                        @if (empty($analiz['bolgeler']))
+                            <div style="padding:1.4rem;text-align:center;color:rgb(107 114 128);font-size:.82rem">
+                                Önerilen depo yerleşimi oluşturmak için firmanın kimyasal envanterine madde ekleyin.
+                            </div>
+                        @else
+                            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:.75rem;margin-bottom:.85rem">
+                                @foreach ($analiz['bolgeler'] as $b)
+                                    <div style="border:1px solid rgb(107 114 128 / .24);border-top:4px solid {{ $b['renk'] }};border-radius:.65rem;padding:.75rem .85rem;background:rgb(107 114 128 / .03)">
+                                        <div style="display:flex;justify-content:space-between;align-items:center;gap:.4rem;margin-bottom:.45rem">
+                                            <span style="font-size:.71rem;font-weight:800;padding:.14rem .45rem;border-radius:.35rem;background:{{ $b['renk'] }};color:#fff">Bölüm {{ $b['kod'] }}</span>
+                                            <span style="font-size:.7rem;font-weight:700;color:rgb(107 114 128)">{{ implode(' · ', array_map(fn ($l) => 'LGK '.$l, $b['lgkler'])) }}</span>
+                                        </div>
+                                        <div style="font-weight:800;font-size:.86rem;margin-bottom:.45rem">{{ $b['ad'] }}</div>
+                                        <div style="display:flex;flex-direction:column;gap:.28rem;margin-bottom:.55rem">
+                                            @foreach ($b['maddeler'] as $bm)
+                                                <div style="font-size:.76rem;padding:.24rem .45rem;border-radius:.38rem;background:var(--fi-body-bg, #fff);border:1px solid rgb(107 114 128 / .18);display:flex;justify-content:space-between;gap:.4rem">
+                                                    <strong>{{ $bm['ad'] }}</strong>
+                                                    <span style="font-size:.69rem;color:rgb(107 114 128);white-space:nowrap">LGK {{ $bm['lgk'] }} · {{ $bm['depo'] }}</span>
+                                                </div>
+                                            @endforeach
+                                        </div>
+                                        <div style="font-size:.72rem;color:rgb(107 114 128);line-height:1.4;border-top:1px dashed rgb(107 114 128 / .2);padding-top:.4rem">
+                                            <strong>Önlem:</strong> {{ $b['onlem'] }}
+                                        </div>
+                                    </div>
+                                @endforeach
+                            </div>
+
+                            @if (! empty($analiz['yasak_ciftler']))
+                                <div style="font-size:.79rem;font-weight:800;color:#b91c1c;margin-bottom:.4rem">⛔ Yasak Depolama Çiftleri ({{ count($analiz['yasak_ciftler']) }})</div>
+                                <div style="display:flex;flex-direction:column;gap:.4rem">
+                                    @foreach ($analiz['yasak_ciftler'] as $yc)
+                                        <div style="font-size:.76rem;padding:.45rem .65rem;border-radius:.45rem;border-left:3.5px solid #dc2626;background:rgb(220 38 38 / .06)">
+                                            @if ($yc['ayni_depo'])
+                                                <span style="display:inline-block;font-size:.66rem;font-weight:800;padding:.08rem .35rem;border-radius:.25rem;background:#dc2626;color:#fff;margin-right:.35rem">AYNI DEPO — ACİL AYIR</span>
+                                            @endif
+                                            <strong>{{ $yc['a'] }} (LGK {{ $yc['a_lgk'] }}) × {{ $yc['b'] }} (LGK {{ $yc['b_lgk'] }})</strong> — {{ $yc['baslik'] }}
+                                            <div style="color:rgb(107 114 128);margin-top:.12rem">{{ $yc['kosul'] }}</div>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            @endif
+                        @endif
+
+                    {{-- SEKME 2: CANLI TIKLANABİLİR N×N MATRİS --}}
+                    @elseif ($matrisSekme === 'matris')
+                        @if (count($mMaddeler) === 0)
+                            <div style="padding:1.4rem;text-align:center;color:rgb(107 114 128);font-size:.82rem">Matris için aktif kimyasal kaydı bulunmamaktadır.</div>
+                        @else
+                            <div style="font-size:.74rem;color:rgb(107 114 128);margin-bottom:.55rem">
+                                Herhangi bir hücreye (<strong style="color:#166534">+</strong>, <strong style="color:#b45309">!</strong>, <strong style="color:#991b1b">×</strong>) tıklayarak TRGS 510 kuralını ve kimyasal tepkime açıklamasını inceleyin.
+                            </div>
+                            <div style="overflow-x:auto">
+                                <table style="width:100%;border-collapse:collapse;font-size:.75rem">
+                                    <thead>
+                                        <tr>
+                                            <th style="text-align:left;padding:.4rem .55rem;border:1px solid rgb(107 114 128 / .25);background:rgb(107 114 128 / .08);min-width:210px"># / Kimyasal Madde (LGK · Bölüm)</th>
+                                            @foreach ($mMaddeler as $j => $m)
+                                                <th style="text-align:center;padding:.35rem .4rem;border:1px solid rgb(107 114 128 / .25);background:rgb(107 114 128 / .08);min-width:44px" title="{{ $m['ad'] }} (LGK {{ $m['lgk'] }})">
+                                                    {{ $j + 1 }}<div style="font-size:.63rem;font-weight:600;color:rgb(107 114 128)">{{ $m['lgk'] }}</div>
+                                                </th>
+                                            @endforeach
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach ($mMaddeler as $i => $m)
+                                            <tr>
+                                                <th style="text-align:left;padding:.38rem .55rem;border:1px solid rgb(107 114 128 / .25);font-weight:700">
+                                                    {{ $i + 1 }}. {{ $m['ad'] }}
+                                                    <span style="font-size:.66rem;padding:.05rem .32rem;border-radius:.25rem;background:rgb(107 114 128 / .14);margin-left:.25rem">LGK {{ $m['lgk'] }}</span>
+                                                    <span style="font-size:.66rem;padding:.05rem .32rem;border-radius:.25rem;background:rgb(15 118 110 / .16);color:rgb(15 118 110);margin-left:.2rem">Bölüm {{ $m['bolge_kod'] }}</span>
+                                                </th>
+                                                @foreach ($mMaddeler as $j => $m2)
+                                                    @php
+                                                        $dur = $mHucreler[$i][$j] ?? 'uyumlu';
+                                                        $seciliMi = $seciliHucreSatir === $i && $seciliHucreSutun === $j;
+                                                        [$bg, $fg, $sim] = match ($dur) {
+                                                            'kendi' => ['rgb(107 114 128 / .14)', '#64748b', '—'],
+                                                            'yasak' => ['rgb(220 38 38 / .18)', '#991b1b', '×'],
+                                                            'sartli' => ['rgb(217 119 6 / .2)', '#92400e', '!'],
+                                                            default => ['rgb(21 128 61 / .16)', '#166534', '+'],
+                                                        };
+                                                    @endphp
+                                                    <td style="padding:0;border:1px solid rgb(107 114 128 / .25);text-align:center;background:{{ $bg }};{{ $seciliMi ? 'outline:2px solid #0f766e;outline-offset:-2px' : '' }}">
+                                                        @if ($i === $j)
+                                                            <span style="display:block;padding:.38rem;color:{{ $fg }}">{{ $sim }}</span>
+                                                        @else
+                                                            <button type="button" wire:click="hucreSec({{ $i }}, {{ $j }})"
+                                                                style="width:100%;height:100%;padding:.38rem;border:none;background:transparent;color:{{ $fg }};font-weight:800;font-size:.86rem;cursor:pointer">
+                                                                {{ $sim }}
+                                                            </button>
+                                                        @endif
+                                                    </td>
+                                                @endforeach
+                                            </tr>
+                                        @endforeach
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            @if ($seciliDetay)
+                                @php
+                                    $sd = $seciliDetay['sonuc'];
+                                    $sRenk = match ($sd['durum']) { 'yasak' => '#dc2626', 'sartli' => '#d97706', default => '#15803d' };
+                                @endphp
+                                <div style="margin-top:.8rem;padding:.75rem .95rem;border-radius:.6rem;border:1.5px solid {{ $sRenk }};background:rgb(107 114 128 / .04)">
+                                    <div style="display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap">
+                                        <div style="font-weight:800;font-size:.86rem;color:{{ $sRenk }}">
+                                            {{ $sd['simge'] }} {{ $seciliDetay['a']['ad'] }} (LGK {{ $seciliDetay['a']['lgk'] }}) ↔ {{ $seciliDetay['b']['ad'] }} (LGK {{ $seciliDetay['b']['lgk'] }}) — {{ $sd['baslik'] }}
+                                        </div>
+                                        <span style="font-size:.7rem;font-weight:700;color:rgb(107 114 128)">{{ $sd['kural'] }}</span>
+                                    </div>
+                                    <div style="font-size:.78rem;margin-top:.3rem">{{ $sd['aciklama'] }}</div>
+                                    <div style="font-size:.76rem;margin-top:.28rem;color:rgb(107 114 128)"><strong>Gerekli Koşul / Önlem:</strong> {{ $sd['kosul'] }}</div>
+                                </div>
+                            @endif
+                        @endif
+
+                    {{-- SEKME 3: İKİ KİMYASALI HIZLI KARŞILAŞTIR --}}
+                    @elseif ($matrisSekme === 'karsilastir')
+                        @php
+                            $kSec = $this->karsilastirmaSecenekleri;
+                            $kSonuc = $this->ikiliKarsilastirmaSonucu;
+                        @endphp
+                        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:.75rem;margin-bottom:.85rem">
+                            <div>
+                                <label style="{{ $lbl }}">1. Kimyasal Madde</label>
+                                <select wire:model.live="karsilastirA" style="{{ $inp }}">
+                                    <option value="">— Madde seçin —</option>
+                                    @if (! empty($kSec['envanter']))
+                                        <optgroup label="Firma Envanteri">
+                                            @foreach ($kSec['envanter'] as $k => $v)
+                                                <option value="{{ $k }}">{{ $v }}</option>
+                                            @endforeach
+                                        </optgroup>
+                                    @endif
+                                    <optgroup label="MEHSE Katalog (Hızlı Kontrol)">
+                                        @foreach ($kSec['katalog'] as $k => $v)
+                                            <option value="{{ $k }}">{{ $v }}</option>
+                                        @endforeach
+                                    </optgroup>
+                                </select>
+                            </div>
+                            <div>
+                                <label style="{{ $lbl }}">2. Kimyasal Madde</label>
+                                <select wire:model.live="karsilastirB" style="{{ $inp }}">
+                                    <option value="">— Madde seçin —</option>
+                                    @if (! empty($kSec['envanter']))
+                                        <optgroup label="Firma Envanteri">
+                                            @foreach ($kSec['envanter'] as $k => $v)
+                                                <option value="{{ $k }}">{{ $v }}</option>
+                                            @endforeach
+                                        </optgroup>
+                                    @endif
+                                    <optgroup label="MEHSE Katalog (Hızlı Kontrol)">
+                                        @foreach ($kSec['katalog'] as $k => $v)
+                                            <option value="{{ $k }}">{{ $v }}</option>
+                                        @endforeach
+                                    </optgroup>
+                                </select>
+                            </div>
+                        </div>
+
+                        @if ($kSonuc)
+                            @php
+                                $ks = $kSonuc['sonuc'];
+                                [$kBorder, $kBg, $kText, $kEtiket] = match ($ks['durum']) {
+                                    'yasak' => ['#dc2626', 'rgb(220 38 38 / .08)', '#991b1b', '× KESİNLİKLE YASAK'],
+                                    'sartli' => ['#d97706', 'rgb(217 119 6 / .09)', '#92400e', '! ŞARTLI DEPOLAMA'],
+                                    default => ['#15803d', 'rgb(21 128 61 / .08)', '#166534', '+ BİRLİKTE DEPOLANABİLİR'],
+                                };
+                            @endphp
+                            <div style="padding:.85rem 1rem;border-radius:.65rem;border:1.5px solid {{ $kBorder }};background:{{ $kBg }}">
+                                <div style="display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap">
+                                    <strong style="font-size:.9rem;color:{{ $kText }}">{{ $kEtiket }} — {{ $ks['baslik'] }}</strong>
+                                    <span style="font-size:.71rem;font-weight:700;color:rgb(107 114 128)">{{ $ks['kural'] }}</span>
+                                </div>
+                                <div style="font-size:.78rem;margin-top:.35rem">
+                                    <strong>{{ $kSonuc['a']['ad'] }}</strong> (LGK {{ $kSonuc['a']['lgk'] }}) ↔ <strong>{{ $kSonuc['b']['ad'] }}</strong> (LGK {{ $kSonuc['b']['lgk'] }})
+                                </div>
+                                <div style="font-size:.79rem;margin-top:.3rem">{{ $ks['aciklama'] }}</div>
+                                <div style="font-size:.77rem;margin-top:.3rem;padding-top:.35rem;border-top:1px dashed rgb(107 114 128 / .25)">
+                                    <strong>Önlem / Koşul:</strong> {{ $ks['kosul'] }}
+                                </div>
+                            </div>
+                        @else
+                            <div style="font-size:.78rem;color:rgb(107 114 128)">Yukarıdan iki kimyasal seçtiğinizde TRGS 510 + kimyasal tepkime uyumluluğu anında hesaplanır.</div>
+                        @endif
+
+                    {{-- SEKME 4: TRGS 510 (2021) 24 SINIF REFERANS TABLOSU --}}
+                    @elseif ($matrisSekme === 'trgs510')
+                        @php $ref = $this->trgs510Ref; @endphp
+                        <div style="display:flex;gap:.35rem;flex-wrap:wrap;margin-bottom:.75rem">
+                            @foreach (\App\Support\KimyasalDepolamaMotoru::LGK_SINIFLARI as $lKod => $lBilgi)
+                                <button type="button" wire:click="$set('referansLgk', '{{ $lKod }}')"
+                                    title="{{ $lBilgi['ad'] }}"
+                                    style="font-size:.72rem;font-weight:800;padding:.24rem .5rem;border-radius:.38rem;cursor:pointer;
+                                        border:1.5px solid {{ $referansLgk === (string) $lKod ? $lBilgi['renk'] : 'rgb(107 114 128 / .28)' }};
+                                        background:{{ $referansLgk === (string) $lKod ? $lBilgi['renk'] : 'transparent' }};
+                                        color:{{ $referansLgk === (string) $lKod ? '#fff' : 'inherit' }}">
+                                    LGK {{ $lKod }}
+                                </button>
+                            @endforeach
+                        </div>
+                        <div style="font-weight:800;font-size:.86rem;margin-bottom:.6rem">
+                            LGK {{ $ref['sinif'] }} — {{ $ref['ad'] }}
+                        </div>
+                        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:.7rem">
+                            <div style="border:1px solid rgb(21 128 61 / .35);border-radius:.55rem;padding:.65rem .75rem;background:rgb(21 128 61 / .05)">
+                                <div style="font-size:.75rem;font-weight:800;color:#166534;margin-bottom:.4rem">+ Uyumlu Sınıflar ({{ count($ref['uyumlu']) }})</div>
+                                <div style="display:flex;gap:.3rem;flex-wrap:wrap">
+                                    @forelse ($ref['uyumlu'] as $uk)
+                                        <span style="font-size:.71rem;font-weight:700;padding:.12rem .4rem;border-radius:.3rem;background:#dcfce7;color:#166534">LGK {{ $uk }}</span>
+                                    @empty
+                                        <span style="font-size:.74rem;color:rgb(107 114 128)">Yok (tam izolasyon gerekir)</span>
+                                    @endforelse
+                                </div>
+                            </div>
+                            <div style="border:1px solid rgb(217 119 6 / .4);border-radius:.55rem;padding:.65rem .75rem;background:rgb(217 119 6 / .06)">
+                                <div style="font-size:.75rem;font-weight:800;color:#92400e;margin-bottom:.4rem">! Şartlı Sınıflar ({{ count($ref['sartli']) }})</div>
+                                <div style="display:flex;flex-direction:column;gap:.3rem;max-height:170px;overflow-y:auto">
+                                    @forelse ($ref['sartli'] as $skItem)
+                                        <div style="font-size:.72rem;line-height:1.35">
+                                            <strong>LGK {{ $skItem['lgk'] }}:</strong> <span style="color:rgb(107 114 128)">{{ $skItem['kosul'] }}</span>
+                                        </div>
+                                    @empty
+                                        <span style="font-size:.74rem;color:rgb(107 114 128)">Şartlı sınıf yok</span>
+                                    @endforelse
+                                </div>
+                            </div>
+                            <div style="border:1px solid rgb(220 38 38 / .4);border-radius:.55rem;padding:.65rem .75rem;background:rgb(220 38 38 / .05)">
+                                <div style="font-size:.75rem;font-weight:800;color:#991b1b;margin-bottom:.4rem">× Yasak Sınıflar ({{ count($ref['yasak']) }})</div>
+                                <div style="display:flex;gap:.3rem;flex-wrap:wrap">
+                                    @forelse ($ref['yasak'] as $yk)
+                                        <span style="font-size:.71rem;font-weight:700;padding:.12rem .4rem;border-radius:.3rem;background:#fee2e2;color:#991b1b">LGK {{ $yk }}</span>
+                                    @empty
+                                        <span style="font-size:.74rem;color:rgb(107 114 128)">Yasak sınıf yok</span>
+                                    @endforelse
+                                </div>
+                            </div>
+                        </div>
+                    @endif
                 </div>
             @endif
 
@@ -662,6 +997,15 @@
                             <div>
                                 <label style="{{ $lbl }}">Depolama yeri</label>
                                 <input type="text" wire:model="cekmece.depolama_yeri" placeholder="Yanıcı Dolap 1, Kimyasal Deposu..." style="{{ $inp }}">
+                            </div>
+                            <div style="grid-column:span 2">
+                                <label style="{{ $lbl }}">TRGS 510 Depolama Sınıfı (LGK) <span style="font-weight:500;color:rgb(107 114 128)">— GBF Böl. 7.2 / 15</span></label>
+                                <select wire:model="cekmece.lgk_sinifi" style="{{ $inp }}">
+                                    <option value="">Otomatik belirle (GHS + H-kodlarından)</option>
+                                    @foreach (\App\Support\KimyasalDepolamaMotoru::LGK_SINIFLARI as $lKod => $lBilgi)
+                                        <option value="{{ $lKod }}">LGK {{ $lKod }} — {{ $lBilgi['ad'] }}</option>
+                                    @endforeach
+                                </select>
                             </div>
                             <div style="grid-column:span 2">
                                 <label style="{{ $lbl }}">Depolama koşulu</label>

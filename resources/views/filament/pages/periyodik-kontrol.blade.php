@@ -63,6 +63,73 @@
             @endforeach
         </div>
 
+        {{-- ARŞİVLE EŞLEŞMEYEN EKİPMANLAR UYARI BANDI --}}
+        @if ($this->eslesmeyenEkipmanlar->isNotEmpty())
+            <div style="{{ $kutu }};border-color:rgb(217 119 6 / .48);background:rgb(217 119 6 / .06)">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:.65rem;flex-wrap:wrap">
+                    <button type="button" wire:click="$toggle('eslesmeyenPanelAcik')"
+                        style="display:flex;align-items:center;gap:.45rem;background:none;border:none;cursor:pointer;padding:0;color:inherit;text-align:left">
+                        <span style="font-weight:800;font-size:.86rem;color:#b45309">
+                            {{ $eslesmeyenPanelAcik ? '▼' : '▶' }} ⚠ Arşivle Eşleşmeyen Ekipmanlar ({{ $this->eslesmeyenEkipmanlar->count() }})
+                        </span>
+                        <span style="font-size:.74rem;color:rgb(107 114 128)">
+                            Tek tıkla eşleştirin; Risk Analizi, Günlük Kontrol, Talimat ve Afiş otomatik bağlansın (özel ekipman adı korunur).
+                        </span>
+                    </button>
+                    <div style="display:flex;align-items:center;gap:.4rem;flex-wrap:wrap">
+                        <button type="button" wire:click="$toggle('eslesmeyenFiltre')"
+                            style="font-size:.74rem;font-weight:700;color:#b45309;background:#fff;border:1px solid rgb(217 119 6 / .4);border-radius:.45rem;padding:.26rem .6rem;cursor:pointer">
+                            {{ $eslesmeyenFiltre ? '✓ Tüm ekipmanları göster' : 'Sadece eşleşmeyenleri göster' }}
+                        </button>
+                        <button type="button" wire:click="$toggle('eslesmeyenPanelAcik')"
+                            style="font-size:.74rem;font-weight:700;color:#fff;background:#b45309;border:none;border-radius:.45rem;padding:.28rem .65rem;cursor:pointer">
+                            {{ $eslesmeyenPanelAcik ? 'Gizle' : 'Tek tıkla eşleştir' }}
+                        </button>
+                    </div>
+                </div>
+
+                @if ($eslesmeyenPanelAcik)
+                    <div style="margin-top:.75rem;padding-top:.7rem;border-top:1px dashed rgb(217 119 6 / .35);display:flex;flex-direction:column;gap:.5rem">
+                        @foreach ($this->eslesmeyenEkipmanlar as $eslesmeyen)
+                            <div wire:key="pk-eslesmeyen-{{ $eslesmeyen['id'] }}"
+                                style="display:flex;justify-content:space-between;align-items:center;gap:.7rem;flex-wrap:wrap;padding:.5rem .65rem;border-radius:.5rem;background:var(--fi-body-bg, #fff);border:1px solid rgb(107 114 128 / .2)">
+                                <div style="min-width:200px;flex:1">
+                                    <div style="font-weight:700;font-size:.8rem">{{ $eslesmeyen['ekipman_adi'] }}</div>
+                                    <div style="font-size:.69rem;color:rgb(107 114 128)">
+                                        @if (filled($eslesmeyen['tip'])) Mevcut tür: {{ $eslesmeyen['tip'] }} @else Katalog bağı yok @endif
+                                        @if (filled($eslesmeyen['konum'])) · {{ $eslesmeyen['konum'] }} @endif
+                                    </div>
+                                    @if (! empty($eslesmeyen['oneriler']))
+                                        <div style="display:flex;flex-wrap:wrap;gap:.3rem;margin-top:.32rem">
+                                            @foreach ($eslesmeyen['oneriler'] as $oneri)
+                                                <button type="button"
+                                                    wire:click="kaydiArsivleEsle({{ $eslesmeyen['id'] }}, '{{ addslashes($oneri['tip']) }}')"
+                                                    style="font-size:.7rem;font-weight:700;color:#0f766e;background:rgb(15 118 110 / .08);border:1px solid rgb(15 118 110 / .32);border-radius:.4rem;padding:.18rem .48rem;cursor:pointer">
+                                                    ↪ {{ $oneri['tip'] }}
+                                                </button>
+                                            @endforeach
+                                        </div>
+                                    @endif
+                                </div>
+                                <div style="min-width:235px">
+                                    <select wire:change="kaydiArsivleEsle({{ $eslesmeyen['id'] }}, $event.target.value)" style="{{ $girdi }};font-size:.75rem">
+                                        <option value="">— Arşivden seçerek eşleştir —</option>
+                                        @foreach ($this->arsivTipSecenekleri as $grupAdi => $grupTipleri)
+                                            <optgroup label="{{ $grupAdi }}">
+                                                @foreach ($grupTipleri as $tipDeger => $tipEtiket)
+                                                    <option value="{{ $tipDeger }}">{{ $tipEtiket }}</option>
+                                                @endforeach
+                                            </optgroup>
+                                        @endforeach
+                                    </select>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                @endif
+            </div>
+        @endif
+
         {{-- KATEGORİ SEKMELERİ + FİLTRE --}}
         <x-filament::section>
             <div style="display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:.75rem">
@@ -95,6 +162,10 @@
                     <option value="bekliyor">Muayene Bekliyor</option>
                     <option value="muaf">Periyodik Muayene Yok</option>
                 </select>
+                <label style="display:inline-flex;align-items:center;gap:.38rem;font-size:.78rem;font-weight:600;cursor:pointer;color:#b45309">
+                    <input type="checkbox" wire:model.live="eslesmeyenFiltre">
+                    Eşleşmeyenler ({{ $this->eslesmeyenEkipmanlar->count() }})
+                </label>
             </div>
         </x-filament::section>
 
@@ -148,6 +219,11 @@
                                         </div>
                                         {{-- 12.11.2026: makinenin talimatı, günlük kontrol formu ve afişi — var / yok (tıklanabilir) --}}
                                         <div class="mehse-ekipman-belge">
+                                            @if (! ($s['katalog_eslesti'] ?? true))
+                                                <button type="button" wire:click="mountAction('ekipmanAyar', { id: {{ $s['id'] }} })" class="mehse-belge mehse-belge--eksik" title="Arşivdeki makineyle eşleştir (Risk, Günlük Kontrol, Talimat ve Afiş bağlansın)">
+                                                    <x-filament::icon icon="heroicon-m-link" class="mehse-belge__ikon" /> <span>Arşivle eşleştir</span>
+                                                </button>
+                                            @endif
                                             @php $eksikTalimat = collect($s['talimatlar'])->whereNull('id'); @endphp
                                             @foreach (collect($s['talimatlar'])->whereNotNull('id') as $t)
                                                 <button type="button" wire:click="talimatPdf({{ $t['id'] }})" class="mehse-belge mehse-belge--var" title="{{ $t['baslik'] }} — PDF indir">
@@ -198,6 +274,12 @@
                                                     <x-filament::icon icon="heroicon-m-photo" class="mehse-belge__ikon" /> <span>Afiş: yok</span>
                                                 </span>
                                             @endif
+                                            <button type="button" wire:click="guvenlikKartiPdf({{ $s['id'] }})" class="mehse-belge mehse-belge--var" title="Tek sayfa birleşik Makine Güvenlik Kartı (Künye + Vize + ISO 7010 + LOTO + QR)">
+                                                <x-filament::icon icon="heroicon-m-shield-check" class="mehse-belge__ikon" /> <span>Güvenlik kartı</span>
+                                            </button>
+                                            <button type="button" wire:click="guvenlikKartiPng({{ $s['id'] }})" class="mehse-belge mehse-belge--var" title="WhatsApp paylaşımı için PNG Makine Güvenlik Kartı">
+                                                <x-filament::icon icon="heroicon-m-device-phone-mobile" class="mehse-belge__ikon" /> <span>PNG</span>
+                                            </button>
                                             @if ($s['acik_ariza'])
                                                 <button type="button" wire:click="mountAction('ekipmanDetay', { id: {{ $s['id'] }} })" class="mehse-belge mehse-belge--ariza">
                                                     <x-filament::icon icon="heroicon-m-exclamation-triangle" class="mehse-belge__ikon" /> <span>Arızalı — kullanılmamalı</span>

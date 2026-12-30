@@ -152,17 +152,17 @@ class EkipmanEk3Meta
         $n = mb_strtolower($temiz, 'UTF-8');
 
         return match (true) {
-            str_contains($n, 'basınç') || str_contains($n, 'basinc') || str_contains($n, 'kompres') || str_contains($n, 'kazan') || str_contains($n, 'tank') || str_contains($n, '2.1') => 'T1_BASINCLI_KAP',
+            str_contains($n, 'basınç') || str_contains($n, 'basinc') || str_contains($n, 'kompres') || str_contains($n, 'kazan') || str_contains($n, 'tank') || str_contains($n, 'otoklav') || str_contains($n, 'hidrofor') || str_contains($n, 'buhar') || str_contains($n, '2.1') => 'T1_BASINCLI_KAP',
             str_contains($n, 'iskele') => 'T2_YAPI_ISKELESI',
             str_contains($n, 'gondol') || str_contains($n, 'asılı') || str_contains($n, 'asili') => 'T2_ASILI_ERISIM',
             str_contains($n, 'manlift') || str_contains($n, 'platform') => 'T2_PLATFORM_MANLIFT',
             str_contains($n, 'asansör') || str_contains($n, 'asansor') => 'T5_ASANSOR',
             str_contains($n, 'iş makine') || str_contains($n, 'is makine') || str_contains($n, 'ekskav') || str_contains($n, 'loder') => 'T2_IS_MAKINELERI',
             str_contains($n, 'kaldır') || str_contains($n, 'kaldir') || str_contains($n, 'vinç') || str_contains($n, 'vinc') || str_contains($n, 'forklift') || str_contains($n, 'caraskal') || str_contains($n, 'transpalet') || str_contains($n, '2.2') => 'T2_KALDIRMA_ILETME',
-            str_contains($n, 'elektrik') || str_contains($n, 'topraklama') || str_contains($n, 'paratoner') || str_contains($n, 'pano') || str_contains($n, 'trafo') => 'T3_ELEKTRIK_TOPRAKLAMA',
+            str_contains($n, 'elektrik') || str_contains($n, 'topraklama') || str_contains($n, 'paratoner') || str_contains($n, 'pano') || str_contains($n, 'trafo') || str_contains($n, 'jenerat') => 'T3_ELEKTRIK_TOPRAKLAMA',
             str_contains($n, 'yangın') || str_contains($n, 'yangin') || str_contains($n, 'hidrant') || str_contains($n, 'sprinkler') || str_contains($n, 'ysc') => 'T3_YANGIN_TESISATI',
             str_contains($n, 'havalandır') || str_contains($n, 'havalandir') || str_contains($n, 'klima') => 'T3_HAVALANDIRMA',
-            str_contains($n, 'tezg') || str_contains($n, 'cnc') || str_contains($n, 'torna') || str_contains($n, 'freze') || str_contains($n, 'pres') || str_contains($n, 'kaynak') || str_contains($n, '2.4') => 'T4_TEZGAHLAR',
+            str_contains($n, 'tezg') || str_contains($n, 'cnc') || str_contains($n, 'torna') || str_contains($n, 'freze') || str_contains($n, 'pres') || str_contains($n, 'kaynak') || str_contains($n, 'giyotin') || str_contains($n, 'abkant') || str_contains($n, 'testere') || str_contains($n, 'planya') || str_contains($n, 'kıyma') || str_contains($n, 'kiyma') || str_contains($n, 'hamur') || str_contains($n, 'fırın') || str_contains($n, 'firin') || str_contains($n, 'paketleme') || str_contains($n, '2.4') => 'T4_TEZGAHLAR',
             str_contains($n, 'raf') || str_contains($n, '2.5') => 'T5_ENDUSTRIYEL_RAF',
             default => null,
         };
@@ -226,6 +226,11 @@ class EkipmanEk3Meta
             'kapasite_degeri' => '',
             'bolum' => '',
             'lokasyon' => '',
+            'enerji_kaynaklari' => '',
+            'izolasyon_noktasi' => '',
+            'acil_durdurma' => '',
+            'yetkili_operatorler' => '',
+            'yetkili_bakim' => '',
             'serbest_not' => '',
         ];
 
@@ -259,6 +264,16 @@ class EkipmanEk3Meta
             } elseif (preg_match('/^Bölüm:\s*([^|]+?)(?:\s*\|\s*Lokasyon:\s*(.+))?$/iu', $s, $m)) {
                 $meta['bolum'] = trim($m[1]);
                 $meta['lokasyon'] = trim((string) ($m[2] ?? ''));
+            } elseif (preg_match('/^Enerji Kaynakları:\s*(.+)$/iu', $s, $m)) {
+                $meta['enerji_kaynaklari'] = trim($m[1]);
+            } elseif (preg_match('/^İzolasyon Noktası:\s*(.+)$/iu', $s, $m)) {
+                $meta['izolasyon_noktasi'] = trim($m[1]);
+            } elseif (preg_match('/^Acil Durdurma:\s*(.+)$/iu', $s, $m)) {
+                $meta['acil_durdurma'] = trim($m[1]);
+            } elseif (preg_match('/^Yetkili Operatörler:\s*(.+)$/iu', $s, $m)) {
+                $meta['yetkili_operatorler'] = trim($m[1]);
+            } elseif (preg_match('/^Yetkili Bakım:\s*(.+)$/iu', $s, $m)) {
+                $meta['yetkili_bakim'] = trim($m[1]);
             } else {
                 $serbest[] = $s;
             }
@@ -353,12 +368,58 @@ class EkipmanEk3Meta
             $satirlar[] = 'Bölüm: '.($bolum !== '' ? $bolum : '—').($lokasyon !== '' ? " | Lokasyon: {$lokasyon}" : '');
         }
 
+        foreach ([
+            'enerji_kaynaklari' => 'Enerji Kaynakları',
+            'izolasyon_noktasi' => 'İzolasyon Noktası',
+            'acil_durdurma' => 'Acil Durdurma',
+            'yetkili_operatorler' => 'Yetkili Operatörler',
+            'yetkili_bakim' => 'Yetkili Bakım',
+        ] as $alan => $etiket) {
+            $deger = trim((string) ($meta[$alan] ?? ''));
+            if ($deger !== '') {
+                $satirlar[] = "{$etiket}: {$deger}";
+            }
+        }
+
         $not = trim((string) $serbestNot);
         if ($not !== '') {
             $satirlar[] = $not;
         }
 
         return $satirlar ? implode("\n", $satirlar) : null;
+    }
+
+    /**
+     * Ekipmanın EK-III koduna ve varsa makine şablonuna göre en güncel TS EN standart bilgisini döndürür.
+     *
+     * @return array{kod: string, kisa: string, etiket: string, standart: string, periyot_ay: int}
+     */
+    public static function ek3StandartBilgisi(?string $ek3Kod, ?string $tip = null, ?string $ekipmanAdi = null): array
+    {
+        $kalemler = static::kalemler();
+        $kod = ($ek3Kod && isset($kalemler[$ek3Kod]))
+            ? $ek3Kod
+            : (static::metindenKodBul($tip ?: $ekipmanAdi) ?? 'T0_DIGER');
+        $kalem = $kalemler[$kod] ?? $kalemler['T0_DIGER'];
+
+        $standart = $kalem['standart'];
+        $arama = EkipmanKatalogu::sade((string) ($tip ?: $ekipmanAdi));
+        if ($arama !== '') {
+            foreach (config('ekipman_afis.tipler', []) as $sablon) {
+                if (! empty($sablon['standart']) && EkipmanKatalogu::sade((string) ($sablon['ad'] ?? '')) === $arama) {
+                    $standart = (string) $sablon['standart'];
+                    break;
+                }
+            }
+        }
+
+        return [
+            'kod' => $kod,
+            'kisa' => $kalem['kisa'],
+            'etiket' => $kalem['etiket'],
+            'standart' => $standart,
+            'periyot_ay' => (int) $kalem['periyot_ay'],
+        ];
     }
 
     /**

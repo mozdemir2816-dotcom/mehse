@@ -259,22 +259,23 @@ class EkipmanAfisKutuphanesi
     }
 
     /**
-     * Firmadaki ekipmanın afişi: kontrol formu adı → katalog tipi → ekipman tanımı sırasıyla
-     * eşleşen ilk hazır (resim + yazı) afiş.
+     * Firmadaki ekipmanın afişi: öncelikle kalıcı katalog anahtarı (kontrol formu → katalog tipi),
+     * katalog bağı yoksa ekipman tanımı sırasıyla eşleşen ilk hazır (resim + yazı) afiş.
      */
     public static function ekipmanAfisi(IsEkipmani $e, ?Collection $hazirlar = null): ?EkipmanAfisi
     {
+        $katalog = $e->katalogAnahtari();
         $adaylar = array_filter([
-            EkipmanKatalogu::tanim($e->tip)['kontrol_formu'] ?? null,
-            EkipmanKatalogu::tipBul($e->tip),
+            $katalog ? (EkipmanKatalogu::tanim($katalog)['kontrol_formu'] ?? null) : null,
+            $katalog,
             $e->tip,
             $e->ekipman_adi,
         ]);
-        $normlar = array_map([EkipmanKatalogu::class, 'norm'], $adaylar);
+        $sadeler = array_values(array_unique(array_map([EkipmanKatalogu::class, 'sade'], $adaylar)));
         $afisler = $hazirlar ?? static::hazirAfisler();
 
-        foreach ($normlar as $n) {
-            if ($a = $afisler->first(fn ($x) => EkipmanKatalogu::norm($x->ad) === $n)) {
+        foreach ($sadeler as $s) {
+            if ($a = $afisler->first(fn ($x) => EkipmanKatalogu::sade($x->ad) === $s)) {
                 return $a;
             }
         }
@@ -288,11 +289,22 @@ class EkipmanAfisKutuphanesi
         return EkipmanAfisi::query()->whereNotNull('gorsel_yolu')->whereNotNull('yapin')->get()->filter->hazirMi()->values();
     }
 
-    /** A4 dikey afiş PDF içeriği. Ekipman verilirse QR + künye, firma verilirse logo + unvan basılır. */
-    public static function pdfIcerik(EkipmanAfisi $afis, ?IsEkipmani $e = null, ?Firma $firma = null): string
+    /**
+     * A4 veya A5 dikey afiş PDF içeriği. Ekipman verilirse QR + künye, firma verilirse logo + unvan basılır.
+     *
+     * @param  array{boyut?: 'a4'|'a5', dil?: 'tr'|'en'|'bi'}  $secenek
+     */
+    public static function pdfIcerik(EkipmanAfisi $afis, ?IsEkipmani $e = null, ?Firma $firma = null, array $secenek = []): string
     {
         $firma ??= $e?->firma;
         $gorsel = $afis->gorselVarMi() ? Storage::disk('public')->path($afis->gorsel_yolu) : null;
+        $boyut = ($secenek['boyut'] ?? 'a4') === 'a5' ? 'a5' : 'a4';
+        $hamDil = (string) ($secenek['dil'] ?? 'tr');
+        $dil = in_array($hamDil, ['tr', 'en', 'bi'], true) ? $hamDil : 'tr';
+
+        $sablon = config('ekipman_afis.tipler.'.$afis->anahtar, []);
+        $profil = Iso7010PiktogramKutuphanesi::ekipmanProfili($e, $afis, $sablon);
+        $kkdListe = filled($afis->kkd) ? (array) $afis->kkd : $profil['kkd'];
 
         return Pdf::loadView('pdf.ekipman.afis', [
             'afis' => $afis,
@@ -304,7 +316,22 @@ class EkipmanAfisKutuphanesi
             'baslik' => $baslik = static::baslik($e?->ekipman_adi ?: $afis->ad),
             'olcu' => static::olcu($baslik, $afis),
             'kkdKodlari' => config('ekipman_afis.kkd', []),
-        ])->setPaper('a4')->output();
+            'isoKkd' => Iso7010PiktogramKutuphanesi::kkdOgeleri($kkdListe, $dil),
+            'isoUyari' => Iso7010PiktogramKutuphanesi::ogeler(array_slice($profil['uyari'], 0, 2), $dil),
+            'isoYasak' => Iso7010PiktogramKutuphanesi::ogeler(array_slice($profil['yasak'], 0, 2), $dil),
+            'boyut' => $boyut,
+            'dil' => $dil,
+        ])->setPaper($boyut)->output();
+    }
+
+    /**
+     * WhatsApp / mobil paylaşım için afişi PNG olarak üretir.
+     *
+     * @param  array{boyut?: 'a4'|'a5', dil?: 'tr'|'en'|'bi'}  $secenek
+     */
+    public static function pngIcerik(EkipmanAfisi $afis, ?IsEkipmani $e = null, ?Firma $firma = null, array $secenek = []): string
+    {
+        return MakineGuvenlikKartiUretici::afisPngIcerik($afis, $e, $firma, $secenek);
     }
 
     /**
@@ -321,12 +348,12 @@ class EkipmanAfisKutuphanesi
             collect($afis->yapmayin ?? [])->sum(fn ($m) => (int) ceil(mb_strlen($m) / 38)),
         );
 
-        $kkdSatiri = (int) ceil(count($afis->kkd ?? []) / 4);
+        $kkdSatiri = (int) ceil(max(1, count($afis->kkd ?? [])) / 4);
 
         return [
-            'ad' => $uzunluk <= 14 ? 31 : ($uzunluk <= 22 ? 25 : 20),
-            'madde' => $satir <= 10 ? 11.2 : 10,
-            'resim' => max(50, 92 - max(0, $satir - 10) * 6 - max(0, $kkdSatiri - 2) * 9),
+            'ad' => $uzunluk <= 14 ? 30 : ($uzunluk <= 22 ? 24 : 19),
+            'madde' => $satir <= 10 ? 10.6 : 9.4,
+            'resim' => max(42, 82 - max(0, $satir - 10) * 5 - max(0, $kkdSatiri - 1) * 10),
         ];
     }
 
@@ -339,8 +366,10 @@ class EkipmanAfisKutuphanesi
         return mb_strtoupper(strtr($ad, ['i' => 'İ', 'ı' => 'I']), 'UTF-8');
     }
 
-    public static function dosyaAdi(EkipmanAfisi $afis, ?IsEkipmani $e = null): string
+    public static function dosyaAdi(EkipmanAfisi $afis, ?IsEkipmani $e = null, string $uzanti = 'pdf', string $boyut = 'a4', string $dil = 'tr'): string
     {
-        return 'afis-'.Str::slug($e?->ekipman_adi ?: $afis->ad).'.pdf';
+        $ek = ($boyut !== 'a4' ? '-'.$boyut : '').($dil !== 'tr' ? '-'.$dil : '');
+
+        return 'afis-'.Str::slug($e?->ekipman_adi ?: $afis->ad).$ek.'.'.$uzanti;
     }
 }

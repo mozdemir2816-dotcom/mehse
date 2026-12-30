@@ -11,6 +11,8 @@ use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Shared\Date;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Style\Alignment;
+use PhpOffice\PhpSpreadsheet\Style\Border;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -38,22 +40,202 @@ class KimyasalEnvanterUretici
         return response()->streamDownload(fn () => print ($pdf->output()), $ad);
     }
 
-    /** Sahaya asılabilir N×N Kimyasal Depolama Uyumluluk Matrisi PDF'i (A4 yatay). */
+    /** Sahaya asılabilir TRGS 510 (2021) N×N Kimyasal Depolama Uyumluluk Matrisi & Yerleşim Planı PDF'i (A4 yatay). */
     public static function depolamaMatrisiPdf(Firma $firma): StreamedResponse
     {
         $urunler = $firma->kimyasalUrunler()->where('aktif', true)->orderBy('urun_adi')->limit(24)->get();
         $matris = KimyasalKatalogVerisi::depolamaMatrisi($urunler);
         $uyumsuzluklar = KimyasalKatalogVerisi::depolamaUyumsuzluklari($urunler);
+        $analiz = KimyasalDepolamaMotoru::analizEt($urunler);
 
         $pdf = Pdf::loadView('pdf.kimyasal-depolama-matrisi', [
             'firma' => $firma,
             'matris' => $matris,
             'uyumsuzluklar' => $uyumsuzluklar,
+            'analiz' => $analiz,
         ])->setPaper('a4', 'landscape');
 
         $ad = 'kimyasal-depolama-matrisi-'.Str::slug($firma->unvan ?? 'firma').'.pdf';
 
         return response()->streamDownload(fn () => print ($pdf->output()), $ad, ['Content-Type' => 'application/pdf']);
+    }
+
+    /** TRGS 510 (2021) 3 sekmeli Kimyasal Depolama Uyumluluk & Yerleşim Planı Excel (.xlsx) çıktısı. */
+    public static function depolamaMatrisiExcel(Firma $firma): StreamedResponse
+    {
+        ExcelBellek::artir();
+
+        $urunler = $firma->kimyasalUrunler()->where('aktif', true)->orderBy('urun_adi')->get();
+        $analiz = KimyasalDepolamaMotoru::analizEt($urunler);
+        $ozet = $analiz['ozet'];
+
+        $kitap = new Spreadsheet;
+        $inceKenarlik = [
+            'borders' => [
+                'allBorders' => [
+                    'borderStyle' => Border::BORDER_THIN,
+                    'color' => ['rgb' => 'CBD5E1'],
+                ],
+            ],
+        ];
+
+        // ---- SEKME 1: ÖNERİLEN DEPO BÖLÜMLERİ (A–G) ----
+        $s1 = $kitap->getActiveSheet();
+        $s1->setTitle('Depo Bolumleri A-G');
+
+        $s1->setCellValue('A1', 'MEHSE İSG · TRGS 510 (2021) KİMYASAL DEPOLAMA YERLEŞİM PLANI');
+        $s1->mergeCells('A1:F1');
+        $s1->getStyle('A1')->getFont()->setBold(true)->setSize(13)->getColor()->setRGB('FFFFFF');
+        $s1->getStyle('A1:F1')->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB('0F766E');
+
+        $s1->setCellValue('A2', 'Firma: '.($firma->unvan ?: 'İşyeri').' · Tarih: '.now('Europe/Istanbul')->format('d.m.Y H:i')
+            ." · Toplam: {$ozet['toplam']} madde · Önerilen Bölüm: {$ozet['bolge_sayisi']} · Yasak Çift: {$ozet['yasak_sayisi']} (Aynı Depo: {$ozet['ayni_depo_sayisi']}) · Şartlı: {$ozet['sartli_sayisi']}");
+        $s1->mergeCells('A2:F2');
+        $s1->getStyle('A2')->getFont()->setSize(9)->getColor()->setRGB('334155');
+        $s1->getStyle('A2:F2')->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB('F1F5F9');
+
+        $s1Baslik = ['Bölüm', 'Önerilen Depo / Dolap Adı', 'TRGS 510 LGK Sınıfları', 'Madde Sayısı', 'Kimyasallar (CAS · Mevcut Depo)', 'Güvenlik ve Depolama Önlemi'];
+        $s1->fromArray($s1Baslik, null, 'A4');
+        $s1->getStyle('A4:F4')->getFont()->setBold(true)->getColor()->setRGB('0F172A');
+        $s1->getStyle('A4:F4')->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB('CCFBF1');
+
+        $satir = 5;
+        foreach ($analiz['bolgeler'] as $b) {
+            $maddeMetin = collect($b['maddeler'])
+                ->map(fn (array $m) => $m['ad'].' [LGK '.$m['lgk'].']'.($m['cas'] ? " ({$m['cas']})" : '')." — {$m['depo']}")
+                ->implode("\n");
+            $s1->fromArray([
+                'Bölüm '.$b['kod'],
+                $b['ad'],
+                implode(', ', array_map(fn ($l) => 'LGK '.$l, $b['lgkler'])),
+                count($b['maddeler']),
+                $maddeMetin,
+                $b['onlem'],
+            ], null, "A{$satir}");
+            $s1->getStyle("A{$satir}:F{$satir}")->getAlignment()->setWrapText(true)->setVertical(Alignment::VERTICAL_TOP);
+            $s1->getStyle("A{$satir}")->getFont()->setBold(true);
+            $satir++;
+        }
+        if ($satir === 5) {
+            $s1->setCellValue('A5', 'Aktif kimyasal kaydı bulunmamaktadır.');
+            $s1->mergeCells('A5:F5');
+            $satir = 6;
+        }
+        $s1->getStyle('A4:F'.($satir - 1))->applyFromArray($inceKenarlik);
+        $s1->getColumnDimension('A')->setWidth(12);
+        $s1->getColumnDimension('B')->setWidth(32);
+        $s1->getColumnDimension('C')->setWidth(20);
+        $s1->getColumnDimension('D')->setWidth(14);
+        $s1->getColumnDimension('E')->setWidth(48);
+        $s1->getColumnDimension('F')->setWidth(52);
+        $s1->freezePane('A5');
+
+        // ---- SEKME 2: N×N UYUMLULUK MATRİSİ ----
+        $s2 = $kitap->createSheet();
+        $s2->setTitle('NxN Uyumluluk Matrisi');
+
+        $maddeler = $analiz['maddeler'];
+        $hucreler = $analiz['hucreler'];
+        $n = count($maddeler);
+
+        $s2->setCellValue('A1', '# / Kimyasal Madde');
+        $s2->setCellValue('B1', 'LGK');
+        $s2->setCellValue('C1', 'Bölüm');
+        $s2->setCellValue('D1', 'Mevcut Depo');
+        for ($j = 0; $j < $n; $j++) {
+            $kol = Coordinate::stringFromColumnIndex($j + 5);
+            $s2->setCellValue("{$kol}1", ($j + 1)."\nLGK ".$maddeler[$j]['lgk']);
+            $s2->getColumnDimension($kol)->setWidth(9);
+        }
+        $sonKol = Coordinate::stringFromColumnIndex(max(4, $n + 4));
+        $s2->getStyle("A1:{$sonKol}1")->getFont()->setBold(true);
+        $s2->getStyle("A1:{$sonKol}1")->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB('E2E8F0');
+        $s2->getStyle("A1:{$sonKol}1")->getAlignment()->setWrapText(true)->setHorizontal(Alignment::HORIZONTAL_CENTER);
+
+        foreach ($maddeler as $i => $m) {
+            $r = $i + 2;
+            $s2->setCellValue("A{$r}", ($i + 1).'. '.$m['ad']);
+            $s2->setCellValue("B{$r}", 'LGK '.$m['lgk']);
+            $s2->setCellValue("C{$r}", 'Bölüm '.($m['bolge_kod'] ?? '-'));
+            $s2->setCellValue("D{$r}", $m['depo']);
+            $s2->getStyle("B{$r}:C{$r}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+
+            for ($j = 0; $j < $n; $j++) {
+                $kol = Coordinate::stringFromColumnIndex($j + 5);
+                $durum = $hucreler[$i][$j] ?? 'uyumlu';
+                [$simge, $bg, $fg] = match ($durum) {
+                    'kendi' => ['—', 'E2E8F0', '64748B'],
+                    'yasak' => ['×', 'FEE2E2', '991B1B'],
+                    'sartli' => ['!', 'FEF3C7', '92400E'],
+                    default => ['+', 'DCFCE7', '166534'],
+                };
+                $s2->setCellValue("{$kol}{$r}", $simge);
+                $s2->getStyle("{$kol}{$r}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+                $s2->getStyle("{$kol}{$r}")->getFont()->setBold(true)->getColor()->setRGB($fg);
+                $s2->getStyle("{$kol}{$r}")->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB($bg);
+            }
+        }
+        $s2->getStyle('A1:'.$sonKol.max(1, $n + 1))->applyFromArray($inceKenarlik);
+        $s2->getColumnDimension('A')->setWidth(30);
+        $s2->getColumnDimension('B')->setWidth(10);
+        $s2->getColumnDimension('C')->setWidth(10);
+        $s2->getColumnDimension('D')->setWidth(22);
+        $s2->freezePane('E2');
+
+        // ---- SEKME 3: YASAK VE ŞARTLI ÇİFTLER ----
+        $s3 = $kitap->createSheet();
+        $s3->setTitle('Yasak ve Sartli Ciftler');
+
+        $s3Baslik = [
+            'Durum', 'Aynı Depo?', '1. Madde', 'LGK 1', 'Mevcut Depo 1',
+            '2. Madde', 'LGK 2', 'Mevcut Depo 2', 'Kural / Dayanak', 'Tehlike / Açıklama', 'Gerekli Önlem / Koşul',
+        ];
+        $s3->fromArray($s3Baslik, null, 'A1');
+        $s3->getStyle('A1:K1')->getFont()->setBold(true)->getColor()->setRGB('FFFFFF');
+        $s3->getStyle('A1:K1')->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB('991B1B');
+
+        $r3 = 2;
+        foreach (array_merge($analiz['yasak_ciftler'], $analiz['sartli_ciftler']) as $c) {
+            $yasakMi = $c['durum'] === 'yasak';
+            $s3->fromArray([
+                $yasakMi ? '× YASAK' : '! ŞARTLI',
+                $c['ayni_depo'] ? 'EVET (ACİL AYIR!)' : 'Farklı / Belirsiz',
+                $c['a'],
+                'LGK '.$c['a_lgk'],
+                $c['a_depo'],
+                $c['b'],
+                'LGK '.$c['b_lgk'],
+                $c['b_depo'],
+                $c['kural'],
+                $c['baslik'].' — '.$c['aciklama'],
+                $c['kosul'],
+            ], null, "A{$r3}");
+            $bg = $yasakMi ? ($c['ayni_depo'] ? 'FECACA' : 'FEF2F2') : 'FFFBEB';
+            $s3->getStyle("A{$r3}:K{$r3}")->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB($bg);
+            $s3->getStyle("A{$r3}:K{$r3}")->getAlignment()->setWrapText(true)->setVertical(Alignment::VERTICAL_TOP);
+            $s3->getStyle("A{$r3}")->getFont()->setBold(true)->getColor()->setRGB($yasakMi ? '991B1B' : '92400E');
+            $r3++;
+        }
+        if ($r3 === 2) {
+            $s3->setCellValue('A2', 'Yasak veya şartlı depolama çakışması tespit edilmedi.');
+            $s3->mergeCells('A2:K2');
+            $r3 = 3;
+        }
+        $s3->getStyle('A1:K'.($r3 - 1))->applyFromArray($inceKenarlik);
+        foreach (['A' => 12, 'B' => 18, 'C' => 24, 'D' => 10, 'E' => 18, 'F' => 24, 'G' => 10, 'H' => 18, 'I' => 26, 'J' => 42, 'K' => 44] as $kol => $w) {
+            $s3->getColumnDimension($kol)->setWidth($w);
+        }
+        $s3->freezePane('A2');
+
+        $kitap->setActiveSheetIndex(0);
+
+        $tmp = tempnam(sys_get_temp_dir(), 'kdm').'.xlsx';
+        (new Xlsx($kitap))->save($tmp);
+
+        return response()->streamDownload(function () use ($tmp) {
+            echo file_get_contents($tmp);
+            @unlink($tmp);
+        }, 'kimyasal-depolama-uyumluluk-'.Str::slug($firma->unvan ?? 'firma').'.xlsx');
     }
 
     /**

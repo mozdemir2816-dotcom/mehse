@@ -66,8 +66,12 @@
         <tr><td class="e">Kullanım Açıklaması</td><td>{{ $kayit->kullanim_aciklamasi }}</td></tr>
     @endif
     @php
-        $ozel = collect($kayit->ozel_kullanimlar ?? [])->filter()->keys()
+        $ozel = collect($kayit->ozel_kullanimlar ?? [])
+            ->only(['kapali_otopark', 'bodrum', 'konaklama', 'toplanti', 'kazan_dairesi'])
+            ->filter()
+            ->keys()
             ->map(fn ($k) => ['kapali_otopark' => 'Kapalı otopark', 'bodrum' => 'Bodrum kat', 'konaklama' => 'Konaklama/yataklı bölüm', 'toplanti' => 'Toplantı/eğlence alanı', 'kazan_dairesi' => 'Kazan dairesi'][$k] ?? $k);
+        $yyAnaliz = $kayit->yanginYukuAnalizi();
     @endphp
     @if ($ozel->isNotEmpty())
         <tr><td class="e">Özel Kullanım</td><td>{{ $ozel->implode(' · ') }}</td></tr>
@@ -115,6 +119,64 @@
         <tr><td colspan="3" style="color:#888">Tespit girilmedi.</td></tr>
     @endforelse
 </table>
+
+@if ($yyAnaliz && ! empty($yyAnaliz['mahaller']))
+    <h2>5. KALORİFİK YANGIN YÜKÜ ANALİZİ (TS EN 1991-1-2 · JRC 2014)</h2>
+    <p style="margin:2px 0 5px;font-size:8.5px;color:#333">
+        Toplam incelenen alan: <strong>{{ $sayi($yyAnaliz['toplam_alan_m2']) }} m²</strong> ({{ $yyAnaliz['mahal_sayisi'] }} kompartıman) ·
+        Toplam ısı enerjisi: <strong>{{ $sayi($yyAnaliz['toplam_mj']) }} MJ</strong> ·
+        Ortalama yoğunluk: <strong>{{ $sayi($yyAnaliz['ortalama_yogunluk_mj_m2']) }} MJ/m²</strong>
+        ({{ $sayi($yyAnaliz['ortalama_odun_esdegeri']) }} kg/m² kuru odun eşdeğeri, 17,5 MJ/kg).
+    </p>
+    <table class="tespit" style="margin-bottom:6px">
+        <tr>
+            <th>Mahal / Kompartıman</th>
+            <th style="width:52px">Alan (m²)</th>
+            <th style="width:70px">Enerji (MJ)</th>
+            <th style="width:68px">Yoğunluk (MJ/m²)</th>
+            <th style="width:62px">Tasarım q<sub>f,d</sub></th>
+            <th style="width:64px">Odun (kg/m²)</th>
+            <th style="width:62px">Pik (MJ/m²)</th>
+        </tr>
+        @foreach ($yyAnaliz['mahaller'] as $m)
+            <tr>
+                <td><strong>{{ $m['ad'] }}</strong>@if ($m['kat']) <span style="color:#555">({{ $m['kat'] }})</span>@endif</td>
+                <td>{{ $sayi($m['alan_m2']) }}</td>
+                <td>{{ $sayi($m['toplam_mj']) }}</td>
+                <td><strong>{{ $sayi($m['yogunluk_mj_m2']) }}</strong></td>
+                <td>{{ $sayi($m['tasarim_qfd_mj_m2']) }}</td>
+                <td>{{ $sayi($m['odun_esdegeri_kg_m2']) }}</td>
+                <td>{{ $m['pik_yogunluk_mj_m2'] ? $sayi($m['pik_yogunluk_mj_m2']) : '—' }}</td>
+            </tr>
+        @endforeach
+    </table>
+
+    @foreach ($yyAnaliz['mahaller'] as $m)
+        @if (! empty($m['kalemler']))
+            <div style="font-size:8.3px;font-weight:bold;color:#333;margin:4px 0 2px">{{ $m['ad'] }} — Yanıcı Malzeme Dağılımı ({{ $m['mekan_etiket'] }}, JRC ort. {{ $m['referans_ort_mj_m2'] }} MJ/m²'nin %{{ $m['referans_oran_yuzde'] }}'i)</div>
+            <table class="tespit" style="margin-bottom:5px;font-size:8.2px">
+                <tr>
+                    <th>Malzeme / Eşya</th>
+                    <th style="width:70px">Miktar</th>
+                    <th style="width:55px">Kütle (kg)</th>
+                    <th style="width:52px">MJ/kg</th>
+                    <th style="width:64px">Enerji (MJ)</th>
+                    <th style="width:38px">Pay</th>
+                </tr>
+                @foreach ($m['katki_sirali'] as $k)
+                    <tr>
+                        <td>{{ $k['ad'] }} <span style="color:#666">({{ $k['grup'] }})</span></td>
+                        <td>{{ $sayi($k['miktar']) }} {{ $k['birim'] }}</td>
+                        <td>{{ $sayi($k['kutle_kg']) }}</td>
+                        <td>{{ $sayi($k['mj_kg']) }}</td>
+                        <td>{{ $sayi($k['enerji_mj']) }}</td>
+                        <td><strong>%{{ $k['pay_yuzde'] }}</strong></td>
+                    </tr>
+                @endforeach
+            </table>
+        @endif
+    @endforeach
+@endif
 
 @if ($kayit->genel_not)
     <p style="margin-top:8px"><strong>Genel Değerlendirme:</strong> {{ $kayit->genel_not }}</p>

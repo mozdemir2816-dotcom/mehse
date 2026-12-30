@@ -51,6 +51,20 @@ class IsEkipmani extends Model
         });
 
         static::saving(function (IsEkipmani $e): void {
+            // Tek kaynak katalog anahtarı: tip doluysa kanonik arşiv anahtarına sabitle; boşsa ekipman_adi
+            // üzerinden arşivde kesin eşleşeni bulup kaydet (özel ekipman_adi asla değiştirilmez).
+            if (filled($e->tip)) {
+                $kanonik = EkipmanKatalogu::tipBul($e->tip);
+                if ($kanonik !== null) {
+                    $e->tip = $kanonik;
+                }
+            } elseif (filled($e->ekipman_adi) && (! $e->exists || $e->isDirty('ekipman_adi'))) {
+                $kanonik = EkipmanKatalogu::tipBul($e->ekipman_adi);
+                if ($kanonik !== null) {
+                    $e->tip = $kanonik;
+                }
+            }
+
             $e->muayene_periyodu_ay = max(1, (int) ($e->muayene_periyodu_ay ?: 12));
 
             if (! array_key_exists($e->sonuc, config('isg.periyodik_kontrol.sonuclar'))) {
@@ -278,5 +292,36 @@ class IsEkipmani extends Model
         return $this->sonraki_vize_tarihi
             ? (int) Carbon::today()->diffInDays($this->sonraki_vize_tarihi, false)
             : null;
+    }
+
+    /** Ekipmanın kalıcı katalog anahtarı (Risk, Günlük Kontrol, Talimat ve Afiş tek kaynaktan bunu okur). */
+    public function katalogAnahtari(): ?string
+    {
+        return filled($this->tip) ? EkipmanKatalogu::tipBul($this->tip) : null;
+    }
+
+    /** Bu ekipman arşivdeki bir katalog makinesiyle eşleştirilmiş mi? */
+    public function katalogEslesmisMi(): bool
+    {
+        return $this->katalogAnahtari() !== null;
+    }
+
+    /**
+     * Ekipmanın LOTO / enerji izolasyonu ve yetkili personel alanlarını döndürür
+     * (`EkipmanEk3Meta` üzerinden `ozel_notlar` alanından okunur, migration gerektirmez).
+     *
+     * @return array{enerji_kaynaklari: string, izolasyon_noktasi: string, acil_durdurma: string, yetkili_operatorler: string, yetkili_bakim: string}
+     */
+    public function lotoBilgileri(): array
+    {
+        $m = \App\Support\EkipmanEk3Meta::oku($this);
+
+        return [
+            'enerji_kaynaklari' => (string) ($m['enerji_kaynaklari'] ?? ''),
+            'izolasyon_noktasi' => (string) ($m['izolasyon_noktasi'] ?? ''),
+            'acil_durdurma' => (string) ($m['acil_durdurma'] ?? ''),
+            'yetkili_operatorler' => (string) ($m['yetkili_operatorler'] ?? ''),
+            'yetkili_bakim' => (string) ($m['yetkili_bakim'] ?? ''),
+        ];
     }
 }

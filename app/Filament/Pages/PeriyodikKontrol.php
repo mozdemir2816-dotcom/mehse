@@ -20,6 +20,7 @@ use App\Support\EkipmanTebligPaketi;
 use App\Support\GeminiTalimatUretici;
 use App\Support\GunlukEkipmanKontrolUretici;
 use App\Support\HaftalikEkipmanKontrolUretici;
+use App\Support\MakineGuvenlikKartiUretici;
 use App\Support\PeriyodikKontrolUretici;
 use App\Support\TalimatUretici;
 use App\Support\TebligServisi;
@@ -83,6 +84,10 @@ class PeriyodikKontrol extends Page
     public string $arama = '';
 
     public string $durumFiltre = '';
+
+    public bool $eslesmeyenFiltre = false;
+
+    public bool $eslesmeyenPanelAcik = false;
 
     /** @var array<int, array<string, mixed>> DB'den yüklenen, satır içi düzenlenebilen ekipman listesi */
     public array $satirlar = [];
@@ -166,12 +171,75 @@ class PeriyodikKontrol extends Page
         return $this->tumEkipmanlar->groupBy('kategori')->map->count()->all();
     }
 
+    /** @return array<string, array<string, string>> */
+    #[Computed]
+    public function arsivTipSecenekleri(): array
+    {
+        return EkipmanKatalogu::arsivSecenekleri();
+    }
+
+    /** @return Collection<int, array{id: int, ekipman_adi: string, tip: ?string, konum: ?string, oneriler: array<int, array<string, mixed>>}> */
+    #[Computed]
+    public function eslesmeyenEkipmanlar(): Collection
+    {
+        return $this->tumEkipmanlar
+            ->filter(fn (IsEkipmani $e): bool => ! $e->katalogEslesmisMi())
+            ->map(fn (IsEkipmani $e): array => [
+                'id' => (int) $e->id,
+                'ekipman_adi' => (string) $e->ekipman_adi,
+                'tip' => $e->tip,
+                'konum' => $e->konum,
+                'oneriler' => EkipmanKatalogu::yakinOneriler($e->tip ?: $e->ekipman_adi, 3),
+            ])
+            ->values();
+    }
+
+    /** Mevcut ekipman kaydının özel adını koruyarak yalnız katalog anahtarını (tip) eşleştirir. */
+    public function kaydiArsivleEsle(int $ekipmanId, string $katalogTip): void
+    {
+        $katalogTip = trim($katalogTip);
+        if (! $this->firma || $katalogTip === '') {
+            return;
+        }
+
+        $ekipman = IsEkipmani::where('firma_id', $this->firma->id)->find($ekipmanId);
+        if (! $ekipman) {
+            return;
+        }
+
+        $bilgi = EkipmanKatalogu::arsivBilgisi($katalogTip);
+        $guncel = ['tip' => $bilgi['tip']];
+        if (blank($ekipman->yasal_standart)) {
+            $guncel['yasal_standart'] = $bilgi['standart'];
+        }
+        if (blank($ekipman->deney_test) && $bilgi['deney'] !== '') {
+            $guncel['deney_test'] = $bilgi['deney'];
+        }
+
+        $ekipman->update($guncel);
+        unset($this->tumEkipmanlar, $this->kpi, $this->kategoriSayaclari, $this->eslesmeyenEkipmanlar);
+        $this->satirlariYukle();
+
+        Notification::make()
+            ->title('Ekipman arşivle eşleştirildi')
+            ->body("\"{$ekipman->ekipman_adi}\" → {$bilgi['tip']}")
+            ->success()
+            ->send();
+    }
+
     public function updatedFirmaId(): void
     {
         \App\Support\KomutaFirma::sec($this->firmaId);
-        unset($this->firma, $this->kapsayici, $this->tumEkipmanlar, $this->kpi, $this->kategoriSayaclari);
+        $this->eslesmeyenFiltre = false;
+        $this->eslesmeyenPanelAcik = false;
+        unset($this->firma, $this->kapsayici, $this->tumEkipmanlar, $this->kpi, $this->kategoriSayaclari, $this->eslesmeyenEkipmanlar);
         $this->satirlariYukle();
         $this->genelNot = $this->kapsayici()?->genel_not;
+    }
+
+    public function updatedEslesmeyenFiltre(): void
+    {
+        $this->satirlariYukle();
     }
 
     public function updatedKategoriFiltre(): void
@@ -212,7 +280,9 @@ class PeriyodikKontrol extends Page
 
         $satirlar = ($q ?? collect())
             ->filter(fn (IsEkipmani $e) => ! $this->durumFiltre || $e->vizeDurumu() === $this->durumFiltre)
+            ->filter(fn (IsEkipmani $e) => ! $this->eslesmeyenFiltre || ! $e->katalogEslesmisMi())
             ->map(fn (IsEkipmani $e) => [
+                'katalog_eslesti' => $e->katalogEslesmisMi(),
                 'afis' => EkipmanAfisKutuphanesi::ekipmanAfisi($e, $hazirAfisler)?->id,
                 'talimatlar' => collect(EkipmanKatalogu::talimatSablonlari($e->tip))
                     ->map(fn (array $s) => ['baslik' => $s['baslik'], 'id' => $firmaTalimatlari->get(EkipmanKatalogu::norm($s['baslik']))?->id])
@@ -321,6 +391,22 @@ class PeriyodikKontrol extends Page
         $icerik = EkipmanAfisKutuphanesi::pdfIcerik($afis, $e);
 
         return response()->streamDownload(fn () => print ($icerik), EkipmanAfisKutuphanesi::dosyaAdi($afis, $e), ['Content-Type' => 'application/pdf']);
+    }
+
+    /** Satırdaki birleşik "Makine Güvenlik Kartı" (Künye + Vize + ISO 7010 + Yap/Yapma + LOTO + Canlı QR). */
+    public function guvenlikKartiPdf(int $ekipmanId, string $boyut = 'a4', string $dil = 'tr')
+    {
+        $e = $this->firma?->isEkipmanlari()->whereKey($ekipmanId)->first();
+
+        return $e ? MakineGuvenlikKartiUretici::pdf($e, ['boyut' => $boyut, 'dil' => $dil]) : null;
+    }
+
+    /** WhatsApp paylaşımı için tek tık PNG Makine Güvenlik Kartı. */
+    public function guvenlikKartiPng(int $ekipmanId, string $boyut = 'a4', string $dil = 'tr')
+    {
+        $e = $this->firma?->isEkipmanlari()->whereKey($ekipmanId)->first();
+
+        return $e ? MakineGuvenlikKartiUretici::png($e, ['boyut' => $boyut, 'dil' => $dil]) : null;
     }
 
     /** Katalogda talimatı olup firmada eksik olanları ekler (satırdaki "Talimatı ekle"). */
@@ -433,38 +519,138 @@ class PeriyodikKontrol extends Page
                         ->required(),
 
                     Select::make('tip')
-                        ->label('Ekipman Tipi')
-                        ->options(fn (Get $get) => collect(config('isg.periyodik_kontrol.tipler.'.$get('kategori'), []))
-                            ->pluck('ad', 'ad')->all())
+                        ->label('Ekipman Tipi (Arşiv / Katalog)')
+                        ->searchable()
+                        ->options(function (Get $get): array {
+                            $kat = $get('kategori');
+                            $seciliTipler = $kat ? EkipmanKatalogu::arsivSecenekleri($kat) : [];
+                            $tum = EkipmanKatalogu::arsivSecenekleri();
+
+                            if (! $kat || $seciliTipler === []) {
+                                return $tum;
+                            }
+
+                            $katAd = (string) config("isg.periyodik_kontrol.kategoriler.{$kat}.ad", $kat);
+                            $diger = [];
+                            foreach ($tum as $grup => $tipler) {
+                                if ($grup === $katAd) {
+                                    continue;
+                                }
+                                $diger[$grup] = $tipler;
+                            }
+
+                            return [$katAd => $seciliTipler] + $diger;
+                        })
                         ->live()
                         ->afterStateUpdated(function (Set $set, Get $get, ?string $state): void {
-                            $t = collect(config('isg.periyodik_kontrol.tipler.'.$get('kategori'), []))->firstWhere('ad', $state);
+                            if (blank($state)) {
+                                return;
+                            }
 
-                            if ($t) {
-                                $set('ekipman_adi', $t['ad']);
-                                $set('muayene_periyodu_ay', (string) $t['periyot_ay']);
+                            $bilgi = EkipmanKatalogu::arsivBilgisi($state);
+                            $kategoriler = collect(config('isg.periyodik_kontrol.kategoriler'))->except('is_hijyeni')->keys()->all();
+
+                            if (in_array($bilgi['kategori'], $kategoriler, true) && $get('kategori') !== $bilgi['kategori']) {
+                                $set('kategori', $bilgi['kategori']);
+                            }
+
+                            $set('muayene_periyodu_ay', (string) $bilgi['periyot_ay']);
+
+                            if (blank($get('ekipman_adi'))) {
+                                $set('ekipman_adi', $bilgi['tip']);
                             }
                         })
-                        ->helperText('Listede yoksa boş bırakıp "Ekipman Tanımı" alanını elle doldurun.'),
+                        ->helperText('Arşivdeki tüm makineler içinde arama yapabilirsiniz. Listede yoksa boş bırakıp "Ekipman Tanımı" alanını elle doldurun.'),
 
                     Placeholder::make('standart_bilgi')
                         ->label('Yasal Standart / Deney')
                         ->content(function (Get $get) {
-                            $t = collect(config('isg.periyodik_kontrol.tipler.'.$get('kategori'), []))->firstWhere('ad', $get('tip'));
+                            if (blank($get('tip'))) {
+                                return 'Tip seçilince otomatik gelir.';
+                            }
 
-                            return $t
-                                ? new HtmlString('<strong>'.e($t['standart']).'</strong><br><span style="color:#666">'.e($t['deney']).'</span>')
-                                : 'Tip seçilince otomatik gelir.';
+                            $bilgi = EkipmanKatalogu::arsivBilgisi((string) $get('tip'));
+
+                            return new HtmlString(
+                                '<strong>'.e($bilgi['standart']).'</strong>'
+                                .($bilgi['deney'] !== '' ? '<br><span style="color:#666">'.e($bilgi['deney']).'</span>' : '')
+                            );
                         }),
 
                     Select::make('muayene_periyodu_ay')
                         ->label('Muayene Periyodu (Ay)')
                         ->options(config('isg.periyodik_kontrol.periyot_secenekleri'))
                         ->default('12')
-                        ->visible(fn (Get $get) => EkipmanKatalogu::periyodikMi($get('kategori')))
+                        ->visible(fn (Get $get) => EkipmanKatalogu::periyodikMi($get('kategori'), $get('tip')))
                         ->required(),
 
-                    TextInput::make('ekipman_adi')->label('Ekipman Tanımı / İsmi')->required(),
+                    TextInput::make('ekipman_adi')
+                        ->label('Ekipman Tanımı / İsmi')
+                        ->live(debounce: 400)
+                        ->required(),
+
+                    Placeholder::make('arsiv_eslesme_durumu')
+                        ->label('Arşiv Eşleşme Durumu')
+                        ->visible(fn (Get $get): bool => filled($get('tip')) || filled($get('ekipman_adi')))
+                        ->content(function (Get $get): HtmlString {
+                            $eslesen = EkipmanKatalogu::tipBul($get('tip') ?: $get('ekipman_adi'));
+
+                            if ($eslesen !== null) {
+                                $bilgi = EkipmanKatalogu::arsivBilgisi($eslesen);
+                                $belgeler = $bilgi['belgeler'] !== []
+                                    ? ' · Bağlanacak belgeler: <strong>'.e(implode(', ', $bilgi['belgeler'])).'</strong>'
+                                    : '';
+
+                                return new HtmlString(
+                                    '<span style="color:#15803d;font-weight:600">✓ Arşivle eşleşti: '.e($bilgi['tip']).'</span>'
+                                    .'<span style="color:#4b5563">'.$belgeler.'</span>'
+                                );
+                            }
+
+                            return new HtmlString(
+                                '<span style="color:#b45309;font-weight:600">⚠ Yazılan ad arşivdeki bir makineyle eşleşmedi.</span> '
+                                .'<span style="color:#4b5563">Aşağıdan arşivdeki en yakın makineyle eşleştirebilir veya serbest adla kaydedebilirsiniz.</span>'
+                            );
+                        }),
+
+                    Select::make('arsiv_eslestir')
+                        ->label('Arşivdeki Makineyle Eşleştir (İsteğe Bağlı)')
+                        ->placeholder('Yakın makinelerden seçin veya tüm arşivde arayın...')
+                        ->searchable()
+                        ->live()
+                        ->dehydrated(false)
+                        ->visible(fn (Get $get): bool => filled($get('ekipman_adi')) && EkipmanKatalogu::tipBul($get('tip') ?: $get('ekipman_adi')) === null)
+                        ->options(function (Get $get): array {
+                            $oneriler = EkipmanKatalogu::yakinOneriler((string) $get('ekipman_adi'), 5);
+                            $secenekler = [];
+
+                            if ($oneriler !== []) {
+                                $oneriGrubu = [];
+                                foreach ($oneriler as $o) {
+                                    $ek = $o['belgeler'] !== [] ? ' ('.implode(' · ', $o['belgeler']).')' : '';
+                                    $oneriGrubu[$o['tip']] = $o['tip'].$ek;
+                                }
+                                $secenekler['Önerilen Yakın Makineler'] = $oneriGrubu;
+                            }
+
+                            return $secenekler + EkipmanKatalogu::arsivSecenekleri();
+                        })
+                        ->afterStateUpdated(function (Set $set, Get $get, ?string $state): void {
+                            if (blank($state)) {
+                                return;
+                            }
+
+                            $bilgi = EkipmanKatalogu::arsivBilgisi($state);
+                            $kategoriler = collect(config('isg.periyodik_kontrol.kategoriler'))->except('is_hijyeni')->keys()->all();
+
+                            $set('tip', $bilgi['tip']);
+                            if (in_array($bilgi['kategori'], $kategoriler, true)) {
+                                $set('kategori', $bilgi['kategori']);
+                            }
+                            $set('muayene_periyodu_ay', (string) $bilgi['periyot_ay']);
+                            $set('arsiv_eslestir', null);
+                        })
+                        ->helperText('Eşleştirme yaptığınızda yazdığınız "Ekipman Tanımı" korunur; risk analizi, talimat, kontrol formu ve güvenlik afişi seçilen arşiv makinesine bağlanır.'),
                     TextInput::make('seri_no')->label('Seri No / Şasi / Plaka')->placeholder('Örn: VNC-2023-8874'),
                     TextInput::make('marka_model')->label('Marka / Model / Yıl')->placeholder('Örn: Linde H30D (2021)'),
                     TextInput::make('konum')->label('Bulunduğu Konum / Bölüm')->placeholder('Örn: Ana Depo / Pres Bölümü'),
@@ -781,9 +967,29 @@ class PeriyodikKontrol extends Page
         return Action::make('ekipmanAyar')
             ->label('Ayarlar')
             ->modalHeading(fn (array $arguments) => 'Ekipman ayarları — '.$this->ekipman($arguments['id'])->ekipman_adi)
-            ->fillForm(fn (array $arguments) => $this->ekipman($arguments['id'])->only(['ekipman_adi', 'seri_no', 'marka_model', 'uretim_yili', 'konum', 'kapasite', 'bakim_sorumlusu', 'bakim_sorumlusu_eposta']))
+            ->fillForm(fn (array $arguments) => $this->ekipman($arguments['id'])->only(['ekipman_adi', 'tip', 'seri_no', 'marka_model', 'uretim_yili', 'konum', 'kapasite', 'bakim_sorumlusu', 'bakim_sorumlusu_eposta']))
             ->schema(fn () => [
                 TextInput::make('ekipman_adi')->label('Ekipman tanımı / ismi')->required(),
+                Select::make('tip')
+                    ->label('Arşivdeki makineyle eşleştir (Ekipman tipi)')
+                    ->placeholder('Seçilmedi — arşivden makine seçin veya arayın')
+                    ->searchable()
+                    ->options(function (Get $get): array {
+                        $oneriler = EkipmanKatalogu::yakinOneriler((string) ($get('tip') ?: $get('ekipman_adi')), 5);
+                        $secenekler = [];
+
+                        if ($oneriler !== []) {
+                            $oneriGrubu = [];
+                            foreach ($oneriler as $o) {
+                                $ek = $o['belgeler'] !== [] ? ' ('.implode(' · ', $o['belgeler']).')' : '';
+                                $oneriGrubu[$o['tip']] = $o['tip'].$ek;
+                            }
+                            $secenekler['Önerilen Yakın Makineler'] = $oneriGrubu;
+                        }
+
+                        return $secenekler + EkipmanKatalogu::arsivSecenekleri();
+                    })
+                    ->helperText('Eşleştirme yapıldığında bu makinenin talimat, risk analizi, kontrol formu ve güvenlik afişi bağlanır.'),
                 TextInput::make('seri_no')->label('Seri no / şasi / plaka'),
                 TextInput::make('marka_model')->label('Marka / model'),
                 TextInput::make('konum')->label('Konum / bölüm'),
@@ -798,6 +1004,17 @@ class PeriyodikKontrol extends Page
                 $pinKaldir = (bool) ($data['pin_kaldir'] ?? false);
                 $qrYenile = (bool) ($data['qr_yenile'] ?? false);
                 unset($data['pin_kaldir'], $data['qr_yenile']);
+
+                if (filled($data['tip'] ?? null)) {
+                    $bilgi = EkipmanKatalogu::arsivBilgisi((string) $data['tip']);
+                    $data['tip'] = $bilgi['tip'];
+                    if (blank($e->yasal_standart)) {
+                        $data['yasal_standart'] = $bilgi['standart'];
+                    }
+                    if (blank($e->deney_test) && $bilgi['deney'] !== '') {
+                        $data['deney_test'] = $bilgi['deney'];
+                    }
+                }
 
                 $e->fill($this->pinHazirla($data));
                 if ($pinKaldir) {
@@ -916,6 +1133,12 @@ class PeriyodikKontrol extends Page
         $data['aktif'] = true;
         $data['kategori_adi'] = config('isg.periyodik_kontrol.kategoriler.'.$data['kategori'].'.ad');
 
+        if (blank($data['tip'] ?? null) && filled($data['ekipman_adi'] ?? null)) {
+            $data['tip'] = EkipmanKatalogu::tipBul((string) $data['ekipman_adi']);
+        } elseif (filled($data['tip'] ?? null)) {
+            $data['tip'] = EkipmanKatalogu::tipBul((string) $data['tip']) ?? trim((string) $data['tip']);
+        }
+
         // Tip seçildiyse yasal standart / deney config'ten çekilir.
         $tanim = collect(config('isg.periyodik_kontrol.tipler.'.$data['kategori'], []))
             ->firstWhere('ad', $data['tip'] ?? null);
@@ -923,6 +1146,12 @@ class PeriyodikKontrol extends Page
         if ($tanim) {
             $data['yasal_standart'] = $tanim['standart'];
             $data['deney_test'] = $tanim['deney'];
+        } elseif (filled($data['tip'] ?? null)) {
+            $bilgi = EkipmanKatalogu::arsivBilgisi((string) $data['tip']);
+            $data['yasal_standart'] = $bilgi['standart'];
+            if ($bilgi['deney'] !== '') {
+                $data['deney_test'] = $bilgi['deney'];
+            }
         }
 
         $data = $this->pinHazirla($data);

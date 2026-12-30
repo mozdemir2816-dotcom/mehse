@@ -46,6 +46,10 @@ class EkipmanAfisleri extends Page
 
     public string $grup = '';
 
+    public string $ciktiBoyut = 'a4';
+
+    public string $ciktiDil = 'tr';
+
     public function mount(): void
     {
         Kutuphane::kayitlariHazirla();
@@ -98,9 +102,29 @@ class EkipmanAfisleri extends Page
     public function onizle(int $id): StreamedResponse
     {
         $afis = EkipmanAfisi::query()->findOrFail($id);
-        $icerik = Kutuphane::pdfIcerik($afis);
+        $boyut = $this->ciktiBoyut === 'a5' ? 'a5' : 'a4';
+        $dil = in_array($this->ciktiDil, ['tr', 'en', 'bi'], true) ? $this->ciktiDil : 'tr';
+        $icerik = Kutuphane::pdfIcerik($afis, null, null, ['boyut' => $boyut, 'dil' => $dil]);
 
-        return response()->streamDownload(fn () => print ($icerik), Kutuphane::dosyaAdi($afis), ['Content-Type' => 'application/pdf']);
+        return response()->streamDownload(
+            fn () => print ($icerik),
+            Kutuphane::dosyaAdi($afis, null, 'pdf', $boyut, $dil),
+            ['Content-Type' => 'application/pdf'],
+        );
+    }
+
+    public function pngIndir(int $id): StreamedResponse
+    {
+        $afis = EkipmanAfisi::query()->findOrFail($id);
+        $boyut = $this->ciktiBoyut === 'a5' ? 'a5' : 'a4';
+        $dil = in_array($this->ciktiDil, ['tr', 'en', 'bi'], true) ? $this->ciktiDil : 'tr';
+        $icerik = Kutuphane::pngIcerik($afis, null, null, ['boyut' => $boyut, 'dil' => $dil]);
+
+        return response()->streamDownload(
+            fn () => print ($icerik),
+            Kutuphane::dosyaAdi($afis, null, 'png', $boyut, $dil),
+            ['Content-Type' => 'image/png'],
+        );
     }
 
     public function onayla(int $id): void

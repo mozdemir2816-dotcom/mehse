@@ -37,6 +37,15 @@ class EkipmanKatalogu
     /** Ekipman olmayan (revizyon nedeninde "Yeni ekipman" sayılmayan) grup etiketleri. */
     public const ORTAK_GRUPLAR = [self::ORTAK_ETIKET, self::HER_FIRMA_ETIKET];
 
+    /** Tek başına eşleştirme tetiklememesi gereken genel Türkçe kelimeler. */
+    private const GENEL_KELIMELER = [
+        'makine', 'makinesi', 'makineleri', 'tezgah', 'tezgahi', 'arac', 'araci', 'araclari',
+        'ekipman', 'ekipmani', 'ekipmanlari', 'sistem', 'sistemi', 'sistemleri', 'cihaz',
+        'cihazi', 'cihazlari', 'tipi', 'diger', 'genel', 'ozel', 'is', 've', 'ile', 'icin',
+        'hava', 'elektrik', 'elektrikli', 'motorlu', 'manuel', 'seyyar', 'sabit', 'mobil',
+        'sanayi', 'endustriyel', 'atolye', 'santiye', 'calisma', 'guvenlik', 'kontrol',
+    ];
+
     /** @return array{risk_kategorileri: array<int, string>, kontrol_formu: ?string, talimat: ?string, ortak_riskler?: bool}|null */
     public static function tanim(?string $tip): ?array
     {
@@ -84,6 +93,24 @@ class EkipmanKatalogu
             $adaylar[$b] = $nb;
         }
 
+        // Kontrol formu adı birebir eşleşmesi ("Forklift" → "Forklift / Akülü & Dizel İstifleyici",
+        // "Kompresör" → "Hava Kompresörü ve Hava Tankı", "Köprü Vinç" → "Tavan Vinci / Gezer Köprülü Vinç").
+        foreach (config('ekipman_katalogu.tipler', []) as $b => $tanim) {
+            $form = is_array($tanim) ? (string) ($tanim['kontrol_formu'] ?? '') : '';
+            if ($form !== '' && static::sade($form) === $n) {
+                return (string) $b;
+            }
+        }
+
+        // Parçalı katalog adlarının alt ifadeleriyle birebir eşleşme ("Manlift", "Tavan Vinci", "Beko Loder", "Spiral").
+        foreach ($bilinen as $b) {
+            foreach (static::tipParcalari($b) as $parca) {
+                if (mb_strlen($parca) >= 4 && $parca === $n) {
+                    return (string) $b;
+                }
+            }
+        }
+
         // Uzun ad önce: "Kule Vinç 40 m" → "Kule Vinç", "Vinç"e düşmesin.
         uasort($adaylar, fn (string $a, string $b) => mb_strlen($b) <=> mb_strlen($a));
         foreach ($adaylar as $b => $nb) {
@@ -94,15 +121,296 @@ class EkipmanKatalogu
 
         $en = null;
         $enSkor = 0;
-        foreach ($adaylar as $b => $nb) {
-            $skor = static::benzerlik($n, $nb);
-            if ($skor >= self::BENZERLIK_ESIGI && $skor > $enSkor) {
-                $en = (string) $b;
-                $enSkor = $skor;
+
+        // Harf hatası toleransı (Levenshtein + similar_text): tam ad, kontrol formu ve alt parçalarda ara.
+        if (mb_strlen($n) >= 4 && ! in_array($n, self::GENEL_KELIMELER, true)) {
+            $katalogTipler = config('ekipman_katalogu.tipler', []);
+            foreach ($adaylar as $b => $nb) {
+                $skor = static::yakinlikSkoru($n, $nb);
+
+                $tanim = $katalogTipler[$b] ?? null;
+                $form = is_array($tanim) ? static::sade((string) ($tanim['kontrol_formu'] ?? '')) : '';
+                if ($form !== '' && mb_strlen($form) >= 4 && ! in_array($form, self::GENEL_KELIMELER, true)) {
+                    $skor = max($skor, static::yakinlikSkoru($n, $form));
+                }
+
+                foreach (static::tipParcalari((string) $b) as $parca) {
+                    if (mb_strlen($parca) >= 5 && ! in_array($parca, self::GENEL_KELIMELER, true)) {
+                        $skor = max($skor, static::yakinlikSkoru($n, $parca));
+                    }
+                }
+
+                if ($skor >= self::BENZERLIK_ESIGI && $skor > $enSkor) {
+                    $en = (string) $b;
+                    $enSkor = $skor;
+                }
             }
         }
 
         return $en;
+    }
+
+    /**
+     * Arşivdeki tüm ekipman tiplerini kategoriye göre gruplu olarak döndürür
+     * (periyodik_kontrol.tipler + ekipman_katalogu.tipler + kütüphane bağları).
+     *
+     * @return array<string, array<string, string>>|array<string, string>
+     */
+    public static function arsivSecenekleri(?string $kategori = null): array
+    {
+        $kategoriler = config('isg.periyodik_kontrol.kategoriler', []);
+        $gruplar = [];
+        $gorulen = [];
+
+        foreach (config('isg.periyodik_kontrol.tipler', []) as $katKod => $tipler) {
+            if ($katKod === 'is_hijyeni') {
+                continue;
+            }
+            if ($kategori !== null && $katKod !== $kategori) {
+                continue;
+            }
+            $katAd = $kategoriler[$katKod]['ad'] ?? $katKod;
+            foreach ($tipler as $t) {
+                $ad = trim((string) ($t['ad'] ?? ''));
+                if ($ad === '' || isset($gorulen[$ad])) {
+                    continue;
+                }
+                $gorulen[$ad] = true;
+                $gruplar[$katAd][$ad] = $ad;
+            }
+        }
+
+        if ($kategori === null) {
+            $ekTipler = array_values(array_unique([
+                ...array_keys(config('ekipman_katalogu.tipler', [])),
+                ...array_keys(static::kutuphaneBaglari()),
+            ]));
+            foreach ($ekTipler as $ad) {
+                $ad = trim((string) $ad);
+                if ($ad === '' || isset($gorulen[$ad])) {
+                    continue;
+                }
+                $gorulen[$ad] = true;
+                $gruplar['Diğer Arşiv Makineleri'][$ad] = $ad;
+            }
+        }
+
+        if ($kategori !== null) {
+            $katAd = $kategoriler[$kategori]['ad'] ?? $kategori;
+
+            return $gruplar[$katAd] ?? [];
+        }
+
+        return $gruplar;
+    }
+
+    /**
+     * Verilen arşiv ekipman tipinin kategori, periyot, standart, EK-III kodu ve bağlı belge bilgilerini döndürür.
+     *
+     * @return array{
+     *     tip: string,
+     *     kategori: string,
+     *     kategori_adi: string,
+     *     ek3_kalemi: string,
+     *     periyot_ay: int,
+     *     standart: string,
+     *     deney: string,
+     *     risk_var: bool,
+     *     talimat_var: bool,
+     *     form_var: bool,
+     *     afis_var: bool,
+     *     belgeler: array<int, string>
+     * }
+     */
+    public static function arsivBilgisi(string $tip): array
+    {
+        $kanonik = static::tipBul($tip) ?? trim($tip);
+        $kategoriler = config('isg.periyodik_kontrol.kategoriler', []);
+        $katKod = 'diger_ekipman';
+        $periyot = 12;
+        $standart = 'Üretici talimatı';
+        $deney = '';
+
+        foreach (config('isg.periyodik_kontrol.tipler', []) as $kod => $tipler) {
+            foreach ($tipler as $t) {
+                if (($t['ad'] ?? null) === $kanonik) {
+                    $katKod = (string) $kod;
+                    $periyot = max(1, (int) ($t['periyot_ay'] ?? 12));
+                    $standart = (string) ($t['standart'] ?? $standart);
+                    $deney = (string) ($t['deney'] ?? '');
+                    break 2;
+                }
+            }
+        }
+
+        $tanim = static::tanim($kanonik);
+        $riskVar = filled($tanim['risk_kategorileri'] ?? []);
+        $talimatVar = static::talimatSablonlari($kanonik) !== [];
+        $formVar = static::kontrolFormu($kanonik) !== null;
+
+        $afisAdaylari = array_filter([
+            $tanim['kontrol_formu'] ?? null,
+            $kanonik,
+        ]);
+        $afisNormlar = array_map([static::class, 'norm'], $afisAdaylari);
+        $afisVar = collect(config('ekipman_afis.tipler', []))
+            ->contains(fn (array $a) => in_array(static::norm((string) ($a['ad'] ?? '')), $afisNormlar, true));
+
+        $belgeler = array_values(array_filter([
+            $riskVar ? 'Risk' : null,
+            $talimatVar ? 'Talimat' : null,
+            $formVar ? 'Kontrol Formu' : null,
+            $afisVar ? 'Afiş' : null,
+        ]));
+
+        return [
+            'tip' => $kanonik,
+            'kategori' => $katKod,
+            'kategori_adi' => (string) ($kategoriler[$katKod]['ad'] ?? $katKod),
+            'ek3_kalemi' => EkipmanEk3Meta::kategoridenKod($katKod, $kanonik),
+            'periyot_ay' => $periyot,
+            'standart' => $standart,
+            'deney' => $deney,
+            'risk_var' => $riskVar,
+            'talimat_var' => $talimatVar,
+            'form_var' => $formVar,
+            'afis_var' => $afisVar,
+            'belgeler' => $belgeler,
+        ];
+    }
+
+    /**
+     * Kullanıcının serbest yazdığı ekipman adından arşivdeki en yakın makineleri puanlayıp önerir.
+     *
+     * @return array<int, array{
+     *     tip: string,
+     *     kategori: string,
+     *     kategori_adi: string,
+     *     ek3_kalemi: string,
+     *     periyot_ay: int,
+     *     standart: string,
+     *     skor: int,
+     *     belgeler: array<int, string>
+     * }>
+     */
+    public static function yakinOneriler(?string $metin, int $limit = 6): array
+    {
+        $n = static::sade($metin);
+        if (mb_strlen($n) < 2) {
+            return [];
+        }
+
+        $girdiKelimeler = array_values(array_filter(
+            explode(' ', $n),
+            fn (string $w) => mb_strlen($w) >= 3 && ! ctype_digit($w) && ! in_array($w, self::GENEL_KELIMELER, true),
+        ));
+        if ($girdiKelimeler === []) {
+            $girdiKelimeler = array_values(array_filter(
+                explode(' ', $n),
+                fn (string $w) => mb_strlen($w) >= 3 && ! ctype_digit($w),
+            ));
+        }
+
+        $tumTipler = [];
+        foreach (static::arsivSecenekleri() as $grup) {
+            foreach ($grup as $tip) {
+                $tumTipler[$tip] = true;
+            }
+        }
+
+        $puanli = [];
+        foreach (array_keys($tumTipler) as $tip) {
+            $nb = static::sade($tip);
+            $skor = 0;
+
+            if ($nb === $n) {
+                $skor = 100;
+            } else {
+                $tanim = config('ekipman_katalogu.tipler.'.$tip);
+                $form = is_array($tanim) ? static::sade((string) ($tanim['kontrol_formu'] ?? '')) : '';
+
+                if ($form !== '' && ($form === $n || str_contains(' '.$n.' ', ' '.$form.' ') || str_contains(' '.$form.' ', ' '.$n.' '))) {
+                    $skor = max($skor, 94);
+                } elseif ($form !== '' && mb_strlen($form) >= 4) {
+                    $formSkor = static::yakinlikSkoru($n, $form);
+                    if ($formSkor >= 75) {
+                        $skor = max($skor, min(91, (int) round($formSkor)));
+                    }
+                }
+
+                foreach (static::tipParcalari($tip) as $parca) {
+                    if (mb_strlen($parca) < 3) {
+                        continue;
+                    }
+                    if ($parca === $n) {
+                        $skor = max($skor, 92);
+                    } elseif (mb_strlen($parca) >= 4 && str_contains(' '.$n.' ', ' '.$parca.' ')) {
+                        $skor = max($skor, 88);
+                    } elseif (mb_strlen($n) >= 4 && str_contains(' '.$parca.' ', ' '.$n.' ')) {
+                        $skor = max($skor, 86);
+                    } elseif (mb_strlen($parca) >= 4) {
+                        $parcaSkor = static::yakinlikSkoru($n, $parca);
+                        if ($parcaSkor >= 75) {
+                            $skor = max($skor, min(89, (int) round($parcaSkor)));
+                        }
+                    }
+                }
+
+                if ($skor < 85 && $girdiKelimeler !== []) {
+                    $adayKelimeler = array_values(array_filter(
+                        explode(' ', trim($nb.' '.$form)),
+                        fn (string $w) => mb_strlen($w) >= 3 && ! in_array($w, self::GENEL_KELIMELER, true),
+                    ));
+                    $eslesen = 0;
+                    foreach ($girdiKelimeler as $gw) {
+                        foreach ($adayKelimeler as $aw) {
+                            if (static::kelimeYakinMi($gw, $aw)) {
+                                $eslesen++;
+                                break;
+                            }
+                        }
+                    }
+
+                    if ($eslesen > 0) {
+                        $oran = $eslesen / count($girdiKelimeler);
+                        $skor = max($skor, (int) round(58 + $oran * 30));
+                    }
+                }
+
+                if ($skor < 60) {
+                    $genelSkor = static::yakinlikSkoru($n, $nb);
+                    if ($genelSkor >= 55) {
+                        $skor = max($skor, (int) round($genelSkor));
+                    }
+                }
+            }
+
+            if ($skor >= 55) {
+                $bilgi = static::arsivBilgisi($tip);
+                $puanli[] = [
+                    'tip' => $bilgi['tip'],
+                    'kategori' => $bilgi['kategori'],
+                    'kategori_adi' => $bilgi['kategori_adi'],
+                    'ek3_kalemi' => $bilgi['ek3_kalemi'],
+                    'periyot_ay' => $bilgi['periyot_ay'],
+                    'standart' => $bilgi['standart'],
+                    'skor' => $skor,
+                    'belgeler' => $bilgi['belgeler'],
+                ];
+            }
+        }
+
+        usort($puanli, fn (array $a, array $b) => [$b['skor'], count($b['belgeler'])] <=> [$a['skor'], count($a['belgeler'])]);
+
+        return array_slice($puanli, 0, max(1, $limit));
+    }
+
+    /** @return array<int, string> */
+    private static function tipParcalari(string $tip): array
+    {
+        $parcalar = preg_split('/[\/(),&]+/u', $tip) ?: [];
+
+        return array_values(array_filter(array_map(fn (string $p) => static::sade($p), $parcalar)));
     }
 
     /**
@@ -702,10 +1010,72 @@ class EkipmanKatalogu
         return $yuzde;
     }
 
-    /** norm() + Türkçe/şapkalı harfleri ASCII'ye indirir (yakın yazım karşılaştırması için: "Forklıft" ≈ "Forklift"). */
-    private static function sade(?string $metin): string
+    /** Levenshtein + similar_text birleşik yakınlık skoru (0–100); Türkçe harfler sadeleştirilmiş olmalı. */
+    private static function yakinlikSkoru(string $a, string $b): float
     {
-        return strtr(static::norm($metin), ['ı' => 'i', 'ş' => 's', 'ğ' => 'g', 'ü' => 'u', 'ö' => 'o', 'ç' => 'c', 'â' => 'a', 'î' => 'i', 'û' => 'u']);
+        if ($a === $b) {
+            return 100.0;
+        }
+        $la = strlen($a);
+        $lb = strlen($b);
+        if ($la === 0 || $lb === 0 || min($la, $lb) / max($la, $lb) < 0.55) {
+            return 0.0;
+        }
+
+        similar_text($a, $b, $simYuzde);
+        $levYuzde = 0.0;
+
+        if ($la <= 255 && $lb <= 255) {
+            $mesafe = levenshtein($a, $b);
+            $maxUzun = max($la, $lb);
+            $levYuzde = max(0.0, (1 - ($mesafe / $maxUzun)) * 100);
+            // 1-2 harf yazım hatası toleransı (ör. "foklift"/"forklıft" vs "forklift", "komprosor" vs "kompresor").
+            if ($mesafe === 1 && $maxUzun >= 5) {
+                $levYuzde = max($levYuzde, 88.0);
+            } elseif ($mesafe === 2 && $maxUzun >= 8) {
+                $levYuzde = max($levYuzde, 85.0);
+            }
+        }
+
+        return max($simYuzde, $levYuzde);
+    }
+
+    /** İki tekil kelimenin önek veya Levenshtein / similar_text harf hatası toleransıyla eşleşip eşleşmediği. */
+    private static function kelimeYakinMi(string $a, string $b): bool
+    {
+        if ($a === $b) {
+            return true;
+        }
+        $la = strlen($a);
+        $lb = strlen($b);
+        if ($la >= 4 && $lb >= 4 && (str_starts_with($b, $a) || str_starts_with($a, $b))) {
+            return true;
+        }
+        if ($la >= 4 && $lb >= 4 && $la <= 255 && $lb <= 255) {
+            $mesafe = levenshtein($a, $b);
+            $maxUzun = max($la, $lb);
+            if ($mesafe === 1 && $maxUzun >= 4) {
+                return true;
+            }
+            if ($mesafe === 2 && $maxUzun >= 7) {
+                return true;
+            }
+            similar_text($a, $b, $pct);
+            if ($pct >= 80) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** norm() + Türkçe/şapkalı harfleri ASCII'ye indirir (yakın yazım karşılaştırması için: "Forklıft" ≈ "Forklift"). */
+    public static function sade(?string $metin): string
+    {
+        return strtr(static::norm($metin), [
+            'ı' => 'i', 'ş' => 's', 'ğ' => 'g', 'ü' => 'u', 'ö' => 'o', 'ç' => 'c',
+            'â' => 'a', 'î' => 'i', 'û' => 'u',
+        ]);
     }
 
     /** Türkçe küçük harf, noktalama/boşluk sadeleştirme. */

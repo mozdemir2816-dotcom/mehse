@@ -65,6 +65,19 @@
                 <option value="hazir">Onaylı ve hazır</option>
             </select>
         </label>
+        <label>Boyut
+            <select class="mehse-girdi" wire:model.live="ciktiBoyut" style="min-width:8rem">
+                <option value="a4">A4 Dikey</option>
+                <option value="a5">A5 Kompakt</option>
+            </select>
+        </label>
+        <label>Dil
+            <select class="mehse-girdi" wire:model.live="ciktiDil" style="min-width:9rem">
+                <option value="tr">Türkçe (TR)</option>
+                <option value="en">English (EN)</option>
+                <option value="bi">Çift Dilli (TR/EN)</option>
+            </select>
+        </label>
     </div>
 
     @if ($afisler->isEmpty())
@@ -93,6 +106,7 @@
                         <div class="afis-dugmeler">
                             @if ($a->hazirMi())
                                 <x-filament::button size="sm" color="gray" icon="heroicon-o-document-arrow-down" wire:click="onizle({{ $a->id }})">PDF</x-filament::button>
+                                <x-filament::button size="sm" color="success" outlined icon="heroicon-o-photo" wire:click="pngIndir({{ $a->id }})">PNG</x-filament::button>
                             @endif
                             @if ($yonetir)
                                 <x-filament::button size="sm" color="gray" icon="heroicon-o-pencil-square" wire:click="mountAction('duzenle', { id: {{ $a->id }} })">Düzenle</x-filament::button>

@@ -10,6 +10,7 @@ use App\Support\EkipmanEk3Meta;
 use App\Support\EkipmanExcelIceAktarici;
 use App\Support\EkipmanKatalogu;
 use App\Support\EkipmanPasaportUretici;
+use App\Support\MakineGuvenlikKartiUretici;
 use App\Support\PeriyodikKontrolUretici;
 use BackedEnum;
 use Carbon\Carbon;
@@ -143,6 +144,22 @@ class FirmaEkipmanlari extends Page
 
     public string $serbestNot = '';
 
+    // --- LOTO / Enerji İzolasyonu & Yetkili Personel (EkipmanEk3Meta, migration gerektirmez) ---
+    public string $enerjiKaynaklari = '';
+
+    public string $izolasyonNoktasi = '';
+
+    public string $acilDurdurma = '';
+
+    public string $yetkiliOperatorler = '';
+
+    public string $yetkiliBakim = '';
+
+    // --- Güvenlik Kartı çıktı seçenekleri (A4 / A5 · TR / EN / Çift Dilli) ---
+    public string $kartBoyut = 'a4';
+
+    public string $kartDil = 'tr';
+
     // --- Toplu seçim işlemleri ---
     /** @var array<int, int|string> */
     public array $seciliIdler = [];
@@ -164,6 +181,10 @@ class FirmaEkipmanlari extends Page
 
     public bool $eksikFiltre = false;
 
+    public bool $eslesmeyenFiltre = false;
+
+    public bool $eslesmeyenPanelAcik = false;
+
     public function mount(): void
     {
         if ($firmaId = request()->integer('firma') ?: \App\Support\KomutaFirma::baslangic($this->firmalar)) {
@@ -183,7 +204,7 @@ class FirmaEkipmanlari extends Page
         $this->filtreTemizle();
         $this->topluHatalar = [];
         $this->topluOzet = null;
-        unset($this->firma, $this->tumEkipmanlar, $this->ekipmanlar, $this->ozet, $this->mevcutBolumler);
+        unset($this->firma, $this->tumEkipmanlar, $this->ekipmanlar, $this->ozet, $this->mevcutBolumler, $this->eslesmeyenEkipmanlar);
     }
 
     public function updatedEk3Kalemi(string $kod): void
@@ -234,6 +255,7 @@ class FirmaEkipmanlari extends Page
                     'kullanilamaz' => EkipmanEk3Meta::kullanilamazMi($e, $meta),
                     'vize_durum' => $e->vizeDurumu(),
                     'kalan_gun' => $e->kalanGun(),
+                    'katalog_eslesti' => $e->katalogEslesmisMi(),
                 ];
             });
     }
@@ -298,6 +320,10 @@ class FirmaEkipmanlari extends Page
             });
         }
 
+        if ($this->eslesmeyenFiltre) {
+            $liste = $liste->filter(fn (array $s): bool => ! $s['katalog_eslesti']);
+        }
+
         return $liste->values();
     }
 
@@ -328,17 +354,160 @@ class FirmaEkipmanlari extends Page
             ->all();
     }
 
+    /** @return Collection<int, array{id: int, ekipman_adi: string, tip: ?string, konum: ?string, oneriler: array<int, array<string, mixed>>}> */
+    #[Computed]
+    public function eslesmeyenEkipmanlar(): Collection
+    {
+        return $this->tumEkipmanlar
+            ->filter(fn (array $s): bool => ! $s['katalog_eslesti'])
+            ->map(function (array $s): array {
+                /** @var IsEkipmani $e */
+                $e = $s['model'];
+
+                return [
+                    'id' => (int) $e->id,
+                    'ekipman_adi' => (string) $e->ekipman_adi,
+                    'tip' => $e->tip,
+                    'konum' => $e->konum,
+                    'oneriler' => EkipmanKatalogu::yakinOneriler($e->tip ?: $e->ekipman_adi, 3),
+                ];
+            })
+            ->values();
+    }
+
+    /** Mevcut ekipman kaydının özel adını koruyarak yalnız katalog anahtarını (tip) eşleştirir. */
+    public function kaydiArsivleEsle(int $ekipmanId, string $katalogTip): void
+    {
+        $katalogTip = trim($katalogTip);
+        if (! $this->firma || $katalogTip === '') {
+            return;
+        }
+
+        $ekipman = IsEkipmani::where('firma_id', $this->firma->id)->find($ekipmanId);
+        if (! $ekipman) {
+            return;
+        }
+
+        $bilgi = EkipmanKatalogu::arsivBilgisi($katalogTip);
+        $guncel = ['tip' => $bilgi['tip']];
+        if (blank($ekipman->yasal_standart)) {
+            $guncel['yasal_standart'] = $bilgi['standart'];
+        }
+        if (blank($ekipman->deney_test) && $bilgi['deney'] !== '') {
+            $guncel['deney_test'] = $bilgi['deney'];
+        }
+
+        $ekipman->update($guncel);
+
+        unset($this->tumEkipmanlar, $this->ekipmanlar, $this->ozet, $this->eslesmeyenEkipmanlar);
+
+        Notification::make()
+            ->title('Ekipman arşivle eşleştirildi')
+            ->body("\"{$ekipman->ekipman_adi}\" → {$bilgi['tip']}")
+            ->success()
+            ->send();
+    }
+
     /** @return array<int, string> */
     #[Computed]
     public function tipOnerileri(): array
     {
-        return collect(config('isg.periyodik_kontrol.tipler', []))
+        return collect(EkipmanKatalogu::arsivSecenekleri())
             ->flatten(1)
-            ->pluck('ad')
             ->filter()
             ->unique()
             ->values()
             ->all();
+    }
+
+    /** @return array<string, array<string, string>> */
+    #[Computed]
+    public function arsivTipSecenekleri(): array
+    {
+        return EkipmanKatalogu::arsivSecenekleri();
+    }
+
+    /**
+     * Formda yazılan ekipman adı / türünün arşivdeki makinelerle eşleşme durumu ve yakın öneriler.
+     *
+     * @return array{
+     *     durum: 'bos'|'eslesti'|'eslesmedi',
+     *     bilgi: ?array<string, mixed>,
+     *     otomatik: bool,
+     *     oneriler: array<int, array<string, mixed>>
+     * }
+     */
+    #[Computed]
+    public function arsivEslesme(): array
+    {
+        $tur = trim($this->ekipmanTuru);
+        $ad = trim($this->ekipmanAdi);
+
+        if ($tur === '' && $ad === '') {
+            return ['durum' => 'bos', 'bilgi' => null, 'otomatik' => false, 'oneriler' => []];
+        }
+
+        if ($tur !== '') {
+            $eslesen = EkipmanKatalogu::tipBul($tur);
+            if ($eslesen !== null) {
+                return [
+                    'durum' => 'eslesti',
+                    'bilgi' => EkipmanKatalogu::arsivBilgisi($eslesen),
+                    'otomatik' => false,
+                    'oneriler' => [],
+                ];
+            }
+
+            return [
+                'durum' => 'eslesmedi',
+                'bilgi' => null,
+                'otomatik' => false,
+                'oneriler' => EkipmanKatalogu::yakinOneriler($tur, 5),
+            ];
+        }
+
+        $eslesen = EkipmanKatalogu::tipBul($ad);
+        if ($eslesen !== null) {
+            return [
+                'durum' => 'eslesti',
+                'bilgi' => EkipmanKatalogu::arsivBilgisi($eslesen),
+                'otomatik' => true,
+                'oneriler' => [],
+            ];
+        }
+
+        return [
+            'durum' => 'eslesmedi',
+            'bilgi' => null,
+            'otomatik' => false,
+            'oneriler' => EkipmanKatalogu::yakinOneriler($ad, 5),
+        ];
+    }
+
+    /** Yazılan ekipmanı arşivdeki seçilen makineyle tek tıkla eşleştirir. */
+    public function arsivMakinesiEsle(string $tip): void
+    {
+        $tip = trim($tip);
+        if ($tip === '') {
+            $this->ekipmanTuru = '';
+            unset($this->arsivEslesme);
+
+            return;
+        }
+
+        $bilgi = EkipmanKatalogu::arsivBilgisi($tip);
+        $this->ekipmanTuru = $bilgi['tip'];
+
+        if (trim($this->ekipmanAdi) === '') {
+            $this->ekipmanAdi = $bilgi['tip'];
+        }
+
+        if (! $this->duzenlenenId) {
+            $this->ek3Kalemi = $bilgi['ek3_kalemi'];
+            $this->muayenePeriyoduAy = $bilgi['periyot_ay'];
+        }
+
+        unset($this->arsivEslesme);
     }
 
     #[Computed]
@@ -403,8 +572,8 @@ class FirmaEkipmanlari extends Page
         $kategoriAdi = config("isg.periyodik_kontrol.kategoriler.{$kategori}.ad", 'Kaldırma & İletme Araçları');
 
         $tip = trim($this->ekipmanTuru) !== ''
-            ? trim($this->ekipmanTuru)
-            : ($ek3Bilgi['tip'] ?? $ad);
+            ? (EkipmanKatalogu::tipBul($this->ekipmanTuru) ?? trim($this->ekipmanTuru))
+            : (EkipmanKatalogu::tipBul($ad) ?? ($ek3Bilgi['tip'] ?? $ad));
 
         $markaModel = collect([trim($this->marka), trim($this->model)])->filter()->implode(' / ') ?: null;
         $konum = collect([trim($this->bolum), trim($this->lokasyon)])->filter()->implode(' / ') ?: null;
@@ -433,6 +602,11 @@ class FirmaEkipmanlari extends Page
             'kapasite_degeri' => $this->kapasiteDegeri,
             'bolum' => $this->bolum,
             'lokasyon' => $this->lokasyon,
+            'enerji_kaynaklari' => $this->enerjiKaynaklari,
+            'izolasyon_noktasi' => $this->izolasyonNoktasi,
+            'acil_durdurma' => $this->acilDurdurma,
+            'yetkili_operatorler' => $this->yetkiliOperatorler,
+            'yetkili_bakim' => $this->yetkiliBakim,
         ], $this->serbestNot);
 
         $veri = [
@@ -530,6 +704,11 @@ class FirmaEkipmanlari extends Page
         $this->akreditasyonNo = $meta['akreditasyon_no'] ?? '';
         $this->yscSonDolum = $meta['ysc_son_dolum'] ?? null;
         $this->yscSonHidrostatik = $meta['ysc_son_hidrostatik'] ?? null;
+        $this->enerjiKaynaklari = $meta['enerji_kaynaklari'] ?? '';
+        $this->izolasyonNoktasi = $meta['izolasyon_noktasi'] ?? '';
+        $this->acilDurdurma = $meta['acil_durdurma'] ?? '';
+        $this->yetkiliOperatorler = $meta['yetkili_operatorler'] ?? '';
+        $this->yetkiliBakim = $meta['yetkili_bakim'] ?? '';
         $this->serbestNot = $meta['serbest_not'];
 
         $this->yeniFormAcik = true;
@@ -583,6 +762,11 @@ class FirmaEkipmanlari extends Page
         $this->akreditasyonNo = '';
         $this->yscSonDolum = null;
         $this->yscSonHidrostatik = null;
+        $this->enerjiKaynaklari = '';
+        $this->izolasyonNoktasi = '';
+        $this->acilDurdurma = '';
+        $this->yetkiliOperatorler = '';
+        $this->yetkiliBakim = '';
         $this->serbestNot = '';
     }
 
@@ -618,6 +802,7 @@ class FirmaEkipmanlari extends Page
         $this->exproofFiltre = '';
         $this->sonucFiltre = '';
         $this->eksikFiltre = false;
+        $this->eslesmeyenFiltre = false;
     }
 
     /** 1) Excel / CSV dosyasından toplu ekipman yükle. */
@@ -692,7 +877,7 @@ class FirmaEkipmanlari extends Page
                 'firma_id' => $this->firma->id,
                 'kategori' => $kategori,
                 'kategori_adi' => $kategoriAdi,
-                'tip' => $ek3Bilgi['tip'] ?? ($s['tip'] ?: $s['ekipman_adi']),
+                'tip' => EkipmanKatalogu::tipBul($s['tip'] ?: $s['ekipman_adi']) ?? ($ek3Bilgi['tip'] ?? ($s['tip'] ?: $s['ekipman_adi'])),
                 'ekipman_adi' => $s['ekipman_adi'],
                 'marka_model' => $s['marka_model'],
                 'seri_no' => $s['seri_no'],
@@ -745,6 +930,30 @@ class FirmaEkipmanlari extends Page
         $meta = EkipmanEk3Meta::oku($e);
 
         return EkipmanPasaportUretici::pdf($e, $meta['ekipnet_no'] ?: $e->rapor_no);
+    }
+
+    /**
+     * Tek sayfa birleşik "Makine Güvenlik Kartı" çıktısı (PDF A4/A5 veya WhatsApp PNG, TR/EN/Çift Dilli).
+     */
+    public function guvenlikKartiIndir(int $id, string $format = 'pdf', ?string $boyut = null, ?string $dil = null): ?StreamedResponse
+    {
+        if (! $this->firma) {
+            return null;
+        }
+
+        $e = IsEkipmani::where('firma_id', $this->firma->id)->find($id);
+        if (! $e) {
+            return null;
+        }
+
+        $secenek = [
+            'boyut' => ($boyut ?? $this->kartBoyut) === 'a5' ? 'a5' : 'a4',
+            'dil' => in_array($dil ?? $this->kartDil, ['tr', 'en', 'bi'], true) ? ($dil ?? $this->kartDil) : 'tr',
+        ];
+
+        return $format === 'png'
+            ? MakineGuvenlikKartiUretici::png($e, $secenek)
+            : MakineGuvenlikKartiUretici::pdf($e, $secenek);
     }
 
     public function sablonIndir(): StreamedResponse

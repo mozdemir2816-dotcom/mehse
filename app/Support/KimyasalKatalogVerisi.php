@@ -278,6 +278,7 @@ class KimyasalKatalogVerisi
             'miktar_sayi' => $miktarSayi,
             'birim' => $birim,
             'depolama_yeri' => (string) ($o['depolama_yeri'] ?? ''),
+            'lgk_sinifi' => (string) ($o['lgk_sinifi'] ?? ''),
             'uyumsuz' => (string) ($o['uyumsuz'] ?? ''),
             'sinyal_kelime' => (string) ($o['sinyal_kelime'] ?? ''),
             'h_ifadeleri' => $hMetin,

@@ -250,4 +250,149 @@ class FirmaEkipmanlariTest extends TestCase
             ->call('sablonIndir')
             ->assertFileDownloaded('ekipman-toplu-yukleme-sablonu.xlsx');
     }
+
+    public function test_yazilan_ekipman_arsivle_eslesmezse_onerilir_ve_tek_tikla_eslestirilir(): void
+    {
+        $firma = Firma::factory()->for($this->uzman)->create();
+
+        // Kısa/yaygın adlar katalog tipine çözümlenir; arşivde olmayan ad yanlış eşleşmez.
+        $this->assertSame('Forklift / Akülü & Dizel İstifleyici', \App\Support\EkipmanKatalogu::tipBul('Forklift'));
+        $this->assertSame('Hava Kompresörü ve Hava Tankı', \App\Support\EkipmanKatalogu::tipBul('Kompresör'));
+        $this->assertNull(\App\Support\EkipmanKatalogu::tipBul('Karot Makinesi'));
+
+        // Doğrudan eşleşmeyen serbest metin için yakın arşiv makineleri önerilir.
+        $oneriler = \App\Support\EkipmanKatalogu::yakinOneriler('Dizel İstif Forklift 3 Ton');
+        $this->assertNotEmpty($oneriler);
+        $this->assertSame('Forklift / Akülü & Dizel İstifleyici', $oneriler[0]['tip']);
+
+        // FirmaEkipmanlari formunda eşleşmeyen ad yazıldığında uyarı + öneri görünür, tek tıkla eşleştirilir.
+        Livewire::test(FirmaEkipmanlari::class, ['firmaId' => $firma->id])
+            ->set('ekipmanAdi', 'Depo 2 Dizel Forklift 3T')
+            ->assertSee('doğrudan eşleşmedi')
+            ->assertSee('Forklift / Akülü & Dizel İstifleyici')
+            ->call('arsivMakinesiEsle', 'Forklift / Akülü & Dizel İstifleyici')
+            ->assertSet('ekipmanAdi', 'Depo 2 Dizel Forklift 3T')
+            ->assertSet('ekipmanTuru', 'Forklift / Akülü & Dizel İstifleyici')
+            ->assertSet('ek3Kalemi', 'T2_KALDIRMA_ILETME')
+            ->assertSee('Arşivle eşleşti')
+            ->call('kaydet', false);
+
+        $ekipman = IsEkipmani::where('firma_id', $firma->id)->firstOrFail();
+        $this->assertSame('Depo 2 Dizel Forklift 3T', $ekipman->ekipman_adi);
+        $this->assertSame('Forklift / Akülü & Dizel İstifleyici', $ekipman->tip);
+        $this->assertTrue($firma->talimatlar()->where('baslik', 'Forklift Kullanma Talimatı')->exists());
+    }
+
+    public function test_periyodik_kontrol_ekipman_ayarindan_arsiv_makinesi_eslestirilir(): void
+    {
+        $firma = Firma::factory()->for($this->uzman)->create();
+        $ekipman = IsEkipmani::create([
+            'firma_id' => $firma->id,
+            'kategori' => 'kaldirma_iletme',
+            'tip' => null,
+            'ekipman_adi' => 'Depo 3 Ton Dizel Araç',
+            'aktif' => true,
+        ]);
+
+        Livewire::test(\App\Filament\Pages\PeriyodikKontrol::class)
+            ->set('firmaId', $firma->id)
+            ->callAction('ekipmanAyar', [
+                'ekipman_adi' => 'Depo 3 Ton Dizel Araç',
+                'tip' => 'Forklift / Akülü & Dizel İstifleyici',
+            ], ['id' => $ekipman->id])
+            ->assertHasNoActionErrors();
+
+        $this->assertSame('Forklift / Akülü & Dizel İstifleyici', $ekipman->fresh()->tip);
+        $this->assertTrue($firma->talimatlar()->where('baslik', 'Forklift Kullanma Talimatı')->exists());
+    }
+
+    public function test_turkce_ve_harf_hatasi_toleransi_ile_eslestirme_calisir(): void
+    {
+        $this->assertSame('Forklift / Akülü & Dizel İstifleyici', \App\Support\EkipmanKatalogu::tipBul('Forklıft'));
+        $this->assertSame('Forklift / Akülü & Dizel İstifleyici', \App\Support\EkipmanKatalogu::tipBul('Foklift'));
+        $this->assertSame('Hava Kompresörü ve Hava Tankı', \App\Support\EkipmanKatalogu::tipBul('Komprosor'));
+        $this->assertSame('Transpalet (Motorlu / Manuel)', \App\Support\EkipmanKatalogu::tipBul('Trnspalet'));
+        $this->assertSame('Caraskal & Halatlı/Zincirli Çektirme', \App\Support\EkipmanKatalogu::tipBul('Karaskal'));
+        $this->assertSame('Torna Tezgâhı', \App\Support\EkipmanKatalogu::tipBul('Torna Tezgahi'));
+        $this->assertNull(\App\Support\EkipmanKatalogu::tipBul('Karot Makinesi'));
+
+        $oneriler = \App\Support\EkipmanKatalogu::yakinOneriler('Depo 2 Foklift 3T');
+        $this->assertNotEmpty($oneriler);
+        $this->assertSame('Forklift / Akülü & Dizel İstifleyici', $oneriler[0]['tip']);
+    }
+
+    public function test_eslesmeyenler_filtresi_ve_tek_kaynak_baglantisi_ozel_adi_ezmeden_calisir(): void
+    {
+        $firma = Firma::factory()->for($this->uzman)->create();
+
+        $eslesmeyen = IsEkipmani::create([
+            'firma_id' => $firma->id,
+            'kategori' => 'kaldirma_iletme',
+            'tip' => null,
+            'ekipman_adi' => 'Depo 2 Özel Kaldırıcı',
+            'aktif' => true,
+        ]);
+
+        IsEkipmani::create([
+            'firma_id' => $firma->id,
+            'kategori' => 'uretim_atolye',
+            'tip' => 'Torna Tezgâhı',
+            'ekipman_adi' => 'Atölye Torna 1',
+            'aktif' => true,
+        ]);
+
+        // FirmaEkipmanlari: eşleşmeyen uyarısı + filtre + tek tıkla eşleştirme (özel ad korunur)
+        Livewire::test(FirmaEkipmanlari::class, ['firmaId' => $firma->id])
+            ->assertSee('Arşivle Eşleşmeyen Ekipmanlar (1)')
+            ->set('eslesmeyenFiltre', true)
+            ->assertSee('Depo 2 Özel Kaldırıcı')
+            ->assertDontSee('Atölye Torna 1')
+            ->call('kaydiArsivleEsle', $eslesmeyen->id, 'Forklift / Akülü & Dizel İstifleyici')
+            ->assertDontSee('Arşivle Eşleşmeyen Ekipmanlar');
+
+        $guncel = $eslesmeyen->fresh();
+        $this->assertSame('Depo 2 Özel Kaldırıcı', $guncel->ekipman_adi);
+        $this->assertSame('Forklift / Akülü & Dizel İstifleyici', $guncel->tip);
+        $this->assertTrue($guncel->katalogEslesmisMi());
+
+        // Tek kaynak: Risk, Günlük Kontrol, Talimat ve Afiş özel ad yerine katalog anahtarından bağlanır
+        $this->assertNotEmpty(\App\Support\GunlukEkipmanKontrolUretici::sayfalar($firma, $guncel->id));
+        $this->assertNotNull(\App\Support\EkipmanKatalogu::firmaTalimati($guncel));
+
+        $rd = \App\Models\RiskDegerlendirmesi::create([
+            'firma_id' => $firma->id,
+            'yontem' => 'fine_kinney',
+            'rapor_tarihi' => now(),
+        ]);
+        $rd->maddeler()->create([
+            'bolum' => 'Forklift operasyonları',
+            'tehlike' => 'Devrilme',
+            'olasilik' => 3,
+            'frekans' => 3,
+            'siddet' => 15,
+        ]);
+        $eksikAdlar = \App\Support\EkipmanRiskEslesme::eksikEkipmanlar($firma)->pluck('ekipman_adi')->all();
+        $this->assertNotContains('Depo 2 Özel Kaldırıcı', $eksikAdlar);
+
+        // PeriyodikKontrol ekranında da eşleşmeyenler filtresi + tek tıkla eşleştirme çalışır
+        $eslesmeyen2 = IsEkipmani::create([
+            'firma_id' => $firma->id,
+            'kategori' => 'basincli_kap',
+            'tip' => null,
+            'ekipman_adi' => 'Kazan Dairesi Basınç Ünitesi 1',
+            'aktif' => true,
+        ]);
+
+        Livewire::test(\App\Filament\Pages\PeriyodikKontrol::class)
+            ->set('firmaId', $firma->id)
+            ->assertSee('Arşivle Eşleşmeyen Ekipmanlar (1)')
+            ->set('eslesmeyenFiltre', true)
+            ->assertSee('Kazan Dairesi Basınç Ünitesi 1')
+            ->assertDontSee('Atölye Torna 1')
+            ->call('kaydiArsivleEsle', $eslesmeyen2->id, 'Hava Kompresörü ve Hava Tankı')
+            ->assertDontSee('Arşivle Eşleşmeyen Ekipmanlar');
+
+        $this->assertSame('Kazan Dairesi Basınç Ünitesi 1', $eslesmeyen2->fresh()->ekipman_adi);
+        $this->assertSame('Hava Kompresörü ve Hava Tankı', $eslesmeyen2->fresh()->tip);
+    }
 }
