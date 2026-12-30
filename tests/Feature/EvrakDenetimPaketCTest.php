@@ -67,7 +67,9 @@ class EvrakDenetimPaketCTest extends TestCase
 
         $kroki = AcilDurumKrokisi::create(['firma_id' => $firma->id, 'hazirlanma_tarihi' => now()->toDateString()]);
         $krokiHtml = view('pdf.acil-durum-krokisi', ['kroki' => $kroki, 'firma' => $firma])->render();
-        $this->assertStringContainsString('xmlns:xlink="http://www.w3.org/1999/xlink"', $krokiHtml);
+        // Kroki çizimi sayfaya base64 SVG görseli olarak gömülür; ad alanı görselin içinde aranır.
+        preg_match_all('#data:image/svg\+xml;base64,([A-Za-z0-9+/=]+)#', $krokiHtml, $svg);
+        $this->assertStringContainsString('xmlns:xlink="http://www.w3.org/1999/xlink"', implode('', array_map('base64_decode', $svg[1])));
         $this->assertStringContainsString('112 Tek Acil Çağrı Merkezi', $krokiHtml);
 
         $secim = CalisanTemsilcisiSecimi::create([

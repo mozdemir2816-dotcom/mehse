@@ -368,7 +368,7 @@ class EkipmanKatalogTest extends TestCase
         $this->assertSame('CNC MAKİNESİ GÜVENLİ ÇALIŞMA TALİMATI', $talimat->baslik);
         $this->assertSame('İSG-TLM-CNC-01', $talimat->dokuman_no);
         $this->assertTrue($talimat->bolumluMu());
-        $this->assertSame(['AMAÇ VE KAPSAM', 'KİŞİSEL KORUYUCU DONANIMLAR (KKD)', 'ÇALIŞMA ÖNCESİ ALINACAK GÜVENLİK ÖNLEMLERİ', 'ÇALIŞMA SIRASINDA UYULACAK KURALLAR', 'ÇALIŞMA SONRASI VE BAKIM'], array_column($talimat->bolumler, 'baslik'));
+        $this->assertSame(['AMAÇ VE KAPSAM', 'KİŞİSEL KORUYUCU DONANIMLAR (KKD)', 'ÇALIŞMA ÖNCESİ ALINACAK GÜVENLİK ÖNLEMLERİ', 'ÇALIŞMA SIRASINDA UYULACAK KURALLAR', 'ÇALIŞMA SONRASI VE BAKIM', 'ARIZA VEYA KAZA OLURSA'], array_column($talimat->bolumler, 'baslik'));
         $this->assertSame([], EkipmanKatalogu::eksikTalimatlar($this->firma));
 
         // Talimatı olmayan ekipman (satıh taşlama) talimat oluşturmaz.

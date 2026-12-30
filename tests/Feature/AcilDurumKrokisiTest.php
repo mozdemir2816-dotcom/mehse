@@ -475,4 +475,273 @@ class AcilDurumKrokisiTest extends TestCase
             ->assertDontSee('Yabancı')
             ->call('portfoyExcel')->assertFileDownloaded('acil-durum-hazirligi.xlsx');
     }
+
+    // ---------- ISO 7010 & TS ISO 23601 SVG Sembol Kütüphanesi ----------
+
+    public function test_tum_iso7010_ve_plan_svg_dosyalari_gecerli_xml_ve_yereldir(): void
+    {
+        $kodlar = \App\Support\KrokiSembolKutuphanesi::KODLAR;
+        $this->assertCount(62, $kodlar);
+
+        foreach ($kodlar as $kod) {
+            $yol = \App\Support\KrokiSembolKutuphanesi::dosyaYolu($kod);
+            $this->assertNotNull($yol, "Eksik SVG dosyası: {$kod}");
+            $this->assertFileExists($yol);
+
+            $icerik = \App\Support\KrokiSembolKutuphanesi::svgIcerik($kod);
+            $this->assertNotNull($icerik);
+            $this->assertStringNotContainsString('http://upload.', $icerik);
+            $this->assertStringNotContainsString('https://', $icerik);
+            $this->assertStringContainsString('viewBox=', $icerik);
+
+            $dom = new \DOMDocument;
+            $this->assertTrue(@$dom->loadXML($icerik), "Geçersiz SVG XML: {$kod}");
+            $this->assertSame('svg', strtolower($dom->documentElement->localName));
+
+            $uri = \App\Support\KrokiSembolKutuphanesi::dataUri($kod);
+            $this->assertStringStartsWith('data:image/svg+xml;base64,', (string) $uri);
+        }
+    }
+
+    public function test_yeni_iso7010_sembolleri_dort_kategoriden_kaydedilir_geri_yuklenir_ve_svg_pdf_uretir(): void
+    {
+        Storage::fake('public');
+        $firma = Firma::factory()->for($this->uzman)->create(['unvan' => 'ISO Kroki AŞ']);
+
+        $semboller = [
+            ['tip' => 'E001', 'x' => 120, 'y' => 180, 'r' => 0, 's' => 1.2, 'etiket' => 'Çıkış 1'],
+            ['tip' => 'E007', 'x' => 1180, 'y' => 820, 'r' => 0, 's' => 1.5, 'etiket' => 'Toplanma'],
+            ['tip' => 'E003', 'x' => 300, 'y' => 240, 'r' => 0, 's' => 1.0, 'etiket' => null],
+            ['tip' => 'F001', 'x' => 420, 'y' => 260, 'r' => 0, 's' => 1.1, 'etiket' => 'YSC-1'],
+            ['tip' => 'F005', 'x' => 500, 'y' => 260, 'r' => 0, 's' => 1.0, 'etiket' => null],
+            ['tip' => 'W012', 'x' => 620, 'y' => 320, 'r' => 0, 's' => 1.0, 'etiket' => 'Ana Pano'],
+            ['tip' => 'W029', 'x' => 700, 'y' => 320, 'r' => 0, 's' => 1.0, 'etiket' => null],
+            ['tip' => 'PLAN_YOU_ARE_HERE', 'x' => 360, 'y' => 460, 'r' => 0, 's' => 1.3, 'etiket' => null],
+            ['tip' => 'PLAN_ARROW', 'x' => 260, 'y' => 460, 'r' => 90, 's' => 1.4, 'etiket' => null],
+            ['tip' => 'PLAN_GAS_VALVE', 'x' => 840, 'y' => 180, 'r' => 45, 's' => 1.0, 'etiket' => 'Gaz'],
+            ['tip' => 'PLAN_WATER_VALVE', 'x' => 900, 'y' => 180, 'r' => 0, 's' => 1.0, 'etiket' => null],
+            ['tip' => 'PLAN_ELECTRIC_MAIN', 'x' => 960, 'y' => 180, 'r' => 0, 's' => 1.0, 'etiket' => null],
+        ];
+
+        Livewire::test(KrokiSayfasi::class)
+            ->set('firmaId', $firma->id)
+            ->call('kaydet', [
+                'duvarlar' => [['x1' => 80, 'y1' => 80, 'x2' => 1000, 'y2' => 80]],
+                'semboller' => $semboller,
+                'ogeler' => ['odalar' => [], 'yollar' => [], 'metinler' => []],
+                'antet' => ['baslik' => 'ZEMİN KAT TAHLİYE KROKİSİ'],
+            ], null)
+            ->assertNotified('Kroki kaydedildi');
+
+        $kroki = AcilDurumKrokisi::where('firma_id', $firma->id)->sole()->fresh();
+        $editor = $kroki->editorVerisi();
+
+        $this->assertCount(count($semboller), $editor['semboller']);
+        $ok = collect($editor['semboller'])->firstWhere('tip', 'PLAN_ARROW');
+        $this->assertEquals(260, $ok['x']);
+        $this->assertEquals(460, $ok['y']);
+        $this->assertSame(90, $ok['r']);
+        $this->assertEquals(1.4, $ok['s']);
+
+        // Zorunlu yönetmelik unsurları yeni ISO kodlarıyla tamamlanır
+        $this->assertSame([], $kroki->eksikZorunluUnsurlar());
+
+        // Otomatik lejant yalnızca kullanılan sembolleri ve yerel SVG data URI'larını döndürür
+        $lejant = collect($kroki->lejant())->keyBy('tip');
+        $this->assertCount(count($semboller), $lejant);
+        $this->assertArrayNotHasKey('E013', $lejant->all());
+        $this->assertSame('F001', $lejant['F001']['svg_kod']);
+        $this->assertStringStartsWith('data:image/svg+xml;base64,', (string) $lejant['F001']['svg_data_uri']);
+
+        // Vektör SVG çıktısı geçerli XML'dir ve gömülü ISO 7010 renklerini/etiketlerini içerir
+        $svg = AcilDurumKrokisiUretici::svgIcerigi($kroki, 'A3');
+        $dom = new \DOMDocument;
+        $this->assertTrue(@$dom->loadXML($svg), 'Üretilen vektör SVG geçerli XML olmalı');
+        $this->assertStringContainsString('#008B45', $svg);
+        $this->assertStringContainsString('#B52221', $svg);
+        $this->assertStringContainsString('#F7C600', $svg);
+        $this->assertStringContainsString('Yangın Söndürme Cihazı (YSC)', $svg);
+
+        // DomPDF çıktısı SVG fallback modunda da sorunsuz üretilir
+        $yanit = AcilDurumKrokisiUretici::pdf($kroki);
+        ob_start();
+        $yanit->sendContent();
+        $this->assertStringStartsWith('%PDF', ob_get_clean());
+    }
+
+    public function test_eski_kroki_kayitlari_yeni_iso7010_svg_kutuphanesine_geriye_donuk_uyumludur(): void
+    {
+        $firma = Firma::factory()->for($this->uzman)->create();
+        $kroki = AcilDurumKrokisi::firmaIcin($firma);
+        $kroki->update([
+            'semboller' => [
+                ['tip' => 'cikis', 'x' => 100, 'y' => 100, 'r' => 0, 's' => 1],
+                ['tip' => 'sondurucu', 'x' => 200, 'y' => 100, 'r' => 0, 's' => 1],
+                ['tip' => 'toplanma', 'x' => 300, 'y' => 100, 'r' => 0, 's' => 1],
+                ['tip' => 'ilkyardim', 'x' => 400, 'y' => 100, 'r' => 0, 's' => 1],
+                ['tip' => 'elektrik_pano', 'x' => 500, 'y' => 100, 'r' => 0, 's' => 1],
+                ['tip' => 'gaz_vana', 'x' => 600, 'y' => 100, 'r' => 0, 's' => 1],
+                ['tip' => 'buradasiniz', 'x' => 700, 'y' => 100, 'r' => 0, 's' => 1],
+            ],
+        ]);
+
+        $lejant = collect($kroki->fresh()->lejant())->keyBy('tip');
+        $this->assertSame('E002', $lejant['cikis']['svg_kod']);
+        $this->assertSame('F001', $lejant['sondurucu']['svg_kod']);
+        $this->assertSame('E007', $lejant['toplanma']['svg_kod']);
+        $this->assertSame('E003', $lejant['ilkyardim']['svg_kod']);
+        $this->assertSame('PLAN_ELECTRIC_MAIN', $lejant['elektrik_pano']['svg_kod']);
+        $this->assertSame('PLAN_GAS_VALVE', $lejant['gaz_vana']['svg_kod']);
+        $this->assertSame('PLAN_YOU_ARE_HERE', $lejant['buradasiniz']['svg_kod']);
+
+        // Klasik editör 4 standart kategori sekmesini ve yerel SVG URL'lerini ayarlarda taşır
+        $this->get(KrokiSayfasi::getUrl(['firma' => $firma->id, 'editor' => 'klasik']))->assertOk()
+            ->assertSee('krokiEditoru', false);
+        $ayar = Livewire::test(KrokiSayfasi::class)->set('firmaId', $firma->id)->instance()->editorAyar();
+        $this->assertSame([
+            'kacis' => 'Kaçış & İlk Yardım',
+            'yangin' => 'Yangın',
+            'tehlike' => 'Tehlike',
+            'bina' => 'Bina & Yönlendirme',
+        ], $ayar['palet_kategorileri']);
+        $this->assertCount(62, $ayar['svgler']);
+        $this->assertCount(62, $ayar['svg_urller']);
+        $this->assertStringContainsString('assets/kroki-sembolleri/F001.svg', $ayar['svg_urller']['F001']);
+        $this->assertStringContainsString('assets/kroki-sembolleri/PLAN_HYDRANT.svg', $ayar['svg_urller']['PLAN_HYDRANT']);
+        $this->assertStringContainsString('assets/kroki-sembolleri/P020.svg', $ayar['svg_urller']['P020']);
+
+        // 3B editör iframe HTML'i 4 standart kategori sekmesini ve yerel SVG kütüphanesini içerir
+        $this->get(KrokiSayfasi::getUrl(['firma' => $firma->id, 'editor' => '3b']))->assertOk()
+            ->assertSee('__MEHSE_SVGS', false);
+        $html3b = Livewire::test(KrokiSayfasi::class)->set('firmaId', $firma->id)->instance()->editor3bHtml();
+        foreach (['Kaçış &amp; İlk Yardım', 'Yangın', 'Tehlike', 'Bina &amp; Yönlendirme', '__MEHSE_SVGS', '__MEHSE_BASLANGIC', 'PLAN_YOU_ARE_HERE', 'PLAN_ELECTRIC_MAIN', 'Yangın Müdahale Ekipmanı', 'LEJANT – İŞARETLER (TS EN ISO 7010 · TS ISO 23601)'] as $parca) {
+            $this->assertStringContainsString($parca, $html3b);
+        }
+        $this->assertStringNotContainsString('Lejand', $html3b);
+
+        // Eski 2B cikis_sag acil çıkış unsurunu sağlar; makine anahtarlarında ham kod basılmaz
+        $kroki->update([
+            'semboller' => [
+                ['tip' => 'cikis_sag', 'x' => 10, 'y' => 10],
+                ['tip' => 'kompresor', 'x' => 20, 'y' => 20],
+            ],
+        ]);
+        $this->assertTrue($kroki->fresh()->yonetmelikKontrolu()['cikis']['var']);
+        $komp = collect($kroki->fresh()->lejant())->firstWhere('tip', 'kompresor');
+        $this->assertNull($komp['kod']);
+        $this->assertSame('Kompresör', $komp['ad']);
+
+        // Eski 3B DR/DD yön okları lejantta PLAN_ARROW altında tek satırda birleşir; W014/W017 Türkçe etiketlidir
+        $kroki3b = AcilDurumKrokisi::firmaIcin(Firma::factory()->for($this->uzman)->create());
+        $kroki3b->update([
+            'kroki3b' => [
+                'S' => [
+                    ['t' => 's', 'k' => 'DR', 'x' => 1, 'y' => 1],
+                    ['t' => 's', 'k' => 'DD', 'x' => 2, 'y' => 1],
+                    ['t' => 's', 'k' => 'DD', 'x' => 3, 'y' => 1],
+                    ['t' => 's', 'k' => 'W014', 'x' => 4, 'y' => 1],
+                    ['t' => 's', 'k' => 'W017', 'x' => 5, 'y' => 1],
+                ],
+                'G' => ['w' => 24, 'h' => 16, 'cell' => 2.5],
+                'I' => [],
+            ],
+        ]);
+        $lej3 = collect($kroki3b->fresh()->lejant())->keyBy('tip');
+        $this->assertSame(3, $lej3['PLAN_ARROW']['adet']);
+        $this->assertArrayNotHasKey('DR', $lej3->all());
+        $this->assertArrayNotHasKey('DD', $lej3->all());
+        $this->assertSame('Forklift / Endüstriyel Araç Güzergâhı', $lej3['W014']['ad']);
+        $this->assertSame('Sıcak Yüzey', $lej3['W017']['ad']);
+    }
+
+    public function test_canli_mobil_qr_goruntuleyici_hmac_dogrular_ve_guncel_ekipleri_gosterir(): void
+    {
+        $firma = Firma::factory()->for($this->uzman)->create(['unvan' => 'QR Test AŞ', 'aktif' => true]);
+        \App\Support\AcilEkipDurumu::temelEkipleriOlustur($firma);
+        $sondurme = \App\Models\AcilEkip::where('firma_id', $firma->id)->where('tur', 'sondurme')->first();
+        $sondurme->uyeler()->create(['ad_soyad' => 'Ahmet Yılmaz', 'lider' => true, 'telefon' => '0532 111 22 33']);
+        AcilDurumPlani::create(['firma_id' => $firma->id, 'toplanma_yeri' => 'Kuzey Otopark Alanı']);
+
+        $kroki = AcilDurumKrokisi::firmaIcin($firma);
+        $kroki->update([
+            'semboller' => [
+                ['tip' => 'PLAN_HYDRANT', 'x' => 100, 'y' => 100],
+                ['tip' => 'P020', 'x' => 200, 'y' => 100],
+            ],
+        ]);
+
+        // Geçerli imza ile giriş yapmadan açılır
+        auth()->logout();
+        $this->get($kroki->qrUrl())->assertOk()
+            ->assertSee('QR Test AŞ')
+            ->assertSee('Kuzey Otopark Alanı')
+            ->assertSee('Ahmet Yılmaz')
+            ->assertSee('0532 111 22 33')
+            ->assertSee('Yangın Hidrantı')
+            ->assertSee('Emergency');
+
+        // Hatalı imza 404 döner (IDOR koruması)
+        $this->get('/kroki/'.$kroki->id.'/'.str_repeat('0', 24))->assertNotFound();
+
+        // Pasif firmada 404 döner
+        $firma->update(['aktif' => false]);
+        $this->get($kroki->qrUrl())->assertNotFound();
+    }
+
+    public function test_a3_cift_dilli_dondurulmus_qrli_pdf_ve_yeni_editor_ozellikleri(): void
+    {
+        Storage::fake('public');
+        $firma = Firma::factory()->for($this->uzman)->create(['unvan' => 'A3 Tahliye AŞ', 'tehlike_sinifi' => 'Çok Tehlikeli']);
+        $kroki = AcilDurumKrokisi::firmaIcin($firma);
+        $kroki->update([
+            'semboller' => [
+                ['tip' => 'E001', 'x' => 120, 'y' => 120],
+                ['tip' => 'E007', 'x' => 900, 'y' => 800],
+                ['tip' => 'E010', 'x' => 300, 'y' => 200],
+                ['tip' => 'PLAN_HYDRANT', 'x' => 450, 'y' => 200],
+                ['tip' => 'PLAN_SPRINKLER', 'x' => 550, 'y' => 200],
+                ['tip' => 'W002', 'x' => 650, 'y' => 200],
+                ['tip' => 'P020', 'x' => 750, 'y' => 200],
+                ['tip' => 'PLAN_ELECTRIC_MAIN', 'x' => 850, 'y' => 200],
+                ['tip' => 'PLAN_ARROW', 'x' => 200, 'y' => 300],
+            ],
+            'antet' => ['surum' => 2, 'baslik' => 'ÜRETİM KATI', 'kuzey_aci' => 45, 'px_per_m' => 25.5],
+        ]);
+
+        // Yeni semboller yönetmelik kontrolünü sağlar (E010 ilk yardım, PLAN_HYDRANT söndürme)
+        $this->assertSame([], $kroki->fresh()->eksikZorunluUnsurlar());
+        $this->assertSame(2, $kroki->fresh()->gecerlilikYili());
+
+        // Çift dilli + 90° döndürülmüş + QR'lı A3 HTML ve PDF üretimi
+        $html = view('pdf.acil-durum-krokisi', [
+            'kroki' => $kroki->fresh(),
+            'firma' => $firma,
+            'boyut' => 'a3',
+            'aci' => 90,
+            'ciftDilli' => true,
+            'qrGoster' => true,
+        ])->render();
+        $this->assertStringContainsString('EMERGENCY AND FIRE EVACUATION PLAN', $html);
+        $this->assertStringContainsString('Fire Hydrant', $html);
+        $this->assertStringContainsString('Yön:</strong> 90°', $html);
+        $this->assertStringContainsString('CANLI EKİP / LIVE', $html);
+        $this->assertStringContainsString('Paraf:', $html);
+
+        $yanit = AcilDurumKrokisiUretici::pdf($kroki->fresh(), [
+            'boyut' => 'a3',
+            'aci' => 180,
+            'cift_dilli' => true,
+            'qr_goster' => true,
+        ]);
+        $this->assertInstanceOf(StreamedResponse::class, $yanit);
+        ob_start();
+        $yanit->sendContent();
+        $this->assertStringStartsWith('%PDF', ob_get_clean());
+
+        // 3B editörde 7 sektör şablonu, tahliye animasyonu ve kuzey oku bulunur
+        $html3b = Livewire::test(KrokiSayfasi::class)->set('firmaId', $firma->id)->instance()->editor3bHtml();
+        foreach (['Tahliyeyi izle', 'Hazır sektör şablonları (7 şablon)', 'Fabrika / Şantiye Vaziyet Planı', 'PLAN_HYDRANT', 'P020', 'Kuzey yönü'] as $parca) {
+            $this->assertStringContainsString($parca, $html3b);
+        }
+    }
 }

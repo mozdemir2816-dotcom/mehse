@@ -97,6 +97,8 @@ class TabelaPaketTest extends TestCase
             'emredici' => '<circle cx="50" cy="50" r="44" fill="#005AA9"/>',
             'acil' => 'fill="#008851"',
             'yangin' => '<rect x="6" y="6" width="88" height="88" rx="8" fill="#D02C2F"/>',
+            'ghs' => '<polygon points="50,6 94,50 50,94 6,50" fill="#ffffff" stroke="#D02C2F" stroke-width="7"',
+            'adr' => '<polygon points="50,6 94,50 50,94 6,50"',
         ];
 
         foreach (\App\Support\TabelaPiktogramlari::tum() as $anahtar => $p) {

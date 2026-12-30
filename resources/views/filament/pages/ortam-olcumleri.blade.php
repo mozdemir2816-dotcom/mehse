@@ -137,7 +137,9 @@
                                         <div style="font-weight:600">{{ $s['parametre'] }}</div>
                                         <div style="color:rgb(107 114 128);font-size:.75rem">{{ $s['grup'] }}</div>
                                     </td>
-                                    <td style="padding:.4rem"><input type="text" wire:model.blur="satirlar.{{ $i }}.bolge" style="{{ $girdi }}"></td>
+                                    <td style="padding:.4rem"><input type="text" wire:model.blur="satirlar.{{ $i }}.bolge" aria-label="Bölge / ölçüm noktası" style="{{ $girdi }}">
+                                        <input type="text" wire:model.blur="satirlar.{{ $i }}.calisan_ad" placeholder="Kişi (kişisel ölçüm)" aria-label="Ölçüm yapılan kişi" style="{{ $girdi }};margin-top:.2rem">
+                                    </td>
                                     <td style="padding:.4rem"><input type="number" min="1" wire:model.blur="satirlar.{{ $i }}.periyot_ay" style="{{ $girdi }}"></td>
                                     <td style="padding:.4rem"><input type="date" wire:model.blur="satirlar.{{ $i }}.olcum_tarihi" style="{{ $girdi }}"></td>
                                     <td style="padding:.4rem">
@@ -163,6 +165,7 @@
                                             <input type="text" wire:model.blur="satirlar.{{ $i }}.sinir_deger" placeholder="Sınır" style="{{ $girdi }}">
                                         </div>
                                         <input type="text" wire:model.blur="satirlar.{{ $i }}.birim" placeholder="Birim (dB(A), mg/m³ ...)" style="{{ $girdi }};margin-top:.2rem">
+                                        <input type="text" wire:model.blur="satirlar.{{ $i }}.belirsizlik" placeholder="Belirsizlik (±)" aria-label="Ölçüm belirsizliği" style="{{ $girdi }};margin-top:.2rem">
                                     </td>
                                     <td style="padding:.4rem">
                                         <select wire:model.blur="satirlar.{{ $i }}.sonuc" style="{{ $girdi }}">
@@ -170,6 +173,15 @@
                                                 <option value="{{ $anahtar }}">{{ $etiket }}</option>
                                             @endforeach
                                         </select>
+                                        @php
+                                            $gurultu = \App\Models\OrtamOlcumu::gurultuMu($s['birim'] ?? null, $s['parametre'] ?? null)
+                                                && ! str_contains(mb_strtolower((string) ($s['birim'] ?? ''), 'UTF-8'), 'db(c)')
+                                                    ? \App\Models\OrtamOlcumu::gurultuEylemSeviyesi($s['olculen_deger'] ?? null)
+                                                    : null;
+                                        @endphp
+                                        @if ($gurultu && $gurultu['kod'] !== 'uygun')
+                                            <div style="font-size:.72rem;margin-top:.25rem" title="{{ $gurultu['aksiyon'] }}">{{ $gurultu['etiket'] }}</div>
+                                        @endif
                                     </td>
                                     <td style="padding:.4rem">
                                         <input type="date" wire:model.blur="satirlar.{{ $i }}.sonraki_olcum_tarihi" style="{{ $girdi }}">

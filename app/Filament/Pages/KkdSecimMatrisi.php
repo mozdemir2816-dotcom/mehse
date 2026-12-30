@@ -5,7 +5,9 @@ namespace App\Filament\Pages;
 use App\Filament\Concerns\SinirliErisim;
 use App\Models\Firma;
 use App\Models\KkdMatrisi;
+use App\Support\JsaRamsMotoru;
 use App\Support\KkdMatrisiUretici;
+use App\Support\KkdSecimMotoru;
 use App\Support\KomutaFirma;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -54,8 +56,25 @@ class KkdSecimMatrisi extends Page
     /** Bu firma için geçerli faaliyet bölümleri (referans paneli filtresi); boş = tümü. */
     public array $gecerliBolumler = [];
 
+    // Tehlike Bazlı KKD Sihirbazı + Etiket Okuyucu (Label Decoder)
+    public bool $sihirbazAcik = false;
+
+    public string $sihirbazSekme = 'tehlikeler'; // tehlikeler | donanim | etiket
+
+    public string $sihirbazIsAdi = '';
+
+    /** @var array<int, string> */
+    public array $seciliTehlikeler = [];
+
+    /** @var array<string, mixed> */
+    public array $sihirbazParametreler = [];
+
+    public string $etiketKodu = '';
+
     public function mount(): void
     {
+        $this->sihirbazParametreler = KkdSecimMotoru::varsayilanParametreler();
+
         if ($firmaId = request()->integer('firma') ?: KomutaFirma::baslangic($this->firmalar)) {
             $this->firmaId = $firmaId;
             $this->updatedFirmaId();
@@ -134,6 +153,113 @@ class KkdSecimMatrisi extends Page
     public function standartRehberi(): array
     {
         return config('kkd_teknik_standartlar.standart_rehberi', []);
+    }
+
+    /** Tehlike Sihirbazı canlı KKD + EN/ISO + CE Kategori + Uyumluluk sonucu. */
+    #[Computed]
+    public function sihirbazSonucu(): array
+    {
+        return KkdSecimMotoru::hesapla($this->seciliTehlikeler, $this->sihirbazParametreler);
+    }
+
+    /** Sihirbazda seçilen tehlikelere göre canlı çalışan SVG silüeti. */
+    #[Computed]
+    public function sihirbazCalisanSvg(): string
+    {
+        return JsaRamsMotoru::kkdCalisanSvg($this->sihirbazSonucu['svg_kkdler']);
+    }
+
+    /** Canlı KKD Etiket Okuyucu çözümleme sonucu. */
+    #[Computed]
+    public function etiketSonucu(): array
+    {
+        return KkdSecimMotoru::etiketOku($this->etiketKodu);
+    }
+
+    /** Mevcut KKD Matrisi satırları için otomatik Birlikte Kullanım uyarıları. */
+    #[Computed]
+    public function matrisUyumlulukUyarilari(): array
+    {
+        return KkdSecimMotoru::matrisUyumlulukNotlari($this->satirlar);
+    }
+
+    public function hazirIsYukle(string $kod): void
+    {
+        $is = KkdSecimMotoru::HAZIR_ISLER[$kod] ?? null;
+        if (! $is) {
+            return;
+        }
+
+        $this->sihirbazIsAdi = $is['ad'];
+        $this->seciliTehlikeler = $is['tehlikeler'];
+        $this->sihirbazParametreler = array_merge(KkdSecimMotoru::varsayilanParametreler(), $is['parametreler']);
+        $this->sihirbazAcik = true;
+        $this->sihirbazSekme = 'donanim';
+        unset($this->sihirbazSonucu, $this->sihirbazCalisanSvg);
+    }
+
+    public function tehlikeToggle(string $kod): void
+    {
+        if (in_array($kod, $this->seciliTehlikeler, true)) {
+            $this->seciliTehlikeler = array_values(array_diff($this->seciliTehlikeler, [$kod]));
+        } else {
+            $this->seciliTehlikeler[] = $kod;
+            $this->seciliTehlikeler = array_values(array_unique($this->seciliTehlikeler));
+        }
+        unset($this->sihirbazSonucu, $this->sihirbazCalisanSvg);
+    }
+
+    public function sihirbaziSifirla(): void
+    {
+        $this->sihirbazIsAdi = '';
+        $this->seciliTehlikeler = [];
+        $this->sihirbazParametreler = KkdSecimMotoru::varsayilanParametreler();
+        $this->sihirbazSekme = 'tehlikeler';
+        unset($this->sihirbazSonucu, $this->sihirbazCalisanSvg);
+    }
+
+    public function etiketOrnekYukle(string $kod): void
+    {
+        $this->etiketKodu = $kod;
+        $this->sihirbazAcik = true;
+        $this->sihirbazSekme = 'etiket';
+        unset($this->etiketSonucu);
+    }
+
+    /** Tehlike Sihirbazının hesapladığı KKD ve EN standart kodlarını doğrudan KKD Seçim Matrisine iş kalemi satırı olarak aktarır. */
+    public function sihirbazdanMatriseAktar(): void
+    {
+        if (! $this->firma) {
+            Notification::make()->title('Önce bir firma seçin')->danger()->send();
+
+            return;
+        }
+
+        $sonuc = $this->sihirbazSonucu;
+        if (empty($sonuc['donanimlar'])) {
+            Notification::make()->title('Önce en az bir tehlike veya hazır iş seçin')->warning()->send();
+
+            return;
+        }
+
+        $ad = trim($this->sihirbazIsAdi) !== '' ? trim($this->sihirbazIsAdi) : 'Sihirbaz İşi #'.(count($this->satirlar) + 1);
+        $satir = $sonuc['matris_satiri'];
+        $satir['is_kalemi'] = $ad;
+
+        $mevcutIdx = collect($this->satirlar)->search(fn (array $s) => ($s['is_kalemi'] ?? '') === $ad);
+        if ($mevcutIdx !== false) {
+            $this->satirlar[$mevcutIdx] = $satir;
+        } else {
+            $this->satirlar[] = $satir;
+        }
+
+        $this->kaydet(sessiz: true);
+
+        Notification::make()
+            ->title("\"{$ad}\" KKD Matrisine aktarıldı")
+            ->body(count($sonuc['donanimlar']).' zorunlu KKD ve EN/ISO standart kodu matris satırına kaydedildi.')
+            ->success()
+            ->send();
     }
 
     public function bolumToggle(string $bolum): void
@@ -253,6 +379,12 @@ class KkdSecimMatrisi extends Page
     protected function getHeaderActions(): array
     {
         return [
+            Action::make('sihirbaz')
+                ->label('🧪 Tehlike Sihirbazı & Etiket Okuyucu')
+                ->color('warning')
+                ->visible(fn () => $this->firma !== null)
+                ->action(fn () => $this->sihirbazAcik = ! $this->sihirbazAcik),
+
             Action::make('kaydet')
                 ->label('Kaydet')
                 ->icon('heroicon-o-check')
@@ -278,6 +410,28 @@ class KkdSecimMatrisi extends Page
 
                         return null;
                     }
+                }),
+
+            Action::make('word')
+                ->label('Word (.docx)')
+                ->icon('heroicon-o-document-text')
+                ->color('info')
+                ->visible(fn () => filled($this->satirlar))
+                ->action(function () {
+                    $this->kaydet(sessiz: true);
+
+                    return KkdMatrisiUretici::word($this->matris());
+                }),
+
+            Action::make('excel')
+                ->label('Excel (.xlsx)')
+                ->icon('heroicon-o-table-cells')
+                ->color('success')
+                ->visible(fn () => filled($this->satirlar))
+                ->action(function () {
+                    $this->kaydet(sessiz: true);
+
+                    return KkdMatrisiUretici::excel($this->matris());
                 }),
         ];
     }

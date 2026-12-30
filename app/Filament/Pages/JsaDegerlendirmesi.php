@@ -7,6 +7,7 @@ use App\Models\Firma;
 use App\Models\JsaSablonu;
 use App\Models\TehlikeKategorisi;
 use App\Support\JsaExcelOkuyucu;
+use App\Support\JsaRamsMotoru;
 use App\Support\JsaUretici;
 use App\Support\JsaWordUretici;
 use App\Support\KomutaFirma;
@@ -64,6 +65,18 @@ class JsaDegerlendirmesi extends Page
     /** @var array<int, string> toplu çıktı için işaretlenen JSA id'leri */
     public array $secili = [];
 
+    // Web İçi RAMS (İş Yapım Metodu + JSA) Editörü
+    public bool $editorAcik = false;
+
+    public ?int $duzenlenenSablonId = null;
+
+    public string $editorSekme = 'is'; // is | adimlar | donanim | belge
+
+    public string $belgeTuru = 'ikisi'; // ikisi | metot | jsa
+
+    /** @var array<string, mixed> */
+    public array $form = [];
+
     public function mount(): void
     {
         if (! $this->firmaId && ($firmaId = KomutaFirma::baslangic($this->firmalar))) {
@@ -74,7 +87,7 @@ class JsaDegerlendirmesi extends Page
     public function updatedFirmaId(): void
     {
         KomutaFirma::sec($this->firmaId);
-        unset($this->firma, $this->yuksekRiskliIsler, $this->onerilenSablonIdleri);
+        unset($this->firma, $this->yuksekRiskliIsler, $this->onerilenSablonIdleri, $this->firmaCalisanlari);
     }
 
     /*
@@ -176,24 +189,416 @@ class JsaDegerlendirmesi extends Page
             ->values();
     }
 
+    /** 10 hazır sektörel RAMS / JSA şablonu. */
+    #[Computed]
+    public function hazirSablonlar(): array
+    {
+        return JsaRamsMotoru::hazirSablonlar();
+    }
+
+    /** Seçili KKD'lere göre canlı çalışan SVG silüeti. */
+    #[Computed]
+    public function kkdCalisanSvg(): string
+    {
+        return JsaRamsMotoru::kkdCalisanSvg((array) ($this->form['kkd'] ?? []));
+    }
+
+    /** Seçili firmanın çalışan listesi ("Okudum, Anladım" tebliğ tablosu için). */
+    #[Computed]
+    public function firmaCalisanlari(): Collection
+    {
+        return $this->firma?->calisanlar()->orderBy('ad_soyad')->get(['id', 'ad_soyad', 'gorev']) ?? collect();
+    }
+
+    /** Editördeki kalıntı riski yüksek (≥15) kalan adım sayısı. */
+    #[Computed]
+    public function editorYuksekKalintiSayisi(): int
+    {
+        return collect($this->form['adimlar'] ?? [])->filter(function (array $a): bool {
+            $k = JsaRamsMotoru::riskHesapla((int) ($a['kal_o'] ?? 0) ?: null, (int) ($a['kal_s'] ?? 0) ?: null);
+
+            return $k['baslanamaz'];
+        })->count();
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Web İçi RAMS (İş Yapım Metodu + JSA) Editörü
+    |--------------------------------------------------------------------------
+    */
+
+    public function yeniRamsBaslat(): void
+    {
+        $this->duzenlenenSablonId = null;
+        $this->editorSekme = 'is';
+        $this->editorAcik = true;
+        $this->form = [
+            'baslik' => '',
+            'dokuman_ref' => 'RAMS-'.now()->format('Y').'-01',
+            'revizyon' => '00',
+            'belge_tarihi' => now()->format('d.m.Y'),
+            'kapsam' => '',
+            'yer' => '',
+            'sorumlu' => $this->firma?->isveren_vekili ?: ($this->firma?->isveren_ad ?: ''),
+            'ekip_sayisi' => '2',
+            'belge_turu' => $this->belgeTuru,
+            'kkd' => ['baret', 'eldiven', 'is_ayakkabisi'],
+            'izinler' => [],
+            'ekipman' => '',
+            'acil_durum' => 'Acil durumda çalışma derhâl durdurulur, enerji kesilir, 112 ve işyeri acil durum ekibine haber verilir.',
+            'ekip_uyeleri_metin' => '',
+            'notlar_metin' => '',
+            'adimlar' => [
+                [
+                    'is_adimi' => 'İş öncesi alan kontrolü ve izin onayı',
+                    'nasil_yapilir' => '',
+                    'tehlikeler' => '',
+                    'sonuclar' => '',
+                    'bas_o' => 3,
+                    'bas_s' => 4,
+                    'kontrol_tedbirleri' => '',
+                    'kal_o' => 1,
+                    'kal_s' => 4,
+                    'sorumlu' => 'Saha Sorumlusu',
+                ],
+            ],
+        ];
+    }
+
+    public function hazirSablonYukle(string $anahtar, bool $direktKaydet = false): void
+    {
+        $s = JsaRamsMotoru::hazirSablonlar()[$anahtar] ?? null;
+        if (! $s) {
+            return;
+        }
+
+        $this->duzenlenenSablonId = null;
+        $this->editorSekme = 'is';
+        $this->editorAcik = ! $direktKaydet;
+        $this->form = [
+            'baslik' => $s['baslik'],
+            'dokuman_ref' => $s['kod'],
+            'revizyon' => '00',
+            'belge_tarihi' => now()->format('d.m.Y'),
+            'kapsam' => $s['kapsam'],
+            'yer' => $s['yer'],
+            'sorumlu' => $this->firma?->isveren_vekili ?: ($this->firma?->isveren_ad ?: 'Saha Sorumlusu'),
+            'ekip_sayisi' => $s['ekip_sayisi'],
+            'belge_turu' => 'ikisi',
+            'kkd' => $s['kkd'],
+            'izinler' => $s['izinler'],
+            'ekipman' => $s['ekipman'],
+            'acil_durum' => $s['acil_durum'],
+            'ekip_uyeleri_metin' => '',
+            'notlar_metin' => 'Bu İş Yapım Metodu ve JSA işe başlamadan önce tüm ekibe tebliğ edilmelidir.',
+            'adimlar' => $s['adimlar'],
+        ];
+
+        if ($direktKaydet) {
+            $this->ramsKaydet();
+        } else {
+            Notification::make()
+                ->title("Hazır şablon editöre yüklendi: {$s['baslik']}")
+                ->body('Adımları, 5×5 risk puanlarını ve KKD seçimini özelleştirip kaydedebilirsiniz.')
+                ->success()
+                ->send();
+        }
+    }
+
+    public function sablonDuzenle(int $id): void
+    {
+        $sablon = JsaSablonu::sahip((int) Filament::auth()->id())->find($id);
+        if (! $sablon) {
+            return;
+        }
+
+        $rams = $sablon->ramsMeta();
+        $adimlar = collect($sablon->adimlar ?? [])->map(function (array $a): array {
+            $varsayilanO = match (JsaSablonu::riskRengi($a['baslangic_risk'] ?? null)) {
+                'kritik', 'yuksek' => 4, 'orta' => 3, 'dusuk' => 1, default => 3,
+            };
+            $varsayilanKO = match (JsaSablonu::riskRengi($a['kalinti_risk'] ?? null)) {
+                'kritik', 'yuksek' => 4, 'orta' => 2, 'dusuk' => 1, default => 1,
+            };
+
+            return [
+                'is_adimi' => (string) ($a['is_adimi'] ?? ''),
+                'nasil_yapilir' => (string) ($a['nasil_yapilir'] ?? ''),
+                'tehlikeler' => (string) ($a['tehlikeler'] ?? ''),
+                'sonuclar' => (string) ($a['sonuclar'] ?? ''),
+                'bas_o' => (int) ($a['bas_o'] ?? $varsayilanO),
+                'bas_s' => (int) ($a['bas_s'] ?? 4),
+                'kontrol_tedbirleri' => (string) ($a['kontrol_tedbirleri'] ?? ''),
+                'kal_o' => (int) ($a['kal_o'] ?? $varsayilanKO),
+                'kal_s' => (int) ($a['kal_s'] ?? 4),
+                'sorumlu' => (string) ($a['sorumlu'] ?? ''),
+            ];
+        })->values()->all();
+
+        if ($adimlar === []) {
+            $adimlar[] = [
+                'is_adimi' => '', 'nasil_yapilir' => '', 'tehlikeler' => '', 'sonuclar' => '',
+                'bas_o' => 3, 'bas_s' => 4, 'kontrol_tedbirleri' => '', 'kal_o' => 1, 'kal_s' => 4, 'sorumlu' => '',
+            ];
+        }
+
+        $this->duzenlenenSablonId = $sablon->id;
+        $this->editorSekme = 'adimlar';
+        $this->editorAcik = true;
+        $this->belgeTuru = $rams['belge_turu'];
+        $this->form = [
+            'baslik' => (string) $sablon->baslik,
+            'dokuman_ref' => (string) ($sablon->dokuman_ref ?? ''),
+            'revizyon' => (string) ($sablon->revizyon ?? '00'),
+            'belge_tarihi' => (string) ($sablon->belge_tarihi ?? now()->format('d.m.Y')),
+            'kapsam' => (string) ($sablon->kapsam ?? ''),
+            'yer' => $rams['yer'],
+            'sorumlu' => $rams['sorumlu'],
+            'ekip_sayisi' => $rams['ekip_sayisi'],
+            'belge_turu' => $rams['belge_turu'],
+            'kkd' => $rams['kkd'],
+            'izinler' => $rams['izinler'],
+            'ekipman' => $rams['ekipman'],
+            'acil_durum' => $rams['acil_durum'],
+            'ekip_uyeleri_metin' => implode("\n", $rams['ekip_uyeleri']),
+            'notlar_metin' => implode("\n", $sablon->temizNotlar()),
+            'adimlar' => $adimlar,
+        ];
+    }
+
+    public function editorKapat(): void
+    {
+        $this->editorAcik = false;
+        $this->duzenlenenSablonId = null;
+        $this->form = [];
+    }
+
+    public function adimEkle(): void
+    {
+        $this->form['adimlar'][] = [
+            'is_adimi' => '',
+            'nasil_yapilir' => '',
+            'tehlikeler' => '',
+            'sonuclar' => '',
+            'bas_o' => 3,
+            'bas_s' => 4,
+            'kontrol_tedbirleri' => '',
+            'kal_o' => 1,
+            'kal_s' => 4,
+            'sorumlu' => '',
+        ];
+    }
+
+    public function adimSil(int $idx): void
+    {
+        unset($this->form['adimlar'][$idx]);
+        $this->form['adimlar'] = array_values($this->form['adimlar'] ?? []);
+    }
+
+    public function adimTasi(int $idx, int $yon): void
+    {
+        $hedef = $idx + $yon;
+        $adimlar = $this->form['adimlar'] ?? [];
+        if (! isset($adimlar[$idx], $adimlar[$hedef])) {
+            return;
+        }
+        [$adimlar[$idx], $adimlar[$hedef]] = [$adimlar[$hedef], $adimlar[$idx]];
+        $this->form['adimlar'] = array_values($adimlar);
+    }
+
+    public function hizliTehlikeEkle(int $adimIdx, int $chipIdx): void
+    {
+        $chip = JsaRamsMotoru::HIZLI_TEHLIKELER[$chipIdx] ?? null;
+        if (! $chip || ! isset($this->form['adimlar'][$adimIdx])) {
+            return;
+        }
+
+        $a = &$this->form['adimlar'][$adimIdx];
+        $ekle = fn (string $mevcut, string $yeni): string => trim($mevcut) === '' ? $yeni : (str_contains($mevcut, $yeni) ? $mevcut : trim($mevcut)."\n".$yeni);
+        $a['tehlikeler'] = $ekle((string) ($a['tehlikeler'] ?? ''), $chip['tehlike']);
+        $a['sonuclar'] = $ekle((string) ($a['sonuclar'] ?? ''), $chip['sonuc']);
+        $a['kontrol_tedbirleri'] = $ekle((string) ($a['kontrol_tedbirleri'] ?? ''), $chip['onlem']);
+        $a['bas_o'] = max((int) ($a['bas_o'] ?? 1), $chip['o']);
+        $a['bas_s'] = max((int) ($a['bas_s'] ?? 1), $chip['s']);
+        $a['kal_o'] = min((int) ($a['kal_o'] ?? 1), 1);
+        $a['kal_s'] = $a['bas_s'];
+        unset($a);
+    }
+
+    public function kkdToggle(string $kod): void
+    {
+        $mevcut = (array) ($this->form['kkd'] ?? []);
+        if (in_array($kod, $mevcut, true)) {
+            $this->form['kkd'] = array_values(array_diff($mevcut, [$kod]));
+        } else {
+            $mevcut[] = $kod;
+            $this->form['kkd'] = array_values(array_unique($mevcut));
+        }
+    }
+
+    public function izinToggle(string $kod): void
+    {
+        $mevcut = (array) ($this->form['izinler'] ?? []);
+        if (in_array($kod, $mevcut, true)) {
+            $this->form['izinler'] = array_values(array_diff($mevcut, [$kod]));
+        } else {
+            $mevcut[] = $kod;
+            $this->form['izinler'] = array_values(array_unique($mevcut));
+        }
+    }
+
+    public function firmaCalisaniniEkibeEkle(string $adSoyad): void
+    {
+        $ad = trim($adSoyad);
+        if ($ad === '') {
+            return;
+        }
+        $mevcut = preg_split('/\r?\n/', (string) ($this->form['ekip_uyeleri_metin'] ?? '')) ?: [];
+        $mevcut = array_values(array_filter(array_map('trim', $mevcut), fn ($x) => $x !== ''));
+        if (! in_array($ad, $mevcut, true)) {
+            $mevcut[] = $ad;
+            $this->form['ekip_uyeleri_metin'] = implode("\n", $mevcut);
+        }
+    }
+
+    public function tumFirmaCalisanlariniEkibeEkle(): void
+    {
+        foreach ($this->firmaCalisanlari as $c) {
+            $this->firmaCalisaniniEkibeEkle($c->ad_soyad.($c->gorev ? " ({$c->gorev})" : ''));
+        }
+        Notification::make()->title('Firma çalışanları tebliğ listesine eklendi')->success()->send();
+    }
+
+    public function ramsKaydet(): ?JsaSablonu
+    {
+        $baslik = trim((string) ($this->form['baslik'] ?? ''));
+        if ($baslik === '') {
+            Notification::make()->title('İşin / Analizin adı zorunludur')->danger()->send();
+
+            return null;
+        }
+
+        $adimlar = [];
+        $sira = 1;
+        foreach ((array) ($this->form['adimlar'] ?? []) as $a) {
+            $ad = trim((string) ($a['is_adimi'] ?? ''));
+            $nasil = trim((string) ($a['nasil_yapilir'] ?? ''));
+            $teh = trim((string) ($a['tehlikeler'] ?? ''));
+            if ($ad === '' && $nasil === '' && $teh === '') {
+                continue;
+            }
+            $bO = max(1, min(5, (int) ($a['bas_o'] ?? 3)));
+            $bS = max(1, min(5, (int) ($a['bas_s'] ?? 4)));
+            $kO = max(1, min(5, (int) ($a['kal_o'] ?? 1)));
+            $kS = max(1, min(5, (int) ($a['kal_s'] ?? $bS)));
+            $bas = JsaRamsMotoru::riskHesapla($bO, $bS);
+            $kal = JsaRamsMotoru::riskHesapla($kO, $kS);
+
+            $adimlar[] = [
+                'sira' => (string) $sira++,
+                'is_adimi' => $ad ?: 'Adım '.($sira - 1),
+                'nasil_yapilir' => $nasil,
+                'tehlikeler' => $teh,
+                'sonuclar' => trim((string) ($a['sonuclar'] ?? '')),
+                'bas_o' => $bO,
+                'bas_s' => $bS,
+                'bas_skor' => $bas['skor'],
+                'baslangic_risk' => $bas['etiket'],
+                'kontrol_tedbirleri' => trim((string) ($a['kontrol_tedbirleri'] ?? '')),
+                'kal_o' => $kO,
+                'kal_s' => $kS,
+                'kal_skor' => $kal['skor'],
+                'kalinti_risk' => $kal['etiket'],
+                'sorumlu' => trim((string) ($a['sorumlu'] ?? '')),
+            ];
+        }
+
+        $notlarSatir = preg_split('/\r?\n/', (string) ($this->form['notlar_metin'] ?? '')) ?: [];
+        $ekipSatir = preg_split('/\r?\n/', (string) ($this->form['ekip_uyeleri_metin'] ?? '')) ?: [];
+
+        $notlarBirlesik = JsaSablonu::notlarVeRamsBirlestir($notlarSatir, [
+            'belge_turu' => $this->form['belge_turu'] ?? $this->belgeTuru,
+            'yer' => $this->form['yer'] ?? '',
+            'sorumlu' => $this->form['sorumlu'] ?? '',
+            'ekip_sayisi' => $this->form['ekip_sayisi'] ?? '',
+            'kkd' => $this->form['kkd'] ?? [],
+            'izinler' => $this->form['izinler'] ?? [],
+            'ekipman' => $this->form['ekipman'] ?? '',
+            'acil_durum' => $this->form['acil_durum'] ?? '',
+            'ekip_uyeleri' => $ekipSatir,
+        ]);
+
+        $veri = [
+            'baslik' => $baslik,
+            'dokuman_ref' => filled($this->form['dokuman_ref'] ?? null) ? trim((string) $this->form['dokuman_ref']) : null,
+            'revizyon' => filled($this->form['revizyon'] ?? null) ? trim((string) $this->form['revizyon']) : '00',
+            'belge_tarihi' => filled($this->form['belge_tarihi'] ?? null) ? trim((string) $this->form['belge_tarihi']) : now()->format('d.m.Y'),
+            'kapsam' => filled($this->form['kapsam'] ?? null) ? trim((string) $this->form['kapsam']) : null,
+            'adimlar' => $adimlar,
+            'notlar' => $notlarBirlesik,
+        ];
+
+        if ($this->duzenlenenSablonId && $mevcut = JsaSablonu::sahip((int) Filament::auth()->id())->find($this->duzenlenenSablonId)) {
+            $mevcut->update($veri);
+            $sablon = $mevcut->fresh();
+        } else {
+            $sablon = JsaSablonu::create($veri + [
+                'user_id' => Filament::auth()->id(),
+                'imza_rolleri' => JsaSablonu::VARSAYILAN_IMZA_ROLLERI,
+            ]);
+            if ($this->firma) {
+                $sablon->firmalar()->syncWithoutDetaching([$this->firma->id]);
+            }
+            $this->duzenlenenSablonId = $sablon->id;
+        }
+
+        unset($this->sablonlar);
+        Notification::make()
+            ->title('İş Yapım Metodu / JSA kaydedildi')
+            ->body($sablon->baslik.' — '.count($adimlar).' iş adımı')
+            ->success()
+            ->send();
+
+        return $sablon;
+    }
+
     /*
     |--------------------------------------------------------------------------
     | Kütüphane işlemleri
     |--------------------------------------------------------------------------
     */
 
-    public function pdf(int $id)
+    public function pdf(int $id, ?string $mod = null)
     {
         $sablon = JsaSablonu::sahip((int) Filament::auth()->id())->find($id);
+        if (! $sablon) {
+            return null;
+        }
+        $etkinMod = $mod ?? ($sablon->ramsVarMi() ? $this->belgeTuru : null);
 
-        return $sablon ? JsaUretici::pdf($sablon, $this->firma) : null;
+        return JsaUretici::pdf($sablon, $this->firma, true, $etkinMod);
     }
 
-    public function word(int $id)
+    public function word(int $id, ?string $mod = null)
     {
         $sablon = JsaSablonu::sahip((int) Filament::auth()->id())->find($id);
+        if (! $sablon) {
+            return null;
+        }
+        $etkinMod = $mod ?? ($sablon->ramsVarMi() ? $this->belgeTuru : null);
 
-        return $sablon ? JsaWordUretici::word($sablon, $this->firma) : null;
+        return JsaWordUretici::word($sablon, $this->firma, true, $etkinMod);
+    }
+
+    public function excel(int $id, ?string $mod = null)
+    {
+        $sablon = JsaSablonu::sahip((int) Filament::auth()->id())->find($id);
+        if (! $sablon) {
+            return null;
+        }
+        $etkinMod = $mod ?? ($sablon->ramsVarMi() ? $this->belgeTuru : null);
+
+        return JsaUretici::excel($sablon, $this->firma, $etkinMod);
     }
 
     public function sil(int $id): void
@@ -373,6 +778,12 @@ class JsaDegerlendirmesi extends Page
     protected function getHeaderActions(): array
     {
         return [
+            Action::make('yeniRams')
+                ->label('+ Yeni İş Yapım Metodu / JSA')
+                ->icon('heroicon-o-plus-circle')
+                ->color('success')
+                ->action(fn () => $this->yeniRamsBaslat()),
+
             Action::make('sablonIndir')
                 ->label('Boş Şablon İndir (Excel)')
                 ->icon('heroicon-o-document-arrow-down')

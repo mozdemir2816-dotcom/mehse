@@ -14,7 +14,73 @@ class TalimatKutuphanesi
     public static function hazirSablonlar(): array
     {
         // Ekipman talimatları sona eklenir — mevcut 'hazir' indeksleri değişmez.
-        return array_values([...IsgVerisi::al('talimat.sablonlar', []), ...config('talimat_insaat', []), ...config('talimat_ekipman', [])]);
+        // config/talimat_ekipman.php ve talimat_insaat.php kullanıcının kendi metinleridir; dosyaları
+        // değiştirilmez, eksik adımlar burada kütüphaneden verilirken eklenir.
+        return array_map([static::class, 'eksikleriTamamla'], array_values([
+            ...IsgVerisi::al('talimat.sablonlar', []),
+            ...config('talimat_insaat', []),
+            ...array_map([static::class, 'yetkiSartiEkle'], config('talimat_ekipman', [])),
+        ]));
+    }
+
+    public const YETKI_MADDESI = 'Bu ekipmanı yalnızca eğitim almış ve işverence yetkilendirilmiş çalışan kullanır.';
+
+    public const ARIZA_KAZA_MADDELERI = [
+        'Arıza veya anormal bir durumda iş durdurulur, varsa enerji güvenli şekilde kesilir ve amire haber verilir.',
+        'Yaralanma veya kazada ilkyardımcıya haber verilir ve 112 aranır; ramak kala olaylar da amire bildirilir.',
+    ];
+
+    private static function yetkiSartiEkle(array $sablon): array
+    {
+        if (preg_match('/yetki|ehil|eğitim|belge|görevlendir/iu', static::tumMetin($sablon))) {
+            return $sablon;
+        }
+
+        foreach ($sablon['bolumler'] ?? [] as $i => $bolum) {
+            if (str_contains($bolum['baslik'], 'ÖNCESİ')) {
+                array_unshift($sablon['bolumler'][$i]['maddeler'], static::YETKI_MADDESI);
+
+                return $sablon;
+            }
+        }
+
+        $sablon['maddeler'] = [static::YETKI_MADDESI, ...($sablon['maddeler'] ?? [])];
+
+        return $sablon;
+    }
+
+    /** 112 adımı olmayan şablona arıza/kaza maddeleri: varsa ACİL bölümüne, yoksa yeni bölüme / listenin sonuna. */
+    private static function eksikleriTamamla(array $sablon): array
+    {
+        if (str_contains(static::tumMetin($sablon), '112')) {
+            return $sablon;
+        }
+
+        if (empty($sablon['bolumler'])) {
+            $sablon['maddeler'] = [...($sablon['maddeler'] ?? []), ...static::ARIZA_KAZA_MADDELERI];
+
+            return $sablon;
+        }
+
+        foreach ($sablon['bolumler'] as $i => $bolum) {
+            if (str_contains($bolum['baslik'], 'ACİL')) {
+                $sablon['bolumler'][$i]['maddeler'] = [...($bolum['maddeler'] ?? []), ...static::ARIZA_KAZA_MADDELERI];
+
+                return $sablon;
+            }
+        }
+
+        $sablon['bolumler'][] = ['baslik' => 'ARIZA VEYA KAZA OLURSA', 'aciklama' => '', 'maddeler' => static::ARIZA_KAZA_MADDELERI];
+
+        return $sablon;
+    }
+
+    private static function tumMetin(array $sablon): string
+    {
+        return implode("\n", [
+            ...($sablon['maddeler'] ?? []),
+            ...array_merge([], ...array_map(fn (array $b) => $b['maddeler'] ?? [], $sablon['bolumler'] ?? [])),
+        ]);
     }
 
     /** Şablondan firmaya kaydedilecek talimat alanları. */

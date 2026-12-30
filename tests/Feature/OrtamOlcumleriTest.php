@@ -170,6 +170,63 @@ class OrtamOlcumleriTest extends TestCase
         $this->assertSame('uygun', $olcumler[1]['sonuc']);
     }
 
+    public function test_gurultude_asim_yalniz_87_db_ustunde_sayilir(): void
+    {
+        foreach (['85', '87'] as $sinir) {
+            $this->assertSame('sinir', OrtamOlcumu::otomatikSonuc('86', $sinir, 'dB(A)', 'Gürültü'));
+            $this->assertSame('sinir', OrtamOlcumu::otomatikSonuc('87', $sinir, 'dB(A)', 'Gürültü'));
+            $this->assertSame('asim', OrtamOlcumu::otomatikSonuc('87,1', $sinir, 'dB(A)', 'Gürültü'));
+        }
+        $this->assertSame('en_yuksek_eylem', OrtamOlcumu::gurultuEylemSeviyesi('87')['kod']);
+        $this->assertSame('sinir_asimi', OrtamOlcumu::gurultuEylemSeviyesi('87.1')['kod']);
+    }
+
+    public function test_gurultu_katalogdan_87_sinirla_gelir_ve_ekranda_eylem_kademesi_gorunur(): void
+    {
+        Livewire::test(OrtamOlcumleriSayfasi::class)
+            ->set('firmaId', $this->firma->id)
+            ->call('katalogdanEkle', 'Fiziksel Etkenler', 'Gürültü Maruziyeti (LEX,8h)')
+            ->assertSet('satirlar.0.sinir_deger', '87')
+            ->set('satirlar.0.olculen_deger', '86')
+            ->assertSet('satirlar.0.sonuc', 'sinir')
+            ->assertSee('≥ 85 dB(A) En Yüksek Maruziyet Eylem Değeri');
+    }
+
+    public function test_eski_85_sinirli_gurultu_satiri_deftere_yasal_sinir_87_ile_yazilir(): void
+    {
+        OrtamOlcumu::firmaIcin($this->firma)->update(['olcumler' => [
+            ['parametre' => 'Gürültü', 'birim' => 'dB(A)', 'olculen_deger' => '92', 'sinir_deger' => '85', 'sonuc' => 'asim'],
+        ]]);
+
+        Livewire::test(OrtamOlcumleriSayfasi::class)
+            ->set('firmaId', $this->firma->id)
+            ->call('asimlariDeftereAktar', 0);
+
+        $tespit = TespitOneriDefteri::where('firma_id', $this->firma->id)->sole()->maddeler[0]['tespit'];
+        $this->assertStringContainsString('sınır değer: 87 dB(A)', $tespit);
+    }
+
+    public function test_kisi_adi_ve_belirsizlik_ekrandan_girilir_ve_yeni_olcumde_belirsizlik_gecmise_gider(): void
+    {
+        $sayfa = Livewire::test(OrtamOlcumleriSayfasi::class)
+            ->set('firmaId', $this->firma->id)
+            ->call('katalogdanEkle', 'Fiziksel Etkenler', 'Gürültü Maruziyeti (LEX,8h)')
+            ->assertSeeHtml('wire:model.blur="satirlar.0.calisan_ad"')
+            ->assertSeeHtml('wire:model.blur="satirlar.0.belirsizlik"')
+            ->set('satirlar.0.calisan_ad', 'Ali Veli')
+            ->set('satirlar.0.olcum_tarihi', '2024-03-01')
+            ->set('satirlar.0.olculen_deger', '82')
+            ->set('satirlar.0.belirsizlik', '1,5')
+            ->call('kaydet')
+            ->call('yeniOlcum', 0)
+            ->call('kaydet');
+
+        $m = OrtamOlcumu::where('firma_id', $this->firma->id)->sole()->olcumler[0];
+        $this->assertSame('Ali Veli', $m['calisan_ad']);
+        $this->assertEmpty($m['belirsizlik']);
+        $this->assertSame('1,5', $m['gecmis'][0]['belirsizlik']);
+    }
+
     public function test_termin_durumu(): void
     {
         $this->assertSame('olculmedi', OrtamOlcumu::terminDurumu(['olcum_tarihi' => null]));
@@ -197,7 +254,7 @@ class OrtamOlcumleriTest extends TestCase
         $this->assertSame('Pres hattı', $m['bolge']);
         $this->assertSame('ABC Lab', $m['laboratuvar']);
         $this->assertSame('86', $m['olculen_deger']);
-        $this->assertSame('asim', $m['sonuc']);
+        $this->assertSame('sinir', $m['sonuc']);
         $this->assertSame('2028-03-01', $m['sonraki_olcum_tarihi']);
         $this->assertCount(1, $m['gecmis']);
         $this->assertSame('82', $m['gecmis'][0]['olculen_deger']);

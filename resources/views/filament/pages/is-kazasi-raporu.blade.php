@@ -83,6 +83,19 @@
         <x-filament::section icon="heroicon-o-clipboard-document" icon-color="danger">
             <x-slot name="heading">1. Genel Bilgiler ve Kaza Özeti</x-slot>
 
+            {{-- 4 HAZIR ÖRNEK SENARYO ŞERİDİ --}}
+            <div style="margin-bottom:.85rem;padding:.55rem .75rem;border-radius:.55rem;border:1px dashed rgb(107 114 128 / .35);background:rgb(107 114 128 / .04)">
+                <div style="font-size:.73rem;font-weight:700;color:rgb(107 114 128);margin-bottom:.4rem">⚡ Örnek Bir Olayla Hızlı Doldur (Eğitim / Şablon):</div>
+                <div style="display:flex;gap:.4rem;flex-wrap:wrap">
+                    @foreach ($this->ornekSenaryolar as $sKod => $sen)
+                        <button type="button" wire:click="ornekSenaryoYukle('{{ $sKod }}')" title="{{ $sen['kisa'] }}"
+                            style="font-size:.74rem;font-weight:700;padding:.26rem .6rem;border-radius:.42rem;border:1px solid rgb(107 114 128 / .32);background:transparent;cursor:pointer;color:inherit">
+                            {{ $sen['etiket'] }}
+                        </button>
+                    @endforeach
+                </div>
+            </div>
+
             @if ($this->calisanlar->isNotEmpty())
                 <div style="margin-bottom:.75rem">
                     <label style="{{ $lbl }}">Kazazede Hızlı Seç</label>
@@ -126,28 +139,85 @@
                 <textarea wire:model="kazaTanimi" rows="4" style="{{ $inp }}"></textarea>
             </div>
 
-            {{-- YARALANMA KAYDI --}}
-            <div style="margin-top:1.25rem;border:1px solid rgb(107 114 128 / .2);border-radius:.5rem;padding:.8rem">
-                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.5rem">
-                    <label style="{{ $lbl }};margin-bottom:0">Yaralanma(lar) — Vücut Bölgesi & Tür</label>
+            {{-- YARALANMA KAYDI + 11 BÖLGELİ TIKLANABİLİR SVG VÜCUT HARİTASI --}}
+            @php
+                $seciliBolgeler = $this->seciliVucutBolgeleri;
+                $vucutRenk = fn (string $k) => in_array($k, $seciliBolgeler, true) ? '#dc2626' : '#cbd5e1';
+                $vucutStroke = fn (string $k) => in_array($k, $seciliBolgeler, true) ? '#991b1b' : '#64748b';
+            @endphp
+            <div style="margin-top:1.25rem;border:1px solid rgb(107 114 128 / .2);border-radius:.5rem;padding:.85rem">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.6rem;flex-wrap:wrap;gap:.4rem">
+                    <label style="{{ $lbl }};margin-bottom:0">Yaralanma(lar) — Tıklanabilir Vücut Haritası &amp; Tür</label>
                     <x-filament::button size="xs" color="gray" icon="heroicon-o-plus" wire:click="yaralanmaEkle">Yaralanma Ekle</x-filament::button>
                 </div>
-                @forelse ($yaralanmalar as $i => $y)
-                    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr)) 2fr auto;gap:.5rem;align-items:start;margin-bottom:.5rem">
-                        <select wire:model="yaralanmalar.{{ $i }}.bolge" style="{{ $inp }}">
-                            <option value="">— vücut bölgesi —</option>
-                            @foreach ($this->vucutBolgeleri as $a => $ad) <option value="{{ $a }}">{{ $ad }}</option> @endforeach
-                        </select>
-                        <select wire:model="yaralanmalar.{{ $i }}.tur" style="{{ $inp }}">
-                            <option value="">— yaralanma türü —</option>
-                            @foreach ($this->yaralanmaTurleri as $a => $ad) <option value="{{ $a }}">{{ $ad }}</option> @endforeach
-                        </select>
-                        <input type="text" wire:model="yaralanmalar.{{ $i }}.aciklama" placeholder="Açıklama (isteğe bağlı)" style="{{ $inp }}">
-                        <button type="button" wire:click="yaralanmaSil({{ $i }})" style="color:{{ $kirmizi }};background:none;border:none;cursor:pointer;font-size:1rem" title="Sil">✕</button>
+
+                <div style="display:grid;grid-template-columns:195px 1fr;gap:1rem;align-items:start">
+                    {{-- Etkileşimli SVG İnsan Vücudu Haritası --}}
+                    <div style="border:1px solid rgb(107 114 128 / .2);border-radius:.5rem;padding:.5rem;text-align:center;background:rgb(107 114 128 / .03)">
+                        <svg viewBox="0 0 180 295" width="155" height="255" style="margin:0 auto;display:block">
+                            {{-- Baş / Kafa --}}
+                            <circle cx="90" cy="28" r="18" fill="{{ $vucutRenk('bas') }}" stroke="{{ $vucutStroke('bas') }}" stroke-width="1.6" style="cursor:pointer" wire:click="vucutBolgesiToggle('bas')"><title>Baş / Kafa</title></circle>
+                            {{-- Gözler --}}
+                            <rect x="78" y="21" width="24" height="6" rx="3" fill="{{ $vucutRenk('goz') }}" stroke="{{ $vucutStroke('goz') }}" stroke-width="1.2" style="cursor:pointer" wire:click="vucutBolgesiToggle('goz')"><title>Göz</title></rect>
+                            {{-- Yüz --}}
+                            <rect x="81" y="30" width="18" height="9" rx="4" fill="{{ $vucutRenk('yuz') }}" stroke="{{ $vucutStroke('yuz') }}" stroke-width="1.2" style="cursor:pointer" wire:click="vucutBolgesiToggle('yuz')"><title>Yüz</title></rect>
+                            {{-- Boyun --}}
+                            <rect x="82" y="47" width="16" height="12" rx="4" fill="{{ $vucutRenk('boyun') }}" stroke="{{ $vucutStroke('boyun') }}" stroke-width="1.4" style="cursor:pointer" wire:click="vucutBolgesiToggle('boyun')"><title>Boyun</title></rect>
+                            {{-- Omuzlar --}}
+                            <rect x="48" y="59" width="84" height="16" rx="8" fill="{{ $vucutRenk('omuz') }}" stroke="{{ $vucutStroke('omuz') }}" stroke-width="1.4" style="cursor:pointer" wire:click="vucutBolgesiToggle('omuz')"><title>Omuz</title></rect>
+                            {{-- Göğüs / Karın --}}
+                            <rect x="62" y="76" width="56" height="44" rx="7" fill="{{ $vucutRenk('govde_karin') }}" stroke="{{ $vucutStroke('govde_karin') }}" stroke-width="1.5" style="cursor:pointer" wire:click="vucutBolgesiToggle('govde_karin')"><title>Gövde / Karın / Göğüs</title></rect>
+                            {{-- Sırt / Bel --}}
+                            <rect x="64" y="122" width="52" height="24" rx="6" fill="{{ $vucutRenk('sirt_bel') }}" stroke="{{ $vucutStroke('sirt_bel') }}" stroke-width="1.5" style="cursor:pointer" wire:click="vucutBolgesiToggle('sirt_bel')"><title>Sırt / Bel</title></rect>
+                            {{-- Kollar (Sol & Sağ) --}}
+                            <rect x="34" y="76" width="22" height="66" rx="9" fill="{{ $vucutRenk('kol') }}" stroke="{{ $vucutStroke('kol') }}" stroke-width="1.4" style="cursor:pointer" wire:click="vucutBolgesiToggle('kol')"><title>Kol / Dirsek / Bilek</title></rect>
+                            <rect x="124" y="76" width="22" height="66" rx="9" fill="{{ $vucutRenk('kol') }}" stroke="{{ $vucutStroke('kol') }}" stroke-width="1.4" style="cursor:pointer" wire:click="vucutBolgesiToggle('kol')"><title>Kol / Dirsek / Bilek</title></rect>
+                            {{-- Eller / Parmaklar --}}
+                            <ellipse cx="45" cy="158" rx="12" ry="15" fill="{{ $vucutRenk('el_parmak') }}" stroke="{{ $vucutStroke('el_parmak') }}" stroke-width="1.5" style="cursor:pointer" wire:click="vucutBolgesiToggle('el_parmak')"><title>El / Parmak</title></ellipse>
+                            <ellipse cx="135" cy="158" rx="12" ry="15" fill="{{ $vucutRenk('el_parmak') }}" stroke="{{ $vucutStroke('el_parmak') }}" stroke-width="1.5" style="cursor:pointer" wire:click="vucutBolgesiToggle('el_parmak')"><title>El / Parmak</title></ellipse>
+                            {{-- Bacaklar / Dizler --}}
+                            <rect x="64" y="150" width="23" height="106" rx="9" fill="{{ $vucutRenk('bacak') }}" stroke="{{ $vucutStroke('bacak') }}" stroke-width="1.5" style="cursor:pointer" wire:click="vucutBolgesiToggle('bacak')"><title>Bacak / Diz</title></rect>
+                            <rect x="93" y="150" width="23" height="106" rx="9" fill="{{ $vucutRenk('bacak') }}" stroke="{{ $vucutStroke('bacak') }}" stroke-width="1.5" style="cursor:pointer" wire:click="vucutBolgesiToggle('bacak')"><title>Bacak / Diz</title></rect>
+                            {{-- Ayaklar --}}
+                            <ellipse cx="74" cy="272" rx="15" ry="10" fill="{{ $vucutRenk('ayak_parmak') }}" stroke="{{ $vucutStroke('ayak_parmak') }}" stroke-width="1.5" style="cursor:pointer" wire:click="vucutBolgesiToggle('ayak_parmak')"><title>Ayak / Ayak Parmağı</title></ellipse>
+                            <ellipse cx="106" cy="272" rx="15" ry="10" fill="{{ $vucutRenk('ayak_parmak') }}" stroke="{{ $vucutStroke('ayak_parmak') }}" stroke-width="1.5" style="cursor:pointer" wire:click="vucutBolgesiToggle('ayak_parmak')"><title>Ayak / Ayak Parmağı</title></ellipse>
+                        </svg>
+                        <div style="font-size:.67rem;color:rgb(107 114 128);margin-top:.25rem">Bölgeye tıklayın → kırmızı işaretlenir</div>
                     </div>
-                @empty
-                    <p style="font-size:.78rem;color:rgb(107 114 128)">Henüz yaralanma eklenmedi.</p>
-                @endforelse
+
+                    <div>
+                        {{-- 11 Hızlı Bölge Düğmesi --}}
+                        <div style="display:flex;gap:.3rem;flex-wrap:wrap;margin-bottom:.65rem">
+                            @foreach (\App\Support\KokNedenAnalizMotoru::vucutHaritasiBolgeleri() as $bKod => $bBilgi)
+                                @php $aktif = in_array($bKod, $seciliBolgeler, true); @endphp
+                                <button type="button" wire:click="vucutBolgesiToggle('{{ $bKod }}')"
+                                    style="font-size:.71rem;font-weight:700;padding:.18rem .48rem;border-radius:999px;cursor:pointer;
+                                        border:1px solid {{ $aktif ? '#dc2626' : 'rgb(107 114 128 / .35)' }};
+                                        background:{{ $aktif ? '#dc2626' : 'transparent' }};
+                                        color:{{ $aktif ? '#fff' : 'inherit' }}">
+                                    {{ $bBilgi['kisa'] }}
+                                </button>
+                            @endforeach
+                        </div>
+
+                        @forelse ($yaralanmalar as $i => $y)
+                            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr)) 1.5fr auto;gap:.45rem;align-items:start;margin-bottom:.45rem">
+                                <select wire:model.live="yaralanmalar.{{ $i }}.bolge" style="{{ $inp }}">
+                                    <option value="">— vücut bölgesi —</option>
+                                    @foreach ($this->vucutBolgeleri as $a => $ad) <option value="{{ $a }}">{{ $ad }}</option> @endforeach
+                                </select>
+                                <select wire:model="yaralanmalar.{{ $i }}.tur" style="{{ $inp }}">
+                                    <option value="">— yaralanma türü —</option>
+                                    @foreach ($this->yaralanmaTurleri as $a => $ad) <option value="{{ $a }}">{{ $ad }}</option> @endforeach
+                                </select>
+                                <input type="text" wire:model="yaralanmalar.{{ $i }}.aciklama" placeholder="Açıklama (isteğe bağlı)" style="{{ $inp }}">
+                                <button type="button" wire:click="yaralanmaSil({{ $i }})" style="color:{{ $kirmizi }};background:none;border:none;cursor:pointer;font-size:1rem" title="Sil">✕</button>
+                            </div>
+                        @empty
+                            <p style="font-size:.78rem;color:rgb(107 114 128)">Henüz yaralanma eklenmedi. Vücut haritasından bölge tıklayın veya "Yaralanma Ekle" kullanın.</p>
+                        @endforelse
+                    </div>
+                </div>
             </div>
 
             {{-- KAZANIN FINE-KINNEY PUANI --}}
@@ -195,7 +265,41 @@
             </div>
         </x-filament::section>
 
-        {{-- 2. 5 NEDEN --}}
+        {{-- 1B. KRONOLOJİK OLAY ZAMAN ÇİZELGESİ --}}
+        <x-filament::section icon="heroicon-o-clock" icon-color="danger">
+            <x-slot name="heading">1b. Kronolojik Olay Zaman Çizelgesi</x-slot>
+            <x-slot name="description">Olaydan önce, olay anında ve olaydan sonra yaşananları dakika dakika sıralayın. "Olay Anı" satırı PDF/Word/Excel çıktılarında kırmızı vurgulanır.</x-slot>
+
+            <div style="display:flex;gap:.45rem;flex-wrap:wrap;margin-bottom:.75rem">
+                <x-filament::button size="xs" color="gray" icon="heroicon-o-plus" wire:click="zamanAdimiEkle(false)">+ Adım Ekle</x-filament::button>
+                <x-filament::button size="xs" color="danger" icon="heroicon-o-bolt" wire:click="zamanAdimiEkle(true)">+ Olay Anı Ekle</x-filament::button>
+                @if (count($zamanCizelgesi) > 1)
+                    <x-filament::button size="xs" color="info" outlined icon="heroicon-o-bars-arrow-up" wire:click="zamanCizelgesiSirala">Saate Göre Sırala</x-filament::button>
+                @endif
+            </div>
+
+            @forelse ($zamanCizelgesi as $zi => $z)
+                @php $olayAni = (bool) ($z['olay_ani'] ?? false); @endphp
+                <div style="display:grid;grid-template-columns:115px 1fr auto auto;gap:.45rem;align-items:center;margin-bottom:.45rem;padding:.45rem .55rem;border-radius:.48rem;
+                    border:1px solid {{ $olayAni ? '#dc2626' : 'rgb(107 114 128 / .25)' }};
+                    background:{{ $olayAni ? 'rgb(220 38 38 / .07)' : 'transparent' }}">
+                    <input type="time" wire:model="zamanCizelgesi.{{ $zi }}.saat" style="{{ $inp }}">
+                    <input type="text" wire:model="zamanCizelgesi.{{ $zi }}.aciklama" placeholder="Ne oldu? (örn: Işık perdesi baypas edildi / 112 arandı)" style="{{ $inp }}">
+                    <button type="button" wire:click="zamanOlayAniIsaretle({{ $zi }})"
+                        style="font-size:.72rem;font-weight:800;padding:.28rem .55rem;border-radius:.4rem;cursor:pointer;white-space:nowrap;
+                            border:1px solid {{ $olayAni ? '#dc2626' : 'rgb(107 114 128 / .35)' }};
+                            background:{{ $olayAni ? '#dc2626' : 'transparent' }};
+                            color:{{ $olayAni ? '#fff' : 'inherit' }}">
+                        {{ $olayAni ? '★ OLAY ANI' : 'Olay Anı Yap' }}
+                    </button>
+                    <button type="button" wire:click="zamanAdimiSil({{ $zi }})" style="color:{{ $kirmizi }};background:none;border:none;cursor:pointer;font-size:1rem" title="Sil">✕</button>
+                </div>
+            @empty
+                <p style="font-size:.78rem;color:rgb(107 114 128)">Henüz zaman çizelgesi adımı eklenmedi. Olayın öncesi ve sonrasını kronolojik izlemek için "+ Adım Ekle" tıklayın.</p>
+            @endforelse
+        </x-filament::section>
+
+        {{-- 2. 5 NEDEN + PARALEL KÖK NEDEN ZİNCİRLERİ --}}
         <x-filament::section icon="heroicon-o-magnifying-glass" icon-color="warning">
             <x-slot name="heading">2. Kök Neden Analizi (5 Neden)</x-slot>
             <x-slot name="description">Her soruyu yanıtlayarak kök nedene ulaşın. Görünür neden "tedbirsizlik" gibi durabilir; kök neden sistemdedir.</x-slot>
@@ -232,16 +336,77 @@
                     @endforeach
                 </div>
             </div>
+
+            {{-- PARALEL KÖK NEDEN ZİNCİRLERİ (ÇOKLU 5 NEDEN) --}}
+            <div style="margin-top:1.1rem;padding-top:.9rem;border-top:1px dashed rgb(107 114 128 / .3)">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap;margin-bottom:.6rem">
+                    <div>
+                        <div style="font-weight:800;font-size:.86rem">🌿 Paralel Kök Neden Zincirleri ({{ count($ekZincirler) }} ek dal)</div>
+                        <div style="font-size:.74rem;color:rgb(107 114 128)">Bir kazanın 2. veya 3. farklı nedenini ayrı dallar hâlinde derinleştirin (Balık Kılçığındaki "Köküne in" düğmeleri de buraya ekler).</div>
+                    </div>
+                    <x-filament::button size="xs" color="warning" outlined icon="heroicon-o-plus" wire:click="ekZincirBaslat()">
+                        + Yeni Paralel Zincir
+                    </x-filament::button>
+                </div>
+
+                @foreach ($ekZincirler as $zi => $zincir)
+                    @php
+                        $doluAdimlar = array_values(array_filter(array_map('trim', (array) ($zincir['adimlar'] ?? [])), fn ($x) => $x !== ''));
+                        $sonKok = $doluAdimlar !== [] ? end($doluAdimlar) : trim((string) ($zincir['baslangic'] ?? ''));
+                    @endphp
+                    <div style="border:1px solid rgb(217 119 6 / .4);border-radius:.6rem;padding:.75rem;margin-bottom:.65rem;background:rgb(217 119 6 / .04)">
+                        <div style="display:flex;gap:.5rem;align-items:center;margin-bottom:.5rem">
+                            <span style="font-size:.74rem;font-weight:800;color:#b45309;white-space:nowrap">Zincir #{{ $zi + 1 }} · Görünen Neden:</span>
+                            <input type="text" wire:model.blur="ekZincirler.{{ $zi }}.baslangic" placeholder="Örn: Parça alma maşası kullanılmadı" style="{{ $inp }};font-weight:700">
+                            <button type="button" wire:click="ekZincirSil({{ $zi }})" style="color:{{ $kirmizi }};background:none;border:none;cursor:pointer;font-size:.95rem" title="Zinciri Sil">✕</button>
+                        </div>
+
+                        <div style="display:flex;flex-direction:column;gap:.4rem;padding-left:.85rem;border-left:2.5px solid rgb(217 119 6 / .45)">
+                            @foreach ($zincir['adimlar'] ?? [] as $ai => $adim)
+                                <div style="display:flex;gap:.4rem;align-items:center">
+                                    <span style="font-size:.73rem;font-weight:700;color:rgb(107 114 128);min-width:66px">{{ $ai + 1 }}. Neden?</span>
+                                    <input type="text" wire:model.blur="ekZincirler.{{ $zi }}.adimlar.{{ $ai }}" placeholder="Çünkü…" style="{{ $inp }}">
+                                    @if (count($zincir['adimlar'] ?? []) > 1)
+                                        <button type="button" wire:click="ekZincirAdimSil({{ $zi }}, {{ $ai }})" style="color:rgb(107 114 128);background:none;border:none;cursor:pointer">✕</button>
+                                    @endif
+                                </div>
+                            @endforeach
+                        </div>
+
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap;margin-top:.55rem">
+                            <x-filament::button size="xs" color="gray" wire:click="ekZincirAdimEkle({{ $zi }})" icon="heroicon-o-plus">Bir Kat Daha İn</x-filament::button>
+                            @if ($sonKok !== '')
+                                <div style="display:flex;align-items:center;gap:.5rem;flex-wrap:wrap">
+                                    <span style="font-size:.74rem;font-weight:700;padding:.2rem .55rem;border-radius:.38rem;background:#fef9c3;color:#854d0e">
+                                        Kök Neden: {{ \Illuminate\Support\Str::limit($sonKok, 65) }}
+                                    </span>
+                                    <button type="button" wire:click="kokNedendenDofEkle(@js($sonKok))"
+                                        style="font-size:.72rem;font-weight:700;padding:.2rem .5rem;border-radius:.38rem;border:1px solid rgb(21 128 61 / .45);background:rgb(21 128 61 / .09);color:#15803d;cursor:pointer">
+                                        + DÖF Yaz
+                                    </button>
+                                </div>
+                            @endif
+                        </div>
+                    </div>
+                @endforeach
+            </div>
         </x-filament::section>
 
-        {{-- 3. BALIK KILÇIĞI --}}
+        {{-- 3. BALIK KILÇIĞI (CANLI SVG + 6M KARTLAR) --}}
         <x-filament::section icon="heroicon-o-share" icon-color="info">
             <x-slot name="heading">3. Balık Kılçığı (Ishikawa) — 6M Modeli</x-slot>
-            <x-slot name="description">Kazanın olası tüm nedenlerini 6 ana kategoride analiz edin. Örnek bulgulara tıklayarak ekleyebilirsiniz.</x-slot>
+            <x-slot name="description">Kazanın olası tüm nedenlerini 6 ana kategoride analiz edin. Aşağıdaki SVG diyagram canlı güncellenir; her nedenden "Köküne in" ile paralel 5 Neden zinciri açabilirsiniz.</x-slot>
 
-            <x-filament::button size="xs" color="gray" wire:click="balikKilcigiOtomatik" style="margin-bottom:.75rem">
-                5N ve Kök Nedenlerden Doldur
-            </x-filament::button>
+            <div style="margin-bottom:.75rem">
+                <x-filament::button size="xs" color="gray" wire:click="balikKilcigiOtomatik">
+                    5N ve Kök Nedenlerden Doldur
+                </x-filament::button>
+            </div>
+
+            {{-- CANLI SVG BALIK KILÇIĞI DİYAGRAMI --}}
+            <div style="margin-bottom:.9rem;overflow-x:auto">
+                {!! $this->balikKilcigiSvg !!}
+            </div>
 
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:.75rem">
                 @foreach ($this->balikKategorileri as $anahtar => $tanim)
@@ -261,8 +426,14 @@
                         </div>
 
                         @foreach ($balikKilcigi[$anahtar] ?? [] as $i => $neden)
-                            <div style="display:flex;gap:.3rem;margin-bottom:.3rem">
-                                <input type="text" wire:model="balikKilcigi.{{ $anahtar }}.{{ $i }}" placeholder="Neden…" style="{{ $inp }};font-size:.78rem">
+                            <div style="display:flex;gap:.3rem;margin-bottom:.3rem;align-items:center">
+                                <input type="text" wire:model.blur="balikKilcigi.{{ $anahtar }}.{{ $i }}" placeholder="Neden…" style="{{ $inp }};font-size:.78rem">
+                                @if (filled(trim((string) $neden)))
+                                    <button type="button" wire:click="ekZincirBaslat(@js($neden))" title="Bu neden için paralel 5 Neden zinciri aç"
+                                        style="font-size:.68rem;font-weight:700;padding:.2rem .4rem;border-radius:.35rem;border:1px solid rgb(217 119 6 / .45);background:rgb(217 119 6 / .1);color:#b45309;cursor:pointer;white-space:nowrap">
+                                        Köküne in
+                                    </button>
+                                @endif
                                 <button type="button" wire:click="balikNedenSil('{{ $anahtar }}', {{ $i }})" style="color:var(--mt-tehlike-koyu, #b91c1c);background:none;border:none;cursor:pointer">✕</button>
                             </div>
                         @endforeach
@@ -272,10 +443,37 @@
             </div>
         </x-filament::section>
 
-        {{-- 4. DÖF --}}
+        {{-- 4. DÖF & 5 BASAMAKLI KONTROL HİYERARŞİSİ PİRAMİDİ --}}
+        @php $hiyerarsi = $this->kontrolHiyerarsisi; @endphp
         <x-filament::section icon="heroicon-o-wrench" icon-color="success">
-            <x-slot name="heading">4. Düzeltici ve Önleyici Faaliyetler (DÖF)</x-slot>
-            <x-slot name="description">Her kök neden için en az bir düzeltici faaliyet tanımlayın. Sorumlu kişi ve hedef tarih belirlemeyi unutmayın.</x-slot>
+            <x-slot name="heading">4. Düzeltici ve Önleyici Faaliyetler (DÖF — 5 Basamaklı Kontrol Hiyerarşisi)</x-slot>
+            <x-slot name="description">Her kök neden için mümkün olan en üst basamakta (1. Ortadan Kaldırma → 5. KKD) önlem tanımlayın.</x-slot>
+
+            {{-- 5 BASAMAKLI TERS PİRAMİT + CANLI KOÇLUK --}}
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:.85rem;align-items:center;margin-bottom:.9rem;padding:.75rem;border-radius:.6rem;border:1px solid rgb(107 114 128 / .22);background:rgb(107 114 128 / .03)">
+                <div style="display:flex;flex-direction:column;align-items:center;gap:.3rem">
+                    @foreach ($hiyerarsi['basamaklar'] as $b)
+                        <div style="width:{{ $b['genislik'] }}%;min-width:190px;padding:.3rem .65rem;border-radius:.38rem;background:{{ $b['renk'] }};color:#fff;display:flex;justify-content:space-between;align-items:center;font-size:.73rem;font-weight:700" title="{{ $b['ornek'] }}">
+                            <span>{{ $b['kisa'] }}</span>
+                            <span style="padding:.06rem .42rem;border-radius:999px;background:rgb(255 255 255 / .24);font-size:.71rem">{{ $b['adet'] }}</span>
+                        </div>
+                    @endforeach
+                </div>
+                @php
+                    [$hBorder, $hBg, $hText] = match ($hiyerarsi['durum']) {
+                        'guclu' => ['#16a34a', 'rgb(21 128 61 / .08)', '#166534'],
+                        'zayif' => ['#dc2626', 'rgb(220 38 38 / .08)', '#991b1b'],
+                        default => ['#64748b', 'rgb(107 114 128 / .08)', 'inherit'],
+                    };
+                @endphp
+                <div style="padding:.75rem .9rem;border-radius:.55rem;border:1.5px solid {{ $hBorder }};background:{{ $hBg }}">
+                    <div style="font-size:.82rem;font-weight:800;color:{{ $hText }}">{{ $hiyerarsi['baslik'] }}</div>
+                    <div style="font-size:.76rem;margin-top:.25rem;line-height:1.45">{{ $hiyerarsi['mesaj'] }}</div>
+                    <div style="font-size:.72rem;color:rgb(107 114 128);margin-top:.35rem">
+                        Kaynakta / Teknik (1–3. basamak): <strong>{{ $hiyerarsi['guclu_sayisi'] }}</strong> · İdari / KKD (4–5. basamak): <strong>{{ $hiyerarsi['zayif_sayisi'] }}</strong>
+                    </div>
+                </div>
+            </div>
 
             <div style="margin-bottom:.75rem">
                 <x-filament::button size="xs" color="success" icon="heroicon-o-sparkles" wire:click="kokNedenlerdenDofUret">
@@ -354,9 +552,13 @@
         <x-filament::section icon="heroicon-o-check-badge" icon-color="gray">
             <x-slot name="heading">6. Önizleme ve Son Kontrol</x-slot>
 
-            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:.6rem;margin-bottom:.75rem">
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:.6rem;margin-bottom:.75rem">
                 <div style="border:1px solid rgb(107 114 128 / .3);border-radius:.5rem;padding:.7rem;text-align:center">
-                    <div style="font-size:1.4rem;font-weight:800">{{ $ozet['bes_neden'] }}/5</div>
+                    <div style="font-size:1.4rem;font-weight:800">{{ $ozet['zaman'] ?? 0 }}</div>
+                    <div class="mehse-soluk">Zaman Adımı</div>
+                </div>
+                <div style="border:1px solid rgb(107 114 128 / .3);border-radius:.5rem;padding:.7rem;text-align:center">
+                    <div style="font-size:1.4rem;font-weight:800">{{ $ozet['bes_neden'] }}/5 @if (($ozet['ek_zincir'] ?? 0) > 0)<span style="font-size:.85rem;color:#b45309">+{{ $ozet['ek_zincir'] }}</span>@endif</div>
                     <div class="mehse-soluk">Kök Neden</div>
                 </div>
                 <div style="border:1px solid rgb(107 114 128 / .3);border-radius:.5rem;padding:.7rem;text-align:center">
@@ -406,6 +608,7 @@
                                 <x-filament::button size="xs" color="gray" wire:click="duzenle({{ $k->id }})">Düzenle</x-filament::button>
                                 <x-filament::button size="xs" color="gray" wire:click="gecmisPdf({{ $k->id }})">PDF</x-filament::button>
                                 <x-filament::button size="xs" color="info" wire:click="gecmisWord({{ $k->id }})">Word</x-filament::button>
+                                <x-filament::button size="xs" color="success" outlined wire:click="gecmisExcel({{ $k->id }})">Excel</x-filament::button>
                                 <x-filament::button size="xs" color="danger" wire:click="gecmisSil({{ $k->id }})" wire:confirm="Bu iş kazası raporu kalıcı olarak silinsin mi?">Sil</x-filament::button>
                             </td>
                         </tr>

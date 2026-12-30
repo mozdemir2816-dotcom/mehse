@@ -10,6 +10,7 @@
     'sablon' => $sablon,
     'firma' => $firma,
     'uzman' => $uzman ?? $firma?->igu,
+    'belgeTuru' => $belgeTuru ?? null,
 ])
 </body>
 </html>

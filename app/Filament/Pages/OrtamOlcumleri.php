@@ -210,7 +210,7 @@ class OrtamOlcumleri extends Page
 
         $s['gecmis'] = [
             ...($s['gecmis'] ?? []),
-            collect($s)->only(['olcum_tarihi', 'laboratuvar', 'rapor_no', 'rapor_dosyasi', 'rapor_dosya_adi', 'olculen_deger', 'sinir_deger', 'birim', 'sonuc'])->all(),
+            collect($s)->only(['olcum_tarihi', 'laboratuvar', 'rapor_no', 'rapor_dosyasi', 'rapor_dosya_adi', 'olculen_deger', 'belirsizlik', 'sinir_deger', 'birim', 'sonuc'])->all(),
         ];
         $s['olcum_tarihi'] = null;
         $s['sonraki_olcum_tarihi'] = null;
@@ -218,6 +218,7 @@ class OrtamOlcumleri extends Page
         $s['rapor_dosyasi'] = null;
         $s['rapor_dosya_adi'] = null;
         $s['olculen_deger'] = null;
+        $s['belirsizlik'] = null;
         $s['sonuc'] = 'bekliyor';
 
         $this->satirlar[$index] = $s;
@@ -455,6 +456,10 @@ class OrtamOlcumleri extends Page
         $birim = trim((string) ($s['birim'] ?? ''));
         $olculen = trim((string) ($s['olculen_deger'] ?? ''));
         $sinir = trim((string) ($s['sinir_deger'] ?? ''));
+        // Eski satırlarda gürültü sınırı 85 (eylem değeri) kayıtlı olabilir; belgeye yasal sınır yazılır.
+        if (OrtamOlcumuModel::gurultuMu($birim, $parametre) && is_numeric($s87 = str_replace(',', '.', $sinir)) && (float) $s87 < OrtamOlcumuModel::GURULTU_SINIR_DB) {
+            $sinir = (string) (int) OrtamOlcumuModel::GURULTU_SINIR_DB;
+        }
         $raporNo = trim((string) ($s['rapor_no'] ?? ''));
         $tarih = filled($s['olcum_tarihi'] ?? null)
             ? \Illuminate\Support\Carbon::parse($s['olcum_tarihi'])->format('d.m.Y')

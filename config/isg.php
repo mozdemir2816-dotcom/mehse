@@ -1000,7 +1000,7 @@ return [
 
         'katalog' => [
             'Fiziksel Etkenler' => [
-                ['ad' => 'Gürültü Maruziyeti (LEX,8h)', 'periyot_ay' => 24, 'birim' => 'dB(A)', 'sinir_deger' => '85'],
+                ['ad' => 'Gürültü Maruziyeti (LEX,8h)', 'periyot_ay' => 24, 'birim' => 'dB(A)', 'sinir_deger' => '87'],
                 ['ad' => 'Aydınlatma Şiddeti', 'periyot_ay' => 24, 'birim' => 'lüks', 'sinir_deger' => '—'],
                 ['ad' => 'Termal Konfor (sıcaklık / nem / hava akış hızı)', 'periyot_ay' => 24, 'birim' => '°C / % / m/s', 'sinir_deger' => '—'],
                 // Termal konfor için iç ortamda bağlayıcı sayısal yasal sınır yok (TS EN ISO 7730 / 7243 referans alınır);
@@ -4266,11 +4266,13 @@ return [
             'Kök neden nedir?',
         ],
 
-        // DÖF (Düzeltici / Önleyici Faaliyet) — kaza raporu içi tablo.
+        // DÖF (Düzeltici / Önleyici Faaliyet) — 5 Basamaklı Kontrol Hiyerarşisi (ISO 45001 / 6331 m.5).
         'dof_onlem_tipleri' => [
-            'teknik' => 'Teknik Önlem',
-            'yonetsel' => 'Yönetsel Önlem',
-            'egitim' => 'Eğitim',
+            'ortadan_kaldirma' => '1. Tehlikeyi Ortadan Kaldırma (Eliminasyon)',
+            'ikame' => '2. İkame (Daha Az Tehlikelisiyle Değiştirme)',
+            'teknik' => '3. Mühendislik / Teknik Önlem',
+            'yonetsel' => '4. İdari / Yönetsel Önlem & Eğitim',
+            'kkd' => '5. Kişisel Koruyucu Donanım (KKD)',
         ],
         'dof_durumlari' => [
             'acik' => 'Açık',

@@ -32,7 +32,7 @@ class TabelaSvgUretici
     private const DIPNOT_YUKSEKLIK = 20;
 
     /** @param  array<string, mixed>  $tasarim  TabelaTasarimi::tasarim (eksik alanlar varsayılanla tamamlanır) */
-    public static function svg(array $tasarim, bool $pdf = false): string
+    public static function svg(array $tasarim, bool $pdf = false, ?string $logoUri = null): string
     {
         $t = TabelaTasarimi::temizle($tasarim + TabelaTasarimi::varsayilanTasarim());
         $yazi = $pdf ? self::PDF_YAZI : (self::YAZI[$t['fontFamily']] ?? self::YAZI['font-arial']);
@@ -56,18 +56,43 @@ class TabelaSvgUretici
             $govdeUst += self::HEADER_YUKSEKLIK;
         }
 
-        $govdeAlt = $iy + $ih - self::DIPNOT_YUKSEKLIK;
+        $altYuk = ($t['showLogo'] && ($logoUri || $t['companyName'] !== '')) ? 30 : self::DIPNOT_YUKSEKLIK;
+        $govdeAlt = $iy + $ih - $altYuk;
         $gx = $ix;
         $gw = $iw;
         $gh = $govdeAlt - $govdeUst;
         $cizim .= self::govde($t, $yazi, $gx, $govdeUst, $gw, $gh);
 
-        // Şartname dipnotu
+        // Alt bilgi: Firma logosu/adı (sol), şartname dipnotu (orta) ve levha kodu (sağ alt)
         $dipnot = $t['specNote'] !== '' ? $t['specNote'] : 'T.C. İSG YÖNETMELİK STANDARDI';
-        $cizim .= sprintf(
-            '<text x="%s" y="%s" text-anchor="middle" font-family="%s" font-size="8" fill="%s" fill-opacity="0.65">%s</text>',
-            self::n($w / 2), self::n($h - $bw - 7), self::e($yazi), $t['bodyTextCol'], self::e($dipnot),
-        );
+        $kod = trim((string) ($t['signCode'] ?? ''));
+        $firmaAd = trim((string) ($t['companyName'] ?? ''));
+
+        if ($t['showLogo'] && ($logoUri || $firmaAd !== '')) {
+            $cizim .= sprintf('<line x1="%s" y1="%s" x2="%s" y2="%s" stroke="#cbd5e1" stroke-width="1"/>', self::n($ix + 6), self::n($govdeAlt), self::n($ix + $iw - 6), self::n($govdeAlt));
+            $lx = $ix + 10;
+            if ($logoUri) {
+                $cizim .= sprintf('<image x="%s" y="%s" width="38" height="20" href="%s" xlink:href="%s" preserveAspectRatio="xMinYMid meet"/>', self::n($lx), self::n($govdeAlt + 4), self::e($logoUri), self::e($logoUri));
+                $lx += 44;
+            }
+            if ($firmaAd !== '') {
+                $cizim .= sprintf('<text x="%s" y="%s" text-anchor="start" font-family="%s" font-size="9" font-weight="bold" fill="%s">%s</text>', self::n($lx), self::n($govdeAlt + 17), self::e($yazi), $t['bodyTextCol'], self::e($firmaAd));
+            }
+            if ($kod !== '') {
+                $cizim .= sprintf('<text x="%s" y="%s" text-anchor="end" font-family="%s" font-size="8.5" font-weight="bold" fill="%s" fill-opacity="0.75">%s</text>', self::n($ix + $iw - 10), self::n($govdeAlt + 17), self::e($yazi), $t['bodyTextCol'], self::e($kod));
+            }
+        } else {
+            $cizim .= sprintf(
+                '<text x="%s" y="%s" text-anchor="%s" font-family="%s" font-size="8" fill="%s" fill-opacity="0.65">%s</text>',
+                self::n($kod !== '' ? $ix + 10 : $w / 2), self::n($h - $bw - 7), $kod !== '' ? 'start' : 'middle', self::e($yazi), $t['bodyTextCol'], self::e($dipnot),
+            );
+            if ($kod !== '') {
+                $cizim .= sprintf(
+                    '<text x="%s" y="%s" text-anchor="end" font-family="%s" font-size="8" font-weight="bold" fill="%s" fill-opacity="0.75">%s</text>',
+                    self::n($ix + $iw - 10), self::n($h - $bw - 7), self::e($yazi), $t['bodyTextCol'], self::e($kod),
+                );
+            }
+        }
 
         // Çift kontur
         if ($t['doubleBorder']) {

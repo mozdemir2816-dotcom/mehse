@@ -167,6 +167,14 @@ function collectFiles() {
     // manifest, kökteki asset'ler yüklendikten SONRA değişsin.
     walk(path.join(ROOT, 'public', 'build'), 'mehse-app/public/build', files);
 
+    // --- ISO 7010 & TS ISO 23601 kroki SVG sembolleri mehse-app/public/assets altına da ---
+    // Tarayıcı /assets/kroki-sembolleri/*.svg adresini kökten okur; PHP (public_path) ise
+    // mehse-app/public/assets/kroki-sembolleri/ altından okur. İki yol birlikte güncel tutulur.
+    const krokiSembolDir = path.join(ROOT, 'public', 'assets', 'kroki-sembolleri');
+    if (fs.existsSync(krokiSembolDir)) {
+        walk(krokiSembolDir, 'mehse-app/public/assets/kroki-sembolleri', files);
+    }
+
     return files;
 }
 

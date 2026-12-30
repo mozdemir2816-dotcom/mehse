@@ -130,11 +130,20 @@
 </table>
 
 <div class="alt-blok">
+    @php $uyumNotlar = $uyumlulukNotlari ?? \App\Support\KkdSecimMotoru::matrisUyumlulukNotlari($matris->satirlar ?? []); @endphp
+    @if (! empty($uyumNotlar))
+        <div style="border:1px solid #d97706;background:#fffbeb;padding:4px 6px;margin-bottom:5px;font-size:7px;color:#78350f">
+            <strong>Birlikte Kullanım &amp; CE Kategori III Notları:</strong>
+            @foreach ($uyumNotlar as $uNot)
+                <div>• {{ $uNot }}</div>
+            @endforeach
+        </div>
+    @endif
     <p class="yasal">
         @foreach ($durumlar as $dAnahtar => $meta)
             <span class="sim sim-{{ $dAnahtar }}">{{ $pdfSembol[$dAnahtar] ?? $meta['sembol'] }}</span> = {{ $meta['etiket'] }};&nbsp;&nbsp;
         @endforeach
-        KKD'ler ilgili uyumlaştırılmış standarda (EN) uygun, CE işaretli olmalı; çalışanlara zimmetle
+        KKD'ler ilgili uyumlaştırılmış standarda (EN/ISO) uygun, CE işaretli (Kategori III ürünlerde CE + 4 haneli onaylı kuruluş no) olmalı; çalışanlara zimmetle
         teslim edilmeli ve kullanımı denetlenmelidir. Bu matris risk değerlendirmesinin ekidir.
     </p>
 

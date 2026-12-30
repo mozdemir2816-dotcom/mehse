@@ -49,12 +49,13 @@
                 </div>
             @endif
 
-            {{-- 3B editör: yalıtılmış iframe (kendi CSS/JS'i). Çizim ve PNG postMessage ile gelir, kaydet3b'ye gider. --}}
+            {{-- 3B editör: yalıtılmış iframe (kendi CSS/JS'i). Başlangıç verisi hem srcdoc'a gömülüdür hem x-on:load / hazir ile garantili iletilir. --}}
             <script>
                 window.kroki3bKopru = window.kroki3bKopru || function (baslangicVeri) {
                     return {
                         kaydediliyor: false,
                         degisti: false,
+                        yuklendi: false,
                         gonder() {
                             if (! this.$refs.cerceve || ! this.$refs.cerceve.contentWindow) { return; }
                             this.$refs.cerceve.contentWindow.postMessage({
@@ -67,6 +68,7 @@
                             if (! this.$refs.cerceve || e.source !== this.$refs.cerceve.contentWindow) { return; }
                             const m = e.data || {};
                             if (m.tip === 'hazir') { this.gonder(); }
+                            else if (m.tip === 'yuklendi') { this.yuklendi = true; }
                             else if (m.tip === 'degisti') { this.degisti = true; }
                             else if (m.tip === 'kaydet') {
                                 this.kaydediliyor = true;
@@ -80,13 +82,14 @@
             </script>
             <div wire:ignore wire:key="kroki3b-{{ $this->firma->id }}"
                 x-data="window.kroki3bKopru(@js($this->kroki3bVerisi()))"
+                x-init="$nextTick(() => gonder())"
                 x-on:message.window="mesaj($event)">
                 <div style="font-size:.75rem;color:rgb(107 114 128);margin-bottom:.3rem">
                     Çizimi bitirince editördeki <strong>Mevzuat &amp; Çıktı → Krokiyi Kaydet</strong> (veya <strong>PDF İndir</strong>) düğmesine basın.
                     <span x-show="degisti && !kaydediliyor" style="color:var(--mt-uyari, #b45309);font-weight:600">· Kaydedilmemiş değişiklik var</span>
                     <span x-show="kaydediliyor" style="color:var(--mt-vurgu, #2563eb);font-weight:600">· Kaydediliyor…</span>
                 </div>
-                <iframe x-ref="cerceve" title="3B Acil Durum Kroki Editörü" srcdoc="{{ $this->editor3bHtml }}"
+                <iframe x-ref="cerceve" x-on:load="gonder()" title="3B Acil Durum Kroki Editörü" srcdoc="{{ $this->editor3bHtml }}"
                     style="width:100%;height:calc(100vh - 260px);min-height:640px;border:1px solid rgb(107 114 128 / .3);border-radius:.75rem;background:var(--mt-yuzey, #fff)"></iframe>
             </div>
         @else
@@ -136,6 +139,7 @@
                         const a = this.d.antet;
                         a.antet_goster = a.antet_goster ?? true; a.lejant_goster = a.lejant_goster ?? true; a.izgara = a.izgara ?? true;
                         a.altlik_opaklik = a.altlik_opaklik ?? 0.5; a.baslik = a.baslik || 'ACİL DURUM TAHLİYE KROKİSİ';
+                        a.kuzey_aci = Number(a.kuzey_aci) || 0; a.px_per_m = a.px_per_m || null;
                         if (this.bilgi.altlik) {
                             fetch(this.bilgi.altlik).then((r) => r.blob()).then((b) => new Promise((ok) => { const f = new FileReader(); f.onload = () => ok(f.result); f.readAsDataURL(b); }))
                                 .then((u) => { this.altlikVeri = u; this.ciz(); }).catch(() => {});
@@ -159,8 +163,35 @@
                     liste(tur) { return { duvar: this.d.duvarlar, sembol: this.d.semboller, oda: this.d.ogeler.odalar, yol: this.d.ogeler.yollar, metin: this.d.ogeler.metinler }[tur]; },
                     seciliOge() { return this.secili ? this.liste(this.secili.tur)[this.secili.i] : null; },
                     sembolListesi() {
-                        const q = this.arama.toLocaleLowerCase('tr');
-                        return Object.entries(this.ayar.semboller).filter(([k, s]) => q ? s.ad.toLocaleLowerCase('tr').includes(q) : s.kategori === this.kategori);
+                        const q = this.arama.trim().toLocaleLowerCase('tr');
+                        return Object.entries(this.ayar.semboller).filter(([k, s]) => {
+                            if (s.eski) return false;
+                            if (!q) return s.kategori === this.kategori;
+                            const hedef = `${k} ${s.kod || ''} ${s.ad || ''} ${s.aciklama || ''}`.toLocaleLowerCase('tr');
+                            return hedef.includes(q);
+                        });
+                    },
+                    svgKodu(tip) {
+                        const c = this.ayar.semboller[tip];
+                        return c?.svg || this.ayar.eski_harita?.[tip] || null;
+                    },
+                    icSvg(kod, boyut = 44) {
+                        const ham = this.ayar.svgler?.[kod];
+                        if (!ham) return null;
+                        let vx = 0, vy = 0, vw = 200, vh = 200;
+                        const m = ham.match(/viewBox="([^"]+)"/i);
+                        if (m) {
+                            const p = m[1].trim().split(/[\s,]+/).map(Number);
+                            if (p.length === 4 && p[2] > 0 && p[3] > 0) [vx, vy, vw, vh] = p;
+                        }
+                        const ic = ham.replace(/^<svg\b[^>]*>|<\/svg>\s*$/gi, '');
+                        const sc = boyut / Math.max(vw, vh);
+                        const tx = (-(vw * sc) / 2 - vx * sc).toFixed(3);
+                        const ty = (-(vh * sc) / 2 - vy * sc).toFixed(3);
+                        return `<g transform="translate(${tx},${ty}) scale(${sc.toFixed(5)})">${ic}</g>`;
+                    },
+                    sembolTooltip(k, s) {
+                        return s.aciklama || ((s.kod ? s.kod + ' - ' : '') + s.ad);
                     },
                     aracSec(a) { this.arac = a; this.taslak = null; this.secili = null; this.ciz(); },
 
@@ -211,6 +242,21 @@
                         } else if (this.arac === 'metin') {
                             const m = prompt('Krokiye yazılacak metin:', 'TOPLANMA ALANI');
                             if (m) { this.kaydetGecmis(); this.d.ogeler.metinler.push({ x: g.x, y: g.y, metin: m.slice(0, 120), boyut: 20, renk: '#111827', r: 0 }); this.arac = 'secim'; this.secili = { tur: 'metin', i: this.d.ogeler.metinler.length - 1 }; }
+                        } else if (this.arac === 'olcek') {
+                            if (!this.taslak || this.taslak.tur !== 'olcek') {
+                                this.taslak = { tur: 'olcek', x1: p.x, y1: p.y, x2: p.x, y2: p.y };
+                            } else {
+                                const px = Math.hypot(p.x - this.taslak.x1, p.y - this.taslak.y1);
+                                if (px >= 10) {
+                                    const mStr = prompt('İşaretlediğiniz iki nokta arası gerçek uzunluk kaç metre? (Örn: 10)', '10');
+                                    const metre = parseFloat(String(mStr || '').replace(',', '.'));
+                                    if (metre > 0) {
+                                        this.d.antet.px_per_m = Math.round((px / metre) * 100) / 100;
+                                        this.degisti = true;
+                                    }
+                                }
+                                this.taslak = null; this.arac = 'secim';
+                            }
                         }
                         this.ciz();
                     },
@@ -236,6 +282,7 @@
                             t.sx = x; t.sy = y;
                         } else if (this.taslak.tur === 'oda') { this.taslak.w = g.x - this.taslak.x; this.taslak.h = g.y - this.taslak.y; }
                         else if (this.taslak.tur === 'yol') { this.taslak.imlec = [g.x, g.y]; }
+                        else if (this.taslak.tur === 'olcek') { this.taslak.x2 = p.x; this.taslak.y2 = p.y; }
                         this.ciz();
                     },
                     bitir(e) {
@@ -307,22 +354,28 @@
                     // ---------- çizim ----------
                     sembolSvg(tip, s = 1, r = 0, etiket = null) {
                         const c = this.ayar.semboller[tip] || { renk: '#666', sekil: 'kare', ikon: '?' };
-                        const ikon = c.ikon || ''; const yazi = /^[\x20-\x7EÇĞİÖŞÜçğıöşü₂]+$/.test(ikon);
-                        const metin = (renk, y = 7, boy = 22) => `<text x="0" y="${y}" text-anchor="middle" font-size="${yazi ? (ikon.length > 2 ? 12 : 18) : boy}" font-weight="700" fill="${renk}" font-family="${yazi ? 'Arial, sans-serif' : EMOJI}">${esc(ikon)}</text>`;
+                        const kod = this.svgKodu(tip);
+                        const gomulu = kod ? this.icSvg(kod, 46) : null;
                         let g = '';
-                        switch (c.sekil) {
-                            case 'ucgen': g = `<polygon points="0,-24 25,20 -25,20" fill="#facc15" stroke="#111" stroke-width="3" stroke-linejoin="round"/>` + metin('#111', 14, 18); break;
-                            case 'yasak': g = `<circle r="22" fill="#fff" stroke="#dc2626" stroke-width="5"/>` + metin('#111', 7, 20) + `<line x1="-15" y1="-15" x2="15" y2="15" stroke="#dc2626" stroke-width="5"/>`; break;
-                            case 'daire': g = `<circle r="22" fill="${c.renk}"/>` + metin('#fff'); break;
-                            case 'kapi': g = `<line x1="-22" y1="0" x2="22" y2="0" stroke="#fff" stroke-width="10"/><line x1="-22" y1="0" x2="-22" y2="-44" stroke="${c.renk}" stroke-width="3"/><path d="M -22 -44 A 44 44 0 0 1 22 0" fill="none" stroke="${c.renk}" stroke-width="1.5" stroke-dasharray="4 3"/>`; break;
-                            case 'cift_kapi': g = `<line x1="-30" y1="0" x2="30" y2="0" stroke="#fff" stroke-width="10"/><line x1="-30" y1="0" x2="-30" y2="-30" stroke="${c.renk}" stroke-width="3"/><line x1="30" y1="0" x2="30" y2="-30" stroke="${c.renk}" stroke-width="3"/><path d="M -30 -30 A 30 30 0 0 1 0 0 A 30 30 0 0 1 30 -30" fill="none" stroke="${c.renk}" stroke-width="1.5" stroke-dasharray="4 3"/>`; break;
-                            case 'merdiven': g = `<rect x="-30" y="-22" width="60" height="44" fill="#fff" stroke="${c.renk}" stroke-width="2"/>` + [-18, -6, 6, 18].map((x) => `<line x1="${x}" y1="-22" x2="${x}" y2="22" stroke="${c.renk}" stroke-width="1.5"/>`).join('') + `<line x1="-26" y1="0" x2="22" y2="0" stroke="${c.renk}" stroke-width="2"/><polygon points="26,0 18,-5 18,5" fill="${c.renk}"/>`; break;
-                            // Makine: kat planı taban izi — gri gövde, koyu çerçeve, ad ortada (uzun adlar küçülür)
-                            case 'makine': g = `<rect x="-33" y="-22" width="66" height="44" rx="4" fill="#e2e8f0" stroke="${c.renk}" stroke-width="2.5"/><line x1="-33" y1="13" x2="33" y2="13" stroke="${c.renk}" stroke-width="1" stroke-dasharray="3 2"/>`
-                                + `<text x="0" y="5" text-anchor="middle" font-size="${ikon.length > 7 ? 9.5 : (ikon.length > 5 ? 11 : 13)}" font-weight="700" fill="${c.renk}" font-family="Arial, sans-serif">${esc(ikon)}</text>`; break;
-                            default: g = `<rect x="-22" y="-22" width="44" height="44" rx="6" fill="${c.renk}"/>` + metin('#fff');
+                        if (gomulu) {
+                            g = gomulu;
+                        } else {
+                            const ikon = c.ikon || ''; const yazi = /^[\x20-\x7EÇĞİÖŞÜçğıöşü₂]+$/.test(ikon);
+                            const metin = (renk, y = 7, boy = 22) => `<text x="0" y="${y}" text-anchor="middle" font-size="${yazi ? (ikon.length > 2 ? 12 : 18) : boy}" font-weight="700" fill="${renk}" font-family="${yazi ? 'Arial, sans-serif' : EMOJI}">${esc(ikon)}</text>`;
+                            switch (c.sekil) {
+                                case 'ucgen': g = `<polygon points="0,-24 25,20 -25,20" fill="#F7C600" stroke="#000" stroke-width="3" stroke-linejoin="round"/>` + metin('#000', 14, 18); break;
+                                case 'yasak': g = `<circle r="22" fill="#fff" stroke="#B52221" stroke-width="5"/>` + metin('#000', 7, 20) + `<line x1="-15" y1="-15" x2="15" y2="15" stroke="#B52221" stroke-width="5"/>`; break;
+                                case 'daire': g = `<circle r="22" fill="${c.renk}"/>` + metin('#fff'); break;
+                                case 'kapi': g = `<line x1="-22" y1="0" x2="22" y2="0" stroke="#fff" stroke-width="10"/><line x1="-22" y1="0" x2="-22" y2="-44" stroke="${c.renk}" stroke-width="3"/><path d="M -22 -44 A 44 44 0 0 1 22 0" fill="none" stroke="${c.renk}" stroke-width="1.5" stroke-dasharray="4 3"/>`; break;
+                                case 'cift_kapi': g = `<line x1="-30" y1="0" x2="30" y2="0" stroke="#fff" stroke-width="10"/><line x1="-30" y1="0" x2="-30" y2="-30" stroke="${c.renk}" stroke-width="3"/><line x1="30" y1="0" x2="30" y2="-30" stroke="${c.renk}" stroke-width="3"/><path d="M -30 -30 A 30 30 0 0 1 0 0 A 30 30 0 0 1 30 -30" fill="none" stroke="${c.renk}" stroke-width="1.5" stroke-dasharray="4 3"/>`; break;
+                                case 'merdiven': g = `<rect x="-30" y="-22" width="60" height="44" fill="#fff" stroke="${c.renk}" stroke-width="2"/>` + [-18, -6, 6, 18].map((x) => `<line x1="${x}" y1="-22" x2="${x}" y2="22" stroke="${c.renk}" stroke-width="1.5"/>`).join('') + `<line x1="-26" y1="0" x2="22" y2="0" stroke="${c.renk}" stroke-width="2"/><polygon points="26,0 18,-5 18,5" fill="${c.renk}"/>`; break;
+                                // Makine: kat planı taban izi — gri gövde, koyu çerçeve, ad ortada (uzun adlar küçülür)
+                                case 'makine': g = `<rect x="-33" y="-22" width="66" height="44" rx="4" fill="#e2e8f0" stroke="${c.renk}" stroke-width="2.5"/><line x1="-33" y1="13" x2="33" y2="13" stroke="${c.renk}" stroke-width="1" stroke-dasharray="3 2"/>`
+                                    + `<text x="0" y="5" text-anchor="middle" font-size="${ikon.length > 7 ? 9.5 : (ikon.length > 5 ? 11 : 13)}" font-weight="700" fill="${c.renk}" font-family="Arial, sans-serif">${esc(ikon)}</text>`; break;
+                                default: g = `<rect x="-22" y="-22" width="44" height="44" rx="6" fill="${c.renk}"/>` + metin('#fff');
+                            }
                         }
-                        const lbl = etiket ? `<g transform="scale(${s})"><text x="0" y="40" text-anchor="middle" font-size="12" font-weight="600" fill="#111" font-family="Arial, sans-serif" paint-order="stroke" stroke="#fff" stroke-width="3">${esc(etiket)}</text></g>` : '';
+                        const lbl = etiket ? `<g transform="scale(${s})"><text x="0" y="38" text-anchor="middle" font-size="12" font-weight="600" fill="#111" font-family="Arial, sans-serif" paint-order="stroke" stroke="#fff" stroke-width="3">${esc(etiket)}</text></g>` : '';
                         return `<g transform="scale(${s}) rotate(${r})">${g}</g>` + lbl;
                     },
                     ciz() {
@@ -346,6 +399,17 @@
                         if (t?.tur === 'duvar') s += `<line x1="${t.x}" y1="${t.y}" x2="${t.sx}" y2="${t.sy}" stroke="#f59e0b" stroke-width="9" stroke-dasharray="6 4"/><circle cx="${t.x}" cy="${t.y}" r="6" fill="#f59e0b"/>`;
                         if (t?.tur === 'oda') s += `<rect x="${Math.min(t.x, t.x + t.w)}" y="${Math.min(t.y, t.y + t.h)}" width="${Math.abs(t.w)}" height="${Math.abs(t.h)}" fill="#bfdbfe" fill-opacity="0.4" stroke="#3b82f6" stroke-dasharray="6 4" stroke-width="2"/>`;
                         if (t?.tur === 'yol') s += `<polyline points="${[...t.noktalar, t.imlec].map((n) => n.join(',')).join(' ')}" fill="none" stroke="#16a34a" stroke-width="7" stroke-dasharray="18 10" opacity="0.6" marker-end="url(#kok)"/>`;
+                        if (t?.tur === 'olcek') s += `<line x1="${t.x1}" y1="${t.y1}" x2="${t.x2}" y2="${t.y2}" stroke="#dc2626" stroke-width="3" stroke-dasharray="8 4"/><circle cx="${t.x1}" cy="${t.y1}" r="6" fill="#dc2626"/><circle cx="${t.x2}" cy="${t.y2}" r="6" fill="#dc2626"/>`;
+
+                        // Kuzey oku (sağ üst) + Ölçek çubuğu (kalibre edildiyse)
+                        const kAci = Number(a.kuzey_aci) || 0;
+                        s += `<g transform="translate(${W - 44},44)"><circle cx="0" cy="0" r="24" fill="#fff" fill-opacity="0.9" stroke="#0f294a" stroke-width="2"/><g transform="rotate(${kAci})"><polygon points="0,-17 7,4 0,0 -7,4" fill="#dc2626"/><polygon points="0,17 7,4 0,0 -7,4" fill="#94a3b8"/></g><text x="0" y="-28" text-anchor="middle" font-size="11" font-weight="800" fill="#0f294a" font-family="Arial, sans-serif">K</text></g>`;
+                        if (a.px_per_m > 0) {
+                            const mBar = a.px_per_m >= 40 ? 2 : (a.px_per_m >= 15 ? 5 : 10);
+                            const barPx = Math.round(mBar * a.px_per_m);
+                            const bx = W - 92 - barPx, by = 48;
+                            s += `<g><rect x="${bx - 8}" y="${by - 20}" width="${barPx + 16}" height="30" rx="4" fill="#fff" fill-opacity="0.9" stroke="#cbd5e1"/><line x1="${bx}" y1="${by}" x2="${bx + barPx}" y2="${by}" stroke="#0f294a" stroke-width="3"/><line x1="${bx}" y1="${by - 5}" x2="${bx}" y2="${by + 5}" stroke="#0f294a" stroke-width="2"/><line x1="${bx + barPx}" y1="${by - 5}" x2="${bx + barPx}" y2="${by + 5}" stroke="#0f294a" stroke-width="2"/><text x="${bx + barPx / 2}" y="${by - 7}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f294a" font-family="Arial, sans-serif">${mBar} m</text></g>`;
+                        }
 
                         // lejant + antet
                         if (a.lejant_goster) s += this.lejantSvg();
@@ -365,21 +429,26 @@
                         this.$refs.cizim.innerHTML = s;
                     },
                     lejantSvg() {
-                        const tipler = [...new Set(this.d.semboller.map((o) => o.tip))].filter((t) => this.ayar.semboller[t]);
+                        const adetler = this.d.semboller.reduce((acc, o) => { if (this.ayar.semboller[o.tip]) acc[o.tip] = (acc[o.tip] || 0) + 1; return acc; }, {});
+                        const tipler = Object.keys(adetler);
                         const ekstra = (this.d.ogeler.yollar.length ? 1 : 0);
                         const n = tipler.length + ekstra; if (!n) return '';
                         // Çizim alanını yukarıdan daraltmasın: en fazla 4 satır (antet yüksekliği),
                         // sembol arttıkça sağa sütun eklenir; antede kadar yer bitince satır artar.
-                        const KG = 200, alan = W - 24 - (this.d.antet.antet_goster ? 452 : 0) - 20;
+                        const KG = 240, alan = W - 24 - (this.d.antet.antet_goster ? 452 : 0) - 20;
                         const satir = Math.max(4, Math.ceil(n / Math.max(1, Math.floor(alan / KG))));
-                        const kol = Math.ceil(n / Math.min(satir, n)), gen = KG * kol + 20, yuk = 44 + Math.min(satir, n) * 30;
+                        const kol = Math.ceil(n / Math.min(satir, n)), gen = KG * kol + 20, yuk = 44 + Math.min(satir, n) * 32;
                         const x0 = 12, y0 = H - 12 - yuk;
-                        let s = `<g><rect x="${x0}" y="${y0}" width="${gen}" height="${yuk}" fill="#fff" stroke="#111" stroke-width="1.5"/><text x="${x0 + 10}" y="${y0 + 24}" font-size="15" font-weight="800" fill="#111" font-family="Arial, sans-serif">LEJANT</text>`;
-                        const kalemler = tipler.map((t) => [this.sembolSvg(t, 0.5), this.ayar.semboller[t].ad]);
-                        if (ekstra) kalemler.push([`<line x1="-14" y1="0" x2="10" y2="0" stroke="#16a34a" stroke-width="5" stroke-dasharray="8 4" marker-end="url(#kok)"/>`, 'Kaçış Güzergâhı']);
+                        let s = `<g><rect x="${x0}" y="${y0}" width="${gen}" height="${yuk}" fill="#fff" stroke="#111" stroke-width="1.5"/><text x="${x0 + 10}" y="${y0 + 24}" font-size="14" font-weight="800" fill="#111" font-family="Arial, sans-serif">LEJANT (İŞARETLER TABLOSU)</text>`;
+                        const kalemler = tipler.map((t) => {
+                            const sm = this.ayar.semboller[t];
+                            const kod = sm.kod && !String(sm.kod).startsWith('TS ') ? `${sm.kod} · ` : '';
+                            return [this.sembolSvg(t, 0.52), `${kod}${sm.ad} (${adetler[t]})`];
+                        });
+                        if (ekstra) kalemler.push([`<line x1="-14" y1="0" x2="10" y2="0" stroke="#008B45" stroke-width="5" stroke-dasharray="8 4" marker-end="url(#kok)"/>`, 'Kaçış Güzergâhı']);
                         kalemler.forEach(([ikon, ad], i) => {
-                            const cx = x0 + 22 + Math.floor(i / satir) * KG, cy = y0 + 46 + (i % satir) * 30;
-                            s += `<g transform="translate(${cx},${cy})">${ikon}</g><text x="${cx + 22}" y="${cy + 5}" font-size="12.5" fill="#111" font-family="Arial, sans-serif">${esc(ad)}</text>`;
+                            const cx = x0 + 22 + Math.floor(i / satir) * KG, cy = y0 + 48 + (i % satir) * 32;
+                            s += `<g transform="translate(${cx},${cy})">${ikon}</g><text x="${cx + 22}" y="${cy + 4}" font-size="11.5" fill="#111" font-family="Arial, sans-serif">${esc(ad)}</text>`;
                         });
                         return s + '</g>';
                     },
@@ -431,10 +500,10 @@
             };
         </script>
 
-        <div wire:ignore x-data="krokiEditoru(@js($this->editorVerisi()), @js(\App\Support\IsgVerisi::al('kroki')))" x-init="baslat()" style="display:flex;flex-direction:column;gap:.6rem">
+        <div wire:ignore x-data="krokiEditoru(@js($this->editorVerisi()), @js($this->editorAyar()))" x-init="baslat()" style="display:flex;flex-direction:column;gap:.6rem">
             {{-- Araç çubuğu --}}
             <div style="{{ $kutu }};display:flex;flex-wrap:wrap;gap:.35rem;align-items:center;padding:.5rem .6rem">
-                <template x-for="a in [['secim','↖ Seç / Taşı'],['duvar','🧱 Duvar'],['oda','▭ Oda / Bölüm'],['yol','➜ Kaçış Yolu'],['metin','🔤 Metin']]" :key="a[0]">
+                <template x-for="a in [['secim','↖ Seç / Taşı'],['duvar','🧱 Duvar'],['oda','▭ Oda / Bölüm'],['yol','➜ Kaçış Yolu'],['metin','🔤 Metin'],['olcek','📏 Ölçek']]" :key="a[0]">
                     <button type="button" style="{{ $btn }}" :style="arac === a[0] ? { background: 'var(--mt-vurgu, #2563eb)', color: '#fff', borderColor: 'var(--mt-vurgu, #2563eb)' } : {}" x-on:click="aracSec(a[0])" x-text="a[1]"></button>
                 </template>
                 <span style="width:1px;height:22px;background:rgb(107 114 128 / .3);margin:0 .2rem"></span>
@@ -459,24 +528,24 @@
             </div>
 
             <div style="display:grid;grid-template-columns:230px minmax(0,1fr) 250px;gap:.6rem;align-items:start">
-                {{-- İşaret kütüphanesi --}}
+                {{-- İşaret kütüphanesi (ISO 7010 & TS ISO 23601) --}}
                 <div style="{{ $kutu }};padding:.5rem;max-height:78vh;overflow:auto">
-                    <input type="search" x-model="arama" placeholder="İşaret ara…" style="{{ $girdi }};margin-bottom:.4rem">
-                    <div style="display:flex;flex-wrap:wrap;gap:.25rem;margin-bottom:.4rem" x-show="!arama">
-                        <template x-for="kt in Object.entries(ayar.kategoriler)" :key="kt[0]">
-                            <button type="button" style="{{ $btn }};font-size:.75rem;padding:.2rem .4rem" :style="kategori === kt[0] ? { background: 'var(--mt-turkuaz, #0f766e)', color: '#fff', borderColor: 'var(--mt-turkuaz, #0f766e)' } : {}" x-on:click="kategori = kt[0]" x-text="kt[1]"></button>
+                    <input type="search" x-model="arama" placeholder="İşaret ara (örn. F001, çıkış)…" style="{{ $girdi }};margin-bottom:.4rem">
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:.25rem;margin-bottom:.45rem" x-show="!arama">
+                        <template x-for="kt in Object.entries(ayar.palet_kategorileri || ayar.kategoriler)" :key="kt[0]">
+                            <button type="button" style="{{ $btn }};font-size:.72rem;padding:.28rem .35rem;text-align:center" :style="kategori === kt[0] ? { background: 'var(--mt-vurgu, #2563eb)', color: '#fff', borderColor: 'var(--mt-vurgu, #2563eb)', fontWeight: '700' } : {}" x-on:click="kategori = kt[0]" x-text="kt[1]"></button>
                         </template>
                     </div>
-                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:.3rem">
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:.35rem">
                         <template x-for="sm in sembolListesi()" :key="sm[0]">
-                            <button type="button" x-on:click="sembolEkle(sm[0])" :title="sm[1].ad"
-                                style="display:flex;flex-direction:column;align-items:center;gap:.15rem;padding:.35rem .2rem;border:1px solid rgb(107 114 128 / .2);border-radius:.45rem;background:transparent;cursor:pointer">
-                                <svg viewBox="-34 -34 68 68" width="40" height="40" x-html="sembolSvg(sm[0])"></svg>
-                                <span style="font-size:.68rem;line-height:1.15;text-align:center" x-text="sm[1].ad"></span>
+                            <button type="button" x-on:click="sembolEkle(sm[0])" :title="sembolTooltip(sm[0], sm[1])"
+                                style="display:flex;flex-direction:column;align-items:center;gap:.22rem;padding:.4rem .25rem;border:1px solid rgb(107 114 128 / .22);border-radius:.45rem;background:transparent;cursor:pointer">
+                                <img :src="ayar.svg_urller[sm[1].svg]" :alt="sm[1].ad" width="42" height="42" style="width:42px;height:42px;object-fit:contain;display:block">
+                                <span style="font-size:.68rem;line-height:1.15;text-align:center;font-weight:500" x-text="sm[1].ad"></span>
                             </button>
                         </template>
                     </div>
-                    <p style="font-size:.75rem;color:rgb(107 114 128);margin-top:.5rem">İşarete tıklayınca görünür alanın ortasına eklenir; sürükleyerek yerleştirin.</p>
+                    <p style="font-size:.72rem;color:rgb(107 114 128);margin-top:.5rem">İşarete tıklayınca görünür alanın ortasına eklenir; sürükleyin, döndürün veya boyutlandırın.</p>
                 </div>
 
                 {{-- Tuval --}}
@@ -499,6 +568,7 @@
                                 <span x-show="arac === 'oda'">Sürükleyerek oda / bölüm dikdörtgeni çizin.</span>
                                 <span x-show="arac === 'yol'">Kaçış güzergâhının noktalarına tıklayın; çift tık / Esc ile bitirin (ok yönü son noktadır).</span>
                                 <span x-show="arac === 'metin'">Metnin yazılacağı yere tıklayın.</span>
+                                <span x-show="arac === 'olcek'">Altlık veya kroki üzerinde bilinen uzunlukta iki noktaya sırayla tıklayıp gerçek metre değerini girin (2 noktalı ölçek kalibrasyonu).</span>
                             </p>
                         </template>
                         <template x-if="secili">
@@ -533,6 +603,15 @@
                         <input type="text" x-model="d.antet.hazirlayan" x-on:input="antetDegis()" placeholder="Hazırlayan" style="{{ $girdi }}">
                         <input type="text" x-model="d.antet.onaylayan" x-on:input="antetDegis()" placeholder="Onaylayan (işveren / vekili)" style="{{ $girdi }}">
                         <input type="text" x-model="d.antet.revizyon" x-on:input="antetDegis()" placeholder="Revizyon no" style="{{ $girdi }}">
+                        <label style="font-size:.75rem">Kuzey yönü (°): <strong x-text="`${d.antet.kuzey_aci || 0}°`"></strong>
+                            <input type="range" min="0" max="345" step="15" x-model.number="d.antet.kuzey_aci" x-on:input="antetDegis()" style="width:100%">
+                        </label>
+                        <template x-if="d.antet.px_per_m">
+                            <div style="font-size:.72rem;color:var(--mt-basari, #15803d);display:flex;justify-content:space-between;align-items:center">
+                                <span x-text="`Ölçek kalibreli: 1 m = ${d.antet.px_per_m} px`"></span>
+                                <button type="button" style="font-size:.7rem;color:#b91c1c;background:none;border:none;cursor:pointer" x-on:click="d.antet.px_per_m = null; antetDegis()">Sıfırla</button>
+                            </div>
+                        </template>
                         <textarea x-model="d.antet.notlar" x-on:input="antetDegis()" rows="2" placeholder="Not (ör. Acil durumda asansör kullanmayınız)" style="{{ $girdi }}"></textarea>
                         <template x-if="bilgi.altlik">
                             <label style="font-size:.75rem">Altlık görünürlüğü <input type="range" min="0" max="1" step="0.05" x-model.number="d.antet.altlik_opaklik" x-on:input="antetDegis()" style="width:100%"></label>
@@ -550,16 +629,21 @@
                         <template x-if="d.semboller.length > 0">
                             <div style="display:flex;flex-direction:column;gap:.2rem;margin-bottom:.45rem">
                                 <template x-for="[tip, adet] in Object.entries(d.semboller.reduce((acc, s) => { acc[s.tip] = (acc[s.tip] || 0) + 1; return acc; }, {}))" :key="tip">
-                                    <div style="display:flex;justify-content:space-between;border-bottom:1px dashed rgb(107 114 128/.2);padding:.12rem 0">
-                                        <span x-text="ayar.semboller[tip]?.ad || tip"></span>
-                                        <strong x-text="`${adet} adet`"></strong>
+                                    <div style="display:flex;justify-content:space-between;align-items:center;gap:.35rem;border-bottom:1px dashed rgb(107 114 128/.2);padding:.16rem 0">
+                                        <span style="display:flex;align-items:center;gap:.3rem;min-width:0">
+                                            <template x-if="svgKodu(tip) && ayar.svg_urller[svgKodu(tip)]">
+                                                <img :src="ayar.svg_urller[svgKodu(tip)]" :alt="ayar.semboller[tip]?.ad || tip" width="18" height="18" style="width:18px;height:18px;object-fit:contain;flex-shrink:0">
+                                            </template>
+                                            <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap" x-text="ayar.semboller[tip]?.ad || tip"></span>
+                                        </span>
+                                        <strong style="white-space:nowrap" x-text="`${adet} adet`"></strong>
                                     </div>
                                 </template>
                                 <button type="button" style="{{ $btn }};margin-top:.35rem;width:100%;font-weight:700"
                                     x-on:click="
                                         const ozet = Object.entries(d.semboller.reduce((acc, s) => { acc[s.tip] = (acc[s.tip] || 0) + 1; return acc; }, {}))
                                             .map(([tip, adet]) => (ayar.semboller[tip]?.ad || tip) + ': ' + adet).join(' · ');
-                                        d.ogeler.metinler.push({ x: 60, y: H - 40, metin: 'LEJANT: ' + ozet, boyut: 12, renk: '#0f172a', aci: 0 });
+                                        d.ogeler.metinler.push({ x: 60, y: H - 40, metin: 'LEJANT: ' + ozet, boyut: 12, renk: '#0f172a', r: 0 });
                                         ciz();
                                     ">
                                     📋 Lejantı Krokiye Ekle
@@ -568,7 +652,7 @@
                         </template>
                         <strong>Sayım:</strong>
                         <span x-text="`${d.duvarlar.length} duvar · ${d.ogeler.odalar.length} oda · ${d.ogeler.yollar.length} kaçış yolu · ${d.semboller.length} işaret · ${d.ogeler.metinler.length} metin`"></span>
-                        <div style="margin-top:.3rem">İşaretler ISO 7010 renk ve biçim kurallarına göre şematiktir; mimari altlık (PNG/JPG) yükleyip opaklık ayarıyla üzerinden çizebilirsiniz.</div>
+                        <div style="margin-top:.3rem">İşaretler TS EN ISO 7010 ve TS ISO 23601 standart vektörel SVG kütüphanesinden yüklenir; mimari altlık (PNG/JPG) yükleyip opaklık ayarıyla üzerinden çizebilirsiniz.</div>
                     </div>
                 </div>
             </div>

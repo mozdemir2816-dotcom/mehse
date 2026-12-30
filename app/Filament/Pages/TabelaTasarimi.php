@@ -11,6 +11,8 @@ use App\Support\IsverenWhatsApp;
 use App\Support\KomutaFirma;
 use App\Support\TabelaOnerisi;
 use App\Support\TabelaPdfUretici;
+use App\Support\TabelaSektorPaketleri;
+use App\Support\TalimatUretici;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -61,6 +63,18 @@ class TabelaTasarimi extends Page
     /** Risk / saha bulgusu önerisinden açılan tasarım (TabelaOnerisi::KURALLAR anahtarı); kayıtlı tasarım açıksa yok sayılır. */
     #[Url(as: 'oneri')]
     public ?string $oneri = null;
+
+    /** @var array<int, array{baslik: string, kod: string, adet: int, tasarim: array<string, mixed>}> */
+    public array $baskiListesi = [];
+
+    /** A4 çoklu dizim: 1 (A4), 2 (A5), 4 (A6), 8 (A7), 16 (A8 etiket). */
+    public int $cokluSayfaBasi = 4;
+
+    public bool $cokluKesimCizgisi = true;
+
+    public int $cokluKenarMm = 5;
+
+    public bool $ralRehberAcik = false;
 
     public function mount(): void
     {
@@ -146,12 +160,153 @@ class TabelaTasarimi extends Page
         return $tasarim ? TabelaPdfUretici::svgIndir($tasarim) : null;
     }
 
-    /** Kayıtlı tasarımı gerçek ölçüde A4 PDF şablonu olarak indirir. */
-    public function pdfIndir(int $id): ?StreamedResponse
+    /** Kayıtlı tasarımı gerçek ölçüde A4 veya A3 PDF şablonu olarak indirir. */
+    public function pdfIndir(int $id, string $ebat = 'a4'): ?StreamedResponse
     {
         $tasarim = $this->tasarimlar->get($id);
 
-        return $tasarim ? TabelaPdfUretici::pdf($tasarim) : null;
+        return $tasarim ? TabelaPdfUretici::pdf($tasarim, $ebat) : null;
+    }
+
+    /** Kayıtlı tasarımı WhatsApp / dijital ekran için PNG olarak indirir. */
+    public function pngIndir(int $id): ?StreamedResponse
+    {
+        $tasarim = $this->tasarimlar->get($id);
+
+        return $tasarim ? TabelaPdfUretici::pngIndir($tasarim) : null;
+    }
+
+    /** Kayıtlı tek tasarımı seçili çoklu dizimle (1/2/4/8/16 adet/sayfa) A4 etiket PDF olarak indirir. */
+    public function tekliCokluPdf(int $id): ?StreamedResponse
+    {
+        $tasarim = $this->tasarimlar->get($id);
+        if (! $tasarim) {
+            return null;
+        }
+
+        return TabelaPdfUretici::cokluPdf(
+            [['baslik' => $tasarim->baslik, 'adet' => $this->cokluSayfaBasi, 'tasarim' => (array) $tasarim->tasarim]],
+            $this->cokluSayfaBasi,
+            $this->cokluKesimCizgisi,
+            $this->cokluKenarMm,
+            $this->firma?->unvan,
+            TalimatUretici::firmaLogosu($this->firma),
+            'tabela-'.$tasarim->baslik,
+        );
+    }
+
+    /** @return array<string, array<string, mixed>> */
+    #[Computed]
+    public function sektorPaketleri(): array
+    {
+        return TabelaSektorPaketleri::paketler();
+    }
+
+    /** @return array<int, array<string, string>> */
+    #[Computed]
+    public function ralRehberi(): array
+    {
+        return TabelaSektorPaketleri::ralRenkRehberi();
+    }
+
+    /** Kayıtlı bir tasarımı Baskı Listesi'ne ekler (varsa adedini artırır). */
+    public function baskiListesineEkle(int $id): void
+    {
+        $t = $this->tasarimlar->get($id);
+        if (! $t) {
+            return;
+        }
+
+        $kod = (string) ($t->tasarim['signCode'] ?? 'MEHSE-'.$t->id);
+        foreach ($this->baskiListesi as $i => $kalem) {
+            if ($kalem['kod'] === $kod && $kalem['baslik'] === $t->baslik) {
+                $this->baskiListesi[$i]['adet'] = min(32, (int) $kalem['adet'] + 1);
+                Notification::make()->title("Baskı adedi artırıldı: {$t->baslik}")->success()->send();
+
+                return;
+            }
+        }
+
+        $this->baskiListesi[] = [
+            'baslik' => $t->baslik,
+            'kod' => $kod,
+            'adet' => 1,
+            'tasarim' => (array) $t->tasarim,
+        ];
+        Notification::make()->title("Baskı listesine eklendi: {$t->baslik}")->success()->send();
+    }
+
+    /** 6 hazır sektör setinden birinin tüm levhalarını tek tıkla Baskı Listesi'ne ekler. */
+    public function sektorPaketiniListeyeEkle(string $paketKodu): void
+    {
+        $paket = TabelaSektorPaketleri::paketler()[$paketKodu] ?? null;
+        if (! $paket) {
+            return;
+        }
+
+        foreach ($paket['levhalar'] as $l) {
+            $tasarim = $l['tasarim'];
+            if ($this->firma) {
+                $tasarim['companyName'] = $this->firma->unvan;
+                $tasarim['showLogo'] = true;
+            }
+            $this->baskiListesi[] = [
+                'baslik' => $l['baslik'],
+                'kod' => $l['kod'],
+                'adet' => $l['adet'],
+                'tasarim' => $tasarim,
+            ];
+        }
+
+        Notification::make()
+            ->title($paket['ad'].' baskı listesine eklendi')
+            ->body(count($paket['levhalar']).' levha kuyruğa alındı. Aşağıdan 1/2/4/8/16 dizimle PDF indirebilirsiniz.')
+            ->success()
+            ->send();
+    }
+
+    public function baskiAdetGuncelle(int $index, int $adet): void
+    {
+        if (isset($this->baskiListesi[$index])) {
+            $this->baskiListesi[$index]['adet'] = max(1, min(32, $adet));
+        }
+    }
+
+    public function baskiKalemSil(int $index): void
+    {
+        unset($this->baskiListesi[$index]);
+        $this->baskiListesi = array_values($this->baskiListesi);
+    }
+
+    public function baskiListesiTemizle(): void
+    {
+        $this->baskiListesi = [];
+    }
+
+    /** Baskı Listesi'ndeki tüm levhaları seçili A4 çoklu dizim (1/2/4/8/16 + kesim çizgisi) ile tek PDF indirir. */
+    public function baskiListesiPdf(): ?StreamedResponse
+    {
+        if ($this->baskiListesi === []) {
+            Notification::make()->title('Baskı listesi boş')->body('Önce bir tasarım veya hazır sektör seti ekleyin.')->warning()->send();
+
+            return null;
+        }
+
+        return TabelaPdfUretici::cokluPdf(
+            $this->baskiListesi,
+            $this->cokluSayfaBasi,
+            $this->cokluKesimCizgisi,
+            $this->cokluKenarMm,
+            $this->firma?->unvan,
+            TalimatUretici::firmaLogosu($this->firma),
+            'baski-listesi-'.($this->firma?->unvan ?: 'mehse'),
+        );
+    }
+
+    /** 6 hazır sektör setinden birini doğrudan A4/A3 vektör ZIP paketi olarak indirir. */
+    public function sektorPaketiZip(string $paketKodu, string $ebat = 'a4'): ?StreamedResponse
+    {
+        return TabelaPdfUretici::sektorPaketiZip($paketKodu, $this->firma, $ebat);
     }
 
     /** "⚡ Önerilen Tüm Levhaları Otomatik Paketle (ZIP)" — A4 / A3 baskı PDF'i + vektör SVG (02.11.2026). */

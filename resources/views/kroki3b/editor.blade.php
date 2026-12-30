@@ -1,71 +1,136 @@
-@verbatim
 <!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>3B Acil Durum Kroki Editörü</title>
+<script>window.__MEHSE_SVGS=@json(\App\Support\KrokiSembolKutuphanesi::tumDataUriler());window.__MEHSE_BASLANGIC=@json($baslangicVeri ?? null);</script>
+@verbatim
 <style>
-:root{--bg:#fff;--fg:#0f2742;--mut:#5b6b80;--ln:#d6dde8;--pri:#1d4e89;--red:#d64545;--card:#f3f6fb;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root{--bg:#fff;--fg:#0f2742;--mut:#5b6b80;--ln:#d6dde8;--pri:#1d4e89;--red:#d64545;--card:#f3f6fb;box-sizing:border-box}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111a26;--fg:#e6edf6;--mut:#9fb0c5;--ln:#2b3b50;--card:#1a2636}}
 :root[data-theme="dark"]{--bg:#111a26;--fg:#e6edf6;--mut:#9fb0c5;--ln:#2b3b50;--card:#1a2636}
-html{scroll-padding-top:env(safe-area-inset-top,0px)}*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.4 system-ui,"Segoe UI",Arial,sans-serif}
-header{background:linear-gradient(100deg,#0f2f5c,#1d4e89 55%,#c0392b);color:#fff;padding:12px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
-.logo{background:#d64545;border-radius:8px;padding:6px 10px;font-weight:800;letter-spacing:.5px}
-header h1{font-size:17px;margin:0}header small{opacity:.85;display:block}
-#bar{display:flex;flex-wrap:wrap;gap:6px;padding:8px 12px;border-bottom:1px solid var(--ln);background:var(--card)}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;padding:0;overflow:hidden}
+body{display:flex;flex-direction:column;height:100vh;width:100%;background:var(--bg);color:var(--fg);font:13px/1.35 system-ui,"Segoe UI",Arial,sans-serif;overflow:hidden}
+#bar{flex:0 0 46px;height:46px;min-height:46px;display:flex;flex-wrap:nowrap;align-items:center;gap:4px;padding:5px 8px;border-bottom:1px solid var(--ln);background:var(--card);overflow-x:auto;overflow-y:hidden;white-space:nowrap}
+#bar button{padding:4px 7px;font-size:12px}
+#bar .sep{width:1px;height:20px;background:var(--ln);flex:0 0 1px;margin:0 1px}
+#bar .sp{flex:1 1 auto;min-width:6px}
 button,select,input{font:inherit;color:var(--fg)}
-button{background:var(--bg);border:1px solid var(--ln);border-radius:7px;padding:6px 10px;cursor:pointer}
+button{background:var(--bg);border:1px solid var(--ln);border-radius:6px;padding:5px 9px;cursor:pointer;white-space:nowrap}
 button.on{background:var(--pri);color:#fff;border-color:var(--pri)}button.red{background:var(--red);color:#fff;border-color:var(--red)}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--pri);outline-offset:1px}
-#main{display:flex;flex-wrap:wrap}
-#stage{flex:1 1 560px;min-width:0;height:62vh;min-height:360px;position:relative;background:var(--card)}
+#main{flex:1 1 0;min-height:0;width:100%;display:flex;flex-direction:row;flex-wrap:nowrap;align-items:stretch;overflow:hidden}
+#st{flex:0 0 215px;width:215px;flex-shrink:0;height:100%;padding:8px 10px;border-right:1px solid var(--ln);overflow-y:auto;overflow-x:hidden;background:var(--bg)}
+#st.kapali{display:none}
+#st h2{font-size:13px;margin:2px 0 8px}#st>button{width:100%;margin:2px 0 8px}
+#stage{flex:1 1 0;min-width:0;height:100%;position:relative;background:var(--card);overflow:hidden}
 #cv{width:100%;height:100%;display:block;touch-action:none}
-#hint{position:absolute;left:8px;bottom:6px;font-size:12px;color:var(--mut);pointer-events:none}
-aside{flex:0 0 340px;max-width:100%;padding:8px 12px;border-left:1px solid var(--ln)}
-@media(max-width:900px){aside{flex:1 1 100%;border-left:0}}
-details{border:1px solid var(--ln);border-radius:8px;margin:0 0 8px;background:var(--bg)}summary{padding:8px 10px;font-weight:700;cursor:pointer}
-details>div{padding:0 10px 10px}
-label{display:block;font-size:12px;color:var(--mut);margin:6px 0 0}
-input,select{width:100%;padding:6px;border:1px solid var(--ln);border-radius:6px;background:var(--bg)}
-input[type=color]{padding:1px;height:32px}
-.row{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.row>*{flex:1}
-#sg,#og{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:6px;margin-top:8px;max-height:320px;overflow:auto}
-#sg button,#og button{padding:4px;display:flex;flex-direction:column;align-items:center;gap:2px}#sg button span,#og button span{font-size:9.5px;line-height:1.1;text-align:center}textarea{width:100%;padding:6px;border:1px solid var(--ln);border-radius:6px;background:var(--bg);font:inherit;color:var(--fg)}
+#hint{position:absolute;left:8px;bottom:6px;font-size:11.5px;color:var(--mut);pointer-events:none;background:rgba(255,255,255,.78);padding:2px 6px;border-radius:4px}
+:root[data-theme="dark"] #hint{background:rgba(17,26,38,.78)}
+aside{flex:0 0 300px;width:300px;flex-shrink:0;height:100%;padding:8px 10px;border-left:1px solid var(--ln);overflow-y:auto;overflow-x:hidden;background:var(--bg)}
+aside.kapali{display:none}
+details{border:1px solid var(--ln);border-radius:8px;margin:0 0 8px;background:var(--bg)}summary{padding:7px 9px;font-weight:700;cursor:pointer}
+details>div{padding:0 9px 9px}
+label{display:block;font-size:11.5px;color:var(--mut);margin:6px 0 0}
+input,select{width:100%;padding:5px 6px;border:1px solid var(--ln);border-radius:6px;background:var(--bg)}
+input[type=color]{padding:1px;height:30px}
+.row{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}.row>*{flex:1}
+#sg,#og{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-top:7px}
+#sg button,#og button{padding:5px 3px;display:flex;flex-direction:column;align-items:center;gap:3px;white-space:normal}#sg button span,#og button span{font-size:9.5px;line-height:1.15;text-align:center}#sg button img{width:36px;height:36px;object-fit:contain;display:block}#sg button.on{border-color:var(--pri);background:var(--card)}
+#og canvas{max-width:48px;max-height:48px}
+#subtabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:6px 0}#subtabs button{font-size:11.5px;padding:6px 4px;font-weight:600;text-align:center}
+#scats{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:6px}#scats button{font-size:11px;padding:5px 4px;font-weight:600;text-align:center;white-space:normal}textarea{width:100%;padding:6px;border:1px solid var(--ln);border-radius:6px;background:var(--bg);font:inherit;color:var(--fg)}
 .ok{color:#0a8a3c}.no{color:#c0392b}#chk li{margin:4px 0;list-style:none}#chk ul{padding:0;margin:0}
-table{border-collapse:collapse;width:100%;font-size:12px}td,th{border:1px solid var(--ln);padding:3px 5px;text-align:left}
-#st{flex:0 0 210px;padding:8px 10px;border-right:1px solid var(--ln);max-height:calc(62vh + 70px);overflow:auto}#st h2{font-size:14px;margin:2px 0 8px}#st>button{width:100%;margin:2px 0 8px}
-.sc{display:block;width:100%;text-align:left;margin:0 0 8px;padding:6px}.sc.on{background:var(--card);border:2px solid var(--pri);color:var(--fg)}.sc b{display:block;font-size:12px;margin-top:4px}.sc small{color:var(--mut);font-size:11px;line-height:1.2;display:block}
+table{border-collapse:collapse;width:100%;font-size:11.5px}td,th{border:1px solid var(--ln);padding:3px 5px;text-align:left}
+.sc{display:block;width:100%;text-align:left;margin:0 0 8px;padding:6px;white-space:normal}.sc.on{background:var(--card);border:2px solid var(--pri);color:var(--fg)}.sc b{display:block;font-size:11.5px;margin-top:4px}.sc small{color:var(--mut);font-size:10.5px;line-height:1.2;display:block}
 #ov{position:fixed;inset:0;background:rgba(0,0,0,.82);z-index:9;display:flex;flex-direction:column;align-items:center;gap:8px;overflow:auto;padding:12px}#ov[hidden]{display:none}#ov img{max-width:100%;background:#fff}
-@media(max-width:900px){#st{flex:1 1 100%;border-right:0;border-bottom:1px solid var(--ln);max-height:none}#stl{display:flex;gap:8px;overflow-x:auto}.sc{flex:0 0 160px;margin:0}}
-#tabs{display:flex;gap:4px;margin:6px 0 8px;position:sticky;top:0;background:var(--bg);z-index:2;padding:2px 0}#tabs button{flex:1;font-size:12px;padding:7px 4px;font-weight:600}
-aside{max-height:calc(62vh + 70px);overflow:auto}aside section h3{font-size:13px;margin:14px 0 2px;color:var(--pri)}#ara{margin-top:4px}
-#secd{margin-top:4px}#secd summary{font-size:13px}details.adv{margin-top:8px}details.adv summary{font-size:12px;font-weight:600;padding:4px 6px;color:var(--mut)}
-#og .oz{grid-column:1/-1;flex-direction:row!important;justify-content:center;gap:6px!important;background:#fff7e0;border-color:#f2c200;color:#7a5600;font-weight:700;padding:8px!important}#og .oz span{font-size:12.5px!important}
+#tabs{display:flex;gap:4px;margin:4px 0 7px;position:sticky;top:-8px;background:var(--bg);z-index:2;padding:4px 0;border-bottom:1px solid var(--ln)}#tabs button{flex:1;font-size:11px;padding:6px 3px;font-weight:600;white-space:normal;line-height:1.15}
+aside section h3{font-size:12.5px;margin:12px 0 2px;color:var(--pri)}#ara{margin-top:2px}
+#secd{margin-top:0}#secd summary{font-size:12.5px}details.adv{margin-top:8px}details.adv summary{font-size:11.5px;font-weight:600;padding:4px 6px;color:var(--mut)}
+#og .oz{grid-column:1/-1;flex-direction:row!important;justify-content:center;gap:6px!important;background:#fff7e0;border-color:#f2c200;color:#7a5600;font-weight:700;padding:7px!important}#og .oz span{font-size:12px!important}
 #fl{position:absolute;display:none;gap:4px;z-index:5;background:var(--bg);border:1px solid var(--ln);border-radius:9px;padding:3px;box-shadow:0 3px 10px rgba(0,0,0,.22)}#fl button{padding:4px 8px;font-size:12px;white-space:nowrap}
 #ozm{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:10;display:flex;align-items:center;justify-content:center}#ozm[hidden]{display:none}#ozm .mc{background:var(--bg);border-radius:12px;padding:14px 16px;width:min(400px,92vw);box-shadow:0 10px 30px rgba(0,0,0,.3)}#ozm h3{margin:0 0 6px;font-size:15px}
-#prn{display:none}@media print{body>*:not(#prn){display:none!important}#prn{display:block}#prn img{width:auto;max-width:100%;height:auto;max-height:195mm;display:block;margin:0 auto;page-break-after:always}#prn img:last-child{page-break-after:auto}@page{size:A4 landscape;margin:6mm}}
+#prn{display:none}@media print{html,body{height:auto;overflow:visible}body>*:not(#prn){display:none!important}#prn{display:block}#prn img{width:auto;max-width:100%;height:auto;max-height:195mm;display:block;margin:0 auto;page-break-after:always}#prn img:last-child{page-break-after:auto}@page{size:A4 landscape;margin:6mm}}
 </style></head><body>
 
 <div id="bar">
+<button type="button" id="tglL" class="on" title="Sol şablon panelini aç / kapat">◧ Şablonlar</button><span class="sep"></span>
 <button data-t="select" class="on">Seç / Taşı</button><button data-t="obj">Alan / Nesne</button><button data-t="wall">Duvar</button><button data-t="sign">İşaret</button><button data-t="arrow">Yön oku</button><button data-t="route">Tahliye rotası</button>
-<button id="fin">Rotayı bitir</button><button id="un">Geri</button><button id="re">İleri</button><button id="rv">Görünümü çevir</button><button id="zi">+</button><button id="zo">−</button><button id="ft">Sığdır</button>
+<span class="sep"></span><button id="fin">Rotayı bitir</button><button id="anim" title="Kaçış rotalarında tahliye animasyonunu oynat / durdur">▶ Tahliyeyi izle</button><button id="un">Geri</button><button id="re">İleri</button><button id="rv" title="Bakan kişiye göre 90° çevir (TS ISO 23601)">Görünümü çevir</button><button id="zi">+</button><button id="zo">−</button><button id="ft">Sığdır</button>
+<span class="sp"></span><button type="button" id="tglR" class="on" title="Sağ araç panelini aç / kapat">Panel ◨</button>
 </div>
 <div id="main"><nav id="st"><h2>Görüntü tarzları</h2><button id="pv">Tam sayfa önizleme</button><div id="stl"></div></nav><div id="stage"><canvas id="cv"></canvas><div id="hint"></div><div id="fl"><button data-f="rot">⟳ Döndür 90°</button><button data-f="dup">⧉ Çoğalt</button><button data-f="del" class="red">🗑 Sil</button></div></div>
 <aside>
 <details open id="secd"><summary>Seçili öğe</summary><div id="pr"></div></details>
 <div id="tabs"><button data-tab="1" class="on">Kütüphane &amp; İşaretler</button><button data-tab="2">Firma &amp; Acil Ekipler</button><button data-tab="3">Mevzuat &amp; Çıktı</button></div>
-<section data-pane="1"><input id="ara" type="search" placeholder="Ara: CNC, söndürücü, çıkış, pano, vana…"><label>Alan / nesne grubu<select id="ocat"><option value="">Tümü</option><option value="U">Üretim makineleri</option><option value="O">Ofis</option><option value="S">WC ve sosyal alan</option><option value="D">Depo ve lojistik</option><option value="A">Araç ve iş makinesi</option><option value="Z">Alan ve yol zeminleri</option></select></label><div id="og"></div><select id="pre" hidden></select><label>İşaret grubu<select id="cat"><option value="">Tümü</option><option value="P">Yasaklama (kırmızı daire)</option><option value="W">Uyarı (sarı üçgen)</option><option value="M">Emredici (mavi daire)</option><option value="E">Acil çıkış ve ilk yardım (yeşil)</option><option value="F">Yangınla mücadele (kırmızı)</option><option value="D">Yön işaretleri (sağ/sol/yukarı/aşağı)</option><option value="Y">Buradasınız</option><option value="K">Kesme noktaları (gaz vanası / elektrik şalteri)</option></select></label>
-<div id="sg"></div><div class="row" id="ar"></div></section>
-<section data-pane="2" hidden><div class="row"><button id="fd" class="on">🔄 Firma kayıtlarından doldur</button></div><small id="fdb" style="color:var(--mut)">İşletme, çizen, işveren, acil durum ekipleri ve acil telefonlar firma kayıtlarından gelir.</small><h3>İşletme ve plan bilgileri</h3><div id="inf"></div><h3>Acil durum ekipleri (lejand)</h3><div id="tm"></div><h3>Acil durum bilgilendirme yazıları</h3><div id="nt"></div></section>
-<section data-pane="3" hidden><h3>Mevzuat ön kontrolü</h3><div id="chk"></div><h3>Çıktı</h3><div class="row"><button id="mk" class="red">💾 Krokiyi Kaydet</button><button id="pdf" class="on">📄 PDF İndir</button></div><div class="row"><button id="png">PNG indir</button><button id="prt">Yazdır</button></div><div class="row"><button id="sv">JSON kaydet</button><button id="ld">JSON yükle</button><button id="ex">Örnek kroki</button></div><input type="file" id="fi" accept=".json" hidden><details style="margin-top:10px"><summary>İşaret renk ve şekil kuralları</summary><div><table><tr><th>Grup</th><th>Şekil</th><th>Renk</th></tr><tr><td>E</td><td>Kare / dikdörtgen</td><td>Yeşil zemin, beyaz sembol</td></tr><tr><td>F</td><td>Kare</td><td>Kırmızı zemin, beyaz sembol</td></tr><tr><td>W</td><td>Üçgen</td><td>Sarı zemin, siyah kenar ve sembol</td></tr><tr><td>P</td><td>Daire + çapraz çizgi</td><td>Beyaz zemin, kırmızı kenar, siyah sembol</td></tr><tr><td>M</td><td>Daire</td><td>Mavi zemin, beyaz sembol</td></tr></table></div></details></section>
+<section data-pane="1"><input id="ara" type="search" placeholder="Ara: CNC, söndürücü, çıkış, pano, vana…"><div id="subtabs"><button type="button" data-sub="isaret" class="on">ISO 7010 İşaretleri</button><button type="button" data-sub="nesne">Nesneler</button></div><div id="sub-nesne" hidden><label>Alan / nesne grubu<select id="ocat"><option value="">Tümü</option><option value="U">Üretim makineleri</option><option value="O">Ofis</option><option value="S">WC ve sosyal alan</option><option value="D">Depo ve lojistik</option><option value="A">Araç ve iş makinesi</option><option value="Z">Alan ve yol zeminleri</option></select></label><div id="og"></div></div><select id="pre" hidden></select><div id="sub-isaret"><label>İşaret kategorisi (ISO 7010 &amp; TS ISO 23601)</label><div id="scats"><button type="button" data-sc="kacis" class="on">Kaçış &amp; İlk Yardım</button><button type="button" data-sc="yangin">Yangın</button><button type="button" data-sc="tehlike">Tehlike</button><button type="button" data-sc="bina">Bina &amp; Yönlendirme</button></div>
+<div id="sg"></div><div class="row" id="ar"></div></div></section>
+<section data-pane="2" hidden><div class="row"><button id="fd" class="on">🔄 Firma kayıtlarından doldur</button></div><small id="fdb" style="color:var(--mut)">İşletme, çizen, işveren, acil durum ekipleri ve acil telefonlar firma kayıtlarından gelir.</small><h3>İşletme ve plan bilgileri</h3><div id="inf"></div><h3>Acil durum ekipleri (lejant)</h3><div id="tm"></div><h3>Acil durum bilgilendirme yazıları</h3><div id="nt"></div></section>
+<section data-pane="3" hidden><h3>Mevzuat &amp; ISO 23601 ön kontrolü</h3><div id="chk"></div><h3>Hazır sektör şablonları (7 şablon)</h3><div class="row"><select id="tplSel"><option value="uretim">Üretim Atölyesi (CNC / Pres / Depo)</option><option value="ofis">Ofis Katı (Odalar / Toplantı / Pano)</option><option value="depo">Depo &amp; Lojistik (Raflar / Forklift / Şarj)</option><option value="vaziyet">Fabrika / Şantiye Vaziyet Planı</option><option value="otel">Otel / Yurt Katı (Odalar / Çift Merdiven)</option><option value="okul">Okul / Eğitim Katı (Sınıflar / Çift Çıkış)</option><option value="magaza">Mağaza / Market (Reyon / Kasa / Depo)</option></select><button id="tplYukle" class="on" style="flex:0 0 auto">Şablonu yükle</button></div><h3>Çıktı</h3><div class="row"><button id="mk" class="red">💾 Krokiyi Kaydet</button><button id="pdf" class="on">📄 PDF İndir</button></div><div class="row"><button id="png">PNG indir</button><button id="prt">Yazdır</button></div><div class="row"><button id="sv">JSON kaydet</button><button id="ld">JSON yükle</button><button id="ex">Örnek kroki</button></div><input type="file" id="fi" accept=".json" hidden><details style="margin-top:10px"><summary>İşaret renk ve şekil kuralları</summary><div><table><tr><th>Grup</th><th>Şekil</th><th>Renk</th></tr><tr><td>E</td><td>Kare / dikdörtgen</td><td>Yeşil zemin, beyaz sembol</td></tr><tr><td>F</td><td>Kare</td><td>Kırmızı zemin, beyaz sembol</td></tr><tr><td>W</td><td>Üçgen</td><td>Sarı zemin, siyah kenar ve sembol</td></tr><tr><td>P</td><td>Daire + çapraz çizgi</td><td>Beyaz zemin, kırmızı kenar, siyah sembol</td></tr><tr><td>M</td><td>Daire</td><td>Mavi zemin, beyaz sembol</td></tr></table></div></details></section>
 </aside></div>
 <div id="ozm" hidden><div class="mc"><h3>✨ Özel Makine / Ekipman</h3><label>Ekipman adı / etiketi<input id="oza" maxlength="40" placeholder="Örn: Plazma Kesim, Kumlama Kabini, Boya Banyosu, Lityum Şarj Alanı"></label><label>Boyut (genişlik × derinlik, kare)<select id="ozb"><option value="1x1">1 × 1</option><option value="2x2" selected>2 × 2</option><option value="2x4">2 × 4</option><option value="4x2">4 × 2</option><option value="3x3">3 × 3</option><option value="4x4">4 × 4</option><option value="6x3">6 × 3</option></select></label><label>Tip<select id="ozt"><option value="mach">Endüstriyel kabin / makine</option><option value="tank">Tank / banyo</option><option value="table">Tezgâh</option><option value="">Düz blok</option></select></label><label>Renk<input id="ozr" type="color" value="#7b8fa6"></label><small style="color:var(--mut)">Etiket sahnede nesnenin üstünde ve PDF lejantında görünür. Yerleştirdikten sonra sürükleyerek taşıyabilirsiniz.</small><div class="row"><button id="ozi">Vazgeç</button><button id="ozk" class="on">Sahaya yerleştir</button></div></div></div><div id="ov" hidden><button id="ovc">Kapat</button><div id="ovs"></div></div><div id="prn"></div>
 <script>
 const $=s=>document.querySelector(s),C=$('#cv'),X=C.getContext('2d');
-const CAT={K:{bg:'#ffd400',fg:'#111',sh:'s'},E:{bg:'#009a44',fg:'#fff',sh:'s'},F:{bg:'#d62718',fg:'#fff',sh:'s'},W:{bg:'#ffd400',fg:'#111',sh:'t'},P:{bg:'#fff',fg:'#111',sh:'p'},M:{bg:'#0057b8',fg:'#fff',sh:'c'},Y:{bg:'#0b3d91',fg:'#fff',sh:'pin'}};
-const SG=[['E001','Acil Çıkış Kapısı','run'],['E007','Acil Toplanma Alanı','ppl'],['E003','İlk Yardım','cross'],['E004','Acil durum telefonu','tel'],['E011','Acil Göz Duşu','eye'],['E012','Acil Vücut Duşu','shw'],
-['F001','Yangın Söndürücü (YSC)','ext'],['F002','Yangın dolabı / hortum','hose'],['F003','Yangın merdiveni','lad'],['F005','Yangın İhbar Butonu','btn'],['F004','Yangın telefonu','tel'],
-['W001','Genel tehlike','!'],['W012','Elektrik Tehlikesi / Pano','bolt'],['W021','Yanıcı madde','flame'],['W014','Forklift Güzergâhı','fork'],['W023','Aşındırıcı madde','corr'],['W017','Sıcak yüzey','heat'],
+const SVG_URIS=window.__MEHSE_SVGS||{},SVG_IMG={},SVG_LEGACY={YOU:'PLAN_YOU_ARE_HERE',KGV:'PLAN_GAS_VALVE',KES:'PLAN_ELECTRIC_MAIN',VANA:'PLAN_GAS_VALVE',ELEKTRIK:'PLAN_ELECTRIC_MAIN',DR:'PLAN_ARROW',DD:'PLAN_ARROW',DL:'PLAN_ARROW',DU:'PLAN_ARROW'},SVG_LEGACY_ROT={DR:0,DD:90,DL:180,DU:270};
+let _svgRedrawT=null;
+Object.entries(SVG_URIS).forEach(([k,u])=>{const im=new Image();im.onload=()=>{clearTimeout(_svgRedrawT);_svgRedrawT=setTimeout(()=>{try{R()}catch(_){}},30)};im.src=u;SVG_IMG[k]=im});
+const PAL_CATS=[['kacis','Kaçış & İlk Yardım'],['yangin','Yangın'],['tehlike','Tehlike'],['bina','Bina & Yönlendirme']];
+const PAL_SIGNS=[
+['E001','Acil Çıkış (Sola)','E001 - Acil Çıkış (Sola)','kacis','run','Emergency exit (left)'],
+['E002','Acil Çıkış (Sağa)','E002 - Acil Çıkış (Sağa)','kacis','run-','Emergency exit (right)'],
+['E007','Acil Toplanma Alanı','E007 - Acil Toplanma Alanı','kacis','ppl','Evacuation assembly point'],
+['E003','İlk Yardım Dolabı','E003 - İlk Yardım / İlk Yardım Dolabı','kacis','cross','First aid'],
+['E004','Acil Durum Telefonu','E004 - Acil Durum Telefonu','kacis','tel','Emergency telephone'],
+['E010','OED / Defibrilatör','E010 - Otomatik Harici Defibrilatör (OED / AED)','kacis','cross','Automated external defibrillator (AED)'],
+['E013','Sedye','E013 - Sedye','kacis','str','Stretcher'],
+['E011','Acil Göz Duşu','E011 - Acil Göz Duşu','kacis','eye','Eyewash station'],
+['E012','Acil Vücut Duşu','E012 - Acil Vücut Duşu','kacis','shw','Safety shower'],
+['E016','Kurtarma Penceresi','E016 - Acil Çıkış / Kurtarma Penceresi','kacis','run','Emergency exit window'],
+['E026','Engelli Acil Çıkışı','E026 - Yürüme Engelliler İçin Acil Çıkış','kacis','run','Accessible emergency exit'],
+['F001','Yangın Söndürme Cihazı (YSC)','F001 - Yangın Söndürme Cihazı (YSC)','yangin','ext','Fire extinguisher'],
+['F002','Yangın Dolabı / Hortum','F002 - Yangın Dolabı / Hortum Makarası','yangin','hose','Fire hose reel'],
+['F003','Yangın Merdiveni','F003 - Yangın Merdiveni','yangin','lad','Fire ladder'],
+['F004','Yangın Müdahale Ekipmanı','F004 - Yangın Müdahale Ekipmanı','yangin','hose','Firefighting equipment'],
+['F005','Yangın İhbar Butonu','F005 - Yangın İhbar Butonu','yangin','btn','Fire alarm call point'],
+['F006','Yangın Telefonu','F006 - Yangın Telefonu','yangin','tel','Fire emergency telephone'],
+['F007','Yangın Kapısı','F007 - Yangına Dayanıklı Kapı','yangin','ext','Fire door'],
+['F009','Tekerlekli Söndürücü','F009 - Tekerlekli Yangın Söndürücü','yangin','ext','Wheeled fire extinguisher'],
+['F012','Sabit Söndürme Tesisatı','F012 - Sabit Yangın Söndürme Tesisatı','yangin','hose','Fixed fire extinguishing installation'],
+['F016','Yangın Battaniyesi','F016 - Yangın Battaniyesi','yangin','ext','Fire blanket'],
+['F017','İtfaiye Asansörü','F017 - İtfaiye Asansörü','yangin','lift','Firefighters lift'],
+['F018','Alarm Flaşörü / Siren','F018 - Yangın Alarmı Flaşörü / Siren','yangin','btn','Fire alarm flashing light'],
+['PLAN_HYDRANT','Yangın Hidrantı','TS ISO 23601 - Saha / Dış Yangın Hidrantı','yangin','hose','Fire hydrant'],
+['PLAN_SPRINKLER','Sprinkler Sistemi','TS ISO 23601 - Sprinkler (Yağmurlama) Sistemi','yangin','hose','Sprinkler system'],
+['PLAN_FIRE_PUMP','Yangın Pompası','TS ISO 23601 - Yangın Pompası / Su Verme Ağzı','yangin','hose','Fire pump / inlet'],
+['PLAN_DETECTOR','Duman / Isı Dedektörü','TS ISO 23601 - Duman / Isı Algılama Dedektörü','yangin','btn','Smoke / heat detector'],
+['W012','Elektrik Tehlikesi (Pano)','W012 - Elektrik Tehlikesi (Ana Pano / Trafo)','tehlike','bolt','Electrical hazard'],
+['W021','Parlayıcı / Yanıcı Madde','W021 - Parlayıcı / Yanıcı Madde Deposu','tehlike','flame','Flammable material'],
+['W029','Basınçlı Gaz Tüpleri','W029 - Basınçlı Gaz Tüpleri','tehlike','!','Pressurized cylinders'],
+['W002','Patlayıcı Madde / ATEX','W002 - Patlayıcı Ortam / Madde (ATEX)','tehlike','expl','Explosive material'],
+['W016','Zehirli Madde','W016 - Zehirli / Toksik Madde','tehlike','skull','Toxic material'],
+['W023','Aşındırıcı Madde','W023 - Aşındırıcı / Korozif Kimyasal','tehlike','corr','Corrosive substance'],
+['W026','Akü Şarj Alanı','W026 - Akü / Forklift Şarj Alanı','tehlike','bolt','Battery charging hazard'],
+['W009','Biyolojik Tehlike','W009 - Biyolojik Tehlike Alanı','tehlike','bio','Biological hazard'],
+['P020','Yangında Asansör Yasak','P020 - Yangında Asansörü Kullanmayınız','tehlike','lift','Do not use lift in case of fire'],
+['P002','Sigara İçilmez','P002 - Sigara İçilmez','tehlike','smk','No smoking'],
+['P003','Açık Alev Yasaktır','P003 - Açık Alev, Ateş ve Sigara Yasaktır','tehlike','flame','No open flame'],
+['PLAN_YOU_ARE_HERE','Buradasınız','TS ISO 23601 - "Buradasınız" Noktası','bina','pin','You are here'],
+['PLAN_ARROW','Kaçış Yönü Oku','TS ISO 23601 - Kaçış Yönü Oku (Döndürülebilir)','bina','ar0','Evacuation direction arrow'],
+['PLAN_GAS_VALVE','Doğalgaz Ana Vanası','TS ISO 23601 - Doğalgaz Ana Vanası','bina','valve','Main gas shut-off valve'],
+['PLAN_WATER_VALVE','Su Ana Vanası','TS ISO 23601 - Su Ana Vanası','bina','drop','Main water shut-off valve'],
+['PLAN_ELECTRIC_MAIN','Elektrik Ana Şalteri','TS ISO 23601 - Elektrik Ana Kesici Şalteri','bina','sw','Main electrical switch'],
+['PLAN_EMERG_LIGHT','Acil Aydınlatma','TS ISO 23601 - Acil Durum Aydınlatma Armatürü','bina','!','Emergency lighting'],
+['PLAN_GENERATOR','Jeneratör / Trafo','TS ISO 23601 - Jeneratör / Yedek Enerji Odası','bina','bolt','Generator / power room'],
+['PLAN_WINDSOCK','Rüzgâr Göstergesi','TS ISO 23601 - Rüzgâr Çorabı (Vaziyet Planı)','bina','ar0','Windsock (site plan)']
+];
+let curSc='kacis';
+const CAT={K:{bg:'#F7C600',fg:'#111',sh:'s'},E:{bg:'#008B45',fg:'#fff',sh:'s'},F:{bg:'#B52221',fg:'#fff',sh:'s'},W:{bg:'#F7C600',fg:'#111',sh:'t'},P:{bg:'#fff',fg:'#111',sh:'p'},M:{bg:'#0052A5',fg:'#fff',sh:'c'},Y:{bg:'#0052A5',fg:'#fff',sh:'pin'}};
+const SG=[['E001','Acil Çıkış (Sola)','run'],['E002','Acil Çıkış (Sağa)','run-'],['E007','Acil Toplanma Alanı','ppl'],['E003','İlk Yardım Dolabı','cross'],['E004','Acil durum telefonu','tel'],['E011','Acil Göz Duşu','eye'],['E012','Acil Vücut Duşu','shw'],['E013','Sedye','str'],
+['F001','Yangın Söndürme Cihazı (YSC)','ext'],['F002','Yangın Dolabı / Hortum','hose'],['F003','Yangın Merdiveni','lad'],['F004','Yangın Müdahale Ekipmanı','hose'],['F005','Yangın İhbar Butonu','btn'],['F006','Yangın Telefonu','tel'],
+['W001','Genel tehlike','!'],['W012','Elektrik Tehlikesi (Pano)','bolt'],['W021','Parlayıcı / Yanıcı Madde','flame'],['W029','Basınçlı Gaz Tüpleri','!'],['W014','Forklift Güzergâhı','fork'],['W023','Aşındırıcı madde','corr'],['W017','Sıcak yüzey','heat'],
 ['P001','Genel yasak','none'],['P002','Sigara içilmez','smk'],['P003','Açık alev yasak','flame'],['P011','Suyla söndürme yasak','drop'],
-['M001','Genel zorunluluk','!'],['M003','Kulak koruyucu','ear'],['M004','Göz koruyucu','gog'],['M008','Koruyucu ayakkabı','shoe'],['M009','Koruyucu eldiven','glv'],['M014','Baret','hat'],['M016','Toz maskesi','mask'],['YOU','BURADASINIZ','pin'],['KGV','Doğalgaz Ana Kesme Vanası','valve'],['KES','Ana Elektrik Şalteri','sw']];
+['M001','Genel zorunluluk','!'],['M003','Kulak koruyucu','ear'],['M004','Göz koruyucu','gog'],['M008','Koruyucu ayakkabı','shoe'],['M009','Koruyucu eldiven','glv'],['M014','Baret','hat'],['M016','Toz maskesi','mask'],
+['PLAN_YOU_ARE_HERE','Buradasınız','pin'],['PLAN_ARROW','Kaçış Yönü Oku','ar0'],['PLAN_GAS_VALVE','Doğalgaz Ana Vanası','valve'],['PLAN_WATER_VALVE','Su Ana Vanası','drop'],['PLAN_ELECTRIC_MAIN','Elektrik Ana Şalteri','sw'],
+['YOU','Buradasınız','pin'],['KGV','Doğalgaz Ana Vanası','valve'],['KES','Elektrik Ana Şalteri','sw']];
 const SN={};SG.forEach(s=>SN[s[0]]=s);
+const S_TIP={};PAL_SIGNS.forEach(s=>{S_TIP[s[0]]=s[2];if(!SN[s[0]]){const it=[s[0],s[1],s[4]];SG.push(it);SN[s[0]]=it}});
 const PR={'CNC / torna':['b','#7b8fa6',1.8,'CNC','cnc',3,2,'U'],'Pres':['b','#6f7f92',2.2,'Pres','press',3,2.5,'U'],'Genel makine':['b','#7b8fa6',1.6,'Makine','mach',2.5,2,'U'],'Kompresör':['b','#2f6fb5',1.5,'Kompresör','comp',2,1.2,'U'],'Konveyör':['b','#8a929c',1,'Konveyör','conv',6,1,'U'],'Dikiş makinesi':['b','#e8eef3',1.1,'Dikiş','sew',1.2,1,'U'],'Kesim / iş tezgâhı':['b','#c9a36b',.9,'Tezgâh','table',4,1.5,'U'],'Elektrik panosu':['b','#8d96a3',1.9,'Pano','panel',.8,1.2,'U'],
 'Ofis masası':['b','#c9a36b',.9,'','desk',1.8,.9,'O'],'Sandalye':['b','#3b4350',1,'','chair',.6,.6,'O'],'Koltuk':['b','#6c7f99',1,'','sofa',2,.9,'O'],'Toplantı masası':['b','#c9a36b',.8,'','table',3,1.5,'O'],'Dolap / arşiv':['b','#b9a07a',1.8,'','cab',1.2,.6,'O'],'Kapı':['b','#8a5a2b',2.1,'','door',1,.2,'O'],'Merdiven':['b','#c9ccd1',2.6,'','stair',3,1.5,'O'],
 'Klozet (WC)':['b','#f4f6f8',1.2,'','wc',.8,1.1,'S'],'Lavabo':['b','#e9edf1',.85,'','sink',1,.7,'S'],'Mutfak tezgâhı':['b','#e9edf1',.9,'','sink',2.5,.7,'S'],'Soyunma dolabı':['b','#8fa0b3',1.8,'','cab',1.6,.5,'S'],'Yemek masası':['b','#c9a36b',.75,'','table',2,1,'S'],
@@ -129,11 +194,13 @@ case'ar0':case'ar1':case'ar2':case'ar3':c.rotate(+k[2]*Math.PI/2);F(-.5,-.15,.1,
 case'valve':F(-.5,-.3,0,0,-.5,.3);F(.5,-.3,0,0,.5,.3);L(0,0,0,-.45);L(-.25,-.45,.25,-.45);L(-.55,.45,.55,.45);break;
 case'sw':c.strokeRect(-.45,-.55,.9,1.1);L(-.1,.25,.25,-.3);O(-.1,.25,.08);F(.05,-.45,-.12,-.1,0,-.1,-.08,.15,.12,-.18,0,-.18);break;
 case'!':c.font='bold 1.1px Arial';c.textAlign='center';c.textBaseline='middle';c.fillText('!',0,.05);break}c.restore()}
-function sign(c,code,x,y,s,off){const d=SN[code];if(!d)return;const t=code=='YOU'?'Y':code[0],k=CAT[t];c.save();c.lineJoin='round';
+function sign(c,code,x,y,s,rot){const sk=SVG_LEGACY[code]||code,im=SVG_IMG[sk];
+if(im&&im.complete&&im.naturalWidth>0){c.save();c.translate(x,y);const deg=(rot||0)+(SVG_LEGACY_ROT[code]||0);if(deg)c.rotate(deg*Math.PI/180);const ar=im.naturalWidth/im.naturalHeight,w=ar>=1?2*s:2*s*ar,h=ar>=1?2*s/ar:2*s;c.drawImage(im,-w/2,-h/2,w,h);c.restore();return}
+const d=SN[code];if(!d)return;const t=code=='YOU'||code=='PLAN_YOU_ARE_HERE'?'Y':(code.startsWith('PLAN_')?'K':code[0]),k=CAT[t]||CAT.E;c.save();c.lineJoin='round';
 if(k.sh=='s'){c.fillStyle=k.bg;rr(c,x-s,y-s,2*s,2*s,s*.18);c.fill();c.strokeStyle='#fff';c.lineWidth=s*.07;rr(c,x-s*.9,y-s*.9,1.8*s,1.8*s,s*.14);c.stroke();gl(c,d[2],x,y,s*.6,k.fg)}
 else if(k.sh=='t'){c.fillStyle=k.bg;c.strokeStyle='#111';c.lineWidth=s*.14;c.beginPath();c.moveTo(x,y-s);c.lineTo(x+s*1.1,y+s*.9);c.lineTo(x-s*1.1,y+s*.9);c.closePath();c.fill();c.stroke();gl(c,d[2],x,y+s*.28,s*.42,k.fg)}
 else if(k.sh=='c'){c.fillStyle=k.bg;c.beginPath();c.arc(x,y,s,0,7);c.fill();c.strokeStyle='#fff';c.lineWidth=s*.07;c.beginPath();c.arc(x,y,s*.9,0,7);c.stroke();gl(c,d[2],x,y,s*.55,k.fg)}
-else if(k.sh=='p'){c.fillStyle='#fff';c.beginPath();c.arc(x,y,s,0,7);c.fill();gl(c,d[2],x,y,s*.5,'#111');c.strokeStyle='#d62718';c.lineWidth=s*.2;c.beginPath();c.arc(x,y,s*.88,0,7);c.stroke();c.beginPath();c.moveTo(x-s*.62,y-s*.62);c.lineTo(x+s*.62,y+s*.62);c.stroke()}
+else if(k.sh=='p'){c.fillStyle='#fff';c.beginPath();c.arc(x,y,s,0,7);c.fill();gl(c,d[2],x,y,s*.5,'#111');c.strokeStyle='#B52221';c.lineWidth=s*.2;c.beginPath();c.arc(x,y,s*.88,0,7);c.stroke();c.beginPath();c.moveTo(x-s*.62,y-s*.62);c.lineTo(x+s*.62,y+s*.62);c.stroke()}
 else{c.fillStyle=k.bg;c.beginPath();c.arc(x,y,s*.7,Math.PI*.8,Math.PI*2.2);c.lineTo(x,y+s*1.1);c.closePath();c.fill();c.fillStyle='#fff';c.beginPath();c.arc(x,y,s*.28,0,7);c.fill()}c.restore()}
 function shade(h,f){const n=parseInt(h.slice(1),16);return'rgb('+[n>>16,n>>8&255,n&255].map(v=>Math.round(v*f))+')'}
 function poly(c,pts,fill,st,lw){c.beginPath();pts.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.closePath();if(fill){c.fillStyle=fill;c.fill()}if(st){c.strokeStyle=st;c.lineWidth=lw||1;c.stroke()}}
@@ -150,20 +217,23 @@ S.forEach((z,i)=>{if(z.t=='z')zdraw(c,z,i==sel&&!ex)});
 S.forEach((r,i)=>{if(r.t=='r'&&r.p.length>1){c.save();c.strokeStyle=T().route;c.lineWidth=5*V.z+1;c.setLineDash([10*V.z+3,6*V.z+2]);c.lineCap='round';c.beginPath();r.p.forEach((p,j)=>{const q=P(p[0],p[1]);j?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1])});c.stroke();c.setLineDash([]);const a=P(...r.p[r.p.length-2]),b=P(...r.p[r.p.length-1]),an=Math.atan2(b[1]-a[1],b[0]-a[0]),s=9*V.z+4;c.fillStyle=T().route;c.beginPath();c.moveTo(b[0]+Math.cos(an)*s,b[1]+Math.sin(an)*s);c.lineTo(b[0]+Math.cos(an+2.5)*s,b[1]+Math.sin(an+2.5)*s);c.lineTo(b[0]+Math.cos(an-2.5)*s,b[1]+Math.sin(an-2.5)*s);c.fill();if(i==sel&&!ex){c.strokeStyle='#e11';c.lineWidth=2;c.stroke()}c.restore()}
 else if(r.t=='a')poly(c,arrowPts(r),T().arrow,i==sel&&!ex?'#e11':'#006b2c',i==sel&&!ex?2.5:1)});
 const L=[];S.forEach((o,i)=>{if(o.t=='b'){const m=rt(o.x+o.w/2,o.y+o.h/2);L.push([m[0]+m[1],o,i])}else if(o.t=='s'){const m=rt(o.x,o.y);L.push([m[0]+m[1]+.02,o,i])}});L.sort((a,b)=>a[0]-b[0]);
-const s=Math.max(9,13*V.z);L.forEach(([d,o,i])=>{const hl=i==sel&&!ex;if(o.t=='b')obj(c,o,hl);else{const g=P(o.x,o.y);if(o.k=='YOU'){sign(c,o.k,g[0],g[1]-s*1.1,s*1.15)}else{const t=P(o.x,o.y,1.6);c.strokeStyle='#444';c.lineWidth=1.4;c.beginPath();c.moveTo(g[0],g[1]);c.lineTo(t[0],t[1]);c.stroke();c.fillStyle='#444';c.beginPath();c.arc(g[0],g[1],2.5,0,7);c.fill();sign(c,o.k,t[0],t[1]-s,s);if(o.ar!=null&&o.ar!==''){const ox=o.ar==0?2.3*s:o.ar==2?-2.3*s:0,oy=o.ar==1?2.3*s:o.ar==3?-2.3*s:0;sign(c,'D'+['R','D','L','U'][o.ar],t[0]+ox,t[1]-s+oy,s*.85)}}
-if(hl){c.strokeStyle='#e11';c.lineWidth=2;c.beginPath();c.arc(g[0],g[1]-s*1.2,s*1.45,0,7);c.stroke()}if(o.l){c.fillStyle='#111';c.font='bold '+Math.max(8,9*V.z)+'px Arial';c.textAlign='center';c.fillText(o.l,g[0],g[1]+11*V.z+4)}}});
+const s=Math.max(10,14*V.z);L.forEach(([d,o,i])=>{const hl=i==sel&&!ex;if(o.t=='b')obj(c,o,hl);else{const g=P(o.x,o.y),ss=s*Math.max(.5,Math.min(3,+o.sc||1)),rot=+o.r||0;if(o.k=='YOU'||o.k=='PLAN_YOU_ARE_HERE'){sign(c,o.k,g[0],g[1]-ss*.9,ss*1.1,rot)}else if(o.k=='PLAN_ARROW'){sign(c,o.k,g[0],g[1],ss*1.05,rot)}else{const t=P(o.x,o.y,1.6);c.strokeStyle='#444';c.lineWidth=1.4;c.beginPath();c.moveTo(g[0],g[1]);c.lineTo(t[0],t[1]);c.stroke();c.fillStyle='#444';c.beginPath();c.arc(g[0],g[1],2.5,0,7);c.fill();sign(c,o.k,t[0],t[1]-ss,ss,rot);if(o.ar!=null&&o.ar!==''){const ox=o.ar==0?2.3*ss:o.ar==2?-2.3*ss:0,oy=o.ar==1?2.3*ss:o.ar==3?-2.3*ss:0;sign(c,'D'+['R','D','L','U'][o.ar],t[0]+ox,t[1]-ss+oy,ss*.85)}}
+if(hl){const hy=(o.k=='PLAN_ARROW')?g[1]:(o.k=='YOU'||o.k=='PLAN_YOU_ARE_HERE'?g[1]-ss*.9:P(o.x,o.y,1.6)[1]-ss);c.strokeStyle='#e11';c.lineWidth=2;c.beginPath();c.arc(g[0],hy,ss*1.35,0,7);c.stroke()}if(o.l){c.fillStyle='#111';c.font='bold '+Math.max(8,9*V.z)+'px Arial';c.textAlign='center';c.fillText(o.l,g[0],g[1]+11*V.z+4)}}});
 if(prev&&!ex){c.setLineDash([6,4]);poly(c,[P(prev.x,prev.y),P(prev.x+prev.w,prev.y),P(prev.x+prev.w,prev.y+prev.h),P(prev.x,prev.y+prev.h)],'rgba(29,78,137,.15)','#1d4e89',2);c.setLineDash([])}
-if(!ex){const n=P(G.w+.5,0);c.fillStyle='#c0392b';c.font='bold 12px Arial';c.textAlign='left';}}
+if(animOn&&!ex){S.forEach(r=>{if(r.t=='r'&&r.p.length>1){let tot=0,segs=[];for(let j=1;j<r.p.length;j++){const a=P(...r.p[j-1]),b=P(...r.p[j]),d=Math.hypot(b[0]-a[0],b[1]-a[1]);segs.push([a,b,tot,d]);tot+=d}if(tot>1){for(let k=0;k<3;k++){const u=((animT+k/3)%1)*tot,sg=segs.find(q=>u<=q[2]+q[3])||segs[segs.length-1],t=sg[3]?(u-sg[2])/sg[3]:0,px=sg[0][0]+(sg[1][0]-sg[0][0])*t,py=sg[0][1]+(sg[1][1]-sg[0][1])*t;c.save();c.fillStyle='#ffffff';c.strokeStyle='#008B45';c.lineWidth=3;c.beginPath();c.arc(px,py,Math.max(5,6*V.z),0,7);c.fill();c.stroke();c.restore()}}}})}
+{const na=(+I.north||0)*Math.PI/180,nx=cw-38,ny=38;c.save();c.translate(nx,ny);c.fillStyle='rgba(255,255,255,.88)';c.strokeStyle='#0f294a';c.lineWidth=1.6;c.beginPath();c.arc(0,0,22,0,7);c.fill();c.stroke();c.rotate(na);c.fillStyle='#dc2626';c.beginPath();c.moveTo(0,-16);c.lineTo(6,4);c.lineTo(0,0);c.lineTo(-6,4);c.closePath();c.fill();c.fillStyle='#94a3b8';c.beginPath();c.moveTo(0,16);c.lineTo(6,4);c.lineTo(0,0);c.lineTo(-6,4);c.closePath();c.fill();c.rotate(-na);c.fillStyle='#0f294a';c.font='bold 10px Arial';c.textAlign='center';c.textBaseline='middle';c.fillText('K',0,-29);c.restore()}}
+let animOn=false,animT=0,animRaf=null;
+function toggleAnim(){animOn=!animOn;$('#anim').classList.toggle('on',animOn);$('#anim').textContent=animOn?'⏹ Durdur':'▶ Tahliyeyi izle';if(animOn){const step=()=>{if(!animOn)return;animT=(animT+0.008)%1;R();animRaf=requestAnimationFrame(step)};animRaf=requestAnimationFrame(step)}else{cancelAnimationFrame(animRaf);R()}}
 function R(){draw(X,false);flt()}
 /* Seçili öğenin üstünde yüzen araç çubuğu: Döndür 90° / Çoğalt / Sil (02.11.2026). */
 function flt(){const f=$('#fl');if(!f)return;const o=S[sel];if(sel==null||!o||(drag&&drag.mvd)){f.style.display='none';return}
 let q;if(o.t=='b')q=P(o.x+o.w/2,o.y+o.h/2,(o.hz||1)*1.25);else if(o.t=='z')q=P(o.x+o.w/2,o.y+o.h/2);else if(o.t=='s'){const t=P(o.x,o.y,1.6);q=[t[0],t[1]-Math.max(9,13*V.z)*2.3]}else if(o.t=='a')q=P(o.x,o.y);else q=P(...o.p[o.p.length-1]);
-f.querySelector('[data-f="rot"]').style.display=(o.t=='b'||o.t=='z'||o.t=='a'||(o.t=='s'&&o.ar!=null&&o.ar!==''))?'':'none';
+f.querySelector('[data-f="rot"]').style.display=(o.t=='b'||o.t=='z'||o.t=='a'||o.t=='s')?'':'none';
 f.style.display='flex';const w=f.offsetWidth,h=f.offsetHeight;f.style.left=Math.max(4,Math.min(cw-w-4,q[0]-w/2))+'px';f.style.top=Math.max(4,Math.min(ch-h-4,q[1]-h-12))+'px'}
 function act(a){const it=S[sel];if(!it)return;if(a=='del'){S.splice(sel,1);sel=null}
-else if(a=='rot'){if(it.t=='a')it.d=(it.d+1)%4;else if(it.t=='s'){if(it.ar==null||it.ar==='')return;it.ar=(+it.ar+1)%4}else if(it.t=='b'||it.t=='z'){const cx=it.x+it.w/2,cy=it.y+it.h/2;[it.w,it.h]=[it.h,it.w];it.x=cx-it.w/2;it.y=cy-it.h/2;if(it.t=='b')it.ro=((it.ro||0)+1)%4}else return}
+else if(a=='rot'){if(it.t=='a')it.d=(it.d+1)%4;else if(it.t=='s'){if(it.ar!=null&&it.ar!=='')it.ar=(+it.ar+1)%4;else it.r=((+it.r||0)+90)%360}else if(it.t=='b'||it.t=='z'){const cx=it.x+it.w/2,cy=it.y+it.h/2;[it.w,it.h]=[it.h,it.w];it.x=cx-it.w/2;it.y=cy-it.h/2;if(it.t=='b')it.ro=((it.ro||0)+1)%4}else return}
 else if(a=='back')it.p.pop();else if(a=='dup'){const c=JSON.parse(JSON.stringify(it));if(c.p)c.p=c.p.map(q=>[q[0]+1,q[1]+1]);else if(c.t=='b'||c.t=='z'){c.x+=Math.min(c.w,3);c.y+=0}else{c.x+=1;c.y+=1}S.push(c);sel=S.length-1}else return;push();ui()}
-function size(){const d=window.devicePixelRatio||1,b=C.getBoundingClientRect();cw=b.width;ch=b.height;C.width=cw*d;C.height=ch*d;X.setTransform(d,0,0,d,0,0);R()}
+function size(){const d=window.devicePixelRatio||1,b=C.getBoundingClientRect();if(b.width<10||b.height<10)return;cw=b.width;ch=b.height;C.width=Math.round(cw*d);C.height=Math.round(ch*d);X.setTransform(d,0,0,d,0,0);R()}
 function snap(v,q=1){return Math.round(v/q)*q}
 function hit(g){for(let i=S.length-1;i>=0;i--){const o=S[i];if((o.t=='s'||o.t=='a')&&Math.hypot(o.x-g[0],o.y-g[1])<.8)return i;if(o.t=='r'&&o.p.some((p,j)=>j&&dseg(g,o.p[j-1],p)<.5))return i}
 for(let i=S.length-1;i>=0;i--){const o=S[i];if(o.t=='b'&&g[0]>=o.x-.1&&g[0]<=o.x+o.w+.1&&g[1]>=o.y-.1&&g[1]<=o.y+o.h+.1)return i}
@@ -188,20 +258,20 @@ else if(drag.m=='mv'){const o=JSON.parse(drag.o),dx=snap(g[0]-drag.g[0],.5),dy=s
 else if(drag.m=='dr'){const a=drag.s,b=[snap(g[0]),snap(g[1])];if(tool=='wall'){if(Math.abs(b[0]-a[0])>=Math.abs(b[1]-a[1]))prev={x:Math.min(a[0],b[0]),y:a[1]-.125,w:Math.abs(b[0]-a[0])||.25,h:.25};else prev={x:a[0]-.125,y:Math.min(a[1],b[1]),w:.25,h:Math.abs(b[1]-a[1])||.25}}else prev={x:Math.min(a[0],b[0]),y:Math.min(a[1],b[1]),w:Math.abs(b[0]-a[0]),h:Math.abs(b[1]-a[1])};R()}});
 C.addEventListener('pointerup',()=>{if(!drag)return;if(drag.m=='dr'){const d=PR[$('#pre').value];if(tool=='obj'&&d&&(!prev||(prev.w<1&&prev.h<1)))prev={x:drag.s[0],y:drag.s[1],w:d[5]||3,h:d[6]||2};if(prev){if(tool=='wall')S.push({t:'b',x:prev.x,y:prev.y,w:prev.w,h:prev.h,hz:2.6,c:'#8d96a3',l:''});else{prev.w=Math.max(prev.w,.2);prev.h=Math.max(prev.h,.2);S.push(d[0]=='z'?{t:'z',x:prev.x,y:prev.y,w:prev.w,h:prev.h,c:d[1],l:d[3],p:d[4]||''}:{t:'b',x:prev.x,y:prev.y,w:prev.w,h:prev.h,hz:d[2],c:d[1],l:d[3],k:d[4]||undefined})}sel=S.length-1;push()}}if(drag.mvd)push();drag=null;prev=null;ui()});
 C.addEventListener('wheel',e=>{e.preventDefault();V.z*=e.deltaY<0?1.1:.9;R()},{passive:false});
-function setTool(t){tool=t;document.querySelectorAll('#bar [data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t==t));$('#hint').textContent={select:'Öğeyi seç ve sürükle; boş alanı sürükleyerek kaydır.',obj:'Alan veya nesneyi yer planında sürükleyerek çiz.',wall:'Duvar için başlangıçtan bitişe sürükle.',sign:'İşaret seçip yer planına dokun: '+(SN[sgn]||[0,''])[1],arrow:'Zemin yön okunu yerleştirmek için dokun; seçip döndür.',route:'Rota noktalarını sırayla dokunarak ekle, sonra "Rotayı bitir".'}[t]}
+function setTool(t){tool=t;document.querySelectorAll('#bar [data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t==t));if(t=='obj'&&typeof syncSub==='function'){curSub='nesne';syncSub()}else if(t=='sign'&&typeof syncSub==='function'){curSub='isaret';syncSub()}$('#hint').textContent={select:'Öğeyi seç ve sürükle; boş alanı sürükleyerek kaydır.',obj:'Alan veya nesneyi yer planında sürükleyerek çiz.',wall:'Duvar için başlangıçtan bitişe sürükle.',sign:'İşaret seçip yer planına dokun: '+(SN[sgn]||[0,''])[1],arrow:'Zemin yön okunu yerleştirmek için dokun; seçip döndür.',route:'Rota noktalarını sırayla dokunarak ekle, sonra "Rotayı bitir".'}[t]}
 document.querySelectorAll('#bar [data-t]').forEach(b=>b.onclick=()=>setTool(b.dataset.t));
-$('#fin').onclick=()=>{S.forEach(r=>delete r.open);ui()};$('#un').onclick=undo;$('#re').onclick=redo;
+$('#fin').onclick=()=>{S.forEach(r=>delete r.open);ui()};$('#anim').onclick=toggleAnim;$('#un').onclick=undo;$('#re').onclick=redo;
 $('#rv').onclick=()=>{V.rot=(V.rot+1)%4;fit();ui()};$('#zi').onclick=()=>{V.z*=1.15;R()};$('#zo').onclick=()=>{V.z/=1.15;R()};$('#ft').onclick=()=>{fit();R()};
 document.addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;if((e.key=='Delete'||e.key=='Backspace')&&sel!=null)act('del');if(e.key=='r'&&sel!=null)act('rot');if((e.ctrlKey||e.metaKey)&&e.key=='z'){e.preventDefault();undo()}});
 $('#pre').innerHTML=Object.keys(PR).map(k=>`<option>${k}</option>`).join('');
 const ARA=()=>($('#ara')?.value||'').trim().toLocaleLowerCase('tr');
-function pal(){const f=$('#cat').value,g=$('#sg'),q=ARA();g.innerHTML='';SG.filter(s=>(!f||(f=='Y'?s[0]=='YOU':s[0][0]==f&&s[0]!='YOU'))&&(!q||(s[0]+' '+s[1]).toLocaleLowerCase('tr').includes(q))).forEach(s=>{const b=document.createElement('button'),c=document.createElement('canvas');c.width=c.height=44;c.style.width=c.style.height='36px';sign(c.getContext('2d'),s[0],22,22,17);b.append(c,Object.assign(document.createElement('span'),{textContent:s[1]}));b.title=s[1];b.onclick=()=>{sgn=s[0];setTool('sign')};g.append(b)})}
-$('#cat').onchange=pal;$('#pre').onchange=()=>setTool('obj');
+function pal(){const g=$('#sg'),q=ARA();g.innerHTML='';PAL_SIGNS.filter(s=>(!q?s[3]==curSc:(s[0]+' '+s[1]+' '+s[2]).toLocaleLowerCase('tr').includes(q))).forEach(s=>{const b=document.createElement('button');b.type='button';if(tool=='sign'&&sgn==s[0])b.className='on';const img=document.createElement('img');img.src=SVG_URIS[s[0]]||'';img.alt=s[1];img.width=38;img.height=38;b.append(img,Object.assign(document.createElement('span'),{textContent:s[1]}));b.title=s[2];b.onclick=()=>{sgn=s[0];setTool('sign');pal()};g.append(b)})}
+document.querySelectorAll('#scats button').forEach(b=>b.onclick=()=>{curSc=b.dataset.sc;document.querySelectorAll('#scats button').forEach(x=>x.classList.toggle('on',x==b));pal()});$('#pre').onchange=()=>setTool('obj');
 const E=v=>String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 function props(){const it=S[sel],p=$('#pr');if(!it){p.innerHTML='<small>Bir öğe seçin ya da yeni öğe yerleştirin.</small>';return}
-const f=(k,t,ty='number')=>`<label>${E(t)}<input data-k="${E(k)}" type="${E(ty)}" step=".5" value="${E(it[k]??'')}"></label>`;let h='';
+const f=(k,t,ty='number',st='.5')=>`<label>${E(t)}<input data-k="${E(k)}" type="${E(ty)}" step="${E(st)}" value="${E(it[k]??'')}"></label>`;let h='';
 const AD=x=>`<details class="adv"${ADV?' open':''}><summary>Gelişmiş (koordinat / ölçü)</summary>${x}</details>`;
-if(it.t=='s')h=`<b>${E(SN[it.k][0]=='YOU'||it.k[0]=='K'?'':it.k+' – ')}${E(SN[it.k][1])}</b>`+f('l','Etiket','text')+ARSEL+AD(`<div class="row">${f('x','X (kare)')}${f('y','Y (kare)')}</div>`);
+if(it.t=='s'){const sn=SN[it.k]||[it.k,it.k];const baslik=S_TIP[it.k]||((sn[0]=='YOU'||it.k[0]=='K'||it.k.startsWith('PLAN_'))?sn[1]:(it.k+' – '+sn[1]));h=`<b>${E(baslik)}</b>`+f('l','Etiket','text')+`<div class="row"><label>Boyut (ölçek)<input data-k="sc" type="number" min="0.5" max="3" step="0.1" value="${E(it.sc??1)}"></label><label>Döndür (°)<input data-k="r" type="number" min="0" max="359" step="45" value="${E(it.r??0)}"></label></div>`+ARSEL+AD(`<div class="row">${f('x','X (kare)')}${f('y','Y (kare)')}</div>`)}
 else if(it.t=='a')h=`<b>Yön oku</b><button data-a="rot">90° döndür (R)</button>`+AD(`<div class="row">${f('x','X')}${f('y','Y')}</div>`);
 else if(it.t=='r')h=`<b>Tahliye rotası (${it.p.length} nokta)</b><button data-a="back">Son noktayı sil</button>`;
 else h=`<b>${it.t=='z'?'Alan':it.oz?'✨ Özel ekipman':'Nesne'}</b>`+f('l',it.oz?'Ekipman adı (lejantta görünür)':'Ad','text')+`<label>Renk<input data-k="c" type="color" value="${E(it.c)}"></label>`+(it.t=='b'?'':PSEL)+AD(`<div class="row">${f('x','X')}${f('y','Y')}</div><div class="row">${f('w','Genişlik')}${f('h','Derinlik')}</div>`+(it.t=='b'?f('hz','Yükseklik'):''));
@@ -212,26 +282,45 @@ $('#pr').onclick=e=>{const a=e.target.dataset.a;if(a)act(a)};var ADV=false;$('#p
 $('#fl').onclick=e=>{const b=e.target.closest('[data-f]');if(b)act(b.dataset.f)};$('#fl').onpointerdown=e=>e.stopPropagation();
 function chk(){const n=k=>S.filter(i=>i.t=='s'&&i.k==k).length;let ar=S.filter(i=>i.t=='z'&&!/toplan/i.test(i.l||'')).reduce((a,z)=>a+z.w*z.h,0)*G.cell*G.cell;if(!ar)ar=G.w*G.h*G.cell*G.cell;
 const need=Math.max(1,Math.ceil(ar/(+I.tup||200))),ex=ar>100?2:1,el=S.some(o=>o.t=='b'&&/elektr|pano/i.test(o.l||'')),
-rs=[[n('E001')+n('E002')>=ex,`Acil çıkış işareti (E001/E002): ${n('E001')+n('E002')} / en az ${ex}`],[n('E007')>=1,`Toplanma noktası E007: ${n('E007')} / en az 1`],[n('YOU')==1,`"Buradasınız" işareti: ${n('YOU')} / tam 1`],[n('F001')>=need,`Söndürme tüpü F001: ${n('F001')} / ≈${need} (${Math.round(ar)} m², ${I.tup} m² başına 1)`],[n('F005')>=1,`Yangın alarm butonu F005: ${n('F005')} / en az 1`],[n('E003')>=1,`İlk yardım E003: ${n('E003')} / en az 1`],[S.some(o=>o.t=='r'&&o.p.length>1)||S.filter(o=>o.t=='a').length>=3,'Tahliye yönü: rota veya en az 3 yön oku'],[!el||n('W012')>=1,'Elektrik panosu varsa W012 uyarı işareti'],[!S.some(o=>o.t=='b'&&/forklift/i.test(o.l||''))||n('W014')>=1,'Forklift varsa W014 uyarı işareti']];
-$('#chk').innerHTML='<ul>'+rs.map(r=>`<li class="${r[0]?'ok':'no'}">${r[0]?'✔':'✖'} ${r[1]}</li>`).join('')+'</ul><small>Otomatik ön kontroldür. Tüp sayısı tehlike sınıfına göre değişir; nihai doğrulama İSG uzmanı tarafından yapılmalıdır. Dayanak: Güvenlik ve Sağlık İşaretleri Yönetmeliği, Binaların Yangından Korunması Hakkında Yönetmelik, İşyerlerinde Acil Durumlar Hakkında Yönetmelik, TS EN ISO 7010, TS ISO 23601.</small>'}
-function inf(){const F=[['firma','İşletme adı','text'],['bolum','Bölüm / kat','text','Örn: Zemin Kat - Üretim ve İmalat Sahası'],['tarih','Plan tarihi','date'],['rev','Revizyon','text'],['haz','Krokiyi hazırlayan (çizen)','text'],['onay','Onaylayan (işveren)','text'],['ns','Tek acil çağrı no','text'],['tup','Tüp başına alan (m²)','number']];
-$('#inf').innerHTML=F.map(f=>`<label>${E(f[1])}<input data-i="${E(f[0])}" type="${E(f[2])}" value="${E(I[f[0]])}" placeholder="${E(f[3]||'')}"></label>`).join('')+LJ()+`<div class="row"><label>Genişlik (kare)<input id="gw" type="number" value="${E(G.w)}"></label><label>Derinlik (kare)<input id="gh" type="number" value="${E(G.h)}"></label><label>Kare (m)<input id="gc" type="number" step=".5" value="${E(G.cell)}"></label></div>`}
-$('#inf').oninput=e=>{const k=e.target.dataset.i;if(k){I[k]=e.target.value;save();chk()}else if(e.target.id){G.w=+$('#gw').value||24;G.h=+$('#gh').value||16;G.cell=+$('#gc').value||2.5;fit();ui()}};
+sond=n('F001')+n('F002')+n('F004')+n('F009')+n('F012')+n('F016')+n('PLAN_HYDRANT')+n('PLAN_SPRINKLER')+n('PLAN_FIRE_PUMP'),
+cikis=n('E001')+n('E002')+n('E016')+n('E026')+n('F003')+n('F007'),
+ilky=n('E003')+n('E010')+n('E013')+n('E011')+n('E012'),
+uyari=n('F005')+n('F006')+n('F018')+n('PLAN_DETECTOR'),
+kesme=n('W012')+n('PLAN_ELECTRIC_MAIN')+n('PLAN_GAS_VALVE')+n('PLAN_WATER_VALVE')+n('PLAN_GENERATOR'),
+you=n('PLAN_YOU_ARE_HERE')+n('YOU'),kacisOk=S.filter(o=>o.t=='a').length+n('PLAN_ARROW'),
+rs=[
+[cikis>=ex,`Acil çıkış işareti (E001/E002/F003): ${cikis} / en az ${ex}`],
+[n('E007')>=1,`Acil toplanma alanı (E007): ${n('E007')} / en az 1`],
+[you==1,`"Buradasınız" noktası (TS ISO 23601): ${you} / tam 1`],
+[sond>=need,`Yangın söndürme ekipmanı: ${sond} / ≈${need} (${Math.round(ar)} m², ${I.tup} m² başına 1)`],
+[uyari>=1,`Yangın ihbar / uyarı sistemi (F005/F018/Dedektör): ${uyari} / en az 1`],
+[ilky>=1,`İlk yardım / OED / sedye (E003/E010/E013): ${ilky} / en az 1`],
+[S.some(o=>o.t=='r'&&o.p.length>1)||kacisOk>=3,'Tahliye yönü: kaçış rotası veya en az 3 yön oku'],
+[kesme>=1||!el,`Enerji / gaz / su kesme noktası (Md.12/1-f-7): ${kesme}`],
+[TMON(),'Acil durum ekipleri tanımlı (Söndürme / Kurtarma / Koruma / İlk Yardım)'],
+[!!(I.firma&&I.tarih&&I.onay),'Antet bilgileri (İşletme, Tarih, Onaylayan) dolu'],
+[!S.some(o=>o.t=='b'&&/forklift/i.test(o.l||''))||n('W014')>=1,'Forklift varsa W014 uyarı işareti']
+];
+$('#chk').innerHTML='<ul>'+rs.map(r=>`<li class="${r[0]?'ok':'no'}">${r[0]?'✔':'✖'} ${r[1]}</li>`).join('')+'</ul><small>Otomatik ön kontroldür. Tüp sayısı tehlike sınıfına göre değişir; nihai doğrulama İSG uzmanı tarafından yapılmalıdır. Dayanak: Güvenlik ve Sağlık İşaretleri Yönetmeliği, Binaların Yangından Korunması Hakkında Yönetmelik, İşyerlerinde Acil Durumlar Hakkında Yönetmelik (Md.12–14), TS EN ISO 7010, TS ISO 23601.</small>'}
+function inf(){const F=[['firma','İşletme adı','text'],['bolum','Bölüm / kat','text','Örn: Zemin Kat - Üretim ve İmalat Sahası'],['tarih','Plan tarihi','date'],['gec','Geçerlilik tarihi (ADHY m.14)','date'],['rev','Revizyon','text'],['haz','Krokiyi hazırlayan (çizen)','text'],['onay','Onaylayan (işveren)','text'],['ns','Tek acil çağrı no','text'],['tup','Tüp başına alan (m²)','number'],['north','Kuzey yönü (°, 0–359)','number']];
+$('#inf').innerHTML=F.map(f=>`<label>${E(f[1])}<input data-i="${E(f[0])}" type="${E(f[2])}" value="${E(I[f[0]]??'')}" placeholder="${E(f[3]||'')}"></label>`).join('')+'<div class="row"><button type="button" data-gy="2">+2 yıl (ÇT)</button><button type="button" data-gy="4">+4 yıl (T)</button><button type="button" data-gy="6">+6 yıl (AT)</button></div>'+LJ()+`<div class="row"><label>Genişlik (kare)<input id="gw" type="number" value="${E(G.w)}"></label><label>Derinlik (kare)<input id="gh" type="number" value="${E(G.h)}"></label><label>Kare (m)<input id="gc" type="number" step=".5" value="${E(G.cell)}"></label></div>`}
+$('#inf').onclick=e=>{const y=+e.target.dataset.gy;if(!y)return;const d=I.tarih?new Date(I.tarih):new Date();d.setFullYear(d.getFullYear()+y);I.gec=d.toISOString().slice(0,10);inf();save()};
+$('#inf').oninput=e=>{const k=e.target.dataset.i;if(k){I[k]=e.target.value;save();chk();if(k=='north')R()}else if(e.target.id){G.w=+$('#gw').value||24;G.h=+$('#gh').value||16;G.cell=+$('#gc').value||2.5;fit();ui()}};
 function wrap(c,t,x,y,w,lh){let l='';t.split(' ').forEach(s=>{if(c.measureText(l+s).width>w){c.fillText(l,x,y);y+=lh;l=''}l+=s+' '});c.fillText(l,x,y);return y+lh}
-const SE={E001:'Emergency exit',E007:'Muster point',E003:'First aid',E004:'Emergency telephone',E011:'Eye wash station',E012:'Safety shower',F001:'Fire extinguisher',F002:'Fire hose reel',F003:'Fire ladder',F005:'Fire alarm call point',F004:'Fire telephone',W001:'General warning',W012:'Electrical hazard',W021:'Flammable material',W014:'Forklift / vehicles',W023:'Corrosive substance',W017:'Hot surface',P001:'General prohibition',P002:'No smoking',P003:'No open flame',P011:'Do not extinguish with water',M001:'General mandatory action',M003:'Wear ear protection',M004:'Wear eye protection',M008:'Wear safety footwear',M009:'Wear gloves',M014:'Wear head protection',M016:'Wear dust mask',YOU:'You are here',KGV:'Main gas shut-off valve',KES:'Main electrical switch'};
+const SE={E001:'Emergency exit (left)',E002:'Emergency exit (right)',E007:'Evacuation assembly point',E003:'First aid',E004:'Emergency telephone',E010:'AED / Defibrillator',E011:'Eyewash station',E012:'Safety shower',E013:'Stretcher',E016:'Emergency exit window',E026:'Accessible emergency exit',F001:'Fire extinguisher',F002:'Fire hose reel',F003:'Fire ladder',F004:'Firefighting equipment',F005:'Fire alarm call point',F006:'Fire emergency telephone',F007:'Fire door',F009:'Wheeled fire extinguisher',F012:'Fixed fire extinguishing system',F016:'Fire blanket',F017:'Firefighters lift',F018:'Fire alarm flashing light',PLAN_HYDRANT:'Fire hydrant',PLAN_SPRINKLER:'Sprinkler system',PLAN_FIRE_PUMP:'Fire pump / inlet',PLAN_DETECTOR:'Smoke / heat detector',W001:'General warning',W002:'Explosive material / ATEX',W009:'Biological hazard',W012:'Electrical hazard',W016:'Toxic material',W021:'Flammable material',W023:'Corrosive substance',W026:'Battery charging hazard',W029:'Pressurized cylinders',W014:'Forklift / vehicles',W017:'Hot surface',P001:'General prohibition',P002:'No smoking',P003:'No open flame',P011:'Do not extinguish with water',P020:'Do not use lift in case of fire',M001:'General mandatory action',M003:'Wear ear protection',M004:'Wear eye protection',M008:'Wear safety footwear',M009:'Wear gloves',M014:'Wear head protection',M016:'Wear dust mask',PLAN_YOU_ARE_HERE:'You are here',PLAN_ARROW:'Evacuation direction arrow',PLAN_GAS_VALVE:'Main gas shut-off valve',PLAN_WATER_VALVE:'Main water shut-off valve',PLAN_ELECTRIC_MAIN:'Main electrical switch',PLAN_EMERG_LIGHT:'Emergency lighting',PLAN_GENERATOR:'Generator / power room',PLAN_WINDSOCK:'Windsock',YOU:'You are here',KGV:'Main gas shut-off valve',KES:'Main electrical switch'};
 const STY=[
 {id:'isgceo',n:'Standart (lacivert başlık)',s:'Görsel 1 · lacivert başlık, sol talimat panelleri',lay:'L',h:['#0f2f5c','#1d4e89'],logo:1,pc:['#1d4e89','#d62718'],bg:'#fff',lang:'tr',floor:'#fbfcfe',route:'#009a44',arrow:'#00b24a',wall:null,sbg:'#f2f5fa'},
 {id:'g3d',n:'3B Tahliye · Yeşil',s:'Görsel 3-4 · yeşil bant, sol ve sağ talimat',lay:'LR',h:['#3ea85f','#2e8b57'],ctr:1,pc:['#2e9e54','#d62718'],bg:'#e3e5e8',lang:'tr',floor:'#f4f5f6',route:'#16c35a',arrow:'#16c35a',wall:'#e8e8e8',sbg:'#d9dce0'},
 {id:'race',n:'RACE · Mavi çerçeve',s:'Görsel 6 · R-A-C-E adımları, vaziyet planı',lay:'L',h:['#1565b4','#1565b4'],hl:1,ctr:1,race:1,title:'ACİL DURUM VE YANGIN TAHLİYE PLANI',pc:['#1565b4','#1565b4'],bg:'#fff',lang:'tr',floor:'#e9e9e9',route:'#4cb848',arrow:'#4cb848',wall:'#f2f2f2',sbg:'#fff'},
 {id:'tr',n:'TS ISO 23601 · Klasik',s:'Görsel 7 · yeşil/kırmızı simgeler, sembol dizini',lay:'LR',h:['#1a7f4b','#c0392b'],hl:1,ic:1,ctr:1,pc:['#1a9a52','#d62718'],bg:'#fff',lang:'tr',floor:'#fff',route:'#2ecc71',arrow:'#00b24a',wall:null,sbg:'#fff'},
 {id:'tur',n:'Yönetmelik · Yeşil-Turuncu',s:'Görsel 8 · turuncu şerit, iki kutulu talimat',lay:'L',h:['#16876a','#16876a'],stripe:'#f39c12',ic:1,ctr:1,pc:['#16876a','#e8602c'],bg:'#fff',lang:'tr',floor:'#fff',route:'#7ed6a8',arrow:'#16876a',wall:null,sbg:'#fff'},
-{id:'umka',n:'Tam genişlik bina planı',s:'Görsel 9 · yeşil-kırmızı bant, iki dilli, alt lejand',lay:'F',h:['#1f8a4c','#c0222b'],ctr:1,pc:['#1f8a4c','#c0222b'],bg:'#fff',lang:'bi',floor:'#aeaeae',route:'#2ecc40',arrow:'#2ecc40',wall:'#8d887d',sbg:'#fff'},
+{id:'umka',n:'Tam genişlik bina planı',s:'Görsel 9 · yeşil-kırmızı bant, iki dilli, alt lejant',lay:'F',h:['#1f8a4c','#c0222b'],ctr:1,pc:['#1f8a4c','#c0222b'],bg:'#fff',lang:'bi',floor:'#aeaeae',route:'#2ecc40',arrow:'#2ecc40',wall:'#8d887d',sbg:'#fff'},
 {id:'hasta',n:'Kurumsal · İki dilli',s:'Görsel 10 · TR/EN, sol-sağ talimat, vaziyet planı',lay:'LR',h:['#1f9a5a','#1d7fb8'],ctr:1,pc:['#1f9a5a','#d62718'],bg:'#fff',lang:'bi',floor:'#f1f3f5',route:'#2ea84f',arrow:'#2ea84f',wall:'#8e98a5',sbg:'#f4f6f8'},
 {id:'alt',n:'Alt panelli · Logolu',s:'Görsel 12 · beyaz başlık, alt üç panel',lay:'B',h:['#1a7f4b','#c0392b'],hl:1,ic:1,ctr:1,pc:['#1a9a52','#d62718'],bg:'#fff',lang:'bi',floor:'#e8f4f8',route:'#1a9a52',arrow:'#1a9a52',wall:null,sbg:'#fff'},
 {id:'kat',n:'Kat planı · Siyah başlık',s:'Görsel 5 · siyah bant, alt panel ve vaziyet planı',lay:'B',h:['#111','#111'],pc:['#1a9a52','#d62718'],bg:'#fff',lang:'bi',floor:'#fff',route:'#2e9e54',arrow:'#2e9e54',wall:'#d0d0d0',sbg:'#fff'},
 {id:'tek',n:'Tek kat · Vurgulu rota',s:'Görsel 11 · sade başlık, yeşil rota zemini',lay:'F',h:['#2e9e54','#2e9e54'],slim:1,pc:['#2e9e54','#d62718'],bg:'#fff',lang:'tr',floor:'#e5f5ea',route:'#2ecc71',arrow:'#2ecc71',wall:'#c9ced4',sbg:'#fff'}];
 function T(){return STY.find(s=>s.id==I.st)||STY[0]}
-const TX={tr:{t:'ACİL DURUM VE YANGIN TAHLİYE PLANI',a:'ACİL DURUM TALİMATI',f:'YANGIN MÜDAHALE TALİMATI',r:'YANGIN DURUMUNDA',v:'VAZİYET PLANI',l:'LEJAND – İŞARETLER (TS EN ISO 7010)',rl:['K','A','S','T'],
+const TX={tr:{t:'ACİL DURUM VE YANGIN TAHLİYE PLANI',a:'ACİL DURUM TALİMATI',f:'YANGIN MÜDAHALE TALİMATI',r:'YANGIN DURUMUNDA',v:'VAZİYET PLANI',l:'LEJANT – İŞARETLER (TS EN ISO 7010 · TS ISO 23601)',rl:['K','A','S','T'],
 as:n=>['Sakin olun, kesinlikle panik yapmayın.',n+' Acil Çağrı Merkezini arayın; adres ve olay bilgisini aktarın.','Yeşil acil çıkış yönlendirme oklarını ve levhalarını izleyin.','Asansör kullanmayın, eşya almak için geri dönmeyin.','Acil Toplanma Alanına gidin ve sayım yapılana kadar bekleyin.'],
 fs:(n,y)=>['En yakın yangın ihbar butonuna basarak alarmı verin ve çevrenizi uyarın.',n+' Acil Çağrı Merkezini arayın.','Yalnızca eğitimliyseniz ve başlangıç yangınıysa uygun söndürücü ile müdahale edin.','Yoğun dumanda eğilerek ilerleyin, kapıları kapatıp tahliye olun.','Toplanma alanında yoklamaya katılın; izin verilmeden binaya dönmeyin.'],
 rc:(n,y)=>['KURTARIN: Tehlikedeki kişileri uzaklaştırın.','ALARM VERİN: Çevrenizi uyarın, '+n+' arayın.','SINIRLAYIN: Güvenliyse kapıları kapatın.','TAHLİYE: En yakın acil çıkıştan toplanma noktasına gidin.']},
@@ -242,7 +331,7 @@ rc:(n,y)=>['REMOVE people from immediate danger.','ALERT people nearby and raise
 function pan(c,x,y,w,col,t,ls,lt){c.fillStyle=col;c.fillRect(x,y,w,34);c.fillStyle='#fff';c.font='bold 17px Arial';c.textAlign='left';c.fillText(t,x+10,y+23);let yy=y+60;
 ls.forEach((l,i)=>{c.fillStyle=col;c.beginPath();c.arc(x+22,yy-5,12,0,7);c.fill();c.fillStyle='#fff';c.font='bold 14px Arial';c.textAlign='center';c.fillText(lt?lt[i]:i+1,x+22,yy);c.textAlign='left';c.fillStyle='#111';c.font='15px Arial';yy=wrap(c,l,x+44,yy,w-58,19)+8});
 c.strokeStyle=col;c.lineWidth=3;c.strokeRect(x,y,w,yy-y-4);return yy+10}
-function vaz(c,x,y,w,h,col,t){c.fillStyle='#e8ebe6';c.fillRect(x,y+30,w,h-30);c.fillStyle='#fff';c.fillRect(x,y+30+(h-30)*.62,w,12);c.fillRect(x+w*.7,y+30,12,h-30);c.fillStyle='#f4d35e';c.fillRect(x+w*.12,y+45,w*.4,(h-30)*.42);sign(c,'E007',x+w*.8,y+30+(h-30)*.3,14);sign(c,'YOU',x+w*.3,y+30+(h-30)*.58,14);c.fillStyle=col;c.fillRect(x,y,w,30);c.fillStyle='#fff';c.font='bold 16px Arial';c.textAlign='left';c.fillText(t,x+10,y+21);c.strokeStyle=col;c.lineWidth=3;c.strokeRect(x,y,w,h)}
+function vaz(c,x,y,w,h,col,t){c.fillStyle='#e8ebe6';c.fillRect(x,y+30,w,h-30);c.fillStyle='#fff';c.fillRect(x,y+30+(h-30)*.62,w,12);c.fillRect(x+w*.7,y+30,12,h-30);c.fillStyle='#f4d35e';c.fillRect(x+w*.12,y+45,w*.4,(h-30)*.42);sign(c,'E007',x+w*.8,y+30+(h-30)*.3,14);sign(c,'PLAN_YOU_ARE_HERE',x+w*.3,y+30+(h-30)*.58,14);c.fillStyle=col;c.fillRect(x,y,w,30);c.fillStyle='#fff';c.font='bold 16px Arial';c.textAlign='left';c.fillText(t,x+10,y+21);c.strokeStyle=col;c.lineWidth=3;c.strokeRect(x,y,w,h)}
 function compose(){const st=T(),W=1754,Hh=1240,e=document.createElement('canvas');e.width=W;e.height=Hh;const c=e.getContext('2d'),en=st.lang=='en',tx=en?TX.en:TX.tr,HD=st.slim?70:110,top=HD+15,c0=st.pc[0],c1=st.pc[1],ns=I.ns,ys=I.ys,AT=(I.at||'').trim()?I.at.split('\n').filter(x=>x.trim()):tx.as(ns),YT=(I.yt||'').trim()?I.yt.split('\n').filter(x=>x.trim()):tx.fs(ns,ys);
 c.fillStyle=st.bg;c.fillRect(0,0,W,Hh);
 if(st.hl){c.fillStyle='#fff';c.fillRect(0,0,W,HD);c.fillStyle=st.h[0];c.fillRect(0,HD-8,W,8)}else{const g=c.createLinearGradient(0,0,W,0);g.addColorStop(0,st.h[0]);g.addColorStop(1,st.h[1]);c.fillStyle=g;c.fillRect(0,0,W,HD)}
@@ -257,11 +346,12 @@ if(st.lay=='LR'){pan(c,20,top,340,c0,tx.a,AT,0);vaz(c,20,top+sr.h-170,340,170,c0
 else if(st.lay=='L'){let y=st.race?pan(c,20,top,340,c0,tx.r,tx.rc(ns,ys),tx.rl):pan(c,20,top,340,c0,tx.a,AT,0);if(!st.race)y=pan(c,20,y,340,c1,tx.f,YT,0);const vy=Math.max(y,top+sr.h-180),vh=Math.min(170,top+sr.h-vy);if(vh>=90)vaz(c,20,vy,340,vh,c0,tx.v)}
 else if(B){const by=sr.y+sr.h+15;pan(c,20,by,560,c0,tx.a,AT,0);pan(c,590,by,560,c1,tx.f,YT,0);vaz(c,1160,by,W-1180,175,c0,tx.v)}
 c.save();c.beginPath();c.rect(sr.x,sr.y,sr.w,sr.h);c.clip();c.translate(sr.x,sr.y);c.fillStyle=st.sbg;c.fillRect(0,0,sr.w,sr.h);const sv=[cw,ch,V.z,V.px,V.py];cw=sr.w;ch=sr.h;fit();draw(c,true);[cw,ch,V.z,V.px,V.py]=sv;c.restore();c.strokeStyle=c0;c.lineWidth=3;c.strokeRect(sr.x,sr.y,sr.w,sr.h);if(tm)tmBand(c,20,sr.y+sr.h+8,W-40);
-const used=[...new Set(S.filter(o=>o.t=='s').map(o=>o.k))];const ext=[...new Set(S.filter(z=>z.t=='z'&&z.p).map(z=>z.p))].map(p=>[PE[p][en?1:0],S.find(z=>z.t=='z'&&z.p==p).c,null]);[...new Set(S.filter(o=>o.k&&SH[o.k]&&!o.oz).map(o=>o.k))].forEach(k=>{const n=Object.keys(PR).find(a=>PR[a][4]==k);if(n)ext.push([n,null,tho(PR[n])])});[...new Map(S.filter(o=>o.t=='b'&&o.oz&&o.l).map(o=>[o.l,o])).values()].forEach(o=>ext.push([o.l,null,tho(['b',o.c,o.hz,'',o.k,o.w,o.h])]));if(S.some(o=>o.t=='a'||o.t=='r'))ext.push([en?'Evacuation direction / route':'Acil Kaçış Güzergâhı',st.route,null]);
+const legKey=k=>({DR:'PLAN_ARROW',DD:'PLAN_ARROW',DL:'PLAN_ARROW',DU:'PLAN_ARROW',YOU:'PLAN_YOU_ARE_HERE',KGV:'PLAN_GAS_VALVE',KES:'PLAN_ELECTRIC_MAIN'}[k]||k);
+const used=[...new Set(S.filter(o=>o.t=='s').map(o=>legKey(o.k)))];const ext=[...new Set(S.filter(z=>z.t=='z'&&z.p).map(z=>z.p))].map(p=>[PE[p][en?1:0],S.find(z=>z.t=='z'&&z.p==p).c,null]);[...new Set(S.filter(o=>o.k&&SH[o.k]&&!o.oz).map(o=>o.k))].forEach(k=>{const n=Object.keys(PR).find(a=>PR[a][4]==k);if(n)ext.push([n,null,tho(PR[n])])});[...new Map(S.filter(o=>o.t=='b'&&o.oz&&o.l).map(o=>[o.l,o])).values()].forEach(o=>ext.push([o.l,null,tho(['b',o.c,o.hz,'',o.k,o.w,o.h])]));if(S.some(o=>o.t=='a'||o.t=='r'))ext.push([en?'Evacuation direction / route':'Acil Kaçış Güzergâhı',st.route,null]);
 /* Lejant sığmazsa sütun sayısı artar, satır aralığı daralır (imza şeridine taşmasın — 02.11.2026). */
-let nc=B?5:4,rh=44;for(;nc<=7;nc++){const rw=Math.ceil((used.length+ext.length)/nc);rh=rw>1?Math.min(44,(1168-(Ly+65))/(rw-1)):44;if(rh>=28)break}nc=Math.min(nc,7);const cl=(W-60)/nc,ss=Math.min(17,rh*.4),fs=nc>5?13:(st.lang=='bi'?14:16),nm=k=>en?SE[k]:st.lang=='bi'?SN[k][1]+' / '+SE[k]:SN[k][1];
+let nc=B?5:4,rh=44;for(;nc<=7;nc++){const rw=Math.ceil((used.length+ext.length)/nc);rh=rw>1?Math.min(44,(1168-(Ly+65))/(rw-1)):44;if(rh>=28)break}nc=Math.min(nc,7);const cl=(W-60)/nc,ss=Math.min(17,rh*.4),fs=nc>5?13:(st.lang=='bi'?14:16),nm=k=>{const tr=(SN[k]&&SN[k][1])||k,e_=SE[k]||tr;return en?e_:st.lang=='bi'?tr+' / '+e_:tr};
 c.fillStyle=st.h[0];c.fillRect(20,Ly,W-40,30);c.fillStyle='#fff';c.font='bold 18px Arial';c.textAlign='left';c.fillText(tx.l,30,Ly+21);
-used.forEach((k,i)=>{const x=30+(i%nc)*cl,y=Ly+65+Math.floor(i/nc)*rh;sign(c,k,x+18,y,ss);c.fillStyle='#111';c.font=fs+'px Arial';c.textAlign='left';c.fillText((k=='YOU'||k[0]=='K'?'':k+' ')+nm(k),x+46,y+6)});
+used.forEach((k,i)=>{const x=30+(i%nc)*cl,y=Ly+65+Math.floor(i/nc)*rh,cnt=S.filter(o=>o.t=='s'&&legKey(o.k)==k).length;sign(c,k,x+18,y,ss);c.fillStyle='#111';c.font=fs+'px Arial';c.textAlign='left';const prf=(k=='YOU'||k[0]=='K'||k.startsWith('PLAN_'))?'':k+' ';c.fillText(prf+nm(k)+(cnt>1?' ('+cnt+')':''),x+46,y+6)});
 
 ext.forEach((e2,j)=>{const i=used.length+j,x=30+(i%nc)*cl,y=Ly+65+Math.floor(i/nc)*rh,im=Math.min(40,rh-4);if(e2[2])c.drawImage(e2[2],x+20-im/2,y-im/2,im,im);else{c.fillStyle=e2[1];c.fillRect(x,y-8,34,16);c.strokeStyle='#555';c.lineWidth=1;c.strokeRect(x,y-8,34,16)}c.fillStyle='#111';c.font=fs+'px Arial';c.textAlign='left';c.fillText(e2[0],x+46,y+6)});
 c.strokeStyle=st.h[0];c.lineWidth=2;c.strokeRect(20,1185,W-40,45);c.fillStyle='#111';c.font='16px Arial';c.textAlign='left';c.fillText((en?'Signature: ':'İmza: ')+'……………',30,1214);c.textAlign='right';c.fillText(en?'Single emergency number: '+ns+' (Fire / Ambulance / Police)':'Tek Acil Çağrı: '+ns+' (İtfaiye / Ambulans / Polis)',W-30,1214);return e}
@@ -278,7 +368,7 @@ $('#pv').onclick=()=>{$('#ovi').src=compose().toDataURL('image/png');$('#ov').hi
 [['P004','Geçiş yasak','walk','No thoroughfare'],['P005','İçme suyu değildir','tap','Not drinking water'],['P006','Forklift ve taşıma araçları giremez','fork','No access for industrial vehicles'],['P010','Dokunmak yasak','hand','Do not touch'],['P013','Cep telefonu yasak','phone','No mobile phones'],['P020','Yangında asansör kullanılmaz','lift','Do not use lift in case of fire'],
 ['W002','Patlayıcı madde','expl','Explosive material'],['W003','Radyoaktif madde','rad','Radioactive material'],['W004','Lazer ışını','laser','Laser beam'],['W005','İyonlaştırıcı olmayan radyasyon','rays','Non-ionizing radiation'],['W006','Manyetik alan','mag','Magnetic field'],['W008','Yüksekten düşme','fall','Danger of falling'],['W009','Biyolojik risk','bio','Biological hazard'],['W010','Düşük sıcaklık / donma','snow','Low temperature'],['W011','Kaygan zemin','slip','Slippery surface'],['W015','Askıda yük','load','Suspended load'],['W016','Zehirli madde','skull','Toxic material'],['W018','Zararlı / tahriş edici madde','xmark','Harmful or irritant material'],['W024','El ezilme tehlikesi','crush','Crushing of hands'],['W028','Oksitleyici madde','ox','Oxidizing material'],
 ['M002','Kullanma kılavuzunu oku','book','Read instruction manual'],['M010','Koruyucu giysi giy','suit','Wear protective clothing'],['M013','Yüz siperi tak','face','Wear face shield'],['M017','Solunum koruyucu tak','resp','Wear respiratory protection'],['M018','Emniyet kemeri / düşme önleyici','harn','Wear safety harness'],
-['DR','Kaçış Yönü (Sağ)','ar0','Direction sign – right'],['DD','Kaçış Yönü (Düz / Aşağı)','ar1','Direction sign – down'],['DL','Kaçış Yönü (Sol)','ar2','Direction sign – left'],['DU','Kaçış Yönü (Yukarı)','ar3','Direction sign – up'],['E002','Acil Çıkış Kapısı (ters yön)','run-','Emergency exit (mirrored)'],['E013','Sedye','str','Stretcher']].forEach(s=>{SG.push(s.slice(0,3));SN[s[0]]=SG[SG.length-1];SE[s[0]]=s[3]});CAT.D=CAT.E;
+['DR','Kaçış Yönü (Sağ)','ar0','Direction sign – right'],['DD','Kaçış Yönü (Düz / Aşağı)','ar1','Direction sign – down'],['DL','Kaçış Yönü (Sol)','ar2','Direction sign – left'],['DU','Kaçış Yönü (Yukarı)','ar3','Direction sign – up']].forEach(s=>{SG.push(s.slice(0,3));SN[s[0]]=SG[SG.length-1];SE[s[0]]=s[3]});CAT.D=CAT.E;
 const GN={P:'YASAKLAMA İŞARETLERİ',W:'UYARI İŞARETLERİ',M:'EMREDİCİ İŞARETLER',E:'ACİL ÇIKIŞ VE İLK YARDIM',F:'YANGINLA MÜCADELE',D:'YÖN İŞARETLERİ'},GC={P:'#d62718',W:'#e6b800',M:'#0057b8',E:'#009a44',F:'#d62718',D:'#009a44'};
 const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
 const NP={'Acil durumda genel kurallar':['Sakin olun, paniğe kapılmayın.','Alarmı duyunca çalışmayı bırakın; makine ve ekipmanı güvenli duruma getirin.','Acil çıkış işaretlerini ve yeşil yön oklarını takip edin.','Koşmayın, itmeyin, geri dönmeyin.','Toplanma alanında sayım yapılmadan ayrılmayın.'],
@@ -294,7 +384,7 @@ const NP={'Acil durumda genel kurallar':['Sakin olun, paniğe kapılmayın.','Al
 function nts(){const l=I.notes||(I.notes=[]);$('#nt').innerHTML=`<label>Hazır metin<select id="np">${Object.keys(NP).map(k=>`<option>${k}</option>`).join('')}</select></label><div class="row"><button id="na">Metni ekle</button><button id="nb">Boş not</button></div><small>Eklenen yazılar çıktıda "Bilgilendirme" ek sayfasında yer alır.</small>`+l.map((n,i)=>`<div style="border-top:1px solid var(--ln);margin-top:8px"><label>Başlık<input data-n="${i}" data-f="t" value="${esc(n.t)}"></label><label>Metin (her satır bir madde)<textarea data-n="${i}" data-f="l" rows="5">${esc(n.l)}</textarea></label><div class="row"><input data-n="${i}" data-f="c" type="color" value="${n.c||'#1d4e89'}"><button data-d="${i}">Sil</button></div></div>`).join('')}
 $('#nt').oninput=e=>{const d=e.target.dataset;if(d.n!=null){I.notes[+d.n][d.f]=e.target.value;save()}};
 $('#nt').onclick=e=>{const t=e.target;if(t.id=='na'){const k=$('#np').value;I.notes.push({t:k,l:NP[k].join('\n'),c:'#1d4e89'})}else if(t.id=='nb')I.notes.push({t:'Acil durum notu',l:'',c:'#d62718'});else if(t.dataset.d!=null)I.notes.splice(+t.dataset.d,1);else return;save();nts()};
-function LJ(){return `<label>Lejand<select data-i="lej"><option value="used"${I.lej=='used'?' selected':''}>Yalnızca kullanılan işaretler</option><option value="all"${I.lej=='all'?' selected':''}>Tüm yönetmelik işaretleri (ek sayfa)</option></select></label><label>Acil durum talimatı metni (boşsa varsayılan)<textarea data-i="at" rows="4">${esc(I.at)}</textarea></label><label>Yangın talimatı metni (boşsa varsayılan)<textarea data-i="yt" rows="4">${esc(I.yt)}</textarea></label>`}
+function LJ(){return `<label>Lejant<select data-i="lej"><option value="used"${I.lej=='used'?' selected':''}>Yalnızca kullanılan işaretler</option><option value="all"${I.lej=='all'?' selected':''}>Tüm yönetmelik işaretleri (ek sayfa)</option></select></label><label>Acil durum talimatı metni (boşsa varsayılan)<textarea data-i="at" rows="4">${esc(I.at)}</textarea></label><label>Yangın talimatı metni (boşsa varsayılan)<textarea data-i="yt" rows="4">${esc(I.yt)}</textarea></label>`}
 function shell(title){const st=T(),W=1754,e=document.createElement('canvas');e.width=W;e.height=1240;const c=e.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,W,1240);const g=c.createLinearGradient(0,0,W,0);g.addColorStop(0,st.h[0]);g.addColorStop(1,st.h[1]);c.fillStyle=g;c.fillRect(0,0,W,80);c.fillStyle='#fff';c.font='bold 30px Arial';c.textAlign='left';c.fillText(title,30,50);c.textAlign='right';c.font='16px Arial';c.fillText((I.firma||'İşletme adı')+(I.bolum?' – '+I.bolum:'')+' · '+I.rev+' · '+I.tarih,W-30,48);c.strokeStyle=st.h[0];c.lineWidth=2;c.strokeRect(20,1185,W-40,45);c.fillStyle='#111';c.font='16px Arial';c.textAlign='left';c.fillText('İmza: ……………',30,1214);return[e,c]}
 function pgN(){const[e,c]=shell('ACİL DURUM BİLGİLENDİRME YAZILARI'),w=(1754-80)/3,ys=(TMON()&&T().lay=='B')?[250,250,250]:[100,100,100];if(ys[0]>200)tmBand(c,20,100,1714);(I.notes||[]).forEach(n=>{const k=ys.indexOf(Math.min(...ys)),ls=String(n.l).split('\n').filter(x=>x.trim());ys[k]=pan(c,20+k*(w+20),ys[k],w,n.c||'#1d4e89',n.t||'Not',ls,ls.map(()=>'•'))});return e}
 function pgC(){const[e,c]=shell('İŞARET KATALOĞU – GÜVENLİK VE SAĞLIK İŞARETLERİ YÖNETMELİĞİ · TS EN ISO 7010'),cl=(1754-40)/6;['P','W','M','E','F','D'].forEach((g,gi)=>{const x=20+gi*cl;c.fillStyle=GC[g];c.fillRect(x,100,cl-10,34);c.fillStyle=g=='W'?'#111':'#fff';c.font='bold 15px Arial';c.textAlign='left';c.fillText(GN[g],x+8,123);SG.filter(s=>s[0][0]==g).forEach((s,i)=>{const y=170+i*44;sign(c,s[0],x+24,y,18);c.fillStyle='#111';c.font='14px Arial';c.textAlign='left';wrap(c,s[0]+' '+s[1],x+52,y-2,cl-70,16)})});
@@ -343,11 +433,16 @@ $('#ozi').onclick=()=>{$('#ozm').hidden=true};$('#ozm').onclick=e=>{if(e.target.
 $('#ozt').onchange=()=>{$('#ozr').value={mach:'#7b8fa6',tank:'#2f6fb5',table:'#c9a36b','':'#9aa3ad'}[$('#ozt').value]};
 $('#oza').onkeydown=e=>{if(e.key=='Enter')$('#ozk').click()};
 $('#ozk').onclick=()=>{const ad=$('#oza').value.trim();if(!ad){$('#oza').focus();return}const[w,h]=$('#ozb').value.split('x').map(Number),k=$('#ozt').value,hz={mach:1.8,tank:1.6,table:.9,'':1.2}[k];S.push({t:'b',x:Math.max(0,Math.round(G.w/2-w/2)),y:Math.max(0,Math.round(G.h/2-h/2)),w,h,hz,c:$('#ozr').value,l:ad,k:k||undefined,oz:1});sel=S.length-1;$('#ozm').hidden=true;setTool('select');push();ui()};
-$('#ara').oninput=()=>{opal();pal()};
+let curSub='isaret';
+function syncSub(){const q=ARA();$('#sub-isaret').hidden=!q&&curSub!='isaret';$('#sub-nesne').hidden=!q&&curSub!='nesne';document.querySelectorAll('#subtabs button').forEach(x=>x.classList.toggle('on',!q&&x.dataset.sub==curSub))}
+document.querySelectorAll('#subtabs button').forEach(b=>b.onclick=()=>{curSub=b.dataset.sub;syncSub()});
+$('#ara').oninput=()=>{syncSub();opal();pal()};
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x==b));document.querySelectorAll('aside section').forEach(z=>z.hidden=z.dataset.pane!=b.dataset.tab)});
+$('#tglL').onclick=()=>{const k=$('#st').classList.toggle('kapali');$('#tglL').classList.toggle('on',!k);size();fit();R()};
+$('#tglR').onclick=()=>{const k=$('aside').classList.toggle('kapali');$('#tglR').classList.toggle('on',!k);size();fit();R()};
 var arD=0;$('#ar').innerHTML='<label style="flex-basis:100%">Zemin yön oku (bakış yönüne göre)</label>';[['↗ Yukarı-sağ',3],['↖ Yukarı-sol',2],['↘ Aşağı-sağ',0],['↙ Aşağı-sol',1]].forEach(([n,s])=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>{arD=s;setTool('arrow')};$('#ar').append(b)});
 const DT=()=>[{n:'Söndürme Ekibi',c:'#d62718'},{n:'Kurtarma Ekibi',c:'#e8a000'},{n:'Koruma ve Güvenlik Ekibi',c:'#1d4e89'},{n:'İlk Yardım Ekibi',c:'#009a44'}].map(t=>Object.assign({lead:'',mem:'',tel:''},t)),TMON=()=>(I.teams||[]).some(t=>t.lead||t.mem||t.tel);
-function tms(){const l=I.teams||(I.teams=DT());$('#tm').innerHTML=l.map((t,i)=>`<div style="border-top:1px solid var(--ln);margin-top:8px"><label>Ekip adı<input data-m="${i}" data-f="n" value="${esc(t.n)}"></label><label>Ekip lideri<input data-m="${i}" data-f="lead" value="${esc(t.lead)}"></label><label>Üyeler (virgülle)<input data-m="${i}" data-f="mem" value="${esc(t.mem)}"></label><label>İletişim / dahili<input data-m="${i}" data-f="tel" value="${esc(t.tel)}"></label><div class="row"><input type="color" data-m="${i}" data-f="c" value="${t.c||'#1d4e89'}"><button data-x="${i}">Sil</button></div></div>`).join('')+'<div class="row"><button id="ta">Ekip ekle</button></div><small>Ekip bilgisi girince plan sayfasında "Acil durum ekipleri" lejand bandı oluşur.</small>'}
+function tms(){const l=I.teams||(I.teams=DT());$('#tm').innerHTML=l.map((t,i)=>`<div style="border-top:1px solid var(--ln);margin-top:8px"><label>Ekip adı<input data-m="${i}" data-f="n" value="${esc(t.n)}"></label><label>Ekip lideri<input data-m="${i}" data-f="lead" value="${esc(t.lead)}"></label><label>Üyeler (virgülle)<input data-m="${i}" data-f="mem" value="${esc(t.mem)}"></label><label>İletişim / dahili<input data-m="${i}" data-f="tel" value="${esc(t.tel)}"></label><div class="row"><input type="color" data-m="${i}" data-f="c" value="${t.c||'#1d4e89'}"><button data-x="${i}">Sil</button></div></div>`).join('')+'<div class="row"><button id="ta">Ekip ekle</button></div><small>Ekip bilgisi girince plan sayfasında "Acil durum ekipleri" lejant bandı oluşur.</small>'}
 $('#tm').oninput=e=>{const d=e.target.dataset;if(d.m!=null){I.teams[+d.m][d.f]=e.target.value;save()}};
 $('#tm').onclick=e=>{const t=e.target;if(t.id=='ta')I.teams.push({n:'Yeni ekip',c:'#6c5ce7',lead:'',mem:'',tel:''});else if(t.dataset.x!=null)I.teams.splice(+t.dataset.x,1);else return;save();tms()};
 function tmBand(c,x,y,w){const L=(I.teams||[]).filter(t=>t.n),k=L.length||1,cw_=(w-10*(k-1))/k;c.fillStyle='#0f2f5c';c.font='bold 14px Arial';c.textAlign='left';c.fillText('ACİL DURUM EKİPLERİ',x,y+13);
@@ -362,11 +457,60 @@ function demo(){const z=(x,y,w,h,c,l,p)=>({t:'z',x,y,w,h,c,l,p}),b=(x,y,w,h,hz,c
 S=[z(.25,.25,16,12,'#dfe9f6','Üretim atölyesi'),z(16.25,.25,6.5,5,'#fff1cf','Depo'),z(16.25,7.25,6.5,5,'#e3f3e8','Ofis'),z(1,13,6,2.5,'#bfe8cc','TOPLANMA ALANI'),z(.8,5.4,15,1.4,'#9aa0a8','','veh'),z(9,6.8,1.4,5.4,'#74c98f','','ped'),z(9,5.4,1.4,1.4,'#4a4f57','','zebra'),z(2.5,7.4,4,.5,'#f2c200','','hz'),
 b(0,0,23,.25,2.6,'#8d96a3',''),b(0,0,.25,12.5,2.6,'#8d96a3',''),b(0,12.25,8,.25,2.6,'#8d96a3',''),b(10,12.25,13,.25,2.6,'#8d96a3',''),b(22.75,0,.25,5,2.6,'#8d96a3',''),b(22.75,7,.25,5.5,2.6,'#8d96a3',''),b(16,0,.25,5.5,2.6,'#8d96a3',''),b(16,6.5,.25,6,2.6,'#8d96a3',''),
 b(3,2.5,3,2,1.8,'#7b8fa6','CNC-1','cnc'),b(8,2.5,3,2,1.8,'#7b8fa6','CNC-2','cnc'),b(3,8.2,3,2.5,2.2,'#6f7f92','Pres','press'),b(12,8.5,3,1.5,.9,'#c9a36b','Tezgâh','table'),b(17,1,5,1,2.5,'#d49a3a','Raf','shelf'),b(18,3,1.2,1.2,1.2,'#c9a36b','','pallet'),b(16.4,9,.6,1.2,1.9,'#8d96a3','Pano','panel'),b(6.5,5.9,2.2,1.2,1.8,'#f2c200','Forklift','forklift'),b(17,8.2,1.8,.9,.9,'#c9a36b','','desk'),b(17.6,9.3,.6,.6,1,'#3b4350','','chair'),b(19.8,8.2,1.8,.9,.9,'#c9a36b','','desk'),b(21.3,10.6,.9,1.2,1.2,'#f4f6f8','','wc'),b(19.6,11.1,1.2,.7,.85,'#e9edf1','','sink'),
-s('E001',9,12.1),s('E001',22.6,6),s('E007',4,14.2),s('F001',1,1.5),s('F001',15.5,6),s('F001',9.8,11.5),s('F005',1,6.5),s('F005',21,8),s('E003',18,8.5),s('W012',16.5,8.4),s('W014',9,6.5),s('M003',4.5,5.8),s('P002',18.5,3.2),s('YOU',12,10.8),s('KES',17.6,10.3),s('KGV',21.6,11.6),
+s('E001',9,12.1),s('E002',22.6,6),s('E007',4,14.2),s('F001',1,1.5),s('F001',15.5,6),s('F002',9.8,11.5),s('F005',1,6.5),s('F005',21,8),s('E003',18,8.5),s('W012',16.5,8.4),s('W021',18.5,3.2),s('PLAN_YOU_ARE_HERE',12,10.8),s('PLAN_ELECTRIC_MAIN',17.6,10.3),s('PLAN_GAS_VALVE',21.6,11.6),
 {t:'r',p:[[12,10.8],[9,10.8],[9,14],[6,14.2]]},{t:'a',x:9,y:11.5,d:1},{t:'a',x:9,y:13,d:1},{t:'a',x:10.8,y:10.8,d:2}];I.teams=DT().map((t,i)=>Object.assign(t,{lead:'Ekip lideri adı',mem:'Üye 1, Üye 2, Üye 3',tel:'Dahili '+(i+1)*111}));tms();sel=null;fit();push();ui()}
 $('#ex').onclick=demo;
+function sablonYukle(tur){
+if(tur=='uretim'){demo();return}
+const z=(x,y,w,h,c,l,p='')=>({t:'z',x,y,w,h,c,l,p}),b=(x,y,w,h,hz,c,l,k)=>({t:'b',x,y,w,h,hz,c,l,k}),s=(k,x,y,l='')=>({t:'s',k,x,y,l});
+const wall=(x,y,w,h)=>b(x,y,w,h,2.6,'#8d96a3','');
+if(tur=='ofis'){
+S=[z(.25,.25,8,5.5,'#e3f3e8','Açık Ofis'),z(8.5,.25,7,5.5,'#dfe9f6','Toplantı Odası'),z(15.75,.25,6.5,5.5,'#fff1cf','Arşiv / Pano'),z(.25,7.5,22,4.5,'#f1f5f9','Koridor / Karşılama'),z(1,13,6,2.5,'#bfe8cc','TOPLANMA ALANI'),
+wall(0,0,22.5,.25),wall(0,0,.25,12.25),wall(22.25,0,.25,12.25),wall(0,12,9,.25),wall(11.5,12,11,.25),wall(8.25,0,.25,6),wall(15.5,0,.25,6),
+b(1.5,1.5,1.8,.9,.9,'#c9a36b','','desk'),b(4.5,1.5,1.8,.9,.9,'#c9a36b','','desk'),b(10,2,3,1.5,.8,'#c9a36b','','table'),b(19.5,1.5,.8,1.2,1.9,'#8d96a3','Pano','panel'),b(17,1,1.2,.6,1.8,'#b9a07a','','cab'),b(20,9,2,1.5,2.6,'#c9ccd1','Merdiven','stair'),
+s('E001',10.2,11.9),s('E002',21,10),s('E007',4,14.2),s('F001',1,8),s('F001',15,8),s('F005',9,11),s('E003',12,8),s('W012',19.5,2.5),s('PLAN_ELECTRIC_MAIN',19.5,4.2),s('PLAN_YOU_ARE_HERE',5,9.5),s('P020',18.5,10),
+{t:'r',p:[[5,9.5],[10.2,9.5],[10.2,14],[7,14.2]]},{t:'a',x:7.5,y:9.5,d:0},{t:'a',x:10.2,y:11,d:1},{t:'a',x:10.2,y:13,d:1}];
+I.bolum='Ofis Katı';
+}else if(tur=='depo'){
+S=[z(.25,.25,16,12,'#fff1cf','Depo / Raf Alanı'),z(16.5,.25,6,6,'#dfe9f6','Sevkiyat'),z(16.5,6.5,6,5.75,'#f9d0cc','Akü Şarj'),z(.8,5.5,15.5,1.6,'#9aa0a8','','veh'),z(1,13,6,2.5,'#bfe8cc','TOPLANMA ALANI'),
+wall(0,0,22.75,.25),wall(0,0,.25,12.5),wall(22.5,0,.25,5),wall(22.5,7.5,.25,5),wall(0,12.25,8.5,.25),wall(11,12.25,11.75,.25),
+b(2,1,5,1,2.5,'#d49a3a','Raf-A','shelf'),b(9,1,5,1,2.5,'#d49a3a','Raf-B','shelf'),b(2,3.2,5,1,2.5,'#d49a3a','Raf-C','shelf'),b(9,3.2,5,1,2.5,'#d49a3a','Raf-D','shelf'),b(2,8.5,5,1,2.5,'#d49a3a','Raf-E','shelf'),b(9,8.5,5,1,2.5,'#d49a3a','Raf-F','shelf'),b(6,5.7,2.2,1.2,1.8,'#f2c200','Forklift','forklift'),b(18,2,1.2,1.2,1.2,'#c9a36b','','pallet'),
+s('E001',9.7,12),s('E002',22.2,6.2),s('E007',4,14.2),s('F001',1,6),s('F001',15.5,6),s('F002',10.5,11.2),s('F005',9,11.5),s('F009',17,5),s('E003',17.5,1.2),s('W014',7.5,5.5),s('W026',19.5,9),s('PLAN_ELECTRIC_MAIN',17,11),s('PLAN_YOU_ARE_HERE',12,10.5),
+{t:'r',p:[[12,10.5],[9.7,10.5],[9.7,14],[7,14.2]]},{t:'a',x:11,y:10.5,d:2},{t:'a',x:9.7,y:11.6,d:1},{t:'a',x:9.7,y:13.2,d:1}];
+I.bolum='Depo ve Lojistik Alanı';
+}else if(tur=='vaziyet'){
+S=[z(.5,.5,23,15,'#e8ebe6','Tesis Sahası'),z(1,9.5,22,2,'#9aa0a8','İç Yol / İtfaiye Yolu','veh'),z(16,12.2,6.5,2.8,'#bfe8cc','TOPLANMA ALANI'),
+b(2,2,8,6,3.5,'#7b8fa6','Üretim Binası',''),b(11.5,2,5.5,5,2.8,'#8fa0b3','İdari Bina',''),b(18.5,2,3.5,3,2.2,'#d49a3a','Trafo / Jeneratör',''),b(2,12.2,5,2.2,1.5,'#cbd5e1','Otopark',''),
+s('E001',6,8.2),s('E002',14,7.2),s('E007',19,13.5),s('PLAN_HYDRANT',10.5,9.2),s('PLAN_HYDRANT',18,9.2),s('PLAN_FIRE_PUMP',1.2,9.2),s('PLAN_WINDSOCK',22,1.5),s('W012',20,3.5),s('PLAN_GENERATOR',20,5.2),s('PLAN_GAS_VALVE',1.5,5),s('F001',14,8),s('F005',11.5,7.2),s('E003',13,6.5),s('PLAN_YOU_ARE_HERE',10,10.5),
+{t:'r',p:[[10,10.5],[19,10.5],[19,12.5]]},{t:'a',x:12,y:10.5,d:0},{t:'a',x:15,y:10.5,d:0},{t:'a',x:18,y:10.5,d:0}];
+I.bolum='Fabrika / Şantiye Vaziyet Planı';
+}else if(tur=='otel'){
+S=[z(.25,.25,5.5,4,'#e3f3e8','Oda 101'),z(6,.25,5.5,4,'#e3f3e8','Oda 102'),z(11.75,.25,5.5,4,'#e3f3e8','Oda 103'),z(17.5,.25,5.5,4,'#e3f3e8','Oda 104'),z(.25,4.5,22.75,3,'#f1f5f9','Kat Koridoru'),z(.25,7.75,5.5,4,'#e3f3e8','Oda 105'),z(6,7.75,5.5,4,'#e3f3e8','Oda 106'),z(11.75,7.75,5.5,4,'#dfe9f6','Kat Ofisi'),z(1,13,6,2.5,'#bfe8cc','TOPLANMA ALANI'),
+wall(0,0,23.25,.25),wall(0,0,.25,12),wall(23,0,.25,12),wall(0,11.75,23.25,.25),
+b(.8,5,2.4,1.6,2.6,'#c9ccd1','Merdiven-1','stair'),b(19.8,5,2.4,1.6,2.6,'#c9ccd1','Merdiven-2','stair'),b(18,8.5,2,1.8,2.6,'#8d96a3','Asansör',''),
+s('E001',1.5,6),s('E002',21,6),s('F003',2.2,6.8),s('F003',20.5,6.8),s('E007',4,14.2),s('F001',6,5.5),s('F002',15,5.5),s('F005',11,5.5),s('PLAN_DETECTOR',11,6.5),s('E003',14,9.5),s('P020',19,8),s('PLAN_ELECTRIC_MAIN',16.5,9.5),s('PLAN_YOU_ARE_HERE',11,6),
+{t:'r',p:[[11,6],[2,6]]},{t:'r',p:[[11,6],[21,6]]},{t:'a',x:8,y:6,d:2},{t:'a',x:15,y:6,d:0},{t:'a',x:5,y:6,d:2}];
+I.bolum='Otel / Yurt Kat Planı';
+}else if(tur=='okul'){
+S=[z(.25,.25,7,5,'#dfe9f6','Derslik 1'),z(7.5,.25,7,5,'#dfe9f6','Derslik 2'),z(14.75,.25,8,5,'#fff1cf','Laboratuvar'),z(.25,5.5,22.5,3,'#f1f5f9','Koridor'),z(.25,8.75,7,3.5,'#e3f3e8','Öğretmenler'),z(7.5,8.75,7,3.5,'#e3f3e8','İdare'),z(1,13,6,2.5,'#bfe8cc','TOPLANMA ALANI'),
+wall(0,0,23,.25),wall(0,0,.25,12.5),wall(22.75,0,.25,12.5),wall(0,12.25,15,.25),
+b(1,6,2.4,1.6,2.6,'#c9ccd1','Merdiven-1','stair'),b(19.5,6,2.4,1.6,2.6,'#c9ccd1','Merdiven-2','stair'),
+s('E001',2,7),s('E002',20.5,7),s('E007',4,14.2),s('F001',7.5,6.5),s('F002',15,6.5),s('F005',11,6.5),s('E003',10,10),s('E011',18,3),s('W023',20,2),s('PLAN_ELECTRIC_MAIN',14,10.5),s('PLAN_YOU_ARE_HERE',11,7),
+{t:'r',p:[[11,7],[2,7],[2,14],[4,14.2]]},{t:'a',x:8,y:7,d:2},{t:'a',x:5,y:7,d:2},{t:'a',x:2,y:10,d:1}];
+I.bolum='Okul / Eğitim Katı';
+}else if(tur=='magaza'){
+S=[z(.25,.25,15.5,9,'#f8fafc','Satış / Reyon Alanı'),z(16,.25,6.5,9,'#fff1cf','Arka Depo'),z(.25,9.5,15.5,2.75,'#e3f3e8','Kasa & Giriş'),z(16,9.5,6.5,2.75,'#dfe9f6','Ofis / Pano'),z(1,13,6,2.5,'#bfe8cc','TOPLANMA ALANI'),
+wall(0,0,22.75,.25),wall(0,0,.25,12.5),wall(22.5,0,.25,12.5),wall(0,12.25,6,.25),wall(9,12.25,13.75,.25),wall(15.75,0,.25,6),wall(15.75,7.5,.25,5),
+b(2,1.5,4.5,1,2,'#d49a3a','Reyon-1','shelf'),b(9,1.5,4.5,1,2,'#d49a3a','Reyon-2','shelf'),b(2,5,4.5,1,2,'#d49a3a','Reyon-3','shelf'),b(9,5,4.5,1,2,'#d49a3a','Reyon-4','shelf'),b(17.5,1.5,4,1,2.4,'#d49a3a','Depo Raf','shelf'),b(4,10.2,3,1,.9,'#c9a36b','Kasalar','table'),b(20,10.2,.8,1.2,1.9,'#8d96a3','Pano','panel'),
+s('E001',7.5,12),s('E002',22.2,6.5),s('E007',4,14.2),s('F001',1.2,9),s('F001',16.5,6.5),s('F005',8,11.2),s('E003',18,10.5),s('W012',20.5,10.5),s('PLAN_ELECTRIC_MAIN',20.5,11.6),s('PLAN_YOU_ARE_HERE',8,8.2),
+{t:'r',p:[[8,8.2],[7.5,12],[7.5,14],[7,14.2]]},{t:'a',x:7.5,y:9.5,d:1},{t:'a',x:7.5,y:11.2,d:1},{t:'a',x:7.5,y:13.2,d:1}];
+I.bolum='Mağaza / Market Kat Planı';
+}
+sel=null;inf();fit();push();ui()}
+$('#tplYukle').onclick=()=>sablonYukle($('#tplSel').value);
 window.addEventListener('resize',()=>{size();});
-inf();pal();setTool('select');size();
+if(typeof ResizeObserver!=='undefined'){let _roT=null;new ResizeObserver(()=>{clearTimeout(_roT);_roT=setTimeout(()=>{size();},20)}).observe($('#stage'))}
+syncSub();inf();pal();setTool('select');size();
 stl();nts();tms();opal();fit();H=[JSON.stringify(S)];ui();
 
 /* ---- mehse köprüsü ---- */
@@ -376,12 +520,18 @@ var FB=null;const TELN='Acil durum telefonları';
 function telNotu(){if(!FB||!(FB.telefonlar||[]).length)return;const l=I.notes||(I.notes=[]),n=l.find(x=>x.t==TELN),v=FB.telefonlar.join('\n');if(n)n.l=v;else l.push({t:TELN,l:v,c:'#d62718'})}
 function firmaDoldur(){if(!FB){$('#fdb').textContent='Firma bilgisi bulunamadı.';return}const b=FB.bilgi||{};['firma','bolum','haz','onay'].forEach(k=>{if(b[k])I[k]=b[k]});if((FB.ekipler||[]).length)I.teams=JSON.parse(JSON.stringify(FB.ekipler));telNotu();inf();tms();nts();ui();$('#fdb').textContent='Dolduruldu: '+(FB.ekipler||[]).length+' acil durum ekibi, '+(FB.telefonlar||[]).length+' telefon satırı'+(b.igu?' · İGU: '+b.igu:'')+(b.onay?' · İşveren: '+b.onay:'')+'.'}
 $('#fd').onclick=firmaDoldur;
-window.addEventListener('message',e=>{const m=e.data||{};if(m.tip!=='yukle')return;
+var _yuklendi=false;
+function yukleVeri(m){if(!m)return;
  if(m.tema)document.documentElement.setAttribute('data-theme',m.tema);
+ if(_yuklendi&&!m.zorla)return;
+ _yuklendi=true;
  const d=m.veri;if(d&&Array.isArray(d.S)){S=d.S;G=Object.assign(G,d.G||{});I=Object.assign(I,d.I||{})}else{S=[]}
  const b=m.bilgi||{};['firma','bolum','tarih','haz','onay'].forEach(k=>{if(b[k]&&!(d&&d.I&&d.I[k]))I[k]=b[k]});
  FB=m;if((m.ekipler||[]).length&&!TMON())I.teams=JSON.parse(JSON.stringify(m.ekipler));if(!(d&&Array.isArray(d.S)))telNotu();
- sel=null;inf();nts();tms();stl();opal();fit();H=[JSON.stringify(S)];RH=[];ui()});
+ sel=null;inf();nts();tms();stl();opal();size();fit();H=[JSON.stringify(S)];RH=[];R();props();chk();
+ try{parent.postMessage({tip:'yuklendi'},'*')}catch(e){}}
+window.addEventListener('message',e=>{const m=e.data||{};if(m.tip!=='yukle')return;yukleVeri(m)});
+if(window.__MEHSE_BASLANGIC&&typeof window.__MEHSE_BASLANGIC==='object'){yukleVeri(window.__MEHSE_BASLANGIC)}
 try{parent.postMessage({tip:'hazir'},'*')}catch(e){}
 </script></body></html>
 

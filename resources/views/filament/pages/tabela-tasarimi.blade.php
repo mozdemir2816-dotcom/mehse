@@ -32,7 +32,10 @@
                         {{ $t->baslik }}
                     </button>
                     <button type="button" wire:click="svgIndir({{ $t->id }})" style="{{ $btn }};padding:.15rem .4rem;font-size:.75rem" title="Gerçek vektör SVG (baskıya hazır)">SVG</button>
-                    <button type="button" wire:click="pdfIndir({{ $t->id }})" style="{{ $btn }};padding:.15rem .4rem;font-size:.75rem" title="Gerçek ölçüde A4 PDF şablonu">PDF</button>
+                    <button type="button" wire:click="pdfIndir({{ $t->id }}, 'a4')" style="{{ $btn }};padding:.15rem .4rem;font-size:.75rem" title="A4 PDF">A4</button>
+                    <button type="button" wire:click="pdfIndir({{ $t->id }}, 'a3')" style="{{ $btn }};padding:.15rem .4rem;font-size:.75rem" title="A3 büyük baskı PDF">A3</button>
+                    <button type="button" wire:click="pngIndir({{ $t->id }})" style="{{ $btn }};padding:.15rem .4rem;font-size:.75rem;color:#15803d;border-color:rgb(21 128 61 / .35)" title="WhatsApp / ekran için PNG">PNG</button>
+                    <button type="button" wire:click="baskiListesineEkle({{ $t->id }})" style="{{ $btn }};padding:.15rem .4rem;font-size:.75rem;color:#1d4ed8;border-color:rgb(29 78 216 / .35)" title="Çoklu A4 Baskı Listesine Ekle">+ Liste</button>
                     <button type="button" wire:click="sil({{ $t->id }})" wire:confirm="'{{ $t->baslik }}' silinsin mi?" style="background:none;border:none;cursor:pointer;color:#dc2626;font-size:.76rem" title="Sil">✕</button>
                 </div>
             @empty
@@ -84,6 +87,125 @@
             @empty
                 <span style="font-size:.76rem;color:rgb(107 114 128)">Önerilecek levha bulunamadı — firmanın risk değerlendirmesinde ya da açık saha bulgularında tanınan bir tehlike (elektrik, yüksekte çalışma, kimyasal, yangın vb.) yok.</span>
             @endforelse
+            </div>
+        </div>
+
+        {{-- 6 HAZIR SEKTÖR LEVHA SETİ + BASKI LİSTESİ (1/2/4/8/16 ÇOKLU A4 DİZİM) + RAL REHBERİ --}}
+        <div style="{{ $kutu }};display:flex;flex-direction:column;gap:.65rem">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap">
+                <div>
+                    <div style="font-weight:700;font-size:.85rem">6 Hazır Sektör Levha Seti & Çoklu A4 Etiket Baskısı (80 Piktogram · ISO 7010 · GHS · ADR)</div>
+                    <div style="font-size:.73rem;color:rgb(107 114 128)">Tek tıkla alanınıza uygun seti Baskı Listesi'ne ekleyin; 1/2/4/8/16'lı kesim çizgili A4 PDF veya A3/A4 ZIP indirin.</div>
+                </div>
+                <button type="button" wire:click="$toggle('ralRehberAcik')" style="{{ $btn }};font-weight:700">
+                    🎨 {{ $ralRehberAcik ? 'RAL Renk Rehberini Gizle' : 'Mevzuat & RAL Renk Rehberi' }}
+                </button>
+            </div>
+
+            @if ($ralRehberAcik)
+                <div style="border:1px solid rgb(107 114 128 / .22);border-radius:.6rem;padding:.55rem;background:rgb(248 250 252 / .85);overflow-x:auto">
+                    <table style="width:100%;border-collapse:collapse;font-size:.73rem">
+                        <thead>
+                            <tr style="text-align:left;border-bottom:1px solid rgb(107 114 128 / .2);color:rgb(71 85 105)">
+                                <th style="padding:.3rem .45rem">Kategori</th>
+                                <th style="padding:.3rem .45rem">Standart Renk</th>
+                                <th style="padding:.3rem .45rem">RAL / Kod</th>
+                                <th style="padding:.3rem .45rem">Geometri</th>
+                                <th style="padding:.3rem .45rem">Yönetmelik Ek-2 Kuralı</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach ($this->ralRehberi as $r)
+                                <tr style="border-bottom:1px solid rgb(107 114 128 / .12)">
+                                    <td style="padding:.3rem .45rem;font-weight:700">{{ $r['kategori'] }}</td>
+                                    <td style="padding:.3rem .45rem">
+                                        <span style="display:inline-block;width:11px;height:11px;border-radius:3px;background:{{ $r['hex'] }};vertical-align:middle;margin-right:4px;border:1px solid #111"></span>
+                                        {{ $r['renk'] }}
+                                    </td>
+                                    <td style="padding:.3rem .45rem;font-family:ui-monospace,monospace;font-weight:700">{{ $r['ral'] }} ({{ $r['hex'] }})</td>
+                                    <td style="padding:.3rem .45rem">{{ $r['sekil'] }}</td>
+                                    <td style="padding:.3rem .45rem;color:rgb(71 85 105)">{{ $r['kural'] }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @endif
+
+            <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:.5rem">
+                @foreach ($this->sektorPaketleri as $pKod => $paket)
+                    <div style="border:1px solid rgb(107 114 128 / .22);border-radius:.65rem;padding:.55rem;display:flex;flex-direction:column;gap:.35rem;background:#fff">
+                        <div style="display:flex;align-items:center;justify-content:space-between;gap:.3rem">
+                            <span style="font-weight:800;font-size:.79rem">{{ $paket['ikon'] }} {{ $paket['ad'] }}</span>
+                            <span style="font-size:.68rem;font-weight:700;padding:1px 6px;border-radius:9999px;background:rgb(15 118 110 / .1);color:rgb(15 118 110)">{{ count($paket['levhalar']) }} levha</span>
+                        </div>
+                        <div style="font-size:.7rem;color:rgb(107 114 128);line-height:1.35">{{ $paket['aciklama'] }}</div>
+                        <div style="display:flex;gap:.3rem;flex-wrap:wrap;margin-top:auto;padding-top:.2rem">
+                            <button type="button" wire:click="sektorPaketiniListeyeEkle('{{ $pKod }}')" style="{{ $btn }};background:#2563eb;color:#fff;border-color:#2563eb;font-weight:700;font-size:.71rem">+ Listeye Ekle</button>
+                            <button type="button" wire:click="sektorPaketiZip('{{ $pKod }}', 'a4')" style="{{ $btn }};font-size:.71rem">ZIP A4</button>
+                            <button type="button" wire:click="sektorPaketiZip('{{ $pKod }}', 'a3')" style="{{ $btn }};font-size:.71rem">ZIP A3</button>
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+
+            {{-- ÇOKLU A4 BASKI LİSTESİ (1/2/4/8/16 DİZİM + KESİM ÇİZGİLERİ) --}}
+            <div style="border:1.5px solid {{ count($baskiListesi) > 0 ? '#2563eb' : 'rgb(107 114 128 / .22)' }};border-radius:.65rem;padding:.6rem;background:{{ count($baskiListesi) > 0 ? 'rgb(37 99 235 / .04)' : 'transparent' }}">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap">
+                    <div style="font-weight:800;font-size:.8rem">
+                        🖨 Baskı Listesi ({{ collect($baskiListesi)->sum('adet') }} adet / {{ count($baskiListesi) }} çeşit levha)
+                    </div>
+                    <div style="display:flex;align-items:center;gap:.4rem;flex-wrap:wrap;font-size:.73rem">
+                        <label style="display:flex;align-items:center;gap:.25rem">
+                            <span>Dizim:</span>
+                            <select wire:model.live="cokluSayfaBasi" style="padding:.2rem .4rem;border-radius:.35rem;border:1px solid rgb(107 114 128 / .35);font-size:.73rem;font-weight:700">
+                                <option value="1">1 / sayfa (A4)</option>
+                                <option value="2">2 / sayfa (A5)</option>
+                                <option value="4">4 / sayfa (A6)</option>
+                                <option value="8">8 / sayfa (A7)</option>
+                                <option value="16">16 / sayfa (A8 Etiket)</option>
+                            </select>
+                        </label>
+                        <label style="display:flex;align-items:center;gap:.25rem">
+                            <span>Kenar:</span>
+                            <select wire:model.live="cokluKenarMm" style="padding:.2rem .4rem;border-radius:.35rem;border:1px solid rgb(107 114 128 / .35);font-size:.73rem">
+                                <option value="0">0 mm</option>
+                                <option value="5">5 mm</option>
+                                <option value="10">10 mm</option>
+                            </select>
+                        </label>
+                        <label style="display:flex;align-items:center;gap:.25rem;cursor:pointer">
+                            <input type="checkbox" wire:model.live="cokluKesimCizgisi">
+                            <span>Kesim çizgisi</span>
+                        </label>
+                        @if (count($baskiListesi) > 0)
+                            <button type="button" wire:click="baskiListesiPdf" style="{{ $btn }};background:#15803d;color:#fff;border-color:#15803d;font-weight:700">
+                                ⬇ Çoklu A4 PDF İndir
+                            </button>
+                            <button type="button" wire:click="baskiListesiTemizle" style="{{ $btn }};color:#dc2626;border-color:rgb(220 38 38 / .3)">
+                                Temizle
+                            </button>
+                        @endif
+                    </div>
+                </div>
+
+                @if (count($baskiListesi) > 0)
+                    <div style="display:flex;flex-wrap:wrap;gap:.35rem;margin-top:.5rem">
+                        @foreach ($baskiListesi as $idx => $kalem)
+                            <div style="display:flex;align-items:center;gap:.3rem;border:1px solid rgb(107 114 128 / .25);border-radius:.45rem;padding:.2rem .45rem;background:#fff;font-size:.73rem">
+                                <span style="font-family:ui-monospace,monospace;font-size:.66rem;color:#64748b">{{ $kalem['kod'] }}</span>
+                                <strong>{{ $kalem['baslik'] }}</strong>
+                                <input type="number" min="1" max="32" value="{{ $kalem['adet'] }}" wire:change="baskiAdetGuncelle({{ $idx }}, $event.target.value)"
+                                    style="width:44px;padding:.1rem .25rem;border:1px solid rgb(107 114 128 / .35);border-radius:.3rem;font-size:.72rem;text-align:center">
+                                <button type="button" wire:click="baskiKalemSil({{ $idx }})" style="background:none;border:none;color:#dc2626;cursor:pointer;font-weight:700" title="Kaldır">✕</button>
+                            </div>
+                        @endforeach
+                    </div>
+                @else
+                    <div style="font-size:.72rem;color:rgb(107 114 128);margin-top:.3rem">
+                        Yukarıdaki kayıtlı tasarımlardan <strong>+ Liste</strong> veya hazır sektör setlerinden <strong>+ Listeye Ekle</strong> butonuna basarak çoklu baskı kuyruğu oluşturabilirsiniz.
+                    </div>
+                @endif
             </div>
         </div>
         {{-- Editör: yalıtılmış iframe (kendi Tailwind CDN teması). Kaydet butonu postMessage ile gönderir, kaydet()'e gider. --}}

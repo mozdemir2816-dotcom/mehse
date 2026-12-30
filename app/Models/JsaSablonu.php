@@ -99,4 +99,99 @@ class JsaSablonu extends Model
             default => 'none',
         };
     }
+
+    /**
+     * Sıfır migration ile `notlar._rams` içinde saklanan İş Yapım Metodu (RAMS) üst verilerini döndürür.
+     *
+     * @return array{belge_turu: string, yer: string, sorumlu: string, ekip_sayisi: string, kkd: array<int, string>, izinler: array<int, string>, ekipman: string, acil_durum: string, ekip_uyeleri: array<int, string>}
+     */
+    public function ramsMeta(): array
+    {
+        $ham = is_array($this->notlar) && isset($this->notlar['_rams']) && is_array($this->notlar['_rams'])
+            ? $this->notlar['_rams']
+            : [];
+
+        return [
+            'belge_turu' => in_array($ham['belge_turu'] ?? '', ['ikisi', 'metot', 'jsa'], true) ? $ham['belge_turu'] : 'ikisi',
+            'yer' => (string) ($ham['yer'] ?? ''),
+            'sorumlu' => (string) ($ham['sorumlu'] ?? ''),
+            'ekip_sayisi' => (string) ($ham['ekip_sayisi'] ?? ''),
+            'kkd' => array_values(array_filter((array) ($ham['kkd'] ?? []), 'is_string')),
+            'izinler' => array_values(array_filter((array) ($ham['izinler'] ?? []), 'is_string')),
+            'ekipman' => (string) ($ham['ekipman'] ?? ''),
+            'acil_durum' => (string) ($ham['acil_durum'] ?? ''),
+            'ekip_uyeleri' => array_values(array_filter(array_map('trim', (array) ($ham['ekip_uyeleri'] ?? [])), fn ($x) => $x !== '')),
+        ];
+    }
+
+    /** `_rams` meta anahtarı hariç düz metin not listesi. @return array<int, string> */
+    public function temizNotlar(): array
+    {
+        if (! is_array($this->notlar)) {
+            return [];
+        }
+
+        return collect($this->notlar)
+            ->reject(fn ($v, $k) => $k === '_rams' || ! is_string($v))
+            ->map(fn (string $v) => trim($v))
+            ->filter(fn (string $v) => $v !== '')
+            ->values()
+            ->all();
+    }
+
+    /** Düz notlar ile RAMS meta bilgisini tek JSON alanında birleştirir (0 migration). */
+    public static function notlarVeRamsBirlestir(array $notlar, array $rams): array
+    {
+        $temizNotlar = array_values(array_filter(array_map('trim', array_filter($notlar, 'is_string')), fn ($x) => $x !== ''));
+
+        $ramsDolu = filled(trim((string) ($rams['yer'] ?? '')))
+            || filled(trim((string) ($rams['sorumlu'] ?? '')))
+            || filled(trim((string) ($rams['ekip_sayisi'] ?? '')))
+            || ! empty($rams['kkd'])
+            || ! empty($rams['izinler'])
+            || filled(trim((string) ($rams['ekipman'] ?? '')))
+            || filled(trim((string) ($rams['acil_durum'] ?? '')))
+            || ! empty($rams['ekip_uyeleri']);
+
+        if (! $ramsDolu) {
+            return $temizNotlar;
+        }
+
+        $temizNotlar['_rams'] = [
+            'belge_turu' => in_array($rams['belge_turu'] ?? '', ['ikisi', 'metot', 'jsa'], true) ? $rams['belge_turu'] : 'ikisi',
+            'yer' => trim((string) ($rams['yer'] ?? '')),
+            'sorumlu' => trim((string) ($rams['sorumlu'] ?? '')),
+            'ekip_sayisi' => trim((string) ($rams['ekip_sayisi'] ?? '')),
+            'kkd' => array_values(array_unique(array_filter((array) ($rams['kkd'] ?? []), 'is_string'))),
+            'izinler' => array_values(array_unique(array_filter((array) ($rams['izinler'] ?? []), 'is_string'))),
+            'ekipman' => trim((string) ($rams['ekipman'] ?? '')),
+            'acil_durum' => trim((string) ($rams['acil_durum'] ?? '')),
+            'ekip_uyeleri' => array_values(array_filter(array_map('trim', (array) ($rams['ekip_uyeleri'] ?? [])), fn ($x) => $x !== '')),
+        ];
+
+        return $temizNotlar;
+    }
+
+    /** Bu kayıtta İş Yapım Metodu (RAMS) bilgisi var mı? */
+    public function ramsVarMi(): bool
+    {
+        $r = $this->ramsMeta();
+        if (filled($r['yer']) || filled($r['ekipman']) || filled($r['acil_durum']) || $r['kkd'] !== [] || $r['izinler'] !== [] || $r['ekip_uyeleri'] !== []) {
+            return true;
+        }
+
+        return collect($this->adimlar ?? [])->contains(fn (array $a) => filled(trim((string) ($a['nasil_yapilir'] ?? ''))));
+    }
+
+    /** Kalıntı riski Yüksek (≥15) kalan adım sayısı. */
+    public function yuksekKalintiRiskSayisi(): int
+    {
+        return collect($this->adimlar ?? [])->filter(function (array $a): bool {
+            if (isset($a['kal_skor']) && is_numeric($a['kal_skor'])) {
+                return (int) $a['kal_skor'] >= 15;
+            }
+
+            return in_array(static::riskRengi($a['kalinti_risk'] ?? null), ['yuksek', 'kritik'], true);
+        })->count();
+    }
 }

@@ -114,7 +114,7 @@ class TalimatOlusturTest extends TestCase
             ->set('firmaId', $firma->id)
             ->call('sablonSec', 'hazir', 0);
 
-        $ilkSablon = \App\Support\IsgVerisi::al('talimat.sablonlar.0');
+        $ilkSablon = \App\Support\TalimatKutuphanesi::hazirSablonlar()[0];
         $this->assertSame($ilkSablon['maddeler'], $component->get('maddeler'));
         $this->assertNotEmpty($component->get('maddeler'));
     }

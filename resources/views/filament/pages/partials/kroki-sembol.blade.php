@@ -1,9 +1,11 @@
-{{-- Çekirdek kroki sembolü — 40x40 kutu, ($x,$y) merkez. Editör, SVG ve PDF çıktısı bu partial'ı paylaşır. --}}
+{{-- Çekirdek kroki sembolü — ($x,$y) merkez. ISO 7010 & TS ISO 23601 vektörel SVG kütüphanesini kullanır. --}}
 @php
     $meta = \App\Support\IsgVerisi::al('kroki.semboller.'.$tip, []);
     $renk = $meta['renk'] ?? '#334155';
     $makine = ($meta['sekil'] ?? null) === 'makine';
     $ikonMetni = trim((string) ($meta['ikon'] ?? ''));
+    $svgKod = \App\Support\KrokiSembolKutuphanesi::svgKodu((string) $tip);
+    $icSvg = $svgKod ? \App\Support\KrokiSembolKutuphanesi::icSvg($svgKod, 44.0) : null;
     $rot = (float) ($r ?? 0);
     $olcek = (float) ($s ?? 1);
     if ($olcek <= 0.1 || $olcek > 5) {
@@ -13,70 +15,48 @@
         .($rot != 0.0 ? " rotate({$rot})" : '')
         .($olcek != 1.0 ? " scale({$olcek})" : '');
 @endphp
-@if ($makine)
+@if ($icSvg)
+<g transform="{{ $donusum }}">
+    {!! $icSvg !!}
+</g>
+@elseif ($makine)
 <g transform="{{ $donusum }}">
     <rect x="-33" y="-22" width="66" height="44" rx="4" fill="#e2e8f0" stroke="{{ $renk }}" stroke-width="2.5" />
     <text x="0" y="5" text-anchor="middle" font-size="11" font-weight="bold" fill="{{ $renk }}">{{ $ikonMetni ?: 'MAK' }}</text>
 </g>
 @else
 <g transform="{{ $donusum }}">
-    <rect x="-18" y="-18" width="36" height="36" rx="6" fill="{{ $renk }}" />
-
-    @switch($tip)
-        @case('cikis')
-        @case('cikis_sag')
-            <line x1="-8" y1="-9" x2="-8" y2="9" stroke="#fff" stroke-width="3" />
-            <polygon points="-2,-8 -2,8 10,0" fill="#fff" />
+    @switch($meta['sekil'] ?? 'kare')
+        @case('kapi')
+            <line x1="-22" y1="0" x2="22" y2="0" stroke="#fff" stroke-width="8" />
+            <line x1="-22" y1="0" x2="-22" y2="-40" stroke="{{ $renk }}" stroke-width="3" />
+            <path d="M -22 -40 A 40 40 0 0 1 22 0" fill="none" stroke="{{ $renk }}" stroke-width="1.5" stroke-dasharray="4 3" />
             @break
-        @case('cikis_sol')
-            <line x1="8" y1="-9" x2="8" y2="9" stroke="#fff" stroke-width="3" />
-            <polygon points="2,-8 2,8 -10,0" fill="#fff" />
-            @break
-        @case('toplanma')
-            <circle cx="0" cy="-6" r="4" fill="#fff" />
-            <circle cx="-8" cy="7" r="4" fill="#fff" />
-            <circle cx="8" cy="7" r="4" fill="#fff" />
+        @case('cift_kapi')
+            <line x1="-28" y1="0" x2="28" y2="0" stroke="#fff" stroke-width="8" />
+            <line x1="-28" y1="0" x2="-28" y2="-28" stroke="{{ $renk }}" stroke-width="3" />
+            <line x1="28" y1="0" x2="28" y2="-28" stroke="{{ $renk }}" stroke-width="3" />
             @break
         @case('merdiven')
-            <polyline points="-9,9 -3,9 -3,3 3,3 3,-3 9,-3" fill="none" stroke="#fff" stroke-width="3" />
-            <polygon points="9,-9 9,1 1,-4" fill="#fff" />
+            <rect x="-28" y="-20" width="56" height="40" fill="#fff" stroke="{{ $renk }}" stroke-width="2" />
+            <line x1="-14" y1="-20" x2="-14" y2="20" stroke="{{ $renk }}" stroke-width="1.5" />
+            <line x1="0" y1="-20" x2="0" y2="20" stroke="{{ $renk }}" stroke-width="1.5" />
+            <line x1="14" y1="-20" x2="14" y2="20" stroke="{{ $renk }}" stroke-width="1.5" />
             @break
-        @case('sondurucu')
-        @case('co2')
-        @case('kkt')
-            <circle cx="0" cy="-10" r="3" fill="#fff" />
-            <rect x="-6" y="-7" width="12" height="18" rx="3" fill="#fff" />
-            <rect x="-8" y="10" width="16" height="3" fill="#fff" />
+        @case('ucgen')
+            <polygon points="0,-22 22,18 -22,18" fill="#F7C600" stroke="#000" stroke-width="2.5" stroke-linejoin="round" />
+            <text x="0" y="12" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="11" font-weight="bold" fill="#000">{{ \Illuminate\Support\Str::limit($ikonMetni ?: '!', 4, '') }}</text>
             @break
-        @case('hidrant')
-            <circle cx="0" cy="0" r="10" fill="none" stroke="#fff" stroke-width="3" />
-            <circle cx="0" cy="0" r="4" fill="#fff" />
+        @case('yasak')
+            <circle cx="0" cy="0" r="19" fill="#fff" stroke="#B52221" stroke-width="4" />
+            <line x1="-13" y1="-13" x2="13" y2="13" stroke="#B52221" stroke-width="4" />
             @break
-        @case('alarm')
-            <polygon points="0,-10 9,8 -9,8" fill="#fff" />
-            <rect x="-2" y="1" width="4" height="4" fill="{{ $renk }}" />
-            @break
-        @case('ilkyardim')
-        @case('sedye')
-        @case('aed')
-            <rect x="-9" y="-3" width="18" height="6" fill="#fff" />
-            <rect x="-3" y="-9" width="6" height="18" fill="#fff" />
-            @break
-        @case('elektrik_pano')
-        @case('elektrik')
-            <polygon points="2,-11 -8,1 -1,1 -3,11 8,-1 1,-1" fill="#fff" />
-            @break
-        @case('gaz_vana')
-        @case('vana')
-            <circle cx="0" cy="0" r="9" fill="none" stroke="#fff" stroke-width="3" />
-            <line x1="-9" y1="0" x2="9" y2="0" stroke="#fff" stroke-width="2.5" />
-            <line x1="0" y1="-9" x2="0" y2="9" stroke="#fff" stroke-width="2.5" />
-            @break
-        @case('buradasiniz')
-            <circle cx="0" cy="0" r="10" fill="#fff" />
-            <circle cx="0" cy="0" r="5" fill="{{ $renk }}" />
+        @case('daire')
+            <circle cx="0" cy="0" r="19" fill="{{ $renk }}" />
+            <text x="0" y="4" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="10" font-weight="bold" fill="#fff">{{ \Illuminate\Support\Str::limit($ikonMetni, 5, '') }}</text>
             @break
         @default
+            <rect x="-18" y="-18" width="36" height="36" rx="5" fill="{{ $renk }}" />
             @if ($ikonMetni !== '')
                 <text x="0" y="4" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="10" font-weight="bold" fill="#fff">{{ \Illuminate\Support\Str::limit($ikonMetni, 5, '') }}</text>
             @else
@@ -86,5 +66,5 @@
 </g>
 @endif
 @if (($etiket ?? null))
-    <text x="{{ $x }}" y="{{ $y + 28 }}" font-size="10" text-anchor="middle" fill="#333">{{ $etiket }}</text>
+    <text x="{{ $x }}" y="{{ $y + round(22 * $olcek + 13) }}" font-size="10" font-weight="bold" text-anchor="middle" fill="#1e293b">{{ $etiket }}</text>
 @endif

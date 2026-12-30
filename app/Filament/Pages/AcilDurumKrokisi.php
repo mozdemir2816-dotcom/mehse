@@ -9,6 +9,7 @@ use App\Models\Firma;
 use App\Support\AcilDurumBelgeVerisi;
 use App\Support\AcilDurumKrokisiUretici;
 use App\Support\AcilEkipDurumu;
+use App\Support\KrokiSembolKutuphanesi;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
@@ -121,6 +122,17 @@ class AcilDurumKrokisi extends Page
         ];
 
         return $veri;
+    }
+
+    /** 2B editör ayarları + yerel ISO 7010 / TS ISO 23601 SVG kütüphanesi. */
+    public function editorAyar(): array
+    {
+        $ayar = \App\Support\IsgVerisi::al('kroki', []);
+        $ayar['svgler'] = KrokiSembolKutuphanesi::tumSvgIcerikleri();
+        $ayar['svg_urller'] = KrokiSembolKutuphanesi::tumUrller();
+        $ayar['eski_harita'] = KrokiSembolKutuphanesi::ESKI_HARITA;
+
+        return $ayar;
     }
 
     /**
@@ -257,11 +269,13 @@ class AcilDurumKrokisi extends Page
         return $kroki ? AcilDurumKrokisiUretici::pdf($kroki) : null;
     }
 
-    /** 3B editör sayfasının HTML'i (iframe srcdoc). */
+    /** 3B editör sayfasının HTML'i (iframe srcdoc — başlangıç verisi doğrudan gömülü). */
     #[Computed]
     public function editor3bHtml(): string
     {
-        return view('kroki3b.editor')->render();
+        return view('kroki3b.editor', [
+            'baslangicVeri' => $this->kroki3bVerisi(),
+        ])->render();
     }
 
     /**
@@ -374,12 +388,44 @@ class AcilDurumKrokisi extends Page
                     Notification::make()->title('Ek kat/bina krokisi arşivlendi')->body((string) $data['kat_bina'])->success()->send();
                 }),
 
+            Action::make('qrOnizle')
+                ->label('📱 Mobil QR')
+                ->icon('heroicon-o-qr-code')
+                ->color('success')
+                ->outlined()
+                ->visible(fn () => $this->firma !== null && filled($this->kroki()?->qrUrl()))
+                ->url(fn () => (string) $this->kroki()?->qrUrl(), shouldOpenInNewTab: true),
+
             Action::make('pdf')
-                ->label('Kroki PDF')
+                ->label('Kroki PDF (A3/A4)')
                 ->icon('heroicon-o-document-arrow-down')
                 ->visible(fn () => $this->firma !== null)
-                ->modalDescription('PDF, en son "Kaydet" ile kaydedilen kroki görüntüsünden üretilir.')
-                ->action(fn () => AcilDurumKrokisiUretici::pdf($this->kroki())),
+                ->modalHeading('Tahliye Krokisi PDF Çıktı Ayarları (TS ISO 23601)')
+                ->modalDescription('PDF, en son "Kaydet" ile kaydedilen kroki görüntüsünden üretilir. Bakan kişiye göre döndürme (0°–270°) ile krokiyi asılacağı duvara uygun yönlendirebilirsiniz.')
+                ->schema([
+                    \Filament\Forms\Components\Radio::make('boyut')
+                        ->label('Kağıt Boyutu')
+                        ->options(AcilDurumKrokisiUretici::PDF_BOYUTLAR)
+                        ->default('a3')
+                        ->required(),
+                    \Filament\Forms\Components\Select::make('aci')
+                        ->label('Plan Yönü (Bakan Kişiye Göre — TS ISO 23601)')
+                        ->options(AcilDurumKrokisiUretici::PLAN_YONLERI)
+                        ->default(0)
+                        ->required(),
+                    \Filament\Forms\Components\Toggle::make('cift_dilli')
+                        ->label('Çift Dilli Çıktı (Türkçe / İngilizce başlık & lejant)')
+                        ->default(false),
+                    \Filament\Forms\Components\Toggle::make('qr_goster')
+                        ->label('Canlı Mobil QR Kodu Ekle (Güncel Acil Ekipler, Toplanma Alanı & 112)')
+                        ->default(true),
+                ])
+                ->action(fn (array $data) => AcilDurumKrokisiUretici::pdf($this->kroki(), [
+                    'boyut' => (string) ($data['boyut'] ?? 'a3'),
+                    'aci' => (int) ($data['aci'] ?? 0),
+                    'cift_dilli' => (bool) ($data['cift_dilli'] ?? false),
+                    'qr_goster' => (bool) ($data['qr_goster'] ?? true),
+                ])),
         ];
     }
 

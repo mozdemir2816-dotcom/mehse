@@ -71,6 +71,12 @@ Route::prefix('ekipman/{anahtar}')->where(['anahtar' => '[A-Za-z0-9]{32}'])->con
 Route::get('/imza/{token}', [\App\Http\Controllers\CanliImzaController::class, 'goster'])
     ->where('token', '[A-Za-z0-9]{20,64}')->middleware('throttle:60,1')->name('canli-imza.form');
 
+// Canlı Mobil Tahliye Krokisi QR Görüntüleyici (TS ISO 23601 + ADHY m.12/3) — giriş gerektirmez, HMAC-SHA256 korumalı.
+Route::get('/kroki/{kroki}/{imza}', [\App\Http\Controllers\KrokiQrController::class, 'goster'])
+    ->where(['kroki' => '[0-9]+', 'imza' => '[a-f0-9]{24}'])
+    ->middleware('throttle:60,1')
+    ->name('kroki.qr');
+
 // KVKK m.6 Gizli Tahlil / Tetkik Dosyası İndirme — SADECE İşyeri Hekimi (İSG Uzmanı, Admin, İşveren → 403).
 Route::middleware(['auth:web,isyeri,calisan', 'role:isyeri_hekimi'])->group(function () {
     Route::get('/mehse/saglik-tahlil/{dosya}', [\App\Http\Controllers\SaglikTahlilController::class, 'indir'])

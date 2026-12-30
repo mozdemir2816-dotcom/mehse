@@ -12,6 +12,7 @@ use App\Models\KurulToplantisi as KurulToplantisiModel;
 use App\Support\EkipmanKatalogu;
 use App\Support\IsKazasiIstatistikUretici;
 use App\Support\IsKazasiRaporuUretici;
+use App\Support\KokNedenAnalizMotoru;
 use App\Support\RiskSkorlama;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -95,9 +96,15 @@ class IsKazasiRaporu extends Page
 
     public ?float $kinneySiddet = null;
 
-    // 2. 5 Neden — sabit 5 soruya karşılık gelen yanıtlar
+    // 2. 5 Neden — sabit 5 soruya karşılık gelen yanıtlar + paralel kök neden zincirleri
     /** @var array<int, string> */
     public array $besNeden = ['', '', '', '', ''];
+
+    /** @var array<int, array{saat: string, aciklama: string, olay_ani: bool}> Kronolojik olay zaman çizelgesi */
+    public array $zamanCizelgesi = [];
+
+    /** @var array<int, array{baslangic: string, adimlar: array<int, string>}> Paralel 5 Neden kök neden zincirleri */
+    public array $ekZincirler = [];
 
     /** @var array<int, string> kök neden kategorileri (balık kılçığına otomatik dağıtım için) */
     public array $kokNedenKategorileri = [];
@@ -333,7 +340,42 @@ class IsKazasiRaporu extends Page
             $eksik[] = 'Kaza Özeti';
         }
 
-        return ['bes_neden' => $dolu5N, 'ishikawa' => $ishikawa, 'dof' => $dof, 'eksik' => $eksik];
+        return [
+            'bes_neden' => $dolu5N,
+            'ishikawa' => $ishikawa,
+            'dof' => $dof,
+            'zaman' => count(KokNedenAnalizMotoru::zamanCizelgesiSirala($this->zamanCizelgesi)),
+            'ek_zincir' => count($this->ekZincirler),
+            'eksik' => $eksik,
+        ];
+    }
+
+    /** Canlı 6M SVG Balık Kılçığı diyagramı. */
+    #[Computed]
+    public function balikKilcigiSvg(): string
+    {
+        return KokNedenAnalizMotoru::balikKilcigiSvg($this->balikKilcigi, $this->kazaTanimi);
+    }
+
+    /** 5 Basamaklı Kontrol Hiyerarşisi piramidi ve canlı koçluk değerlendirmesi. */
+    #[Computed]
+    public function kontrolHiyerarsisi(): array
+    {
+        return KokNedenAnalizMotoru::kontrolHiyerarsisiAnalizi($this->dofMaddeleri);
+    }
+
+    /** Vücut haritasında aktif (seçili) bölgeler. @return array<int, string> */
+    #[Computed]
+    public function seciliVucutBolgeleri(): array
+    {
+        return collect($this->yaralanmalar)->pluck('bolge')->filter()->unique()->values()->all();
+    }
+
+    /** 4 hazır eğitim / demo senaryosu. */
+    #[Computed]
+    public function ornekSenaryolar(): array
+    {
+        return KokNedenAnalizMotoru::ornekSenaryolar();
     }
 
     /** @return Collection<int, IsKazasiRaporuModel> */
@@ -379,6 +421,153 @@ class IsKazasiRaporu extends Page
     {
         unset($this->yaralanmalar[$index]);
         $this->yaralanmalar = array_values($this->yaralanmalar);
+    }
+
+    /** 11 bölgeli SVG vücut haritasından bölge tıklama — seçiliyse kaldırır, değilse ekler. */
+    public function vucutBolgesiToggle(string $bolge): void
+    {
+        $mevcutIdx = null;
+        foreach ($this->yaralanmalar as $idx => $y) {
+            if (($y['bolge'] ?? null) === $bolge) {
+                $mevcutIdx = $idx;
+                break;
+            }
+        }
+
+        if ($mevcutIdx !== null) {
+            $this->yaralanmaSil($mevcutIdx);
+        } else {
+            $this->yaralanmalar[] = ['bolge' => $bolge, 'tur' => null, 'aciklama' => null];
+        }
+    }
+
+    /*
+    | Kronolojik Olay Zaman Çizelgesi
+    */
+    public function zamanAdimiEkle(bool $olayAni = false): void
+    {
+        $this->zamanCizelgesi[] = [
+            'saat' => $olayAni ? (string) ($this->kazaSaati ?? '') : '',
+            'aciklama' => '',
+            'olay_ani' => $olayAni,
+        ];
+    }
+
+    public function zamanAdimiSil(int $index): void
+    {
+        unset($this->zamanCizelgesi[$index]);
+        $this->zamanCizelgesi = array_values($this->zamanCizelgesi);
+    }
+
+    public function zamanOlayAniIsaretle(int $index): void
+    {
+        foreach ($this->zamanCizelgesi as $i => $z) {
+            $this->zamanCizelgesi[$i]['olay_ani'] = $i === $index ? ! (bool) ($z['olay_ani'] ?? false) : false;
+        }
+    }
+
+    public function zamanCizelgesiSirala(): void
+    {
+        $this->zamanCizelgesi = KokNedenAnalizMotoru::zamanCizelgesiSirala($this->zamanCizelgesi);
+        Notification::make()->title('Zaman çizelgesi saate göre sıralandı')->success()->send();
+    }
+
+    /*
+    | Paralel Kök Neden Zincirleri (Çoklu 5 Neden) + Balık Kılçığı "Köküne İn" Köprüsü
+    */
+    public function ekZincirBaslat(?string $baslangic = null): void
+    {
+        $temiz = trim((string) $baslangic);
+        $this->ekZincirler[] = [
+            'baslangic' => $temiz,
+            'adimlar' => ['', ''],
+        ];
+
+        if ($temiz !== '') {
+            Notification::make()
+                ->title('Paralel kök neden zinciri açıldı')
+                ->body("'{$temiz}' nedeni için 2. bölümde derinleştirme başlatıldı.")
+                ->success()
+                ->send();
+        }
+    }
+
+    public function ekZincirAdimEkle(int $zincirIdx): void
+    {
+        if (! isset($this->ekZincirler[$zincirIdx])) {
+            return;
+        }
+        $this->ekZincirler[$zincirIdx]['adimlar'][] = '';
+    }
+
+    public function ekZincirAdimSil(int $zincirIdx, int $adimIdx): void
+    {
+        if (! isset($this->ekZincirler[$zincirIdx]['adimlar'][$adimIdx])) {
+            return;
+        }
+        unset($this->ekZincirler[$zincirIdx]['adimlar'][$adimIdx]);
+        $this->ekZincirler[$zincirIdx]['adimlar'] = array_values($this->ekZincirler[$zincirIdx]['adimlar']);
+    }
+
+    public function ekZincirSil(int $zincirIdx): void
+    {
+        unset($this->ekZincirler[$zincirIdx]);
+        $this->ekZincirler = array_values($this->ekZincirler);
+    }
+
+    /** Belirli bir kök nedenden doğrudan DÖF aksiyonu başlatır. */
+    public function kokNedendenDofEkle(string $kokMetin): void
+    {
+        $temiz = trim($kokMetin);
+        if ($temiz === '') {
+            return;
+        }
+        $sorumlu = $this->firma?->isveren_vekili ?: ($this->firma?->isveren_ad ?: 'Bölüm / Bakım Sorumlusu');
+        $this->dofMaddeleri[] = [
+            'tip' => 'teknik',
+            'sorumlu' => $sorumlu,
+            'aciklama' => "Kök neden giderme ({$temiz}): ",
+            'hedef_tarih' => now()->addDays(14)->toDateString(),
+            'durum' => 'acik',
+        ];
+        Notification::make()->title('Kök nedenden DÖF aksiyonu eklendi')->success()->send();
+    }
+
+    /** 4 hazır örnek iş kazası / ramak kala senaryosundan birini forma yükler. */
+    public function ornekSenaryoYukle(string $anahtar): void
+    {
+        $senaryo = KokNedenAnalizMotoru::ornekSenaryolar()[$anahtar] ?? null;
+        if (! $senaryo) {
+            return;
+        }
+
+        if (blank($this->kazazedeAdSoyad)) {
+            $this->kazazedeAdSoyad = 'Örnek Çalışan';
+        }
+        $this->kazaSaati = $senaryo['kaza_saati'];
+        $this->kazaYeri = $senaryo['kaza_yeri'];
+        $this->kazazedeGorev = $senaryo['kazazede_gorev'];
+        $this->kazazedeKidem = $senaryo['kazazede_kidem'];
+        $this->kazaTuru = $senaryo['kaza_turu'];
+        $this->agirlikDerecesi = $senaryo['agirlik_derecesi'];
+        $this->kayipGunSayisi = $senaryo['kayip_gun_sayisi'];
+        $this->kazaTanimi = $senaryo['kaza_tanimi'];
+        $this->yaralanmalar = $senaryo['yaralanmalar'];
+        $this->kinneyOlasilik = $senaryo['kinney']['olasilik'];
+        $this->kinneyFrekans = $senaryo['kinney']['frekans'];
+        $this->kinneySiddet = $senaryo['kinney']['siddet'];
+        $this->zamanCizelgesi = $senaryo['zaman_cizelgesi'];
+        $this->besNeden = $senaryo['bes_neden'];
+        $this->ekZincirler = $senaryo['ek_zincirler'];
+        $this->kokNedenKategorileri = $senaryo['kok_neden_kategorileri'];
+        $this->balikKilcigi = $senaryo['balik_kilcigi'];
+        $this->dofMaddeleri = $senaryo['dof_maddeleri'];
+
+        Notification::make()
+            ->title("Örnek senaryo yüklendi: {$senaryo['etiket']}")
+            ->body('Tüm bölümler (Zaman Çizelgesi, 5 Neden, Balık Kılçığı, DÖF) dolduruldu; düzenleyip kaydedebilirsiniz.')
+            ->success()
+            ->send();
     }
 
     /*
@@ -502,7 +691,7 @@ class IsKazasiRaporu extends Page
 
         if ($kok4 !== '') {
             $yeni[] = [
-                'tip' => 'idari',
+                'tip' => 'yonetsel',
                 'sorumlu' => $sorumlu,
                 'aciklama' => "Gözetim ve prosedür iyileştirmesi ({$kok4}): Bölüm çalışanlarına olay dersleri (toolbox) eğitimi verilmesi ve günlük kontrol listesinin uygulanması.",
                 'hedef_tarih' => $hedef30,
@@ -648,9 +837,31 @@ class IsKazasiRaporu extends Page
             'kok_neden_kategorileri' => $this->kokNedenKategorileri,
             'bes_neden' => array_map('trim', $this->besNeden),
             'kaza_nedeni' => trim((string) ($this->besNeden[4] ?? '')) ?: null,
-            'balik_kilcigi' => collect($this->balikKilcigi)
-                ->map(fn (array $n) => array_values(array_filter(array_map('trim', $n), fn ($x) => $x !== '')))
-                ->all(),
+            'balik_kilcigi' => (function (): array {
+                $temiz = collect($this->balikKilcigi)
+                    ->only(['insan', 'makine', 'metot', 'malzeme', 'olcum', 'cevre'])
+                    ->map(fn (array $n) => array_values(array_filter(array_map('trim', $n), fn ($x) => $x !== '')))
+                    ->all();
+
+                $zaman = KokNedenAnalizMotoru::zamanCizelgesiSirala($this->zamanCizelgesi);
+                if ($zaman !== []) {
+                    $temiz['_zaman_cizelgesi'] = $zaman;
+                }
+
+                $ekZ = collect($this->ekZincirler)
+                    ->map(fn (array $z) => [
+                        'baslangic' => trim((string) ($z['baslangic'] ?? '')),
+                        'adimlar' => array_values(array_filter(array_map('trim', (array) ($z['adimlar'] ?? [])), fn ($a) => $a !== '')),
+                    ])
+                    ->filter(fn (array $z) => $z['baslangic'] !== '' || $z['adimlar'] !== [])
+                    ->values()
+                    ->all();
+                if ($ekZ !== []) {
+                    $temiz['_ek_zincirler'] = $ekZ;
+                }
+
+                return $temiz;
+            })(),
             'dof_maddeleri' => collect($this->dofMaddeleri)
                 ->filter(fn (array $d) => filled(trim((string) ($d['aciklama'] ?? ''))))
                 ->values()
@@ -859,6 +1070,17 @@ class IsKazasiRaporu extends Page
                         return $kayit ? IsKazasiRaporuUretici::word($kayit) : null;
                     }),
 
+                Action::make('raporExcel')
+                    ->label('📊 Raporu Excel (.xlsx · 5 Sekme) İndir')
+                    ->icon('heroicon-o-table-cells')
+                    ->color('success')
+                    ->visible(fn () => $this->firma !== null)
+                    ->action(function () {
+                        $kayit = $this->kaydet('taslak');
+
+                        return $kayit ? IsKazasiRaporuUretici::excel($kayit) : null;
+                    }),
+
                 Action::make('kazaIstatistikleriPdf')
                     ->label('📊 Kaza İstatistikleri (12 Kırılım PDF)')
                     ->icon('heroicon-o-chart-bar')
@@ -939,9 +1161,11 @@ class IsKazasiRaporu extends Page
         $this->kinneySiddet = $r->kinney_siddet;
         $this->kokNedenKategorileri = $r->kok_neden_kategorileri ?? [];
         $this->besNeden = array_pad($r->bes_neden ?? [], 5, '');
-        $this->balikKilcigi = array_merge(
-            ['insan' => [], 'makine' => [], 'metot' => [], 'malzeme' => [], 'olcum' => [], 'cevre' => []],
-            $r->balik_kilcigi ?? [],
+        $this->balikKilcigi = $r->balikKilcigiSaf();
+        $this->zamanCizelgesi = $r->zamanCizelgesiSatirlari();
+        $this->ekZincirler = array_map(
+            fn (array $z) => ['baslangic' => $z['baslangic'], 'adimlar' => $z['adimlar'] ?: ['']],
+            $r->ekKokNedenZincirleri(),
         );
         $this->dofMaddeleri = $r->dof_maddeleri ?? [];
         $this->kritikNotlar = $r->kritik_notlar;
@@ -967,6 +1191,13 @@ class IsKazasiRaporu extends Page
         $r = $this->firma?->isKazasiRaporlari()->find($id);
 
         return $r ? IsKazasiRaporuUretici::word($r) : null;
+    }
+
+    public function gecmisExcel(int $id)
+    {
+        $r = $this->firma?->isKazasiRaporlari()->find($id);
+
+        return $r ? IsKazasiRaporuUretici::excel($r) : null;
     }
 
     public function gecmisDonusEgitimiPdf(int $id)

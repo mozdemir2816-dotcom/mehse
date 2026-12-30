@@ -99,10 +99,24 @@ class OrtamOlcumu extends Model
         return array_values(array_unique($yollar));
     }
 
+    /** Gürültü Yön. m.5 maruziyet sınır değeri, LEX,8h dB(A). */
+    public const GURULTU_SINIR_DB = 87.0;
+
+    public static function gurultuMu(?string $birim, ?string $parametre): bool
+    {
+        $birimK = mb_strtolower((string) $birim, 'UTF-8');
+        $paramK = mb_strtolower((string) $parametre, 'UTF-8');
+
+        return str_contains($birimK, 'db')
+            || str_contains($paramK, 'gürültü')
+            || str_contains($paramK, 'gurultu');
+    }
+
     /**
      * Ölçülen değer sınır değerle karşılaştırılır (ikisi de sayıysa):
      * - Gürültü / dB(A) ölçümleri logaritmik ölçektedir (Gürültü Yön. m.5):
-     *   sınır üstü → asim, ≥ 80 dB(A) (en düşük maruziyet eylem değeri) → sinir, < 80 → uygun.
+     *   > 87 dB(A) maruziyet sınır değeri → asim (daha düşük girilen sınır, ör. eski 85, eylem değeridir),
+     *   ≥ 80 dB(A) (en düşük maruziyet eylem değeri) → sinir, < 80 → uygun.
      * - Diğer lineer ölçümlerde: sınırı aşan → asim, sınırın %80'i ve üstü → sinir, altı → uygun.
      * Sınırı "—" olan (ör. aydınlatma — alt sınır) ölçümlerde null döner, elle seçilir.
      */
@@ -119,13 +133,9 @@ class OrtamOlcumu extends Model
         $birimK = mb_strtolower((string) $birim, 'UTF-8');
         $paramK = mb_strtolower((string) $parametre, 'UTF-8');
 
-        $gurultuMu = str_contains($birimK, 'db')
-            || str_contains($paramK, 'gürültü')
-            || str_contains($paramK, 'gurultu');
-
-        if ($gurultuMu) {
+        if (static::gurultuMu($birim, $parametre)) {
             return match (true) {
-                $o > $s => 'asim',
+                $o > max($s, static::GURULTU_SINIR_DB) => 'asim',
                 $o >= 80.0 => 'sinir',
                 default => 'uygun',
             };
@@ -184,9 +194,9 @@ class OrtamOlcumu extends Model
         $db = (float) $temiz;
 
         return match (true) {
-            $db >= 87.0 => [
+            $db > static::GURULTU_SINIR_DB => [
                 'kod' => 'sinir_asimi',
-                'etiket' => '≥ 87 dB(A) Maruziyet Sınır Değeri Aşıldı',
+                'etiket' => '> 87 dB(A) Maruziyet Sınır Değeri Aşıldı',
                 'aksiyon' => 'Gürültü Yön. m.5/1-a: KKD zayıflatması dahil asla aşılamaz; derhal teknik/mühendislik önlemleri ve iş organizasyonu uygulanmalıdır.',
             ],
             $db >= 85.0 => [

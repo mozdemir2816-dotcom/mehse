@@ -150,6 +150,61 @@ class IsKazasiRaporu extends Model
         return collect($this->balikKilcigiKategorileri())->sum(fn (array $k) => count($k['nedenler']));
     }
 
+    /** Yalnız 6M balık kılçığı kategorilerini döndürür (meta anahtarları dışlar). @return array<string, array<int, string>> */
+    public function balikKilcigiSaf(): array
+    {
+        $veri = $this->balik_kilcigi ?? [];
+        $saf = [];
+        foreach (array_keys(config('isg.balik_kilcigi.kategoriler', [])) as $anahtar) {
+            $saf[$anahtar] = array_values(array_filter(
+                array_map('trim', (array) ($veri[$anahtar] ?? [])),
+                fn ($n) => $n !== '',
+            ));
+        }
+
+        return $saf;
+    }
+
+    /** Kronolojik olay zaman çizelgesi satırları (`balik_kilcigi._zaman_cizelgesi` — 0 migration). @return array<int, array{saat: string, aciklama: string, olay_ani: bool}> */
+    public function zamanCizelgesiSatirlari(): array
+    {
+        $veri = $this->balik_kilcigi ?? [];
+
+        return \App\Support\KokNedenAnalizMotoru::zamanCizelgesiSirala((array) ($veri['_zaman_cizelgesi'] ?? []));
+    }
+
+    /** Paralel / ek 5 Neden kök neden zincirleri (`balik_kilcigi._ek_zincirler` — 0 migration). @return array<int, array{baslangic: string, adimlar: array<int, string>, kok_neden: string}> */
+    public function ekKokNedenZincirleri(): array
+    {
+        $veri = $this->balik_kilcigi ?? [];
+        $ham = (array) ($veri['_ek_zincirler'] ?? []);
+
+        return collect($ham)
+            ->map(function (array $z): array {
+                $baslangic = trim((string) ($z['baslangic'] ?? ''));
+                $adimlar = array_values(array_filter(
+                    array_map('trim', (array) ($z['adimlar'] ?? [])),
+                    fn ($a) => $a !== '',
+                ));
+                $kok = $adimlar !== [] ? end($adimlar) : $baslangic;
+
+                return [
+                    'baslangic' => $baslangic,
+                    'adimlar' => $adimlar,
+                    'kok_neden' => (string) $kok,
+                ];
+            })
+            ->filter(fn (array $z) => $z['baslangic'] !== '' || $z['adimlar'] !== [])
+            ->values()
+            ->all();
+    }
+
+    /** DÖF aksiyonlarının 5 Basamaklı Kontrol Hiyerarşisi özeti. */
+    public function kontrolHiyerarsisiOzeti(): array
+    {
+        return \App\Support\KokNedenAnalizMotoru::kontrolHiyerarsisiAnalizi($this->dofSatirlari());
+    }
+
     /** @return array<int, array<string, mixed>> Doldurulmuş (açıklaması olan) DÖF maddeleri. */
     public function dofSatirlari(): array
     {
@@ -161,6 +216,10 @@ class IsKazasiRaporu extends Model
 
     public function dofTipEtiketi(?string $tip): string
     {
+        if (in_array($tip, ['egitim', 'idari'], true)) {
+            return config('isg.is_kazasi.dof_onlem_tipleri.yonetsel', '4. İdari / Yönetsel Önlem & Eğitim');
+        }
+
         return config('isg.is_kazasi.dof_onlem_tipleri.'.$tip, $tip ?? '—');
     }
 

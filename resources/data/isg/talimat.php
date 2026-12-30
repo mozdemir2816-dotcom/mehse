@@ -18,6 +18,7 @@ return [
             'Kullanım öncesi fren, korna, ikaz lambası, direksiyon ve çatal bağlantıları günlük kontrol formuna göre kontrol edilir.',
             'Yük, kapasite levhasında belirtilen sınırı ve yük merkezini aşmayacak şekilde taşınır.',
             'Yük kaldırılmışken forkliftin altından veya yakınından yaya geçişine izin verilmez.',
+            'Forkliftte, çatalların veya paletin üzerinde insan taşınmaz.',
             'Dönemeçlerde ve kavşaklarda korna çalınır, hız yayaların güvenle kaçabileceği seviyede tutulur.',
             'Emniyet kemeri her zaman takılı olarak sürüş yapılır; sürücü koltukta olmadan forklift hareket ettirilmez.',
             'Forklift, park edildiğinde çatallar yere indirilir, kontak kapatılır ve el freni çekilir.',
@@ -38,7 +39,7 @@ return [
         ['baslik' => 'Hidrolik Pres Makinesi Talimatı', 'kategori' => 'is_makineleri', 'aciklama' => 'Hidrolik/eksantrik pres makinelerinde kalıp ve baskı işlemleri.', 'kkdler' => [
             0 => 'Koruyucu gözlük',
             1 => 'Çelik burunlu iş ayakkabısı',
-            2 => 'Anti-vibrasyon eldiveni',
+            2 => 'Kesilmeye dirençli eldiven',
         ], 'maddeler' => [
             'Pres, çift el kumandası veya ışık perdesi gibi koruyucu tertibatlar devre dışıyken çalıştırılmaz.',
             'Kalıp değişimi ve ayarı yalnızca enerji kesilip LOTO (kilitle-etiketle) uygulandıktan sonra yapılır.',
@@ -54,7 +55,7 @@ return [
         ], 'maddeler' => [
             'Taşlama diski, yapılacak işe ve malzemeye uygun tip ve azami devirde seçilir; disk üzerindeki devir sınırı aşılmaz.',
             'Disk koruyucu siperi kesinlikle sökülmez veya devre dışı bırakılmaz.',
-            'Yeni takılan disk, çalıştırmadan önce en az 30 saniye boşta test edilir; kenarında durup çalıştırılır.',
+            'Yeni takılan disk, çalışan diskin dönme doğrultusunun dışında (yan tarafta) durarak en az 30 saniye boşta test edilir.',
             'Kıvılcım sıçrama yönünde yanıcı madde, başka çalışan veya geçiş yolu bulunmadığından emin olunur.',
             'Makine iki elle sıkıca tutulur, disk sıkışmasına karşı geri tepmeye (kickback) hazırlıklı olunur.',
             'Kullanım sonrası makine kapatılıp disk tamamen durmadan yere bırakılmaz.',
@@ -103,6 +104,7 @@ return [
             'Kimyasal kullanılan alanlarda göz duşu/acil duş erişilebilir ve çalışır durumda bulundurulur.',
             'Dökülme durumunda GBF\'de belirtilen müdahale prosedürü uygulanır, uygun absorban malzeme hazır bulundurulur.',
             'Kimyasal depolarında yeterli havalandırma sağlanır, ateşleme kaynağı bulundurulmaz.',
+            'Kimyasal göze veya cilde sıçrarsa hemen bol suyla en az 15 dakika yıkanır, GBF ile birlikte sağlık birimine başvurulur.',
         ]],
         ['baslik' => 'Boya ve Cila Uygulama Talimatı', 'kategori' => 'kimyasal_madde', 'aciklama' => 'Endüstriyel boya, vernik ve cila uygulamalarında güvenli çalışma.', 'kkdler' => [
             0 => 'Yarım/tam yüz organik gaz maskesi',
@@ -135,6 +137,7 @@ return [
             'Çalışma yalnızca elektrik iç tesisat yönetmeliğine göre yetkilendirilmiş elektrikçi tarafından yapılır.',
             'Gerilim altında (canlı) çalışma zorunlu ise ayrı özel talimat ve izin prosedürü uygulanır, uygun yalıtkan ekipman kullanılır.',
             'Pano önünde yalıtkan paspas bulundurulur, ıslak zeminde çalışılmaz.',
+            'Elektrik çarpmasında enerji kesilmeden kazazedeye dokunulmaz; kesildikten sonra ilk yardım uygulanır.',
             'İş bitiminde tüm koruyucu kapaklar takılır, enerji ancak kontrol tamamlandıktan sonra verilir.',
         ]],
         ['baslik' => 'Jeneratör Kullanma Talimatı', 'kategori' => 'elektrik_isleri', 'aciklama' => 'Dizel/benzinli jeneratörlerin güvenli çalıştırılması ve bakımı.', 'kkdler' => [
@@ -167,7 +170,7 @@ return [
             'Mümkün olduğunca toplu koruma (korkuluk, ağ) tercih edilir; kişisel düşme koruma sistemi son çare olarak kullanılır.',
             'Emniyet kemeri, sağlam bir ankraj noktasına, omuz hizasının üzerinde bir noktaya bağlanır.',
             'Çalışma öncesi kemer, lanyard ve karabina gözle muayene edilir; hasarlı ekipman kullanılmaz.',
-            'İki metre ve üzeri yükseklikte, kenarında korkuluk olmayan her noktada düşme koruma sistemi zorunludur.',
+            'Yükseklik sınırı aranmaksızın, düşme sonucu yaralanma ihtimali olan ve toplu koruma bulunmayan her noktada düşme koruma sistemi zorunludur.',
             'Rüzgar, yağış gibi olumsuz hava koşullarında yükseklik çalışması durdurulur.',
             'Yükseklikte çalışma izni (İş İzin Formu) alınmadan çalışmaya başlanmaz.',
         ]],
@@ -212,7 +215,7 @@ return [
             'Kapalı alana girmeden önce Çalışma İzin Formu alınır ve gözcü (nöbetçi) görevlendirilir.',
             'Giriş öncesi ve çalışma boyunca sürekli gaz ölçümü yapılır (oksijen, patlayıcı gaz, zehirli gaz).',
             'Kapalı alan girişinden önce izole edilebilen enerji kaynakları (elektrik, buhar, akışkan hattı) kilitlenir/etiketlenir.',
-            'Gözcü, giren personelle sürekli iletişim halinde olur; asla kapalı alana girmeden dışarıdan müdahale eder.',
+            'Gözcü, giren personelle sürekli iletişim halinde olur; hiçbir durumda kapalı alana girmez, yardımı dışarıdan yapar.',
             'Acil tahliye ve kurtarma planı, giriş öncesi tüm ekiple paylaşılır; kurtarma ekipmanı hazır bulundurulur.',
             'Oksijen seviyesi %19,5 altına düşerse veya zehirli/patlayıcı gaz tespit edilirse alan derhal terk edilir.',
         ]],
@@ -265,7 +268,7 @@ return [
             2 => 'Reflektörlü yelek',
         ], 'maddeler' => [
             'Yük, palet üzerinde dengeli yerleştirilir; transpalet kapasitesi aşılmaz.',
-            'Transpalet iterek kullanılır, çekerek veya koşarak hareket ettirilmez.',
+            'Transpalet kontrollü hızda kullanılır; koşarak hareket ettirilmez, üzerine binilmez.',
             'Rampa ve eğimli zeminlerde transpalet, yük aşağı yönde iken kontrollü indirilir.',
             'Ayak ve el sıkışması riskine karşı çatal altına ve tekerlek yakınına el/ayak sokulmaz.',
             'Görüşü kapatan yüksek yükler geriye doğru çekilerek taşınır.',
@@ -293,9 +296,8 @@ return [
             'Periyodik raf denetimi (görsel muayene) yapılır ve kayıt altına alınır.',
         ]],
         ['baslik' => 'Elle Malzeme Taşıma (Manuel Elleçleme) Talimatı', 'kategori' => 'tasima_depolama', 'aciklama' => 'Elle kaldırma ve taşıma işlerinde bel/sırt yaralanmalarını önlemeye yönelik kurallar.', 'kkdler' => [
-            0 => 'Bel koruma kemeri (gerekirse)',
-            1 => 'Mekanik dirençli eldiven',
-            2 => 'Çelik burunlu iş ayakkabısı',
+            0 => 'Mekanik dirençli eldiven',
+            1 => 'Çelik burunlu iş ayakkabısı',
         ], 'maddeler' => [
             'Kaldırma sırasında sırt düz tutulur, diz bükülerek kaldırma yapılır; bel bükülerek kaldırma yapılmaz.',
             'Yük, vücuda mümkün olduğunca yakın tutularak taşınır.',

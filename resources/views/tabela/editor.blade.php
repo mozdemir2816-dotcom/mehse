@@ -755,9 +755,6 @@
        ========================================================================= -->
   <script>
     const REGULATION_PICTOGRAMS = {
-      // -----------------------------------------------------------------------
-      // 1. YASAKLAYICI İŞARETLER (EK-2 MADDE 3.1)
-      // -----------------------------------------------------------------------
       "no_smoking": {
         name: "Sigara İçilmez",
         section: "3.1 Yasaklayıcı",
@@ -806,10 +803,6 @@
         cat: "yasak",
         svg: `<svg viewBox="0 0 100 100" class="w-full h-full"><circle cx="50" cy="50" r="42" fill="#ffffff" stroke="#D02C2F" stroke-width="8"/><path d="M36,80 C30,70 26,62 26,56 C26,52 31,51 33,55 L37,62 L37,30 C37,26 43,26 43,30 L43,52 L43,24 C43,20 49,20 49,24 L49,52 L49,26 C49,22 55,22 55,26 L55,53 L55,32 C55,28 61,28 61,32 L61,62 C61,72 57,80 52,84 Z" fill="#000"/><line x1="20.3" y1="20.3" x2="79.7" y2="79.7" stroke="#D02C2F" stroke-width="8"/></svg>`
       },
-
-      // -----------------------------------------------------------------------
-      // 2. UYARI İŞARETLERİ (EK-2 MADDE 3.2)
-      // -----------------------------------------------------------------------
       "warn_flammable": {
         name: "Parlayıcı Madde veya Yüksek Isı",
         section: "3.2 Uyarı",
@@ -918,10 +911,6 @@
         cat: "uyari",
         svg: `<svg viewBox="0 0 100 100" class="w-full h-full"><polygon points="50,6 96,90 4,90" fill="#FED402" stroke="#000" stroke-width="6" stroke-linejoin="round"/><circle cx="40" cy="44" r="5" fill="#000"/><polyline points="43,51 54,60" fill="none" stroke="#000" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><polyline points="47,54 54,64" fill="none" stroke="#000" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><polyline points="54,60 48,70 50,82" fill="none" stroke="#000" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><polyline points="54,60 58,70 58,82" fill="none" stroke="#000" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><rect x="52" y="62" width="16" height="13" fill="#000"/><path d="M70,44 L70,58 M66,48 L70,44 L74,48" fill="none" stroke="#000" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`
       },
-
-      // -----------------------------------------------------------------------
-      // 3. EMREDİCİ / ZORUNLULUK İŞARETLERİ (EK-2 MADDE 3.3)
-      // -----------------------------------------------------------------------
       "cmd_glasses": {
         name: "Gözlük Tak",
         section: "3.3 Emredici",
@@ -982,10 +971,6 @@
         cat: "emredici",
         svg: `<svg viewBox="0 0 100 100" class="w-full h-full"><circle cx="50" cy="50" r="44" fill="#005AA9"/><path d="M45.5,22 L54.5,22 L52.5,64 L47.5,64 Z" fill="#ffffff"/><circle cx="50" cy="74" r="5.5" fill="#ffffff"/></svg>`
       },
-
-      // -----------------------------------------------------------------------
-      // 4. ACİL ÇIKIŞ VE İLK YARDIM İŞARETLERİ (EK-2 MADDE 3.4)
-      // -----------------------------------------------------------------------
       "exit_left": {
         name: "Acil Çıkış / Kaçış Yolu (Sol)",
         section: "3.4 Acil & İlkyardım",
@@ -1034,10 +1019,6 @@
         cat: "acil",
         svg: `<svg viewBox="0 0 100 100" class="w-full h-full"><rect x="6" y="6" width="88" height="88" rx="8" fill="#008851"/><circle cx="38" cy="48" r="4" fill="#ffffff"/><polyline points="38,55 38,67" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><polyline points="38,57 33,64" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><polyline points="38,57 43,64" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><polyline points="38,67 35,77" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><polyline points="38,67 41,77" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="50" cy="48" r="4" fill="#ffffff"/><polyline points="50,55 50,67" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><polyline points="50,57 45,64" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><polyline points="50,57 55,64" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><polyline points="50,67 47,77" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><polyline points="50,67 53,77" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="62" cy="48" r="4" fill="#ffffff"/><polyline points="62,55 62,67" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><polyline points="62,57 57,64" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><polyline points="62,57 67,64" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><polyline points="62,67 59,77" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><polyline points="62,67 65,77" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><g transform="rotate(0 50 50)"><path d="M28,28 L28,15 L23.5,19.5 L16,12 L12,16 L19.5,23.5 L15,28 Z" fill="#ffffff"/></g><g transform="rotate(90 50 50)"><path d="M28,28 L28,15 L23.5,19.5 L16,12 L12,16 L19.5,23.5 L15,28 Z" fill="#ffffff"/></g><g transform="rotate(180 50 50)"><path d="M28,28 L28,15 L23.5,19.5 L16,12 L12,16 L19.5,23.5 L15,28 Z" fill="#ffffff"/></g><g transform="rotate(270 50 50)"><path d="M28,28 L28,15 L23.5,19.5 L16,12 L12,16 L19.5,23.5 L15,28 Z" fill="#ffffff"/></g></svg>`
       },
-
-      // -----------------------------------------------------------------------
-      // 5. YANGINLA MÜCADELE İŞARETLERİ (EK-2 MADDE 3.5)
-      // -----------------------------------------------------------------------
       "fire_hose": {
         name: "Yangın Hortumu",
         section: "3.5 Yangınla Mücadele",
@@ -1067,6 +1048,192 @@
         section: "3.5 Yangınla Mücadele",
         cat: "yangin",
         svg: `<svg viewBox="0 0 100 100" class="w-full h-full"><rect x="6" y="6" width="88" height="88" rx="8" fill="#D02C2F"/><path d="M50,16 L80,48 L62,48 L62,84 L38,84 L38,48 L20,48 Z" fill="#ffffff"/></svg>`
+      },
+      "no_mobile": {
+        name: "Cep Telefonu Yasaktır (P013)",
+        section: "3.1 Yasaklayıcı",
+        cat: "yasak",
+        svg: `<svg viewBox="0 0 100 100" class="w-full h-full"><circle cx="50" cy="50" r="42" fill="#ffffff" stroke="#D02C2F" stroke-width="8"/><rect x="37" y="24" width="26" height="52" rx="4" fill="#000"/><rect x="41" y="31" width="18" height="30" rx="1.5" fill="#fff"/><circle cx="50" cy="69" r="3" fill="#fff"/><line x1="20.3" y1="20.3" x2="79.7" y2="79.7" stroke="#D02C2F" stroke-width="8"/></svg>`
+      },
+      "no_lift_fire": {
+        name: "Yangında Asansör Kullanılmaz (P020)",
+        section: "3.1 Yasaklayıcı",
+        cat: "yasak",
+        svg: `<svg viewBox="0 0 100 100" class="w-full h-full"><circle cx="50" cy="50" r="42" fill="#ffffff" stroke="#D02C2F" stroke-width="8"/><rect x="32" y="28" width="36" height="44" rx="2" fill="none" stroke="#000" stroke-width="4"/><circle cx="50" cy="40" r="5" fill="#000"/><path d="M42,66 V48 H58 V66" fill="#000"/><line x1="20.3" y1="20.3" x2="79.7" y2="79.7" stroke="#D02C2F" stroke-width="8"/></svg>`
+      },
+      "no_gloves": {
+        name: "Eldivenle Çalışılmaz (P024)",
+        section: "3.1 Yasaklayıcı",
+        cat: "yasak",
+        svg: `<svg viewBox="0 0 100 100" class="w-full h-full"><circle cx="50" cy="50" r="42" fill="#ffffff" stroke="#D02C2F" stroke-width="8"/><path d="M37,75 V45 C37,42 41,42 41,45 V30 C41,27 46,27 46,30 V44 H49 V27 C49,24 54,24 54,27 V44 H57 V30 C57,27 62,27 62,30 V46 H65 V38 C65,35 69,35 69,38 V57 C69,66 63,72 58,75 Z" fill="#000"/><line x1="36" y1="68" x2="60" y2="68" stroke="#fff" stroke-width="3"/><line x1="20.3" y1="20.3" x2="79.7" y2="79.7" stroke="#D02C2F" stroke-width="8"/></svg>`
+      },
+      "no_food_drink": {
+        name: "Yiyecek ve İçecek Yasaktır (P022)",
+        section: "3.1 Yasaklayıcı",
+        cat: "yasak",
+        svg: `<svg viewBox="0 0 100 100" class="w-full h-full"><circle cx="50" cy="50" r="42" fill="#ffffff" stroke="#D02C2F" stroke-width="8"/><path d="M26,46 C26,38 50,38 50,46 Z M24,49 H52 V54 H24 Z M26,57 H50 C50,62 26,62 26,57 Z" fill="#000"/><path d="M58,36 H74 L71,68 H61 Z" fill="#000"/><line x1="66" y1="26" x2="68" y2="36" stroke="#000" stroke-width="3"/><line x1="20.3" y1="20.3" x2="79.7" y2="79.7" stroke="#D02C2F" stroke-width="8"/></svg>`
+      },
+      "no_camera": {
+        name: "Fotoğraf ve Video Yasaktır (P029)",
+        section: "3.1 Yasaklayıcı",
+        cat: "yasak",
+        svg: `<svg viewBox="0 0 100 100" class="w-full h-full"><circle cx="50" cy="50" r="42" fill="#ffffff" stroke="#D02C2F" stroke-width="8"/><rect x="24" y="38" width="52" height="32" rx="4" fill="#000"/><path d="M36,38 L41,30 H59 L64,38 Z" fill="#000"/><circle cx="50" cy="54" r="10" fill="#fff"/><circle cx="50" cy="54" r="6" fill="#000"/><line x1="20.3" y1="20.3" x2="79.7" y2="79.7" stroke="#D02C2F" stroke-width="8"/></svg>`
+      },
+      "warn_hot_surface": {
+        name: "Sıcak Yüzey (W017)",
+        section: "3.2 Uyarı",
+        cat: "uyari",
+        svg: `<svg viewBox="0 0 100 100" class="w-full h-full"><polygon points="50,6 96,90 4,90" fill="#FED402" stroke="#000" stroke-width="6" stroke-linejoin="round"/><rect x="26" y="74" width="48" height="6" rx="1.5" fill="#000"/><path d="M36,68 C32,60 40,55 36,47 C34,42 38,38 37,35 M50,68 C46,60 54,55 50,47 C48,42 52,38 51,35 M64,68 C60,60 68,55 64,47 C62,42 66,38 65,35" fill="none" stroke="#000" stroke-width="4" stroke-linecap="round"/></svg>`
+      },
+      "warn_slippery": {
+        name: "Kaygan Zemin (W011)",
+        section: "3.2 Uyarı",
+        cat: "uyari",
+        svg: `<svg viewBox="0 0 100 100" class="w-full h-full"><polygon points="50,6 96,90 4,90" fill="#FED402" stroke="#000" stroke-width="6" stroke-linejoin="round"/><circle cx="56" cy="40" r="5" fill="#000"/><path d="M52,47 L44,61 L33,67 M44,61 L55,70 L66,68 M51,50 L62,55" fill="none" stroke="#000" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><line x1="22" y1="79" x2="78" y2="79" stroke="#000" stroke-width="4"/></svg>`
+      },
+      "warn_crushing": {
+        name: "El Ezilme / Sıkışma (W024)",
+        section: "3.2 Uyarı",
+        cat: "uyari",
+        svg: `<svg viewBox="0 0 100 100" class="w-full h-full"><polygon points="50,6 96,90 4,90" fill="#FED402" stroke="#000" stroke-width="6" stroke-linejoin="round"/><rect x="28" y="43" width="44" height="8" fill="#000"/><path d="M50,30 V42 M45,37 L50,42 L55,37" fill="none" stroke="#000" stroke-width="3.2" stroke-linecap="round"/><path d="M30,74 H65 C69,74 70,64 65,64 H47 V58 H58 C61,58 61,54 57,54 H40 L30,61 Z" fill="#000"/><rect x="26" y="77" width="48" height="4.5" fill="#000"/></svg>`
+      },
+      "warn_gas_cylinder": {
+        name: "Basınçlı Gaz Tüpü (W029)",
+        section: "3.2 Uyarı",
+        cat: "uyari",
+        svg: `<svg viewBox="0 0 100 100" class="w-full h-full"><polygon points="50,6 96,90 4,90" fill="#FED402" stroke="#000" stroke-width="6" stroke-linejoin="round"/><rect x="42" y="44" width="16" height="36" rx="7" fill="#000"/><rect x="46" y="36" width="8" height="9" rx="1" fill="#000"/><line x1="43" y1="36" x2="57" y2="36" stroke="#000" stroke-width="3.5" stroke-linecap="round"/></svg>`
+      },
+      "cmd_vest": {
+        name: "Yüksek Görünürlüklü Yelek (M015)",
+        section: "3.3 Emredici",
+        cat: "emredici",
+        svg: `<svg viewBox="0 0 100 100" class="w-full h-full"><circle cx="50" cy="50" r="44" fill="#005AA9"/><path d="M35,23 L43,23 L50,36 L57,23 L65,23 L76,34 L71,45 L71,78 H29 V45 L24,34 Z" fill="#ffffff"/><rect x="29" y="52" width="42" height="6" fill="#005AA9"/><rect x="29" y="64" width="42" height="6" fill="#005AA9"/><rect x="37" y="28" width="5" height="24" fill="#005AA9"/><rect x="58" y="28" width="5" height="24" fill="#005AA9"/></svg>`
+      },
+      "cmd_welding": {
+        name: "Kaynak Maskesi Tak (M019)",
+        section: "3.3 Emredici",
+        cat: "emredici",
+        svg: `<svg viewBox="0 0 100 100" class="w-full h-full"><circle cx="50" cy="50" r="44" fill="#005AA9"/><path d="M28,24 C28,19 37,17 50,17 C63,17 72,19 72,24 L70,72 C69,78 60,83 50,83 C40,83 31,78 30,72 Z" fill="#ffffff"/><rect x="35" y="34" width="30" height="14" rx="2.5" fill="#005AA9"/><line x1="39" y1="59" x2="61" y2="59" stroke="#005AA9" stroke-width="3" stroke-linecap="round"/><line x1="42" y1="67" x2="58" y2="67" stroke="#005AA9" stroke-width="3" stroke-linecap="round"/></svg>`
+      },
+      "cmd_lockout": {
+        name: "Bakımda Enerjiyi Kes / LOTO (M021)",
+        section: "3.3 Emredici",
+        cat: "emredici",
+        svg: `<svg viewBox="0 0 100 100" class="w-full h-full"><circle cx="50" cy="50" r="44" fill="#005AA9"/><rect x="28" y="45" width="44" height="32" rx="5" fill="#ffffff"/><path d="M37,45 V33 C37,24 63,24 63,33 V45" fill="none" stroke="#ffffff" stroke-width="7" stroke-linecap="round"/><circle cx="50" cy="58" r="5" fill="#005AA9"/><path d="M48,61 L46,70 H54 L52,61 Z" fill="#005AA9"/></svg>`
+      },
+      "cmd_read_manual": {
+        name: "Kullanım Talimatını Oku (M002)",
+        section: "3.3 Emredici",
+        cat: "emredici",
+        svg: `<svg viewBox="0 0 100 100" class="w-full h-full"><circle cx="50" cy="50" r="44" fill="#005AA9"/><circle cx="50" cy="27" r="9" fill="#ffffff"/><path d="M22,44 C32,42 42,45 48,52 V77 C41,72 31,70 22,72 Z" fill="#ffffff"/><path d="M78,44 C68,42 58,45 52,52 V77 C59,72 69,70 78,72 Z" fill="#ffffff"/></svg>`
+      },
+      "emerg_aed": {
+        name: "Otomatik Defibrilatör / OED (E010)",
+        section: "3.4 Acil & İlkyardım",
+        cat: "acil",
+        svg: `<svg viewBox="0 0 100 100" class="w-full h-full"><rect x="6" y="6" width="88" height="88" rx="8" fill="#008851"/><path d="M50,78 C30,62 20,50 20,38 C20,27 29,20 39,20 C45,20 48,23 50,27 C52,23 55,20 61,20 C71,20 80,27 80,38 C80,50 70,62 50,78 Z" fill="#ffffff"/><polygon points="53,31 41,51 49,51 45,67 59,46 51,46" fill="#008851"/></svg>`
+      },
+      "fire_blanket": {
+        name: "Yangın Battaniyesi (F016)",
+        section: "3.5 Yangınla Mücadele",
+        cat: "yangin",
+        svg: `<svg viewBox="0 0 100 100" class="w-full h-full"><rect x="6" y="6" width="88" height="88" rx="8" fill="#D02C2F"/><rect x="24" y="20" width="52" height="60" rx="4" fill="#ffffff"/><path d="M36,34 V66 M64,34 V66" stroke="#D02C2F" stroke-width="4" stroke-linecap="round"/><path d="M50,36 C56,44 60,51 60,58 C60,64 55,68 50,68 C45,68 40,64 40,58 C40,51 44,44 50,36 Z" fill="#D02C2F"/></svg>`
+      },
+      "fire_hydrant": {
+        name: "Yangın Hidrantı",
+        section: "3.5 Yangınla Mücadele",
+        cat: "yangin",
+        svg: `<svg viewBox="0 0 100 100" class="w-full h-full"><rect x="6" y="6" width="88" height="88" rx="8" fill="#D02C2F"/><rect x="38" y="34" width="24" height="44" rx="4" fill="#ffffff"/><path d="M36,34 C36,24 64,24 64,34 Z" fill="#ffffff"/><rect x="24" y="44" width="14" height="12" rx="2" fill="#ffffff"/><rect x="62" y="44" width="14" height="12" rx="2" fill="#ffffff"/><rect x="30" y="76" width="40" height="8" rx="2" fill="#ffffff"/></svg>`
+      },
+      "ghs_01_explosive": {
+        name: "GHS01 — Patlayıcı",
+        section: "3.6 Kimyasal (GHS)",
+        cat: "ghs",
+        svg: `<svg viewBox="0 0 100 100" class="w-full h-full"><polygon points="50,6 94,50 50,94 6,50" fill="#ffffff" stroke="#D02C2F" stroke-width="7" stroke-linejoin="round"/><circle cx="44" cy="56" r="10" fill="#000"/><polygon points="52,44 58,34 61,44 72,41 63,50 74,56 62,57 65,67 55,59" fill="#000"/><circle cx="64" cy="30" r="2.5" fill="#000"/><circle cx="75" cy="48" r="2.5" fill="#000"/></svg>`
+      },
+      "ghs_02_flammable": {
+        name: "GHS02 — Alevlenir",
+        section: "3.6 Kimyasal (GHS)",
+        cat: "ghs",
+        svg: `<svg viewBox="0 0 100 100" class="w-full h-full"><polygon points="50,6 94,50 50,94 6,50" fill="#ffffff" stroke="#D02C2F" stroke-width="7" stroke-linejoin="round"/><path d="M50,24 C59,35 65,44 65,55 C65,64 58,70 50,70 C42,70 35,64 35,55 C35,47 40,40 44,36 C43,42 46,46 49,47 C47,39 48,30 50,24 Z" fill="#000"/><rect x="32" y="71" width="36" height="4" fill="#000"/></svg>`
+      },
+      "ghs_03_oxidizing": {
+        name: "GHS03 — Oksitleyici",
+        section: "3.6 Kimyasal (GHS)",
+        cat: "ghs",
+        svg: `<svg viewBox="0 0 100 100" class="w-full h-full"><polygon points="50,6 94,50 50,94 6,50" fill="#ffffff" stroke="#D02C2F" stroke-width="7" stroke-linejoin="round"/><path d="M50,22 C56,30 60,37 60,44 C60,49 56,53 50,53 C44,53 40,49 40,44 C40,38 44,32 50,22 Z" fill="#000"/><circle cx="50" cy="60" r="10" fill="none" stroke="#000" stroke-width="5"/><rect x="32" y="73" width="36" height="4" fill="#000"/></svg>`
+      },
+      "ghs_04_gas": {
+        name: "GHS04 — Basınçlı Gaz",
+        section: "3.6 Kimyasal (GHS)",
+        cat: "ghs",
+        svg: `<svg viewBox="0 0 100 100" class="w-full h-full"><polygon points="50,6 94,50 50,94 6,50" fill="#ffffff" stroke="#D02C2F" stroke-width="7" stroke-linejoin="round"/><g transform="rotate(-35 50 50)"><rect x="24" y="42" width="44" height="16" rx="8" fill="#000"/><rect x="68" y="46" width="8" height="8" rx="1" fill="#000"/><rect x="75" y="44" width="3" height="12" fill="#000"/></g></svg>`
+      },
+      "ghs_05_corrosive": {
+        name: "GHS05 — Aşındırıcı",
+        section: "3.6 Kimyasal (GHS)",
+        cat: "ghs",
+        svg: `<svg viewBox="0 0 100 100" class="w-full h-full"><polygon points="50,6 94,50 50,94 6,50" fill="#ffffff" stroke="#D02C2F" stroke-width="7" stroke-linejoin="round"/><rect x="30" y="34" width="7" height="15" rx="1.5" transform="rotate(-35 33 41)" fill="#000"/><rect x="61" y="34" width="7" height="15" rx="1.5" transform="rotate(35 64 41)" fill="#000"/><path d="M26,64 H45 V70 H26 Z M54,63 H74 V70 H66 L63,66 L60,70 H54 Z" fill="#000"/></svg>`
+      },
+      "ghs_06_toxic": {
+        name: "GHS06 — Akut Toksisite",
+        section: "3.6 Kimyasal (GHS)",
+        cat: "ghs",
+        svg: `<svg viewBox="0 0 100 100" class="w-full h-full"><polygon points="50,6 94,50 50,94 6,50" fill="#ffffff" stroke="#D02C2F" stroke-width="7" stroke-linejoin="round"/><line x1="33" y1="53" x2="67" y2="73" stroke="#000" stroke-width="5" stroke-linecap="round"/><line x1="67" y1="53" x2="33" y2="73" stroke="#000" stroke-width="5" stroke-linecap="round"/><circle cx="50" cy="43" r="13" fill="#000"/><circle cx="45" cy="42" r="3.2" fill="#fff"/><circle cx="55" cy="42" r="3.2" fill="#fff"/></svg>`
+      },
+      "ghs_07_exclamation": {
+        name: "GHS07 — Dikkat / Tahriş",
+        section: "3.6 Kimyasal (GHS)",
+        cat: "ghs",
+        svg: `<svg viewBox="0 0 100 100" class="w-full h-full"><polygon points="50,6 94,50 50,94 6,50" fill="#ffffff" stroke="#D02C2F" stroke-width="7" stroke-linejoin="round"/><path d="M45,27 H55 L53,58 H47 Z" fill="#000"/><circle cx="50" cy="69" r="5.5" fill="#000"/></svg>`
+      },
+      "ghs_08_health": {
+        name: "GHS08 — Ciddi Sağlık Tehlikesi",
+        section: "3.6 Kimyasal (GHS)",
+        cat: "ghs",
+        svg: `<svg viewBox="0 0 100 100" class="w-full h-full"><polygon points="50,6 94,50 50,94 6,50" fill="#ffffff" stroke="#D02C2F" stroke-width="7" stroke-linejoin="round"/><circle cx="50" cy="30" r="7" fill="#000"/><path d="M33,73 C33,54 39,43 50,43 C61,43 67,54 67,73 Z" fill="#000"/><polygon points="50,46 53,54 62,51 55,58 63,64 53,63 50,71 47,63 37,64 45,58 38,51 47,54" fill="#ffffff"/></svg>`
+      },
+      "ghs_09_environment": {
+        name: "GHS09 — Çevre Tehlikesi",
+        section: "3.6 Kimyasal (GHS)",
+        cat: "ghs",
+        svg: `<svg viewBox="0 0 100 100" class="w-full h-full"><polygon points="50,6 94,50 50,94 6,50" fill="#ffffff" stroke="#D02C2F" stroke-width="7" stroke-linejoin="round"/><path d="M44,64 V36 M44,44 L36,36 M44,48 L54,39 M44,54 L36,49" stroke="#000" stroke-width="3.5" stroke-linecap="round"/><path d="M28,66 H72" stroke="#000" stroke-width="3"/><ellipse cx="58" cy="61" rx="9" ry="4" fill="#000"/><polygon points="66,61 73,57 73,65" fill="#000"/></svg>`
+      },
+      "adr_class2_flam_gas": {
+        name: "ADR 2.1 — Alevlenir Gaz",
+        section: "3.7 Taşıma (ADR)",
+        cat: "adr",
+        svg: `<svg viewBox="0 0 100 100" class="w-full h-full"><polygon points="50,6 94,50 50,94 6,50" fill="#D02C2F" stroke="#000" stroke-width="5" stroke-linejoin="round"/><path d="M50,24 C58,34 62,42 62,51 C62,58 57,63 50,63 C43,63 38,58 38,51 C38,44 42,36 50,24 Z" fill="#ffffff"/><text x="50" y="82" text-anchor="middle" font-family="Arial,sans-serif" font-size="15" font-weight="900" fill="#ffffff">2</text></svg>`
+      },
+      "adr_class3_flam_liq": {
+        name: "ADR 3 — Alevlenir Sıvı",
+        section: "3.7 Taşıma (ADR)",
+        cat: "adr",
+        svg: `<svg viewBox="0 0 100 100" class="w-full h-full"><polygon points="50,6 94,50 50,94 6,50" fill="#D02C2F" stroke="#000" stroke-width="5" stroke-linejoin="round"/><path d="M50,24 C58,34 62,42 62,51 C62,58 57,63 50,63 C43,63 38,58 38,51 C38,44 42,36 50,24 Z" fill="#000"/><text x="50" y="82" text-anchor="middle" font-family="Arial,sans-serif" font-size="15" font-weight="900" fill="#000">3</text></svg>`
+      },
+      "adr_class6_toxic": {
+        name: "ADR 6.1 — Zehirli Madde",
+        section: "3.7 Taşıma (ADR)",
+        cat: "adr",
+        svg: `<svg viewBox="0 0 100 100" class="w-full h-full"><polygon points="50,6 94,50 50,94 6,50" fill="#ffffff" stroke="#000" stroke-width="5" stroke-linejoin="round"/><circle cx="50" cy="39" r="11" fill="#000"/><circle cx="46" cy="38" r="2.8" fill="#fff"/><circle cx="54" cy="38" r="2.8" fill="#fff"/><line x1="35" y1="50" x2="65" y2="64" stroke="#000" stroke-width="4"/><line x1="65" y1="50" x2="35" y2="64" stroke="#000" stroke-width="4"/><text x="50" y="82" text-anchor="middle" font-family="Arial,sans-serif" font-size="15" font-weight="900" fill="#000">6</text></svg>`
+      },
+      "adr_class8_corrosive": {
+        name: "ADR 8 — Aşındırıcı Madde",
+        section: "3.7 Taşıma (ADR)",
+        cat: "adr",
+        svg: `<svg viewBox="0 0 100 100" class="w-full h-full"><polygon points="50,6 94,50 50,94 6,50" fill="#ffffff" stroke="#000" stroke-width="5" stroke-linejoin="round"/><polygon points="6,50 94,50 50,94" fill="#000"/><rect x="33" y="31" width="6" height="13" transform="rotate(-35 36 37)" fill="#000"/><rect x="61" y="31" width="6" height="13" transform="rotate(35 64 37)" fill="#000"/><text x="50" y="81" text-anchor="middle" font-family="Arial,sans-serif" font-size="15" font-weight="900" fill="#ffffff">8</text></svg>`
+      },
+      "adr_class9_misc": {
+        name: "ADR 9 — Muhtelif Tehlike",
+        section: "3.7 Taşıma (ADR)",
+        cat: "adr",
+        svg: `<svg viewBox="0 0 100 100" class="w-full h-full"><polygon points="50,6 94,50 50,94 6,50" fill="#ffffff" stroke="#000" stroke-width="5" stroke-linejoin="round"/><line x1="35" y1="21" x2="35" y2="50" stroke="#000" stroke-width="4"/><line x1="45" y1="12" x2="45" y2="50" stroke="#000" stroke-width="4"/><line x1="55" y1="12" x2="55" y2="50" stroke="#000" stroke-width="4"/><line x1="65" y1="21" x2="65" y2="50" stroke="#000" stroke-width="4"/><line x1="10" y1="50" x2="90" y2="50" stroke="#000" stroke-width="3"/><text x="50" y="81" text-anchor="middle" font-family="Arial,sans-serif" font-size="15" font-weight="900" fill="#000">9</text></svg>`
+      },
+      "adr_lq": {
+        name: "ADR LQ — Sınırlı Miktar",
+        section: "3.7 Taşıma (ADR)",
+        cat: "adr",
+        svg: `<svg viewBox="0 0 100 100" class="w-full h-full"><polygon points="50,6 94,50 50,94 6,50" fill="#ffffff" stroke="#000" stroke-width="5" stroke-linejoin="round"/><polygon points="50,6 72,28 28,28" fill="#000"/><polygon points="50,94 72,72 28,72" fill="#000"/></svg>`
       }
     };
 
@@ -1357,7 +1524,9 @@
         { id: "uyari", label: "3.2 Uyarı" },
         { id: "emredici", label: "3.3 Emredici" },
         { id: "acil", label: "3.4 Acil & İlkyardım" },
-        { id: "yangin", label: "3.5 Yangınla Mücadele" }
+        { id: "yangin", label: "3.5 Yangınla Mücadele" },
+        { id: "ghs", label: "3.6 Kimyasal (GHS)" },
+        { id: "adr", label: "3.7 Taşıma (ADR)" }
       ];
 
       const container = document.getElementById("regulationBadgesContainer");

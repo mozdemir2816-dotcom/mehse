@@ -37,7 +37,8 @@ class TabelaMotoruTest extends TestCase
     {
         $editor = file_get_contents(resource_path('views/tabela/editor.blade.php'));
         $bas = strpos($editor, 'const REGULATION_PICTOGRAMS = {');
-        preg_match_all('/^\s{6}"([a-z0-9_]+)": \{/m', substr($editor, $bas, 60000), $m);
+        $son = strpos($editor, "\n    };\n", $bas);
+        preg_match_all('/^\s{6}"([a-z0-9_]+)": \{/m', substr($editor, $bas, $son - $bas), $m);
 
         $this->assertEqualsCanonicalizing($m[1], array_keys(TabelaPiktogramlari::tum()), 'resources/tabela/piktogramlar.json editörle eşit değil — yeniden çıkarın');
         $this->assertNotEmpty(TabelaPiktogramlari::ic('warn_electric')['ic']);

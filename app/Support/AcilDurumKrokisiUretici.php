@@ -15,18 +15,92 @@ class AcilDurumKrokisiUretici
         'A0' => ['etiket' => 'A0 Yatay — Büyük Pano (1189 × 841 mm)', 'w' => '1189mm', 'h' => '841mm'],
     ];
 
-    public static function pdf(AcilDurumKrokisi $kroki): StreamedResponse
+    public const PDF_BOYUTLAR = [
+        'a3' => 'A3 Yatay (420 × 297 mm — TS ISO 23601 Önerilen)',
+        'a4' => 'A4 Yatay (297 × 210 mm)',
+        'a2' => 'A2 Yatay (594 × 420 mm — Büyük Pano)',
+    ];
+
+    public const PLAN_YONLERI = [
+        0 => '0° (Standart)',
+        90 => '90° (Saat yönünde çeyrek tur)',
+        180 => '180° (Karşı duvar / baş aşağı)',
+        270 => '270° (Saat tersine çeyrek tur)',
+    ];
+
+    /**
+     * Tahliye Krokisi PDF çıktısı — A4/A3/A2, bakan kişiye göre döndürme (0/90/180/270°),
+     * isteğe bağlı çift dilli (TR/EN) başlık/lejant ve canlı mobil QR kod destekli.
+     *
+     * @param  array{boyut?: string, aci?: int, cift_dilli?: bool, qr_goster?: bool}  $secenek
+     */
+    public static function pdf(AcilDurumKrokisi $kroki, array $secenek = []): StreamedResponse
     {
-        $kroki->loadMissing('firma');
+        $kroki->loadMissing('firma.igu', 'firma.acilDurumPlani');
 
-        $pdf = Pdf::loadView('pdf.acil-durum-krokisi', [
-            'kroki' => $kroki,
-            'firma' => $kroki->firma,
-        ])->setPaper('a4', 'landscape');
+        $boyut = in_array(strtolower((string) ($secenek['boyut'] ?? 'a4')), ['a4', 'a3', 'a2'], true)
+            ? strtolower((string) ($secenek['boyut'] ?? 'a4'))
+            : 'a4';
+        $aci = in_array((int) ($secenek['aci'] ?? 0), [0, 90, 180, 270], true) ? (int) ($secenek['aci'] ?? 0) : 0;
+        $ciftDilli = (bool) ($secenek['cift_dilli'] ?? false);
+        $qrGoster = (bool) ($secenek['qr_goster'] ?? true);
 
-        $ad = 'acil-durum-krokisi-'.str($kroki->firma?->unvan ?: 'firma')->slug().'.pdf';
+        $dondurulmus = null;
+        $gorsel = $kroki->gorsel_yolu ? storage_path('app/public/'.$kroki->gorsel_yolu) : null;
+        $gorsel = $gorsel && is_file($gorsel) ? $gorsel : null;
 
-        return response()->streamDownload(fn () => print ($pdf->output()), $ad);
+        if ($gorsel && $aci !== 0) {
+            $dondurulmus = static::dondurulmusPng($gorsel, $aci);
+        }
+
+        try {
+            $pdf = Pdf::loadView('pdf.acil-durum-krokisi', [
+                'kroki' => $kroki,
+                'firma' => $kroki->firma,
+                'boyut' => $boyut,
+                'aci' => $aci,
+                'ciftDilli' => $ciftDilli,
+                'qrGoster' => $qrGoster,
+                'gorselYolu' => $dondurulmus ?: $gorsel,
+            ])->setPaper($boyut, 'landscape');
+
+            $icerik = $pdf->output();
+        } finally {
+            if ($dondurulmus && is_file($dondurulmus)) {
+                @unlink($dondurulmus);
+            }
+        }
+
+        $ek = ($boyut !== 'a4' ? '-'.$boyut : '').($aci !== 0 ? '-'.$aci.'d' : '').($ciftDilli ? '-tr-en' : '');
+        $ad = 'acil-durum-krokisi-'.str($kroki->firma?->unvan ?: 'firma')->slug().$ek.'.pdf';
+
+        return response()->streamDownload(fn () => print ($icerik), $ad);
+    }
+
+    /** Bakan kişiye göre (TS ISO 23601) PNG kroki görselini GD ile saat yönünde 90/180/270° döndürür. */
+    private static function dondurulmusPng(string $yol, int $aci): ?string
+    {
+        if (! function_exists('imagecreatefrompng') || ! function_exists('imagerotate')) {
+            return null;
+        }
+        $kaynak = @imagecreatefrompng($yol);
+        if (! $kaynak) {
+            return null;
+        }
+        // PHP imagerotate saat yönünün tersine döner → saat yönü için (360 - aci)
+        $beyaz = imagecolorallocate($kaynak, 255, 255, 255);
+        $donuk = @imagerotate($kaynak, (360 - $aci) % 360, $beyaz);
+        imagedestroy($kaynak);
+        if (! $donuk) {
+            return null;
+        }
+        $klasor = storage_path('app/gecici-pdf');
+        is_dir($klasor) || @mkdir($klasor, 0775, true);
+        $hedef = $klasor.'/krk-rot-'.Str::random(16).'.png';
+        imagepng($donuk, $hedef, 6);
+        imagedestroy($donuk);
+
+        return is_file($hedef) ? $hedef : null;
     }
 
     /**
@@ -172,10 +246,16 @@ class AcilDurumKrokisiUretici
             $col = $idx % 4;
             $row = intdiv($idx, 4);
             $lx = 20 + ($col * $sutunGen);
-            $ry = $ly + 42 + ($row * 22);
-            $out[] = '<rect x="'.$lx.'" y="'.($ry - 11).'" width="12" height="12" rx="2" fill="'.$esc($l['renk'] ?? '#334155').'" />';
-            $out[] = '<text x="'.($lx + 18).'" y="'.$ry.'" fill="#1e293b" font-family="DejaVu Sans, Arial, sans-serif" font-size="12">'
-                .$esc(($l['ad'] ?? '').' — '.((int) ($l['adet'] ?? 0)).' adet')
+            $ry = $ly + 44 + ($row * 24);
+            $icSvg = ! empty($l['svg_kod']) ? KrokiSembolKutuphanesi::icSvg((string) $l['svg_kod'], 18.0) : null;
+            if ($icSvg) {
+                $out[] = '<g transform="translate('.($lx + 9).','.($ry - 4).')">'.$icSvg.'</g>';
+            } else {
+                $out[] = '<rect x="'.$lx.'" y="'.($ry - 12).'" width="16" height="16" rx="2" fill="'.$esc($l['renk'] ?? '#334155').'" />';
+            }
+            $kodOnEk = ! empty($l['kod']) && ! str_starts_with((string) $l['kod'], 'TS ') ? $l['kod'].' · ' : '';
+            $out[] = '<text x="'.($lx + 24).'" y="'.$ry.'" fill="#1e293b" font-family="DejaVu Sans, Arial, sans-serif" font-size="11.5">'
+                .$esc($kodOnEk.($l['ad'] ?? '').' — '.((int) ($l['adet'] ?? 0)).' adet')
                 .'</text>';
         }
 

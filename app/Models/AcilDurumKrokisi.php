@@ -132,6 +132,8 @@ class AcilDurumKrokisi extends Model
             'lejant_goster' => (bool) ($a['lejant_goster'] ?? true),
             'izgara' => (bool) ($a['izgara'] ?? true),
             'altlik_opaklik' => round(max(0, min(1, (float) ($a['altlik_opaklik'] ?? 0.5))), 2),
+            'kuzey_aci' => ((int) ($a['kuzey_aci'] ?? 0)) % 360,
+            'px_per_m' => isset($a['px_per_m']) && (float) $a['px_per_m'] > 0 ? round(max(1, min(500, (float) $a['px_per_m'])), 2) : null,
         ];
 
         return compact('duvarlar', 'semboller', 'ogeler', 'antet');
@@ -146,14 +148,14 @@ class AcilDurumKrokisi extends Model
      * @var array<string, array{0: string, 1: array<int, string>, 2: bool}>
      */
     public const YONETMELIK_UNSURLARI = [
-        'sondurme' => ['Yangın söndürme ekipmanı (Md.12/1-f-1)', ['sondurucu', 'co2', 'kkt', 'kopuk', 'hidrant', 'dis_hidrant', 'kum', 'sprinkler'], true],
-        'ilkyardim' => ['İlk yardım malzemesi (Md.12/1-f-2)', ['ilkyardim', 'sedye', 'aed'], true],
-        'cikis' => ['Acil çıkış (Md.12/1-f-3)', ['cikis', 'merdiven'], true],
-        'kacis' => ['Kaçış yolu / yönü (Md.12/1-f-3)', ['cikis_sol', 'cikis_sag'], true],
-        'toplanma' => ['Toplanma yeri (Md.12/1-f-3)', ['toplanma'], true],
-        'enerji' => ['Elektrik / gaz kesme noktası (Md.12/1-f-7)', ['elektrik_pano', 'gaz_vana'], true],
-        'uyari' => ['Uyarı sistemi — varsa (Md.12/1-f-3)', ['alarm', 'siren'], false],
-        'buradasiniz' => ['"Buradasınız" işareti (asılacak her kopyada)', ['buradasiniz'], false],
+        'sondurme' => ['Yangın söndürme ekipmanı (Md.12/1-f-1)', ['F001', 'F002', 'F004', 'F009', 'F012', 'F016', 'PLAN_HYDRANT', 'PLAN_SPRINKLER', 'PLAN_FIRE_PUMP', 'sondurucu', 'co2', 'kkt', 'kopuk', 'hidrant', 'dis_hidrant', 'kum', 'sprinkler'], true],
+        'ilkyardim' => ['İlk yardım malzemesi (Md.12/1-f-2)', ['E003', 'E010', 'E013', 'E011', 'E012', 'ilkyardim', 'sedye', 'aed'], true],
+        'cikis' => ['Acil çıkış (Md.12/1-f-3)', ['E001', 'E002', 'E016', 'E026', 'F003', 'F007', 'cikis', 'cikis_sol', 'cikis_sag', 'merdiven'], true],
+        'kacis' => ['Kaçış yolu / yönü (Md.12/1-f-3)', ['PLAN_ARROW', 'cikis_sol', 'cikis_sag'], true],
+        'toplanma' => ['Toplanma yeri (Md.12/1-f-3)', ['E007', 'toplanma'], true],
+        'enerji' => ['Elektrik / gaz kesme noktası (Md.12/1-f-7)', ['PLAN_ELECTRIC_MAIN', 'PLAN_GAS_VALVE', 'PLAN_WATER_VALVE', 'PLAN_GENERATOR', 'W012', 'elektrik_pano', 'gaz_vana'], true],
+        'uyari' => ['Uyarı sistemi — varsa (Md.12/1-f-3)', ['F005', 'F006', 'F018', 'PLAN_DETECTOR', 'alarm', 'siren'], false],
+        'buradasiniz' => ['"Buradasınız" işareti (asılacak her kopyada)', ['PLAN_YOU_ARE_HERE', 'buradasiniz'], false],
     ];
 
     /**
@@ -261,14 +263,14 @@ class AcilDurumKrokisi extends Model
      * @var array<string, array{0: string, 1: array<int, string>, 2: bool}>
      */
     public const YONETMELIK_UNSURLARI_3B = [
-        'sondurme' => ['Yangın söndürme ekipmanı (Md.12/1-f-1)', ['F001', 'F002'], true],
-        'ilkyardim' => ['İlk yardım malzemesi (Md.12/1-f-2)', ['E003'], true],
-        'cikis' => ['Acil çıkış (Md.12/1-f-3)', ['E001', 'E002'], true],
-        'kacis' => ['Kaçış yolu / yönü (Md.12/1-f-3) — rota veya en az 3 yön oku', [], true],
+        'sondurme' => ['Yangın söndürme ekipmanı (Md.12/1-f-1)', ['F001', 'F002', 'F004', 'F009', 'F012', 'F016', 'PLAN_HYDRANT', 'PLAN_SPRINKLER', 'PLAN_FIRE_PUMP'], true],
+        'ilkyardim' => ['İlk yardım malzemesi (Md.12/1-f-2)', ['E003', 'E010', 'E013', 'E011', 'E012'], true],
+        'cikis' => ['Acil çıkış (Md.12/1-f-3)', ['E001', 'E002', 'E016', 'E026', 'F003', 'F007'], true],
+        'kacis' => ['Kaçış yolu / yönü (Md.12/1-f-3) — rota veya en az 3 yön oku', ['PLAN_ARROW'], true],
         'toplanma' => ['Toplanma yeri (Md.12/1-f-3)', ['E007'], true],
-        'enerji' => ['Elektrik / gaz kesme noktası — varsa (Md.12/1-f-7)', ['W012', 'E004', 'M001', 'VANA', 'ELEKTRIK'], false],
-        'uyari' => ['Yangın alarm butonu — varsa (Md.12/1-f-3)', ['F005'], false],
-        'buradasiniz' => ['"Buradasınız" işareti (asılacak her kopyada)', ['YOU'], false],
+        'enerji' => ['Elektrik / gaz kesme noktası — varsa (Md.12/1-f-7)', ['W012', 'PLAN_ELECTRIC_MAIN', 'PLAN_GAS_VALVE', 'PLAN_WATER_VALVE', 'PLAN_GENERATOR', 'KGV', 'KES', 'E004', 'M001', 'VANA', 'ELEKTRIK'], false],
+        'uyari' => ['Yangın alarm butonu — varsa (Md.12/1-f-3)', ['F005', 'F006', 'F018', 'PLAN_DETECTOR'], false],
+        'buradasiniz' => ['"Buradasınız" işareti (asılacak her kopyada)', ['PLAN_YOU_ARE_HERE', 'YOU'], false],
     ];
 
     /** @return array<string, array{baslik: string, var: bool, zorunlu: bool}> */
@@ -276,7 +278,9 @@ class AcilDurumKrokisi extends Model
     {
         $ogeler = collect($this->kroki3b['S'] ?? []);
         $kodlar = $ogeler->where('t', 's')->pluck('k')->unique()->all();
-        $yonVar = $ogeler->contains(fn ($o) => ($o['t'] ?? null) === 'r' && count($o['p'] ?? []) > 1) || $ogeler->where('t', 'a')->count() >= 3;
+        $planOkSayisi = $ogeler->where('t', 's')->where('k', 'PLAN_ARROW')->count();
+        $yonVar = $ogeler->contains(fn ($o) => ($o['t'] ?? null) === 'r' && count($o['p'] ?? []) > 1)
+            || ($ogeler->where('t', 'a')->count() + $planOkSayisi) >= 3;
 
         return collect(static::YONETMELIK_UNSURLARI_3B)->map(fn (array $u, string $k) => [
             'baslik' => $u[0],
@@ -285,19 +289,49 @@ class AcilDurumKrokisi extends Model
         ])->all();
     }
 
-    /** Sembol tiplerinin adet dağılımı — lejant için. */
+    /** Sembol tiplerinin adet dağılımı — lejant için (hem 2B hem 3B destekler). */
     public function lejant(): array
     {
-        $etiketler = \App\Support\IsgVerisi::al('kroki.semboller');
+        $etiketler = \App\Support\IsgVerisi::al('kroki.semboller', []);
 
-        return collect($this->semboller ?? [])
+        if ($this->kroki3bVar() && empty($this->semboller) && empty($this->duvarlar)) {
+            $kaynak = collect($this->kroki3b['S'] ?? [])
+                ->where('t', 's')
+                ->filter(fn ($o) => filled($o['k'] ?? null))
+                ->map(fn ($o) => ['tip' => (string) $o['k']]);
+        } else {
+            $kaynak = collect($this->semboller ?? []);
+        }
+
+        // Aynı sembole düşen eski yön oklarını (DR/DD/DL/DU → PLAN_ARROW) tek satırda birleştir.
+        $yonOklari = ['DR', 'DD', 'DL', 'DU'];
+
+        return $kaynak
+            ->map(function ($oge) use ($yonOklari) {
+                $tip = (string) ($oge['tip'] ?? '');
+                if (in_array($tip, $yonOklari, true)) {
+                    $oge['tip'] = 'PLAN_ARROW';
+                }
+
+                return $oge;
+            })
             ->groupBy('tip')
-            ->map(fn ($grup, $tip) => [
-                'tip' => $tip,
-                'ad' => $etiketler[$tip]['ad'] ?? $tip,
-                'renk' => $etiketler[$tip]['renk'] ?? '#666',
-                'adet' => $grup->count(),
-            ])
+            ->map(function ($grup, $tip) use ($etiketler) {
+                $svgKod = \App\Support\KrokiSembolKutuphanesi::svgKodu((string) $tip);
+                $meta = $etiketler[$tip] ?? ($svgKod ? ($etiketler[$svgKod] ?? []) : []);
+
+                return [
+                    'tip' => $tip,
+                    'kod' => $meta['kod'] ?? null,
+                    'ad' => $meta['ad'] ?? $tip,
+                    'ad_en' => $meta['ad_en'] ?? null,
+                    'renk' => $meta['renk'] ?? '#334155',
+                    'svg_kod' => $svgKod,
+                    'svg_url' => $svgKod ? \App\Support\KrokiSembolKutuphanesi::url($svgKod) : null,
+                    'svg_data_uri' => $svgKod ? \App\Support\KrokiSembolKutuphanesi::dataUri($svgKod) : null,
+                    'adet' => $grup->count(),
+                ];
+            })
             ->values()
             ->all();
     }
@@ -320,5 +354,57 @@ class AcilDurumKrokisi extends Model
             json_encode($this->duvarlar ?? []),
             (string) ($this->gorsel_yolu ?? ''),
         ]));
+    }
+
+    /**
+     * Canlı mobil QR görüntüleyici için tahmin edilemez HMAC-SHA256 imza (DB migrasyonu gerektirmez).
+     * Duvara asılan kroki QR'ı firma ekipleri/telefonları güncellense bile bozulmaz.
+     */
+    public function qrImza(): string
+    {
+        return substr(hash_hmac(
+            'sha256',
+            'MEHSE-KROKI-QR-V1|'.$this->id.'|'.$this->firma_id,
+            (string) config('app.key', 'mehse-kroki-qr')
+        ), 0, 24);
+    }
+
+    public function qrImzaGecerliMi(string $imza): bool
+    {
+        return $this->exists && hash_equals($this->qrImza(), $imza);
+    }
+
+    public function qrUrl(): ?string
+    {
+        if (! $this->exists || ! \Illuminate\Support\Facades\Route::has('kroki.qr')) {
+            return null;
+        }
+
+        return route('kroki.qr', ['kroki' => $this->id, 'imza' => $this->qrImza()]);
+    }
+
+    public function qrDataUri(): ?string
+    {
+        $url = $this->qrUrl();
+        if (! $url || ! class_exists(\chillerlan\QRCode\QRCode::class)) {
+            return null;
+        }
+
+        return (new \chillerlan\QRCode\QRCode(new \chillerlan\QRCode\QROptions([
+            'outputBase64' => true,
+            'addQuietzone' => true,
+        ])))->render($url);
+    }
+
+    /** Tehlike sınıfına göre geçerlilik periyodu (ADHY m.14: Çok Tehlikeli 2, Tehlikeli 4, Az Tehlikeli 6 yıl). */
+    public function gecerlilikYili(): int
+    {
+        $sinif = mb_strtolower((string) ($this->firma?->tehlike_sinifi ?? ''), 'UTF-8');
+
+        return match (true) {
+            str_contains($sinif, 'çok') || str_contains($sinif, 'cok') => 2,
+            str_contains($sinif, 'az') => 6,
+            default => 4,
+        };
     }
 }
