@@ -54,8 +54,8 @@
                     <div style="border:1px solid {{ $secili ? '#1d4ed8' : ($bloklu ? 'rgb(220 38 38 / .45)' : 'rgb(22 163 74 / .45)') }};background:{{ $secili ? 'rgb(239 246 255 / .75)' : 'transparent' }};border-radius:.6rem;padding:.45rem .65rem;display:flex;align-items:center;gap:.5rem;font-size:.78rem">
                         <button type="button" wire:click="planYukle({{ $kp->id }})" style="background:none;border:none;cursor:pointer;text-align:left;padding:0">
                             <strong>{{ $kp->plan_kodu }}</strong> · {{ $kp->baslik }}
-                            <span style="display:inline-block;margin-left:.3rem;padding:.05rem .4rem;border-radius:999px;font-size:.7rem;font-weight:700;background:{{ $bloklu ? '#fee2e2' : '#dcfce7' }};color:{{ $bloklu ? '#991b1b' : '#166534' }}">
-                                {{ $bloklu ? "Eksik ({$kp->eksik_ekipman_sayisi})" : 'Hazır' }}
+                            <span style="display:inline-block;margin-left:.3rem;padding:.05rem .4rem;border-radius:999px;font-size:.7rem;font-weight:700;background:{{ $bloklu ? '#fee2e2' : ($kp->hazirlik_durumu === 'onaylandi' ? '#bbf7d0' : '#dcfce7') }};color:{{ $bloklu ? '#991b1b' : '#166534' }}">
+                                {{ $bloklu ? "Eksik ({$kp->eksik_ekipman_sayisi})" : ($kp->hazirlik_durumu === 'onaylandi' ? 'Onaylandı ✓' : 'Hazır') }}
                             </span>
                         </button>
                         <button type="button" wire:click="pdfIndir({{ $kp->id }})" title="PDF İndir" style="background:none;border:none;cursor:pointer;font-size:.75rem;color:#1d4ed8;font-weight:600">PDF</button>
@@ -87,6 +87,7 @@
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:.7rem">
             @foreach ([
                 ['Hedef Müdahale', $hedefMudahaleDakika.' dk', '#1d4ed8'],
+                ['Hazırlık Skoru', '%'.($analiz['hazirlik_skoru'] ?? 0), ($analiz['hazirlik_skoru'] ?? 0) === 100 ? '#15803d' : '#dc2626'],
                 ['Hazır Ekipman', $analiz['var_sayisi'].' / '.$analiz['toplam_ekipman'], '#15803d'],
                 ['Eksik Zorunlu', $analiz['eksik_ekipman_sayisi'], $analiz['eksik_ekipman_sayisi'] > 0 ? '#dc2626' : '#15803d'],
                 ['Atanmış Ekip', (count($ekipSatirlari) - $analiz['atanmamis_rol_sayisi']).' / '.count($ekipSatirlari), $analiz['atanmamis_rol_sayisi'] > 0 ? '#b45309' : '#15803d'],

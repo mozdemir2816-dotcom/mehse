@@ -6,6 +6,7 @@ use App\Models\Calisan;
 use App\Models\Firma;
 use App\Models\IsIzinFormu as IsIzinFormuModel;
 use App\Models\IsIzinSablonu;
+use App\Models\KurtarmaPlani as KurtarmaPlaniModel;
 use App\Models\SahaDenetimi;
 use App\Filament\Support\CanliImzaAksiyonu;
 use App\Filament\Support\ImzaSecenegi;
@@ -93,6 +94,8 @@ class IsIzinFormu extends Page
     public ?string $taseron = null;
 
     public ?int $sahaDenetimiId = null;
+
+    public ?int $bagliKurtarmaPlaniId = null;
 
     /** @var array<string, string> PTW operasyon kontrolleri: anahtar => durum */
     public array $kontroller = [];
@@ -276,11 +279,46 @@ class IsIzinFormu extends Page
         ];
     }
 
+    /** @return array<int, string> id => "KP-2026-0001 — Başlık (Durum)" — yalnızca aynı firmaya ait planlar */
+    #[Computed]
+    public function firmaKurtarmaPlanlari(): array
+    {
+        if (! $this->firma || ! \Illuminate\Support\Facades\Schema::hasTable('kurtarma_planlari')) {
+            return [];
+        }
+
+        return KurtarmaPlaniModel::query()
+            ->where('firma_id', $this->firma->id)
+            ->latest('id')
+            ->limit(50)
+            ->get(['id', 'plan_kodu', 'baslik', 'hazirlik_durumu'])
+            ->mapWithKeys(fn (KurtarmaPlaniModel $p) => [
+                $p->id => $p->plan_kodu.' — '.$p->baslik.' ('.(KurtarmaPlaniModel::HAZIRLIK_DURUMLARI[$p->hazirlik_durumu] ?? $p->hazirlik_durumu).')',
+            ])->all();
+    }
+
+    public function kurtarmaPlaniUrl(?int $izinId = null): string
+    {
+        return KurtarmaPlani::getUrl(array_filter([
+            'firma' => $this->firmaId,
+            'izin' => $izinId,
+        ]));
+    }
+
     /** @return Collection<int, IsIzinFormuModel> */
     #[Computed]
     public function gecmisFormlar(): Collection
     {
-        return $this->firma?->isIzinFormlari()->latest()->get() ?? collect();
+        if (! $this->firma) {
+            return collect();
+        }
+
+        $q = $this->firma->isIzinFormlari()->latest();
+        if (\Illuminate\Support\Facades\Schema::hasTable('kurtarma_planlari')) {
+            $q->with(['kurtarmaPlanlari:id,is_izin_formu_id,plan_kodu,hazirlik_durumu,eksik_ekipman_sayisi']);
+        }
+
+        return $q->get();
     }
 
     public function updatedFirmaId(): void
@@ -288,9 +326,10 @@ class IsIzinFormu extends Page
         \App\Support\KomutaFirma::sec($this->firmaId);
         $this->kayitUnut();
 
-        unset($this->firma, $this->gecmisFormlar, $this->firmaCalisanlari, $this->calisanUygunluk, $this->sahaDenetimleri, $this->ozet);
+        unset($this->firma, $this->gecmisFormlar, $this->firmaCalisanlari, $this->calisanUygunluk, $this->sahaDenetimleri, $this->firmaKurtarmaPlanlari, $this->ozet);
         $this->secilenCalisanlar = [];
         $this->sahaDenetimiId = null;
+        $this->bagliKurtarmaPlaniId = null;
         $this->sicakIsYanginGozcusu = false;
         $this->sicakIsYanginSondurucu = false;
     }
@@ -500,7 +539,14 @@ class IsIzinFormu extends Page
         }
         $form->save();
 
-        unset($this->gecmisFormlar, $this->ozet);
+        if ($this->bagliKurtarmaPlaniId && array_key_exists((int) $this->bagliKurtarmaPlaniId, $this->firmaKurtarmaPlanlari())) {
+            KurtarmaPlaniModel::query()
+                ->where('firma_id', $this->firma->id)
+                ->where('id', (int) $this->bagliKurtarmaPlaniId)
+                ->update(['is_izin_formu_id' => $form->id]);
+        }
+
+        unset($this->gecmisFormlar, $this->firmaKurtarmaPlanlari, $this->ozet);
 
         // Eksik/süresi dolmuş çalışan kaydı varsa Taslak olarak kaydedilir ancak onaylanamayacağı uyarılır.
         $uygunluk = \App\Support\IsIzinUygunlukKontrol::formuKontrolEt($form);

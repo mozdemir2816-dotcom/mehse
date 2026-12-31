@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Pages\IsIzinFormu as IsIzinFormuSayfasi;
 use App\Filament\Pages\KurtarmaPlani as KurtarmaPlaniSayfasi;
 use App\Models\Calisan;
 use App\Models\Firma;
@@ -192,5 +193,83 @@ class KurtarmaPlaniTest extends TestCase
         $this->assertSame(['Kurtarma Planı', 'Ekip ve Roller', 'Ekipman Kontrolü'], $kitap->getSheetNames());
         $this->assertSame($plan->plan_kodu, $kitap->getSheet(0)->getCell('B2')->getValue());
         $this->assertSame('Ahmet Yılmaz', $kitap->getSheet(1)->getCell('C2')->getValue());
+    }
+
+    public function test_eksik_ekipman_veya_lidersiz_plan_onayi_bloklanir_tamamlaninca_onaylanir(): void
+    {
+        // 1) Zorunlu ekipman eksik iken planiOnayla bloklanır, ancak Taslak/eksik_ekipman olarak kaydedilir
+        $sayfa = Livewire::test(KurtarmaPlaniSayfasi::class)
+            ->set('firmaId', $this->firma->id)
+            ->set('calismaAlani', 'B Blok Çatı')
+            ->call('planiOnayla')
+            ->assertHasErrors('hazirlik_durumu');
+
+        $plan = KurtarmaPlani::where('firma_id', $this->firma->id)->sole();
+        $this->assertSame('eksik_ekipman', $plan->hazirlik_durumu);
+        $this->assertSame(0, $plan->hazirlikSkoru());
+
+        // 2) Tüm ekipmanlar Var işaretlense bile Kurtarma Ekip Lideri yoksa onay yine bloklanır
+        $sayfa->call('tumEkipmanlariVarIsaretle')
+            ->call('planiOnayla')
+            ->assertHasErrors('hazirlik_durumu');
+
+        $this->assertNotSame('onaylandi', $plan->fresh()->hazirlik_durumu);
+
+        // 3) Kurtarma Ekip Lideri atanıp onaylandığında durum 'onaylandi' olur
+        $sayfa->set('ekipSatirlari.0.ad_soyad', 'Serkan Lider')
+            ->set('ekipSatirlari.0.telefon', '05321234567')
+            ->call('planiOnayla')
+            ->assertHasNoErrors('hazirlik_durumu');
+
+        $plan->refresh();
+        $this->assertSame('onaylandi', $plan->hazirlik_durumu);
+        $this->assertSame(100, $plan->hazirlikSkoru());
+        $this->assertTrue($plan->liderAtanmisMi());
+    }
+
+    public function test_ornek_veri_doldurma_ve_is_izin_formu_cift_yonlu_baglanti_izolasyonu(): void
+    {
+        // Örnek veri doldur → tüm zorunlu ekipmanlar hazır + lider atanmış → doğrudan onaylanabilir
+        Livewire::test(KurtarmaPlaniSayfasi::class)
+            ->set('firmaId', $this->firma->id)
+            ->call('ornekVeriDoldur')
+            ->call('planiOnayla')
+            ->assertHasNoErrors('hazirlik_durumu');
+
+        $plan = KurtarmaPlani::where('firma_id', $this->firma->id)->sole();
+        $this->assertSame('onaylandi', $plan->hazirlik_durumu);
+
+        // Başka firmanın kurtarma planı İş İzin Formu seçicisinde kesinlikle görünmemeli
+        $baskaFirma = Firma::factory()->for($this->uzman)->create(['unvan' => 'Başka Firma A.Ş.']);
+        $baskaPlan = app(KurtarmaPlaniServisi::class)->planOlusturVeyaGuncelle(
+            $baskaFirma,
+            ['senaryo_kodu' => 'kapali_alan', 'calisma_alani' => 'Silo-9'],
+            [],
+            [],
+        );
+
+        $izinSayfa = Livewire::test(IsIzinFormuSayfasi::class)
+            ->set('firmaId', $this->firma->id);
+
+        $secenekler = $izinSayfa->instance()->firmaKurtarmaPlanlari();
+        $this->assertArrayHasKey($plan->id, $secenekler);
+        $this->assertArrayNotHasKey($baskaPlan->id, $secenekler);
+
+        // İş izni kaydederken aynı firmanın kurtarma planını bağla
+        $izinSayfa
+            ->set('calismaAlani', 'A Blok Çatı')
+            ->set('izinTurleri', ['yuksekte'])
+            ->set('bagliKurtarmaPlaniId', $plan->id)
+            ->callAction('kaydet');
+
+        $izin = IsIzinFormu::where('firma_id', $this->firma->id)->sole();
+        $this->assertSame($izin->id, $plan->fresh()->is_izin_formu_id);
+    }
+
+    public function test_kurulum_kurtarma_plani_komutu_idempotent_calisir(): void
+    {
+        $this->artisan('kurulum:kurtarma-plani')
+            ->expectsOutputToContain('KURULUM_TAMAM')
+            ->assertSuccessful();
     }
 }

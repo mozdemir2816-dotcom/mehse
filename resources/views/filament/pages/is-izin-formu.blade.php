@@ -233,6 +233,20 @@
                         @endforeach
                     </select>
                 </div>
+                <div>
+                    <label style="{{ $lbl }}">Bağlı Kurtarma Planı (Aynı Firma)</label>
+                    <div style="display:flex;gap:.35rem;align-items:center">
+                        <select wire:model="bagliKurtarmaPlaniId" style="{{ $inp }}">
+                            <option value="">Bağlantı yok</option>
+                            @foreach ($this->firmaKurtarmaPlanlari as $kpId => $kpAd)
+                                <option value="{{ $kpId }}">{{ $kpAd }}</option>
+                            @endforeach
+                        </select>
+                        <a href="{{ $this->kurtarmaPlaniUrl() }}" style="white-space:nowrap;font-size:.75rem;font-weight:700;padding:.42rem .55rem;border-radius:.4rem;border:1px solid #dc2626;color:#991b1b;text-decoration:none" title="Kurtarma Planları sayfasını aç">
+                            🛟 Plan
+                        </a>
+                    </div>
+                </div>
             </div>
         </x-filament::section>
 
@@ -502,6 +516,9 @@
                                     @if (! in_array($f->durum, ['kapatildi', 'iptal']))
                                         <x-filament::button size="xs" color="success" outlined wire:click="islemBaslat({{ $f->id }}, 'kontroller')">Kontroller</x-filament::button>
                                     @endif
+                                    <x-filament::button size="xs" color="info" outlined tag="a" :href="$this->kurtarmaPlaniUrl($f->id)">
+                                        🛟 Kurtarma{{ $f->relationLoaded('kurtarmaPlanlari') && $f->kurtarmaPlanlari->isNotEmpty() ? ' ('.$f->kurtarmaPlanlari->first()->plan_kodu.')' : '' }}
+                                    </x-filament::button>
                                     <x-filament::button size="xs" color="gray" wire:click="gecmisPdf({{ $f->id }})">PDF</x-filament::button>
                                     @if (! in_array($f->durum, ['kapatildi', 'iptal']))
                                         <x-filament::button size="xs" color="danger" wire:click="iptalEt({{ $f->id }})" wire:confirm="Bu iş izni iptal edilsin mi?">İptal</x-filament::button>

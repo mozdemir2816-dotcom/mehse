@@ -7,6 +7,7 @@ use App\Models\Firma;
 use App\Models\IsIzinFormu;
 use App\Models\KurtarmaPlani;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /**
  * İSG Kurtarma Planı İş Mantığı Servisi.
@@ -153,11 +154,29 @@ class KurtarmaPlaniServisi
 
         $eksikSayisi = count($eksikAdlar);
         $atanmamisRol = 0;
+        $liderAtanmis = false;
         foreach ($ekipSatirlari as $u) {
-            if (blank($u['ad_soyad'] ?? null) && empty($u['calisan_id'])) {
+            $dolu = filled($u['ad_soyad'] ?? null) || ! empty($u['calisan_id']);
+            if (! $dolu) {
                 $atanmamisRol++;
+            } elseif (($u['rol_kodu'] ?? '') === 'kurtarma_lideri') {
+                $liderAtanmis = true;
             }
         }
+
+        $zorunluToplam = 0;
+        $zorunluVar = 0;
+        foreach ($ekipmanSatirlari as $e) {
+            $durum = (string) ($e['durum'] ?? 'eksik');
+            $zorunlu = (bool) ($e['zorunlu_mu'] ?? true);
+            if ($zorunlu && $durum !== 'gerekmiyor') {
+                $zorunluToplam++;
+                if ($durum === 'var') {
+                    $zorunluVar++;
+                }
+            }
+        }
+        $hazirlikSkoru = $zorunluToplam > 0 ? (int) round(($zorunluVar / $zorunluToplam) * 100) : 0;
 
         $hazirlik = match (true) {
             $eksikSayisi > 0 => 'eksik_ekipman',
@@ -170,6 +189,14 @@ class KurtarmaPlaniServisi
             ? "{$eksikSayisi} zorunlu kurtarma ekipmanı EKSİK işaretlendi; bu kurtarma planı mevcut hâliyle uygulanamaz ve çalışma başlatılamaz!"
             : null;
 
+        $onayEngelleri = [];
+        if ($eksikSayisi > 0) {
+            $onayEngelleri[] = 'Eksik zorunlu ekipmanlar: '.implode(', ', $eksikAdlar);
+        }
+        if (! $liderAtanmis) {
+            $onayEngelleri[] = 'Kurtarma Ekip Lideri atanmadan plan onaylanamaz.';
+        }
+
         return [
             'hazirlik_durumu' => $hazirlik,
             'eksik_ekipman_sayisi' => $eksikSayisi,
@@ -177,10 +204,58 @@ class KurtarmaPlaniServisi
             'gerekmiyor_sayisi' => $gerekmiyor,
             'toplam_ekipman' => count($ekipmanSatirlari),
             'atanmamis_rol_sayisi' => $atanmamisRol,
+            'lider_atanmis' => $liderAtanmis,
+            'hazirlik_skoru' => $hazirlikSkoru,
             'bloklu' => $bloklu,
             'blok_mesaji' => $blokMesaji,
             'eksik_adlar' => $eksikAdlar,
+            'onay_engelleri' => $onayEngelleri,
         ];
+    }
+
+    /**
+     * Blokajlı Hazırlık Kapısı: tüm zorunlu ekipmanlar 'var' ve Kurtarma Ekip Lideri atanmışsa planı 'onaylandi' yapar.
+     *
+     * @throws ValidationException
+     */
+    public function planiOnayla(KurtarmaPlani $plan): KurtarmaPlani
+    {
+        $plan->load(['ekipUyeleri', 'ekipmanKontrolleri']);
+
+        $eksikler = $plan->ekipmanKontrolleri
+            ->filter(fn ($e): bool => (bool) $e->zorunlu_mu && $e->durum === 'eksik')
+            ->pluck('ekipman_adi')
+            ->values()
+            ->all();
+
+        $engeller = [];
+        if ($eksikler !== []) {
+            $engeller[] = count($eksikler).' zorunlu kurtarma ekipmanı eksik: '.implode(', ', $eksikler);
+        }
+        if (! $plan->liderAtanmisMi()) {
+            $engeller[] = 'Kurtarma Ekip Lideri atanmadan plan onaylanamaz.';
+        }
+
+        if ($engeller !== []) {
+            throw ValidationException::withMessages(['hazirlik_durumu' => $engeller]);
+        }
+
+        $imza = (array) ($plan->imza_durumu ?? []);
+        $lider = $plan->ekipUyeleri->firstWhere('rol_kodu', 'kurtarma_lideri');
+        $imza['lider'] = [
+            'rol' => 'Kurtarma Lideri',
+            'ad' => (string) (($imza['lider']['ad'] ?? '') ?: ($lider?->ad_soyad ?? '')),
+            'tarih' => now()->toDateString(),
+            'onay' => true,
+        ];
+
+        $plan->forceFill([
+            'hazirlik_durumu' => 'onaylandi',
+            'eksik_ekipman_sayisi' => 0,
+            'imza_durumu' => $imza,
+        ])->save();
+
+        return $plan->fresh(['firma', 'isIzinFormu', 'ekipUyeleri', 'ekipmanKontrolleri']);
     }
 
     /**

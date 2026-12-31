@@ -34,6 +34,7 @@ class KurtarmaPlani extends Model
     ];
 
     public const HAZIRLIK_DURUMLARI = [
+        'onaylandi' => 'Onaylandı (Uygulanabilir)',
         'hazir' => 'Hazır (Uygulanabilir)',
         'eksik_ekipman' => 'Eksik Ekipman — Uygulanamaz',
         'taslak' => 'Taslak',
@@ -112,6 +113,7 @@ class KurtarmaPlani extends Model
         $durum = match (true) {
             $eksikSayisi > 0 => 'eksik_ekipman',
             $kontroller->isEmpty() => 'taslak',
+            $this->hazirlik_durumu === 'onaylandi' => 'onaylandi',
             default => 'hazir',
         };
 
@@ -120,6 +122,31 @@ class KurtarmaPlani extends Model
         $this->saveQuietly();
 
         return $this;
+    }
+
+    public function liderAtanmisMi(): bool
+    {
+        if (filled($this->imza_durumu['lider']['ad'] ?? null)) {
+            return true;
+        }
+
+        return $this->ekipUyeleri()
+            ->where('rol_kodu', 'kurtarma_lideri')
+            ->where('ad_soyad', '!=', '')
+            ->exists();
+    }
+
+    public function hazirlikSkoru(): int
+    {
+        $kontroller = $this->ekipmanKontrolleri()->get(['zorunlu_mu', 'durum']);
+        $zorunlular = $kontroller->filter(fn (KurtarmaEkipmanKontrolu $k): bool => (bool) $k->zorunlu_mu && $k->durum !== 'gerekmiyor');
+        if ($zorunlular->isEmpty()) {
+            return 0;
+        }
+
+        $hazirlar = $zorunlular->filter(fn (KurtarmaEkipmanKontrolu $k): bool => $k->durum === 'var')->count();
+
+        return (int) round(($hazirlar / $zorunlular->count()) * 100);
     }
 
     public function blokluMu(): bool

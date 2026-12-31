@@ -16,6 +16,7 @@ use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Support\Collection;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Url;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -514,6 +515,93 @@ class KurtarmaPlani extends Page
         return $plan;
     }
 
+    /** Seçili senaryoya göre örnek çalışma alanı, ekip üyeleri ve hazır ekipman kontrol listesini tek tıkla doldurur. */
+    public function ornekVeriDoldur(): void
+    {
+        if (! $this->firma) {
+            Notification::make()->title('Önce bir firma seçin')->warning()->send();
+
+            return;
+        }
+
+        $senaryo = $this->aktifSenaryo;
+        $this->calismaAlani = match ($this->senaryoKodu) {
+            'yuksekte_askida_kalma' => 'A Blok Çatı Bakım Hattı (+12m Kotu)',
+            'kapali_alan' => 'Hammadde Silo-2 Menhol İçi',
+            'kazi_gocugu' => 'Altyapı Kanal Kazısı (-3,2m)',
+            'elektrik_carpmasi' => 'Ana OG/AG Trafo ve Dağıtım Panosu',
+            'makineye_sikisma' => 'Pres Atölyesi — Hidrolik Pres #4',
+            'kimyasal_bulasma' => 'Asit / Solvent Dozaj ve Depolama Alanı',
+            'yanginda_mahsur_kalma' => 'Boya Kabini ve Sıcak İş Bölgesi',
+            default => 'Atıksu Havuzu / Pompa Çukuru',
+        };
+
+        $ornekIsimler = ['Ahmet Yılmaz', 'Mehmet Demir', 'Ayşe Kaya', 'Mustafa Çelik', 'Fatma Şahin', 'Ali Öztürk'];
+        $calisanlar = $this->calisanlar->values();
+
+        foreach ($this->ekipSatirlari as $i => $satir) {
+            if (filled($satir['ad_soyad'] ?? null)) {
+                continue;
+            }
+            $c = $calisanlar->get($i);
+            if ($c) {
+                $this->ekipSatirlari[$i]['calisan_id'] = $c->id;
+                $this->ekipSatirlari[$i]['ad_soyad'] = (string) $c->ad_soyad;
+                $this->ekipSatirlari[$i]['telefon'] = (string) ($c->telefon ?: '0532 000 00 0'.($i + 1));
+            } else {
+                $this->ekipSatirlari[$i]['ad_soyad'] = $ornekIsimler[$i % count($ornekIsimler)];
+                $this->ekipSatirlari[$i]['telefon'] = '0532 000 00 0'.($i + 1);
+            }
+        }
+
+        $this->tumEkipmanlariVarIsaretle();
+        $this->tatbikatTarihi = $this->tatbikatTarihi ?: now()->toDateString();
+        $this->tatbikatNotlari = $this->tatbikatNotlari ?: (($senaryo['ad'] ?? 'Kurtarma').' senaryosu için masa başı ve saha ekipman doğrulaması tamamlandı.');
+        unset($this->hazirlikAnalizi);
+
+        Notification::make()
+            ->title('Örnek kurtarma planı verileri dolduruldu')
+            ->body('Ekip rolleri ve zorunlu ekipman kontrolleri örnek değerlerle hazırlandı.')
+            ->info()
+            ->send();
+    }
+
+    /** Blokajlı Hazırlık Kapısı: zorunlu ekipman eksikse veya lider atanmamışsa onayı engeller. */
+    public function planiOnayla(): ?KurtarmaPlaniModel
+    {
+        $plan = $this->kaydet(sessiz: true);
+        if (! $plan) {
+            return null;
+        }
+
+        try {
+            $onayli = $this->servis()->planiOnayla($plan);
+        } catch (ValidationException $e) {
+            $mesajlar = collect($e->errors())->flatten()->all();
+            $this->addError('hazirlik_durumu', implode(' | ', $mesajlar));
+
+            Notification::make()
+                ->title('Kurtarma planı onaylanamaz — Hazırlık kapısı bloklu')
+                ->body(implode(' · ', $mesajlar))
+                ->danger()
+                ->persistent()
+                ->send();
+
+            return null;
+        }
+
+        $this->imzaDurumu = (array) ($onayli->imza_durumu ?? $this->imzaDurumu);
+        unset($this->kayitliPlanlar, $this->hazirlikAnalizi);
+
+        Notification::make()
+            ->title("Kurtarma planı onaylandı ({$onayli->plan_kodu})")
+            ->body('Tüm zorunlu ekipmanlar hazır ve Kurtarma Ekip Lideri atanmış durumda.')
+            ->success()
+            ->send();
+
+        return $onayli;
+    }
+
     public function planSil(int $planId): void
     {
         if (! $this->firma) {
@@ -586,11 +674,26 @@ class KurtarmaPlani extends Page
                 ->visible(fn () => $this->firma !== null)
                 ->action(fn () => $this->yeniPlanHazirla()),
 
+            Action::make('ornekDoldur')
+                ->label('Örnek Veri Doldur')
+                ->icon('heroicon-o-sparkles')
+                ->color('info')
+                ->visible(fn () => $this->firma !== null)
+                ->action(fn () => $this->ornekVeriDoldur()),
+
             Action::make('kaydet')
-                ->label('Kaydet')
+                ->label('Taslak Kaydet')
                 ->icon('heroicon-o-check')
+                ->color('gray')
                 ->visible(fn () => $this->firma !== null)
                 ->action(fn () => $this->kaydet()),
+
+            Action::make('onayla')
+                ->label('Planı Onayla')
+                ->icon('heroicon-o-shield-check')
+                ->color('success')
+                ->visible(fn () => $this->firma !== null)
+                ->action(fn () => $this->planiOnayla()),
 
             Action::make('pdf')
                 ->label('PDF')
