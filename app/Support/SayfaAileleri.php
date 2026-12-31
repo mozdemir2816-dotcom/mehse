@@ -77,6 +77,7 @@ class SayfaAileleri
                 [Pages\EgitimKatilim::class, 'Eğitim Katılım'],
                 [Pages\IsbasiEgitim::class, 'İşbaşı Eğitimi'],
                 [Pages\EgitimYenilemeTakibi::class, 'Eğitim Takibi (Yenileme)'],
+                [Pages\YetkinlikMatrisi::class, 'Yetkinlik Matrisi (18)'],
                 [Pages\SertifikaOlustur::class, 'Sertifika'],
                 [EgitimPaketiResource::class, 'Paketler'],
                 [Pages\UzaktanEgitimFirmaAyarlari::class, 'Firma Ayarları'],
@@ -207,7 +208,7 @@ class SayfaAileleri
             [
                 'etiket' => 'Yasal Eğitim Takibi & Tutanaklar',
                 'ikon' => 'heroicon-o-clipboard-document-list',
-                'siniflar' => [Pages\EgitimKatilim::class, Pages\IsbasiEgitim::class, Pages\EgitimYenilemeTakibi::class, Pages\SertifikaOlustur::class],
+                'siniflar' => [Pages\EgitimKatilim::class, Pages\IsbasiEgitim::class, Pages\EgitimYenilemeTakibi::class, Pages\YetkinlikMatrisi::class, Pages\SertifikaOlustur::class],
             ],
             [
                 // Online Eğitim Yönet (08.11.2026): Paketler · Atama · Takip · Sınav Soruları.
