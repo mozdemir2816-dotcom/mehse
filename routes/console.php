@@ -82,6 +82,13 @@ Schedule::call(fn () => Artisan::call('egitim:isveren-hatirlat'))
     ->timezone('Europe/Istanbul')
     ->withoutOverlapping(30);
 
+// Haftalık Yapılacak İşler özeti (EYSHUB Adım 2): her Pazartesi 08:45 Europe/Istanbul.
+Schedule::call(fn () => Artisan::call('mehse:yapilacak-isler-ozet', ['--send' => true]))
+    ->name('mehse:yapilacak-isler-ozet')
+    ->weeklyOn(1, '08:45')
+    ->timezone('Europe/Istanbul')
+    ->withoutOverlapping(30);
+
 // Paylaşımlı sunucuda cron.log'un sınırsız büyümesini önle: > 2 MB olunca son 200 KB'yi koruyup kırp.
 Schedule::call(function (): void {
     $yol = storage_path('logs/cron.log');

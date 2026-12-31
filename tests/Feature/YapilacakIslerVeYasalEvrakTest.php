@@ -324,5 +324,11 @@ class YapilacakIslerVeYasalEvrakTest extends TestCase
         $this->artisan('kurulum:yasal-evrak')
             ->expectsOutputToContain('KURULUM_TAMAM')
             ->assertSuccessful();
+
+        $events = app(\Illuminate\Console\Scheduling\Schedule::class)->events();
+        $ozetGorevi = collect($events)->first(fn ($e) => $e->description === 'mehse:yapilacak-isler-ozet');
+        $this->assertNotNull($ozetGorevi);
+        $this->assertSame('45 8 * * 1', $ozetGorevi->expression);
+        $this->assertSame('Europe/Istanbul', $ozetGorevi->timezone);
     }
 }
