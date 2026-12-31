@@ -301,4 +301,104 @@ class AcilDurumAdhy2026Test extends TestCase
         ])->render();
         $this->assertStringContainsString('100 çalışan altı olduğu için OED bulundurma zorunluluğu kapsam dışındadır.', $html40);
     }
+
+    public function test_ad_2026_31_bes_tutarlilik_ve_dogrulama_duzeltmesi(): void
+    {
+        $hekim = \App\Models\IsgProfesyoneli::create([
+            'user_id' => $this->uzman->id,
+            'tip' => 'hekim',
+            'ad_soyad' => 'Dr. Mehmet Yılmaz',
+            'sertifika_no' => 'IH-2026-9988',
+        ]);
+
+        $firma = Firma::factory()->for($this->uzman)->create([
+            'nace_kodu' => '41.20.02',
+            'tehlike_sinifi' => 'cok_tehlikeli',
+            'calisan_sayisi' => 30,
+            'isyeri_hekimi_id' => $hekim->id,
+        ]);
+
+        // Çalışan telefonu kayıtlı, ancak ekip üyesinin telefon sütunu boş (AD-2026-31 senaryosu)
+        $calisan1 = \App\Models\Calisan::create([
+            'firma_id' => $firma->id,
+            'ad_soyad' => 'Ahmet Demir',
+            'telefon' => '05378736573',
+            'aktif' => true,
+        ]);
+        $sondurme = \App\Models\AcilEkip::create(['firma_id' => $firma->id, 'tur' => 'sondurme', 'ad' => 'Söndürme Ekibi']);
+        \App\Models\AcilEkipUyesi::create([
+            'acil_ekip_id' => $sondurme->id,
+            'calisan_id' => $calisan1->id,
+            'ad_soyad' => 'Ahmet Demir',
+            'uyelik' => 'asil',
+            'lider' => true,
+            'telefon' => null, // kasıtlı boş → Calisan'dan otomatik dolmalı
+        ]);
+
+        $tahliye = \App\Models\AcilEkip::create(['firma_id' => $firma->id, 'tur' => 'tahliye', 'ad' => 'Tahliye Ekibi']);
+        \App\Models\AcilEkipUyesi::create([
+            'acil_ekip_id' => $tahliye->id,
+            'ad_soyad' => 'Mehmet Kaya',
+            'uyelik' => 'asil',
+            'lider' => true,
+            'telefon' => null, // EK-2 iletişim/koordinatörden otomatik dolmalı
+        ]);
+
+        $plan = AcilDurumPlani::firmaIcin($firma);
+        $plan->forceFill([
+            'dokuman_no' => 'AD-2026-31',
+            'rapor_tarihi' => '2026-06-23', // Yayın tarihi 23.06.2026 (31.12.2026 ADHY öncesi)
+            'revizyon_no' => null,          // Boş → otomatik Rev.01 + tarih üretilmeli
+            'dogalgaz_durumu' => 'mevcut',  // dogalgaz_durumu mevcut ama gaz_vanasi = 'yok.'!
+            'konular' => ['yangin', 'is_kazasi', 'elektrik', 'yuksekten_dusme', 'heyelan'],
+            'uygulanmayan_senaryolar' => ['radyasyon', 'asansor'],
+            'uygulama' => array_replace(AcilDurumHazirlik::varsayilan(), [
+                'onleyici_tedbirler' => config('isg.acil_durum.ornek_metinler.onleyici_tedbirler'),
+                'gaz_vanasi' => 'yok.',
+                'koordinator_ad' => 'Mehmet Kaya',
+                'koordinator_tel' => '05374347474',
+                'son_tatbikat' => '2026-12-31',
+                'ek5_hekim_ad' => '', // Belge No var ama Adı Soyadı boş!
+            ]),
+        ])->save();
+
+        // 1) Bölüm 5.1 doğalgaz çelişkisi kesin kapalı (gaz_vanasi='yok.' olsa bile!)
+        $html = view('pdf.acil-durum-plani', ['plan' => $plan->fresh('firma'), 'firma' => $firma->fresh()])->render();
+        $this->assertStringNotContainsString('doğalgaz/LPG vanası işaretlidir', $html);
+        $this->assertStringNotContainsString('Doğalgaz / LPG ana kesme vanası: yok.', $html);
+        $this->assertStringContainsString('Doğalgaz/LPG hattı ve vanası bulunmamaktadır.', $html);
+
+        // 2) Risk tablosunda uygulanmayan senaryolar "Uygulanamaz" basılır; boş aktif 21-29 satırları için sarı uyarı üretilir
+        $this->assertStringContainsString('Radyasyon Sızıntısı', $html);
+        $this->assertStringContainsString('Uygulanamaz', $html);
+        $uyarilar = collect(AcilDurumDogrulama::uyarilar($plan->fresh('firma.isyeriHekimi')));
+        $this->assertTrue($uyarilar->contains('kod', 'insaat_risk_zorunlu'));
+        $this->assertTrue($uyarilar->contains('kod', 'risk_bos_satirlar'));
+
+        // 3) Kapak & Sayfa 58 revizyon otomasyonu: Yayın 23.06.2026 + 31.12.2026 güncellemesi → AD-2026-31 · Rev.01 + 31.12.2026
+        $this->assertStringContainsString('AD-2026-31 · Rev.01', $html);
+        $this->assertStringContainsString('REVİZYON TARİHİ', $html);
+        $this->assertStringContainsString('31.12.2026 ADHY mevzuat güncellemesi', $html);
+
+        // 4) EK-4 telefon senkronizasyonu + Teknik Müdahale bilgi notu + EK-5 Belge No var / Adı Soyadı boş uyarısı
+        $this->assertStringContainsString('Telefon: 05378736573', $html);
+        $this->assertStringContainsString('Mevcut çalışanlar arasından atanacak / yetkili teknik servis', $html);
+        $this->assertTrue($uyarilar->contains('kod', 'ek4_teknik_eksik'));
+        $hekimUyari = $uyarilar->firstWhere('kod', 'ek5_hekim_eksik');
+        $this->assertNotNull($hekimUyari);
+        $this->assertStringContainsString('IH-2026-9988', $hekimUyari['detay']);
+
+        // 5) EK-7 Kroki şeridi: Söndürme & Tahliye lider telefonları otomatik dolmalı ve Tahliye Ekibi → "Kurtarma / Tahliye"
+        $krokiSayfa = new \App\Filament\Pages\AcilDurumKrokisi;
+        $krokiEkipler = collect($krokiSayfa->firmaEkipleri($firma->fresh()));
+
+        $kSondurme = $krokiEkipler->firstWhere('lead', 'Ahmet Demir');
+        $this->assertNotNull($kSondurme);
+        $this->assertSame('05378736573', $kSondurme['tel']);
+
+        $kTahliye = $krokiEkipler->firstWhere('lead', 'Mehmet Kaya');
+        $this->assertNotNull($kTahliye);
+        $this->assertSame('Kurtarma / Tahliye', $kTahliye['n']);
+        $this->assertSame('05374347474', $kTahliye['tel']);
+    }
 }

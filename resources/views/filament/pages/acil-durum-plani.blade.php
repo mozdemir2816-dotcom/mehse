@@ -608,6 +608,16 @@
         <x-filament::section icon="heroicon-o-table-cells" icon-color="danger" collapsible collapsed>
             <x-slot name="heading">Risk Puanları ve Çevresel Riskler</x-slot>
             <x-slot name="description">Olası acil durumların 1-5 puanları ve komşu tesis / çevresel riskler (Md.8, Md.10/7).</x-slot>
+            @php
+                $riskUyarilari = collect($this->dogrulamaUyarilari)->whereIn('kod', ['insaat_risk_zorunlu', 'risk_bos_satirlar'])->values();
+            @endphp
+            @if ($riskUyarilari->isNotEmpty())
+                <div style="margin-bottom:.5rem;padding:.5rem .7rem;border-radius:.45rem;background:#fffbeb;border:1px solid #d97706;font-size:.75rem;color:#92400e">
+                    @foreach ($riskUyarilari as $ru)
+                        <div><strong>⚠ {{ $ru['etiket'] }}:</strong> {{ $ru['detay'] }}</div>
+                    @endforeach
+                </div>
+            @endif
             @if ($puanlarSablondan)
                 <div style="margin-bottom:.4rem;padding:.4rem .6rem;border-radius:.4rem;background:rgb(37 99 235 / .08);font-size:.75rem">Bu firmaya puan girilmemişti; puanlar ve çevresel riskler <b>varsayılanınızdan</b> getirildi.</div>
             @endif

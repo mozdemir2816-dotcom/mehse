@@ -97,17 +97,32 @@ class AcilDurumPlani extends Model
     {
         $anahtarlar ??= array_keys(config('isg.acil_durum.ekipler'));
         $kayitli = [];
+        $normAd = static fn (?string $ad): string => mb_strtolower(preg_replace('/\s+/u', ' ', trim((string) $ad)) ?? '', 'UTF-8');
+        $calisanTel = [];
 
         if ($this->firma) {
+            foreach ($this->firma->calisanlar()->whereNotNull('telefon')->get(['ad_soyad', 'telefon']) as $c) {
+                $tel = trim((string) $c->telefon);
+                $k = $normAd($c->ad_soyad);
+                if ($k !== '' && $tel !== '') {
+                    $calisanTel[$k] ??= $tel;
+                }
+            }
+
             foreach (AcilEkipDurumu::ekipler($this->firma) as $ekip) {
+                $ekip->uyeler->loadMissing('calisan:id,ad_soyad,telefon');
                 $anahtar = $ekip->turBilgisi()['plan'] ?? null;
 
                 foreach ($anahtar ? $ekip->uyeler : [] as $u) {
                     if (AcilEkipDurumu::pasifUyeMi($u)) {
                         continue;
                     }
+                    $tel = trim((string) ($u->telefon ?? ''))
+                        ?: trim((string) ($u->calisan?->telefon ?? ''))
+                        ?: ($calisanTel[$normAd($u->ad_soyad)] ?? null);
+
                     $kayitli[$anahtar][] = [
-                        'ad' => $u->ad_soyad, 'gorev' => $u->gorev, 'bolum' => $u->bolum, 'telefon' => $u->telefon,
+                        'ad' => $u->ad_soyad, 'gorev' => $u->gorev, 'bolum' => $u->bolum, 'telefon' => $tel ?: null,
                         'yedek' => $u->uyelik === 'yedek', 'lider' => (bool) $u->lider, 'vardiya' => $u->vardiya,
                         'belge_no' => $u->belge_no, 'belge_bitis' => $u->belge_bitis,
                     ];
@@ -117,7 +132,8 @@ class AcilDurumPlani extends Model
 
         return collect($anahtarlar)->mapWithKeys(fn ($anahtar) => [
             $anahtar => $kayitli[$anahtar] ?? collect($this->ekipler[$anahtar] ?? [])->filter()->map(fn ($isim) => [
-                'ad' => $isim, 'gorev' => null, 'bolum' => null, 'telefon' => null, 'yedek' => false, 'lider' => false, 'vardiya' => null,
+                'ad' => $isim, 'gorev' => null, 'bolum' => null, 'telefon' => $calisanTel[$normAd($isim)] ?? null,
+                'yedek' => false, 'lider' => false, 'vardiya' => null,
                 'belge_no' => null, 'belge_bitis' => null,
             ])->values()->all(),
         ])->all();

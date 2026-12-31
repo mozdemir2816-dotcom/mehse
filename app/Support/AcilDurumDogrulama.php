@@ -214,14 +214,30 @@ class AcilDurumDogrulama
             ];
         }
 
-        // 3. EK-5 İşyeri Hekimi Adı Soyadı boş kontrolü
-        $hekimAd = trim((string) ($u['ek5_hekim_ad'] ?? '')) ?: trim((string) ($firma?->isyeriHekimi?->ad_soyad ?? ''));
-        if ($hekimAd === '') {
+        // 2b. EK-4 Teknik Müdahale Ekibi boş uyarısı
+        $teknikDetay = $plan->ekipDetaylari(['teknik'])['teknik'] ?? [];
+        if ($teknikDetay === [] && blank($canliEkipMetni['teknik'] ?? null)) {
+            $uyarilar[] = [
+                'kod' => 'ek4_teknik_eksik',
+                'seviye' => 'uyari',
+                'etiket' => 'EK-4 Teknik Müdahale Ekibi Boş',
+                'detay' => 'Teknik Müdahale Ekibinde atanmış personel yok; PDF çıktısında "Mevcut çalışanlar arasından atanacak / yetkili teknik servis" bilgi notu basılacaktır.',
+                'hedef_adim' => 2,
+                'hedef_url' => $firma ? \App\Filament\Pages\AcilDurumEkipleri::getUrl(['firma' => $firma->id]) : null,
+            ];
+        }
+
+        // 3. EK-5 İşyeri Hekimi Adı Soyadı boş kontrolü (Belge No kayıtlıysa ayrıca vurgulanır)
+        $ek5HekimAd = trim((string) ($u['ek5_hekim_ad'] ?? ''));
+        $hekimBelgeNo = trim((string) ($firma?->isyeriHekimi?->sertifika_no ?? ''));
+        if ($ek5HekimAd === '') {
             $uyarilar[] = [
                 'kod' => 'ek5_hekim_eksik',
                 'seviye' => 'uyari',
-                'etiket' => 'EK-5 İşyeri Hekimi Boş',
-                'detay' => 'EK-5 Firma Bilgileri tablosunda İşyeri Hekimi Adı Soyadı girilmemiş.',
+                'etiket' => $hekimBelgeNo !== '' ? 'EK-5 İşyeri Hekimi Adı Boş (Belge No Var)' : 'EK-5 İşyeri Hekimi Boş',
+                'detay' => $hekimBelgeNo !== ''
+                    ? 'İşyeri Hekimi belge numarası ('.$hekimBelgeNo.') kayıtlı ancak EK-5 Adı Soyadı boş bırakılmış — PDF çıktısında noktalı satır kalacaktır.'
+                    : 'EK-5 Firma Bilgileri tablosunda İşyeri Hekimi Adı Soyadı girilmemiş.',
                 'hedef_adim' => 2,
                 'hedef_url' => null,
             ];
@@ -242,8 +258,13 @@ class AcilDurumDogrulama
             ];
         }
 
-        // 5. Risk Değerlendirmesi Tablosu (1-29) boş satırlar + İnşaat 41.xx zorunlu/vurgulu satırlar
-        $riskSatirlari = AcilDurumKonuSecici::riskSatirlari($konular);
+        // 5. Risk Değerlendirmesi Tablosu (1-29, özellikle 21-29) boş satırlar + İnşaat 41.xx zorunlu/vurgulu satırlar
+        $uygulanmayan = array_values(array_unique(array_merge(
+            (array) ($plan->uygulanmayan_senaryolar ?? []),
+            (array) ($u['uygulanmayan_senaryolar'] ?? []),
+        )));
+        $aktifKonular = array_values(array_diff($konular, $uygulanmayan));
+        $riskSatirlari = AcilDurumKonuSecici::riskSatirlari($aktifKonular);
         $puanlar = (array) ($u['risk_puanlari'] ?? []);
         $bosRiskler = [];
         foreach ($riskSatirlari as $rAnahtar => $rAd) {
@@ -255,7 +276,7 @@ class AcilDurumDogrulama
         if (self::insaatNaceMi($firma)) {
             $insaatEksik = [];
             foreach (self::INSAAT_ZORUNLU_RISKLER as $rk => $rAd) {
-                $konudaYok = ! in_array($rk, $konular, true);
+                $konudaYok = ! in_array($rk, $aktifKonular, true);
                 $puansiz = array_filter((array) ($puanlar[$rk] ?? [])) === [];
                 if ($konudaYok || $puansiz) {
                     $insaatEksik[] = $rAd.($konudaYok ? ' (senaryo seçili değil)' : ' (puan boş)');
@@ -271,12 +292,13 @@ class AcilDurumDogrulama
                     'hedef_url' => null,
                 ];
             }
-        } elseif ($bosRiskler !== []) {
+        }
+        if ($bosRiskler !== []) {
             $uyarilar[] = [
                 'kod' => 'risk_bos_satirlar',
                 'seviye' => 'uyari',
                 'etiket' => 'Risk Tablosunda '.count($bosRiskler).' Boş Satır',
-                'detay' => '1–29 arası risk puanı girilmemiş satırlar: '.implode(', ', array_slice(array_values($bosRiskler), 0, 5)).(count($bosRiskler) > 5 ? '…' : '').'.',
+                'detay' => 'Puanı girilmemiş aktif risk satırları (uygulanmayanları Uyg. Dışı işaretleyin): '.implode(', ', array_slice(array_values($bosRiskler), 0, 6)).(count($bosRiskler) > 6 ? '…' : '').'.',
                 'hedef_adim' => 3,
                 'hedef_url' => null,
             ];

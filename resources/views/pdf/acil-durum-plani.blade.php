@@ -70,8 +70,8 @@
             <td style="width:17%">Doküman No</td><td style="width:17%">{{ $d['dokuman_no'] }}</td>
         </tr>
         <tr><td>Yayın Tarihi</td><td>{{ $d['yayin'] }}</td></tr>
-        <tr><td>Revizyon Tarihi</td><td>{{ $d['revizyon_tarihi'] }}</td></tr>
-        <tr><td>Revizyon No</td><td>{{ $d['revizyon_no'] }}</td></tr>
+        <tr><td>Revizyon Tarihi</td><td>{{ $d['revizyon_tarihi'] ?: '—' }}</td></tr>
+        <tr><td>Revizyon No</td><td>{{ $d['revizyon_no'] ?: '00' }}</td></tr>
     </table>
 </div>
 <div class="alt">
@@ -106,9 +106,17 @@
         </td>
     </tr>
 </table>
+@php
+    $kapakRevEtiket = $d['revizyon_no']
+        ? (str_starts_with(mb_strtolower($d['revizyon_no'], 'UTF-8'), 'rev') ? $d['revizyon_no'] : 'Rev.'.$d['revizyon_no'])
+        : 'Rev.00';
+@endphp
 <table class="tablo" style="margin-top:18pt;width:68%;margin-left:16%">
-    <tr><th style="width:52%">DOKÜMAN NO / REVİZYON</th><td class="orta">{{ $d['dokuman_no'] }} · Rev. {{ $d['revizyon_no'] }}</td></tr>
+    <tr><th style="width:52%">DOKÜMAN NO / REVİZYON</th><td class="orta">{{ $d['dokuman_no'] }} · {{ $kapakRevEtiket }}</td></tr>
     <tr><th>YAPILDIĞI TARİH</th><td class="orta">{{ $d['yayin'] }}</td></tr>
+    @if ($d['revizyon_tarihi'])
+        <tr><th>REVİZYON TARİHİ</th><td class="orta">{{ $d['revizyon_tarihi'] }}</td></tr>
+    @endif
     <tr><th>GEÇERLİLİK TARİHİ</th><td class="orta">{{ $d['gecerlilik'] }}</td></tr>
     <tr><th>YANGIN TATBİKATI PERİYODU</th><td class="orta">{{ $d['tatbikat_yangin_etiket'] }}</td></tr>
     <tr><th>DİĞER ACİL DURUM TATBİKATLARI</th><td class="orta">{{ $d['tatbikat_diger_etiket'] }}</td></tr>
@@ -286,7 +294,7 @@
 <p>Koruma sistemleri ve ekipmanların gerçek durumu sahada kontrol edilerek kaydedilir. Tüm acil durum ekipmanları <b>her zaman kullanıma hazır, görünür, kolay ulaşılabilir, önü engellenmemiş</b> olacak ve periyodik bakımları mevzuattaki aralıklarla yetkili kişi/kuruluşlarca yapılacaktır.</p>
 <ul>
     <li>Çıkış sayısı / kat / kullanım alanı: <b>{{ $n($u['bina_bilgisi']) }}</b>. Kaçış kapıları ve yolları engelsiz tutulur; ana girişin acil çıkış için uygunluğu ayrıca değerlendirilir.</li>
-    <li>Yeterlilik, alan ve yangın türüne göre doğrulanır. İlkyardım çantası, acil aydınlatma{{ $d['dogalgaz_durumu'] === 'mevcut' ? ', varsa alarm ve gaz kesme sistemleri' : ' ve varsa alarm sistemleri' }} kontrol edilir; konumları Ek-7’ye işlenir. Söndürücü tür / kapasite / adet / yer / kontrol tarihi ve acil durum ekipmanları:@if (filled($u['ekipman_kkd']))<br><span class="metin">{{ $u['ekipman_kkd'] }}</span>@else <b>{{ $nokta }}</b>@endif</li>
+    <li>Yeterlilik, alan ve yangın türüne göre doğrulanır. İlkyardım çantası, acil aydınlatma{{ ! ($d['dogalgaz_yok'] ?? false) ? ', varsa alarm ve gaz kesme sistemleri' : ' ve varsa alarm sistemleri' }} kontrol edilir; konumları Ek-7’ye işlenir. Söndürücü tür / kapasite / adet / yer / kontrol tarihi ve acil durum ekipmanları:@if (filled($u['ekipman_kkd']))<br><span class="metin">{{ $u['ekipman_kkd'] }}</span>@else <b>{{ $nokta }}</b>@endif</li>
     @php
         $ekipmanMetinKucuk = mb_strtolower((string) ($u['ekipman_kkd'] ?? ''), 'UTF-8');
         $ekSenaryoMalzemeleri = collect($d['senaryo_kurtarma_malzemeleri'] ?? [])
@@ -327,10 +335,10 @@
     <p class="metin">{{ $u['olcum_notu'] }}</p>
 @endif
 <h3>5.2. İŞYERİNİN KAPATILMASI</h3>
-@if ($d['dogalgaz_durumu'] === 'mevcut')
+@if (! ($d['dogalgaz_yok'] ?? false))
     <p>Elektrik ve gaz yalnızca güvenli noktadan, yetkilendirilmiş kişilerce kesilir. Gaz kaçağı şüphesinde içeride anahtar, fiş veya elektrikli cihaz kullanılmaz. Kesme işlemi için tehlikeli alana girilmez; güvenli tahliye ve 112 / 187 bildirimi önceliklidir.</p>
 @else
-    <p>Elektrik enerjisi yalnızca güvenli noktadan, yetkilendirilmiş kişilerce kesilir. {{ $d['dogalgaz_notu'] }} Kesme işlemi için tehlikeli alana girilmez; güvenli tahliye ve 112 bildirimi önceliklidir.</p>
+    <p>Elektrik enerjisi yalnızca güvenli noktadan, yetkilendirilmiş kişilerce kesilir. {{ $d['dogalgaz_notu'] ?: 'Doğalgaz/LPG hattı ve vanası bulunmamaktadır.' }} Kesme işlemi için tehlikeli alana girilmez; güvenli tahliye ve 112 bildirimi önceliklidir.</p>
 @endif
 @if ($d['santiye_pano_dinamik'])
     <p><b>Geçici Şantiye Elektrik Panosu:</b> {{ \App\Support\AcilDurumHazirlik::ENERJI_SANTIYE_SABLONU }}</p>
@@ -397,10 +405,14 @@
         <tr>
             <td class="orta">{{ $i + 1 }}.</td>
             <td>{{ $r['ad'] }}</td>
-            @foreach ($r['puan'] as $p)
-                <td class="orta">{{ $p ?? '—' }}</td>
-            @endforeach
-            <td class="orta"><b>{{ $r['toplam'] ?? '—' }}</b></td>
+            @if (! ($r['uygulanabilir'] ?? true))
+                <td colspan="{{ count($kolonlar) + 1 }}" class="orta kucuk" style="color:#64748b;font-style:italic">Uygulanamaz</td>
+            @else
+                @foreach ($r['puan'] as $p)
+                    <td class="orta">{{ $p ?? '—' }}</td>
+                @endforeach
+                <td class="orta"><b>{{ $r['toplam'] ?? '—' }}</b></td>
+            @endif
         </tr>
     @endforeach
 </table>
@@ -504,7 +516,15 @@
             </tr>
         @empty
             <tr>
-                <td>Adı soyadı: ............<br>Görevi / vardiya: ............<br>Telefon: ............<br>Yedek / telefon: ............</td>
+                @if ($anahtar === 'teknik')
+                    <td>
+                        Adı soyadı: <b>— (Mevcut çalışanlar arasından atanacak / yetkili teknik servis)</b><br>
+                        Görevi / vardiya: Yetkili elektrikçi / mekanik bakım / teknik servis<br>
+                        Telefon: ............
+                    </td>
+                @else
+                    <td>Adı soyadı: ............<br>Görevi / vardiya: ............<br>Telefon: ............<br>Yedek / telefon: ............</td>
+                @endif
                 <td><b>{{ $ekip['ad'] }}</b><br>Sorumluluk: işyeri geneli</td>
                 <td>Tebellüğ<br>Tarih: ........<br>İmza: ........</td>
             </tr>

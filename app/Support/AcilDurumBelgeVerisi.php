@@ -34,10 +34,16 @@ class AcilDurumBelgeVerisi
         $isveren = $dolu($firma?->isveren_ad);
         $isverenVekili = $dolu($firma?->isveren_vekili);
 
-        // "Rev.01 — 01.01.2027" gibi serbest metinden tarih ayrılır.
+        // "Rev.01 — 01.01.2027" veya "Rev.01" gibi revizyon bilgisinden no + tarih ayrılır.
         $revizyon = $dolu($plan->revizyon_no);
         $revizyonTarihi = $revizyon && preg_match('/\d{2}\.\d{2}\.\d{4}/', $revizyon, $m) ? $m[0] : null;
-        $revizyonNo = $revizyon ? (trim(preg_replace('/[\s—–-]*\d{2}\.\d{2}\.\d{4}[\s—–-]*/u', ' ', $revizyon)) ?: null) : null;
+        $revizyonNoHam = $revizyon ? (trim(preg_replace('/[\s—–-]*\d{2}\.\d{2}\.\d{4}[\s—–-]*/u', ' ', $revizyon)) ?: null) : null;
+        $revizyonNo = $revizyonNoHam !== null
+            ? (preg_match('/^\d+$/', $revizyonNoHam) ? 'Rev.'.str_pad($revizyonNoHam, 2, '0', STR_PAD_LEFT) : $revizyonNoHam)
+            : null;
+        if ($revizyonNo !== null && $revizyonTarihi === null) {
+            $revizyonTarihi = ($plan->updated_at ?? now())->format('d.m.Y');
+        }
 
         $ekipler = $plan->ekipDetaylari(array_keys(config('isg.acil_durum.belge_ekipleri')));
 
@@ -51,6 +57,46 @@ class AcilDurumBelgeVerisi
             'vekil' => $dolu($u['koordinator_vekil']),
             'vekil_tel' => $dolu($u['koordinator_vekil_tel']),
         ];
+
+        // EK-2 ↔ EK-4 telefon senkronizasyonu: koordinatör, işveren, EK-2 iletişim listesi ve
+        // diğer ekiplerde kayıtlı olan lider/üye telefonları, EK-4'teki boş telefon satırlarına otomatik çekilir.
+        $normAd = static function (?string $ad): string {
+            $temiz = preg_replace('/\([^)]*\)/u', '', (string) $ad) ?? '';
+
+            return mb_strtolower(preg_replace('/\s+/u', ' ', trim($temiz)) ?? '', 'UTF-8');
+        };
+        $telHaritasi = [];
+        $telEkle = static function (?string $ad, ?string $tel) use (&$telHaritasi, $normAd): void {
+            $k = $normAd($ad);
+            $t = trim((string) $tel);
+            if ($k !== '' && $t !== '' && $t !== '112') {
+                $telHaritasi[$k] ??= $t;
+            }
+        };
+        $telEkle($isveren, $dolu($u['isveren_tel']) ?? $dolu($firma?->telefon));
+        $telEkle($isverenVekili, $dolu($u['isveren_vekili_tel']));
+        $telEkle($koordinator['ad'], $koordinator['tel']);
+        $telEkle($koordinator['vekil'], $koordinator['vekil_tel']);
+        foreach ((array) ($u['iletisim'] ?? []) as $irt) {
+            if (is_array($irt)) {
+                $telEkle($irt['ad'] ?? null, $irt['telefon'] ?? null);
+            }
+        }
+        foreach ($ekipler as $uyeListesi) {
+            foreach ($uyeListesi as $uye) {
+                $telEkle($uye['ad'] ?? null, $uye['telefon'] ?? null);
+            }
+        }
+        foreach ($ekipler as $ekipAnahtar => $uyeListesi) {
+            foreach ($uyeListesi as $idx => $uye) {
+                if (blank($uye['telefon'] ?? null)) {
+                    $bulunan = $telHaritasi[$normAd($uye['ad'] ?? null)] ?? null;
+                    if ($bulunan !== null) {
+                        $ekipler[$ekipAnahtar][$idx]['telefon'] = $bulunan;
+                    }
+                }
+            }
+        }
 
         $sektor = AcilDurumSektor::profil($u, $firma);
         foreach ($sektor['onlemler_atif'] as $konu => $cumle) {
@@ -104,13 +150,22 @@ class AcilDurumBelgeVerisi
             ];
         }
 
-        // Yalnız seçili konuların satırları (01.11.2026).
-        $riskler = collect(AcilDurumKonuSecici::riskSatirlari($plan->konular ?? []))->map(function ($ad, $anahtar) use ($u) {
+        // Seçili konular + açıkça "uygulanamaz" işaretlenen konuların risk satırları.
+        $riskKonuEsleme = config('isg.acil_durum.risk_konusu', []);
+        $riskler = collect(AcilDurumKonuSecici::riskSatirlari($gosterilecekKonular))->map(function ($ad, $anahtar) use ($u, $uygulanmayan, $riskKonuEsleme) {
+            $konuAnahtari = $riskKonuEsleme[$anahtar] ?? $anahtar;
+            $uygulanabilir = ! in_array($konuAnahtari, $uygulanmayan, true);
             $puan = collect(config('isg.acil_durum.risk_kolonlari'))->keys()
-                ->mapWithKeys(fn ($k) => [$k => $u['risk_puanlari'][$anahtar][$k] ?? null])->all();
+                ->mapWithKeys(fn ($k) => [$k => $uygulanabilir ? ($u['risk_puanlari'][$anahtar][$k] ?? null) : null])->all();
             $girilen = array_filter($puan);
 
-            return ['ad' => $ad, 'puan' => $puan, 'toplam' => $girilen ? array_sum($girilen) : null];
+            return [
+                'anahtar' => $anahtar,
+                'ad' => $ad,
+                'uygulanabilir' => $uygulanabilir,
+                'puan' => $puan,
+                'toplam' => $uygulanabilir && $girilen ? array_sum($girilen) : null,
+            ];
         })->values()->all();
 
         // EK-2 iç iletişim: işveren, vekil, koordinatör, ardından ekip görevlileri.
@@ -183,18 +238,26 @@ class AcilDurumBelgeVerisi
         $dogalgazDurumu = ($plan->dogalgaz_durumu && $plan->dogalgaz_durumu !== 'mevcut')
             ? $plan->dogalgaz_durumu
             : ($u['dogalgaz_durumu'] ?? $plan->dogalgaz_durumu ?? 'mevcut');
-        $dogalgazNotu = match ($dogalgazDurumu) {
-            'insaat_ilk_asama_yok' => 'İnşaatın mevcut aşamasında doğalgaz/LPG hattı bulunmamaktadır; tesisat devreye alındığında plan ve EK-7 krokisi revize edilecektir.',
-            'kullanilmamaktadir' => 'İşyerinde doğalgaz/LPG hattı bulunmamakta ve kullanılmamaktadır.',
+        $gazVanasiHam = trim((string) ($u['gaz_vanasi'] ?? ''));
+        $gazVanasiYok = $gazVanasiHam === '' || (bool) preg_match(
+            '/^(yok|hayır|bulunmamaktadır|bulunmuyor|kullanılmamaktadır|mevcut\s*değil|doğalgaz\s*\/?\s*lpg\s*(hattı\s*)?(ve\s*vanası\s*)?(yok|bulunmamaktadır|kullanılmamaktadır))\.?$/iu',
+            $gazVanasiHam
+        );
+        $dogalgazYok = $dogalgazDurumu !== 'mevcut' || $gazVanasiYok;
+        $dogalgazNotu = match (true) {
+            $dogalgazDurumu === 'insaat_ilk_asama_yok' => 'İnşaatın mevcut aşamasında doğalgaz/LPG hattı bulunmamaktadır; tesisat devreye alındığında plan ve EK-7 krokisi revize edilecektir.',
+            $dogalgazDurumu === 'kullanilmamaktadir' => 'İşyerinde doğalgaz/LPG hattı bulunmamakta ve kullanılmamaktadır.',
+            $gazVanasiHam !== '' && $gazVanasiYok => 'Doğalgaz/LPG hattı ve vanası bulunmamaktadır.',
             default => null,
         };
 
-        // Çelişki önleme: Doğalgaz/LPG yoksa genel şablondaki "doğalgaz/LPG vanası işaretlidir" ve "gaz kesilir"
-        // ifadeleri belge çıktısında otomatik uyarlanır (Bölüm 5.1 ↔ Bölüm 5.2 tutarlılığı).
-        if ($dogalgazDurumu !== 'mevcut') {
+        // Çelişki önleme (kesin kural): gaz_vanasi boş/yok ise VEYA dogalgaz_durumu != 'mevcut' ise
+        // Bölüm 5.1 genel şablonundaki "doğalgaz/LPG vanası işaretlidir" ve "gaz kesilir" cümleleri
+        // otomatik uyarlanır (Bölüm 5.1 ↔ Bölüm 5.2 tutarlılığı).
+        if ($dogalgazYok) {
             $yeniSatir = $dogalgazDurumu === 'insaat_ilk_asama_yok'
                 ? 'Elektrik ana şalteri işaretlidir; yeri ve kapatılması ekip üyelerine gösterilmiştir. İnşaatın mevcut aşamasında doğalgaz/LPG hattı bulunmamaktadır.'
-                : 'Elektrik ana şalteri işaretlidir; yeri ve kapatılması ekip üyelerine gösterilmiştir. İşyerinde doğalgaz/LPG kullanılmamaktadır.';
+                : 'Elektrik ana şalteri işaretlidir; yeri ve kapatılması ekip üyelerine gösterilmiştir. Doğalgaz/LPG hattı ve vanası bulunmamaktadır.';
 
             if (filled($u['onleyici_tedbirler'] ?? null)) {
                 $u['onleyici_tedbirler'] = str_replace(
@@ -234,7 +297,7 @@ class AcilDurumBelgeVerisi
         $kesmeNoktalari = implode(' ', array_filter([
             $dolu($u['elektrik_salteri'] ?? null) ? 'Elektrik ana şalteri: '.rtrim($dolu($u['elektrik_salteri']), '.').'.' : null,
             $enerjiTipiNotu ? rtrim($enerjiTipiNotu, '.').'.' : null,
-            $dogalgazDurumu === 'mevcut' && $dolu($u['gaz_vanasi'] ?? null)
+            ! $dogalgazYok && $dolu($u['gaz_vanasi'] ?? null)
                 ? 'Doğalgaz / LPG ana kesme vanası: '.rtrim($dolu($u['gaz_vanasi']), '.').'.'
                 : $dogalgazNotu,
         ]));
@@ -245,11 +308,70 @@ class AcilDurumBelgeVerisi
         $krokiKaydi = $firma ? \App\Models\AcilDurumKrokisi::query()->where('firma_id', $firma->id)->first() : null;
         $krokiCizili = $krokiKaydi && (count($krokiKaydi->semboller ?? []) > 0 || count($krokiKaydi->duvarlar ?? []) > 0 || $krokiKaydi->kroki3bVar());
 
+        // Revizyon otomasyonu: Yayın tarihinden sonra yönetmelik (31.12.2026 ADHY), tatbikat,
+        // toplanma alanı revizyonu veya EK-7 kroki güncellemesi varsa ve revizyon_no boşsa
+        // kapak + üst bilgi + Değişme ve Düzeltmeler tablosuna Rev.01 satırı otomatik yansır.
+        $revizyonKonu = $revizyon ? 'Revizyon: '.$revizyon : null;
+        if ($revizyonNo === null && $plan->rapor_tarihi) {
+            $yayinC = Carbon::parse($plan->rapor_tarihi)->startOfDay();
+            $adayTarihler = [];
+            $sebepler = [];
+
+            $adhy2026 = Carbon::create(2026, 12, 31)->startOfDay();
+            if ($yayinC->lt($adhy2026) && (($plan->updated_at && Carbon::parse($plan->updated_at)->startOfDay()->gte($adhy2026)) || Carbon::today()->gte($adhy2026))) {
+                $adayTarihler[] = $adhy2026;
+                $sebepler[] = '31.12.2026 ADHY mevzuat güncellemesi';
+            }
+
+            if (filled($u['son_tatbikat'] ?? null)) {
+                try {
+                    $tatC = Carbon::parse($u['son_tatbikat'])->startOfDay();
+                    if ($tatC->gt($yayinC)) {
+                        $adayTarihler[] = $tatC;
+                        $sebepler[] = 'tatbikat güncellemesi';
+                    }
+                } catch (\Throwable) {
+                }
+            }
+
+            if ($krokiKaydi && $krokiCizili && $krokiKaydi->hazirlanma_tarihi) {
+                $krokiC = Carbon::parse($krokiKaydi->hazirlanma_tarihi)->startOfDay();
+                if ($krokiC->gt($yayinC)) {
+                    $adayTarihler[] = $krokiC;
+                    $sebepler[] = 'EK-7 tahliye krokisi güncellemesi';
+                }
+            }
+
+            $toplanmaRevHam = $u['toplanma_revizyon_tarihi'] ?? $plan->toplanma_revizyon_tarihi;
+            if (filled($toplanmaRevHam)) {
+                try {
+                    $topC = Carbon::parse($toplanmaRevHam)->startOfDay();
+                    if ($topC->gt($yayinC)) {
+                        $adayTarihler[] = $topC;
+                        $sebepler[] = 'toplanma alanı revizyonu';
+                    }
+                } catch (\Throwable) {
+                }
+            }
+
+            if ($adayTarihler !== []) {
+                usort($adayTarihler, fn (Carbon $a, Carbon $b) => $b->getTimestamp() <=> $a->getTimestamp());
+                $revizyonNo = 'Rev.01';
+                $revizyonTarihi = $adayTarihler[0]->format('d.m.Y');
+                $revizyonKonu = 'Rev.01 — '.implode(', ', $sebepler);
+            }
+        }
+
         $degisiklikler = [[
             'no' => '01', 'konu' => 'İlk düzenleme', 'yapan' => $hazirlayan['ad'], 'tarih' => $tarih($plan->rapor_tarihi),
         ]];
-        if ($revizyon) {
-            $degisiklikler[] = ['no' => '02', 'konu' => 'Revizyon: '.$revizyon, 'yapan' => $hazirlayan['ad'], 'tarih' => $revizyonTarihi];
+        if ($revizyonNo !== null) {
+            $degisiklikler[] = [
+                'no' => '02',
+                'konu' => $revizyonKonu ?: ('Revizyon: '.$revizyonNo),
+                'yapan' => $hazirlayan['ad'],
+                'tarih' => $revizyonTarihi,
+            ];
         }
 
         $aktifKonular = array_values(array_diff((array) ($plan->konular ?? []), $uygulanmayan));
@@ -296,6 +418,7 @@ class AcilDurumBelgeVerisi
             'oed_konum' => $oedKonum,
             'oed_bakim_notu' => $oedBakimNotu,
             'dogalgaz_durumu' => $dogalgazDurumu,
+            'dogalgaz_yok' => $dogalgazYok,
             'dogalgaz_notu' => $dogalgazNotu,
             'santiye_pano_dinamik' => $santiyePanoDinamik,
             'enerji_tipi_notu' => $enerjiTipiNotu,

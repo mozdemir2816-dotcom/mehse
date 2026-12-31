@@ -208,25 +208,86 @@ class AcilDurumKrokisi extends Page
     /**
      * Firmanın Acil Durum Ekipleri → editörün ekip lejandı (lider, üyeler, iletişim). Üyesi olmayan
      * ekipler atlanır (02.11.2026: elle tek tek yazma zorunluluğu kalksın).
+     * Lider telefonu eksikse Calisan, EK-2 İç İletişim ve diğer ekiplerden otomatik tamamlanır;
+     * Tahliye Ekibi etiketi EK-4 ile uyumlu "Kurtarma / Tahliye" olarak eşitlenir.
      *
      * @return array<int, array{n: string, c: string, lead: string, mem: string, tel: string}>
      */
     public function firmaEkipleri(Firma $firma): array
     {
         $renk = ['sondurme' => '#d62718', 'kurtarma' => '#e8a000', 'koruma' => '#1d4e89', 'ilk_yardim' => '#009a44', 'tahliye' => '#2e9e54', 'haberlesme' => '#6b4fbb', 'teknik' => '#5b6b80'];
+        $ekipler = AcilEkipDurumu::ekipler($firma);
+        $ekipler->each(fn ($e) => $e->uyeler->loadMissing('calisan:id,ad_soyad,telefon'));
 
-        return AcilEkipDurumu::ekipler($firma)
+        $normAd = static function (?string $ad): string {
+            $temiz = preg_replace('/\([^)]*\)/u', '', (string) $ad) ?? '';
+
+            return mb_strtolower(preg_replace('/\s+/u', ' ', trim($temiz)) ?? '', 'UTF-8');
+        };
+        $telHaritasi = [];
+        $telEkle = static function (?string $ad, ?string $tel) use (&$telHaritasi, $normAd): void {
+            $k = $normAd($ad);
+            $t = trim((string) $tel);
+            if ($k !== '' && $t !== '' && $t !== '112') {
+                $telHaritasi[$k] ??= $t;
+            }
+        };
+
+        // 1) Çalışan kayıtları ve tüm ekiplerdeki mevcut telefonlar
+        foreach ($firma->calisanlar()->whereNotNull('telefon')->get(['ad_soyad', 'telefon']) as $c) {
+            $telEkle($c->ad_soyad, $c->telefon);
+        }
+        foreach ($ekipler as $e) {
+            foreach ($e->uyeler as $u) {
+                $telEkle($u->ad_soyad, $u->telefon ?: $u->calisan?->telefon);
+            }
+        }
+        // 2) ADEP EK-2 iç iletişim (koordinatör, işveren, ekip liderleri ve özel iletişim satırları)
+        if ($plan = $firma->acilDurumPlani) {
+            $d = AcilDurumBelgeVerisi::hazirla($plan);
+            foreach ($d['ic_iletisim'] ?? [] as $satir) {
+                $telEkle($satir['ad'] ?? null, $satir['tel'] ?? null);
+            }
+            foreach ((array) (($plan->uygulama ?? [])['iletisim'] ?? []) as $irt) {
+                if (is_array($irt)) {
+                    $telEkle($irt['ad'] ?? null, $irt['telefon'] ?? null);
+                }
+            }
+        }
+
+        return $ekipler
             ->filter(fn ($e) => $e->uyeler->isNotEmpty())
-            ->map(function ($e) use ($renk) {
+            ->map(function ($e) use ($renk, $telHaritasi, $normAd) {
                 $asil = $e->uyeler->where('uyelik', '!=', 'yedek');
                 $lider = $e->uyeler->firstWhere('lider', true) ?? $asil->first() ?? $e->uyeler->first();
 
+                $tel = trim((string) ($lider->telefon ?? ''))
+                    ?: trim((string) ($lider->calisan?->telefon ?? ''))
+                    ?: ($telHaritasi[$normAd($lider->ad_soyad)] ?? '');
+
+                if ($tel === '') {
+                    foreach ($e->uyeler as $uye) {
+                        $aday = trim((string) ($uye->telefon ?? ''))
+                            ?: trim((string) ($uye->calisan?->telefon ?? ''))
+                            ?: ($telHaritasi[$normAd($uye->ad_soyad)] ?? '');
+                        if ($aday !== '') {
+                            $tel = $aday;
+                            break;
+                        }
+                    }
+                }
+
+                $hamAd = trim((string) ($e->ad ?: ($e->turBilgisi()['ad'] ?? 'Ekip')));
+                $ekipAdi = ($e->tur === 'tahliye' && in_array(mb_strtolower($hamAd, 'UTF-8'), ['tahliye ekibi', 'tahliye'], true))
+                    ? 'Kurtarma / Tahliye'
+                    : $hamAd;
+
                 return [
-                    'n' => $e->ad ?: ($e->turBilgisi()['ad'] ?? 'Ekip'),
+                    'n' => $ekipAdi,
                     'c' => $renk[$e->tur] ?? '#6b7280',
                     'lead' => (string) $lider->ad_soyad,
                     'mem' => $asil->reject(fn ($u) => $u->is($lider))->pluck('ad_soyad')->implode(', '),
-                    'tel' => (string) ($lider->telefon ?? ''),
+                    'tel' => $tel,
                 ];
             })->values()->all();
     }
