@@ -989,4 +989,86 @@ class ToolboxKartlari
 
         return $kartlar;
     }
+
+    /**
+     * Saha vardiya başlarında en sık kullanılan 12 öncelikli Toolbox şablon anahtarı.
+     *
+     * @return array<string, array{baslik: string, kategori: string, maddeler: array<int, string>}>
+     */
+    public static function oneCikanSablonlar(): array
+    {
+        $tum = static::liste();
+        $anahtarlar = [
+            'yuksekte_calisma',
+            'iskele',
+            'loto_kilitleme',
+            'sicak_is',
+            'kaldirma_sapanlama',
+            'kapali_alan',
+            'goz_temizligi_toz',
+            'kimyasal',
+            'is_ekipmani_gunluk',
+            'forklift',
+            'saha_tertip_duzen',
+            'ergonomi_diz_corabi',
+        ];
+
+        $sonuc = [];
+        foreach ($anahtarlar as $k) {
+            if (isset($tum[$k])) {
+                $sonuc[$k] = $tum[$k];
+            }
+        }
+
+        return $sonuc;
+    }
+
+    /**
+     * Seçilen kartın kategorisine göre vardiya başında ekibe sorulacak 3 kısa kontrol sorusu üretir.
+     *
+     * @return array<int, string>
+     */
+    public static function sorular(string $anahtar): array
+    {
+        $kart = static::liste()[$anahtar] ?? null;
+        $kategori = $kart['kategori'] ?? 'genel';
+
+        return match ($kategori) {
+            'insaat', 'kazi_iskele_vinc' => [
+                'Bugünkü çalışma alanında düşme, boşluk veya askıda yük riski hangi noktalarda var?',
+                'Emniyet kemeri / iskele etiketi / sapan kontrolünü işe başlamadan önce kim doğruladı?',
+                'Olumsuz hava veya arıza durumunda işi durdurup kime haber vereceğiz?',
+            ],
+            'elektrik_loto' => [
+                'Çalışma öncesi tüm enerji kaynakları kesilip kişisel kilit-etiket (EKED) takıldı mı?',
+                'Gerilim yokluğu (sıfır enerji) uygun ölçüm cihazıyla doğrulandı mı?',
+                'Kaçak akım rölesi, kablo izolasyonu ve izole eldiven sağlam mı?',
+            ],
+            'makine_kaynak' => [
+                'Sıcak iş / bakım izni ve yangın söndürücü (KKT/CO₂) çalışma noktasında hazır mı?',
+                'Makine koruyucuları ve acil durdurma butonu eksiksiz çalışıyor mu?',
+                'İş bitiminde en az 30–60 dakika yangın gözetimini kim yapacak?',
+            ],
+            'kimyasal_yangin' => [
+                'Kullanılacak kimyasalın GBF (SDS) piktogramları ve zorunlu KKD\'leri biliniyor mu?',
+                'Göz/vücut duşu, kimyasal döküntü kiti ve yangın tüpü erişilebilir durumda mı?',
+                'Uyumsuz kimyasallar ayrı depolanıyor ve kaplar etiketli mi?',
+            ],
+            'ozel_alanlar' => [
+                'Kapalı alan giriş izni ve 4 gaz ölçümü (O₂, LEL, CO, H₂S) kaydedildi mi?',
+                'Dışarıda sürekli iletişimde kalacak gözcü ve kurtarma ekipmanı hazır mı?',
+                'Acil durumda gözcünün tek başına içeri girmeyeceği kuralı herkesçe biliniyor mu?',
+            ],
+            'forklift_trafik' => [
+                'Forklift / araç günlük kontrolü ve kör nokta ikazları yapıldı mı?',
+                'Yaya yolları ile araç geçiş güzergâhları birbirinden net ayrılmış mı?',
+                'Reflektörlü yelek ve hız sınırı kuralına tüm ekip uyuyor mu?',
+            ],
+            default => [
+                'Bugünkü işimizde en kritik 2 tehlike nedir ve hangi önlemi aldık?',
+                'Gerekli tüm KKD\'ler (EN 397/388/20345) sağlam ve eksiksiz mi?',
+                'Güvensiz bir durum veya ramak kala gördüğümüzde nasıl bildirim yapacağız?',
+            ],
+        };
+    }
 }

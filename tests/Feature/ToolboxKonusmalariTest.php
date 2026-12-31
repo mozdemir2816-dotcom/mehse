@@ -3,10 +3,16 @@
 namespace Tests\Feature;
 
 use App\Filament\Pages\ToolboxKonusmalari;
+use App\Filament\Resources\Calisans\Pages\ViewCalisan;
+use App\Models\Calisan;
 use App\Models\Firma;
 use App\Models\ToolboxKonusmasi;
+use App\Models\ToolboxOturumu;
 use App\Models\User;
 use App\Support\KomutaFirma;
+use App\Support\StorageErisimDenetleyici;
+use App\Support\ToolboxKartlari;
+use App\Support\ToolboxOturumUretici;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -118,5 +124,85 @@ class ToolboxKonusmalariTest extends TestCase
         Livewire::test(ToolboxKonusmalari::class)
             ->call('ucluPaketIndir', 'yuksekte_calisma')
             ->assertFileDownloaded();
+    }
+
+    public function test_hazir_sablondan_oturum_olusturma_toplu_calisan_ekleme_foto_pdf_ve_calisan_360(): void
+    {
+        $this->assertCount(12, ToolboxKartlari::oneCikanSablonlar());
+        $this->assertCount(3, ToolboxKartlari::sorular('yuksekte_calisma'));
+
+        $uzman = User::factory()->create(['rol' => 'sahip', 'aktif' => true]);
+        $this->actingAs($uzman);
+        $firma = Firma::factory()->for($uzman)->create(['unvan' => 'Atlas İnşaat A.Ş.', 'aktif' => true]);
+
+        $c1 = Calisan::factory()->for($firma)->create(['ad_soyad' => 'Hasan Demir', 'gorev' => 'İskele Ustası', 'aktif' => true]);
+        $c2 = Calisan::factory()->for($firma)->create(['ad_soyad' => 'Murat Çelik', 'gorev' => 'Kaynakçı', 'aktif' => true]);
+
+        $foto = UploadedFile::fake()->create('saha-grup.jpg', 80, 'image/jpeg');
+
+        Livewire::test(ToolboxKonusmalari::class)
+            ->set('firmaId', $firma->id)
+            ->call('sablonSec', 'yuksekte_calisma')
+            ->set('oturumCalismaAlani', 'B Blok Çatı Hattı')
+            ->call('tumCalisanlariEkle')
+            ->set('manuelAdSoyad', 'Taşeron Ali')
+            ->set('manuelGorev', 'Alt Yüklenici')
+            ->call('manuelKatilimciEkle')
+            ->set('oturumFoto', $foto)
+            ->call('oturumKaydet');
+
+        $oturum = ToolboxOturumu::where('firma_id', $firma->id)->with('katilimcilar')->sole();
+        $this->assertSame('yuksekte_calisma', $oturum->sablon_anahtari);
+        $this->assertCount(3, $oturum->katilimcilar);
+        $this->assertNotEmpty($oturum->foto_yolu);
+        $this->assertStringStartsWith('toolbox-fotograflari/'.$firma->id.'/', $oturum->foto_yolu);
+        Storage::disk('public')->assertExists($oturum->foto_yolu);
+
+        // A4 PDF Katılım Tutanağı üretimi
+        ob_start();
+        ToolboxOturumUretici::pdf($oturum)->sendContent();
+        $pdf = ob_get_clean();
+        $this->assertStringStartsWith('%PDF', $pdf);
+
+        // Çalışan 360° Kartında katıldığı son Toolbox konuşması görünmeli
+        Livewire::test(ViewCalisan::class, ['record' => $c1->getRouteKey()])
+            ->assertOk()
+            ->assertSee('Katıldığı Son Toolbox Konuşmaları')
+            ->assertSee($oturum->baslik);
+    }
+
+    public function test_toolbox_oturum_ve_fotograf_firma_izolasyonu_ile_kurulum_komutu(): void
+    {
+        $uzmanA = User::factory()->create(['rol' => 'sahip', 'aktif' => true]);
+        $uzmanB = User::factory()->kisitli()->create(['aktif' => true]);
+        $uzmanB->sayfaYetkileri()->create(['sayfa_anahtari' => \App\Support\SayfaKatalogu::anahtar('ToolboxKonusmalari')]);
+
+        $firmaA = Firma::factory()->for($uzmanA)->create(['unvan' => 'Firma A', 'aktif' => true]);
+        $firmaB = Firma::factory()->for($uzmanA)->create(['unvan' => 'Firma B', 'aktif' => true]);
+        DB::table('kullanici_firmalar')->insert(['user_id' => $uzmanB->id, 'firma_id' => $firmaB->id]);
+
+        $oturumA = ToolboxOturumu::create([
+            'firma_id' => $firmaA->id,
+            'olusturan_id' => $uzmanA->id,
+            'baslik' => 'Gizli Firma A Toolbox',
+            'kategori' => 'insaat',
+            'tarih' => now()->toDateString(),
+            'egitimi_veren_ad_soyad' => 'Uzman A',
+            'foto_yolu' => 'toolbox-fotograflari/'.$firmaA->id.'/grup.jpg',
+        ]);
+
+        // Uzman B, Firma A'nın oturumunu göremez ve fotoğrafına erişemez
+        $this->actingAs($uzmanB);
+        $lwB = Livewire::test(ToolboxKonusmalari::class)->set('firmaId', $firmaB->id);
+        $this->assertArrayNotHasKey($firmaA->id, $lwB->instance()->firmalar);
+        $this->assertCount(0, $lwB->instance()->oturumlar);
+
+        $this->assertFalse(StorageErisimDenetleyici::erisebilirMi($oturumA->foto_yolu, $uzmanB, null, null));
+        $this->assertTrue(StorageErisimDenetleyici::erisebilirMi($oturumA->foto_yolu, $uzmanA, null, null));
+
+        // kurulum:toolbox komutu idempotent çalışır
+        $this->artisan('kurulum:toolbox')
+            ->expectsOutputToContain('KURULUM_TAMAM')
+            ->assertSuccessful();
     }
 }

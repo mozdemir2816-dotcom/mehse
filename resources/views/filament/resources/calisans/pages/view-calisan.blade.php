@@ -3,6 +3,7 @@
     $calisan = $this->getRecord();
     $ozet = $this->ozet;
     $yetkinlikler = $this->yetkinlikOzeti;
+    $sonToolboxlar = $this->sonToolboxKatilimlari;
     $uygunluk = $ozet['uygunluk'];
     $egitim = $uygunluk['egitim'];
     $muayene = $uygunluk['muayene'];
@@ -311,6 +312,22 @@
                             @endforeach
                         </tbody>
                     </table>
+                </div>
+            @endif
+
+            @if ($sonToolboxlar->isNotEmpty())
+                <div class="mt-4 border-t border-gray-100 pt-3 dark:border-gray-800">
+                    <div class="mb-2 text-xs font-semibold text-gray-700 dark:text-gray-300">🗣️ Katıldığı Son Toolbox Konuşmaları ({{ $sonToolboxlar->count() }})</div>
+                    <ul class="space-y-1 text-xs text-gray-700 dark:text-gray-300">
+                        @foreach ($sonToolboxlar as $tk)
+                            <li class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-gray-50 px-3 py-1.5 dark:bg-gray-800/60">
+                                <span class="font-medium">{{ $tk->oturum->baslik }}</span>
+                                <span class="text-[11px] text-gray-500 dark:text-gray-400">
+                                    {{ $tk->oturum->tarih?->format('d.m.Y') ?? '—' }}{{ $tk->oturum->calisma_alani ? ' · '.$tk->oturum->calisma_alani : '' }}
+                                </span>
+                            </li>
+                        @endforeach
+                    </ul>
                 </div>
             @endif
         </div>

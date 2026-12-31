@@ -322,4 +322,9 @@ class Calisan extends Model implements AuthenticatableContract, FilamentUser, Ha
     {
         return $this->hasMany(CalisanYetkinlik::class);
     }
+
+    public function toolboxKatilimlari(): HasMany
+    {
+        return $this->hasMany(ToolboxKatilimci::class);
+    }
 }

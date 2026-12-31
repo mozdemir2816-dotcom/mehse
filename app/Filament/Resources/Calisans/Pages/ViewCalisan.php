@@ -42,6 +42,9 @@ class ViewCalisan extends ViewRecord
             if (Schema::hasTable('calisan_yetkinlikleri')) {
                 $iliskiler[] = 'yetkinlikler';
             }
+            if (Schema::hasTable('toolbox_katilimcilari') && Schema::hasTable('toolbox_oturumlari')) {
+                $iliskiler[] = 'toolboxKatilimlari.oturum';
+            }
             $this->record->load($iliskiler);
         }
     }
@@ -83,6 +86,23 @@ class ViewCalisan extends ViewRecord
         $calisan = $this->getRecord();
 
         return YetkinlikMatrisiPage::getUrl(['firma' => $calisan->firma_id]);
+    }
+
+    /** @return \Illuminate\Support\Collection<int, \App\Models\ToolboxKatilimci> */
+    public function getSonToolboxKatilimlariProperty(): \Illuminate\Support\Collection
+    {
+        /** @var Calisan $calisan */
+        $calisan = $this->getRecord();
+
+        if (! Schema::hasTable('toolbox_katilimcilari') || ! Schema::hasTable('toolbox_oturumlari')) {
+            return collect();
+        }
+
+        return $calisan->toolboxKatilimlari
+            ->filter(fn ($k) => $k->katildi && $k->oturum !== null)
+            ->sortByDesc(fn ($k) => $k->oturum->tarih?->timestamp ?? 0)
+            ->take(10)
+            ->values();
     }
 
     protected function getHeaderActions(): array

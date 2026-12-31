@@ -70,7 +70,7 @@ class StorageErisimDenetleyici
             return $erisimliFirmalar->contains((int) $m[1]);
         }
 
-        if (preg_match('#^(arsiv|sds|taseron|pkd|periyodik-kontrol|teblig-ekleri|onayli-defter|yetkinlik-belgeleri)/(\d+)/#', $temizYol, $m)) {
+        if (preg_match('#^(arsiv|sds|taseron|pkd|periyodik-kontrol|teblig-ekleri|onayli-defter|yetkinlik-belgeleri|toolbox-fotograflari)/(\d+)/#', $temizYol, $m)) {
             $klasor = $m[1];
             $firmaId = (int) $m[2];
 
