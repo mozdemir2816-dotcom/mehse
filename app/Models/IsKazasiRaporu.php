@@ -52,6 +52,11 @@ class IsKazasiRaporu extends Model
         return $this->belongsTo(Calisan::class);
     }
 
+    public function kazaMaliyetleri(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(KazaMaliyeti::class, 'is_kazasi_raporu_id');
+    }
+
     public function kazaTuruEtiketi(): string
     {
         return config('isg.is_kazasi.kaza_turleri.'.$this->kaza_turu, $this->kaza_turu ?? '—');

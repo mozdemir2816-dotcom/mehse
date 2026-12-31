@@ -94,7 +94,7 @@ class KullaniciYonetimi extends Page
                 'egitim-paketi-resource', 'uzaktan-egitim-firma-ayarlari', 'uzaktan-egitim-atama', 'uzaktan-egitim-takip',
                 'uzaktan-egitim-yil-basi', 'uzaktan-egitim-sorulari', 'soru-bankasi', 'egitim-sorulari',
                 'toolbox-konusmalari', 'ise-ozgu-egitim-konulari', 'yillik-planlar',
-                'olay-kayitlari', 'is-kazasi-raporu', 'kaza-istatistikleri', 'olay-komuta360',
+                'olay-kayitlari', 'is-kazasi-raporu', 'kaza-istatistikleri', 'kaza-maliyeti', 'olay-komuta360',
                 'acil-durum-plani', 'acil-durum-krokisi', 'acil-durum-ekipleri', 'yangin-guvenligi', 'tatbikat-tutanagi', 'tabela-tasarimi',
                 'kurul-toplantisi', 'firma-resource', 'calisan-resource', 'isg-profesyoneli-resource',
                 'taseron-yonetimi', 'ziyaretci-yonetimi', 'yoklama-puantaj', 'isg-katip-sozlesmeleri', 'isg-katip-robot',

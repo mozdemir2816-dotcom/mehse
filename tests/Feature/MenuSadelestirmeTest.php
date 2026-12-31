@@ -90,7 +90,7 @@ class MenuSadelestirmeTest extends TestCase
 
         // Yeni sadeleştirilmiş aile sekmeleri (olay, kurul, teblig, defter, belge, arsiv)
         $this->assertSame(
-            ['Olay & Ramak Kala Arşivi', 'Kaza İnceleme Raporu', 'Kaza İstatistikleri', 'Olay Komuta 360°'],
+            ['Olay & Ramak Kala Arşivi', 'Kaza İnceleme Raporu', 'Kaza İstatistikleri', 'Kaza Maliyeti (Buzdağı)', 'Olay Komuta 360°'],
             array_column(SayfaAileleri::sekmeler([Pages\OlayKayitlari::class]), 'etiket'),
         );
         $this->assertSame(

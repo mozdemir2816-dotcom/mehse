@@ -108,6 +108,7 @@ class SayfaAileleri
                 [Pages\OlayKayitlari::class, 'Olay & Ramak Kala Arşivi'],
                 [Pages\IsKazasiRaporu::class, 'Kaza İnceleme Raporu'],
                 [Pages\KazaIstatistikleri::class, 'Kaza İstatistikleri'],
+                [Pages\KazaMaliyeti::class, 'Kaza Maliyeti (Buzdağı)'],
                 [Pages\OlayKomuta360::class, 'Olay Komuta 360°'],
             ],
             // 1. Firma ve Yasal Kimlik — Kurul, Temsilci & Atamalar
