@@ -6,9 +6,11 @@ use App\Filament\Pages\DofOlustur;
 use App\Filament\Pages\KkdTakip;
 use App\Filament\Pages\MuayeneFormu;
 use App\Filament\Pages\PeriyodikKontrol;
+use App\Filament\Pages\YetkinlikMatrisi;
 use App\Filament\Resources\Calisans\CalisanResource;
 use App\Filament\Resources\YasalEvraks\YasalEvrakResource;
 use App\Models\Calisan;
+use App\Models\CalisanYetkinlik;
 use App\Models\Firma;
 use App\Models\IsEkipmani;
 use App\Models\IsyeriHesabi;
@@ -38,6 +40,7 @@ class YapilacakIslerServisi
 {
     public const KATEGORILER = [
         'egitim' => 'Eğitim',
+        'yetkinlik' => 'Yetkinlik',
         'muayene' => 'Muayene',
         'kkd' => 'KKD',
         'ekipman' => 'Ekipman',
@@ -308,6 +311,42 @@ class YapilacakIslerServisi
                     sonTarih: $evrak->bitis_tarihi->copy()->startOfDay(),
                     kalanGun: $kalan,
                     url: $isverenMi ? null : static::sayfaUrl(fn () => YasalEvrakResource::getUrl('edit', ['record' => $evrak->id])),
+                ));
+            }
+        }
+
+        // 7) Personel İSG Yetkinlikleri & Sertifikaları (zorunlu olup süresi geçmiş veya ≤30 gün kalmış; temel eğitim/muayene/KKD ile mükerrer olmaz)
+        if (in_array('yetkinlik', $aktifKategoriler, true) && Schema::hasTable('calisan_yetkinlikleri')) {
+            $yetkEsik = $bugun->copy()->addDays(self::ESIK_GUN)->toDateString();
+            $yetkinlikler = CalisanYetkinlik::query()
+                ->whereIn('firma_id', $firmaIdleri)
+                ->where('zorunlu_mu', true)
+                ->whereNotIn('yetkinlik_kodu', ['temel_isg', 'saglik_muayene', 'kkd_kullanim'])
+                ->whereNotNull('gecerlilik_bitis')
+                ->whereDate('gecerlilik_bitis', '<=', $yetkEsik)
+                ->whereHas('calisan', fn ($q) => $q->where('aktif', true))
+                ->with('calisan:id,ad_soyad,gorev')
+                ->get(['id', 'firma_id', 'calisan_id', 'yetkinlik_kodu', 'gecerlilik_bitis', 'belge_no']);
+
+            foreach ($yetkinlikler as $yk) {
+                $firma = $firmaMap->get($yk->firma_id);
+                if (! $firma || ! $yk->gecerlilik_bitis) {
+                    continue;
+                }
+                $bitis = $yk->gecerlilik_bitis->copy()->startOfDay();
+                $kalan = (int) $bugun->diffInDays($bitis, false);
+                $yetkAdi = YetkinlikMatrisiMotoru::YETKINLIKLER[$yk->yetkinlik_kodu]['ad'] ?? $yk->yetkinlik_kodu;
+                $ad = $yk->calisan?->ad_soyad ?: 'Çalışan';
+
+                $kalemler->push(static::kalemOlustur(
+                    id: 'yetkinlik-'.$yk->id,
+                    firma: $firma,
+                    kategori: 'yetkinlik',
+                    baslik: $ad.' — '.$yetkAdi,
+                    altBilgi: ($yk->calisan?->gorev ? $yk->calisan->gorev.' · ' : '').($yk->belge_no ? 'Belge No: '.$yk->belge_no : 'Yetkinlik Matrisi'),
+                    sonTarih: $bitis,
+                    kalanGun: $kalan,
+                    url: $isverenMi ? null : static::sayfaUrl(fn () => YetkinlikMatrisi::getUrl(['firma' => $firma->id])),
                 ));
             }
         }

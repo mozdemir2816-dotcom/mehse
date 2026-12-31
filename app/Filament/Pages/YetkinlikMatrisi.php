@@ -16,6 +16,7 @@ use Filament\Pages\Page;
 use Illuminate\Support\Facades\Schema;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Url;
+use Livewire\WithFileUploads;
 use UnitEnum;
 
 /**
@@ -26,6 +27,7 @@ use UnitEnum;
 class YetkinlikMatrisi extends Page
 {
     use SinirliErisim;
+    use WithFileUploads;
 
     protected string $view = 'filament.pages.yetkinlik-matrisi';
 
@@ -52,6 +54,10 @@ class YetkinlikMatrisi extends Page
 
     public string $arama = '';
 
+    public string $gorevFiltre = 'tumu';
+
+    public string $yetkinlikFiltre = 'tumu';
+
     public string $durumFiltre = 'tumu';
 
     // --- 16 Hazır Rol Şablonu Atama ---
@@ -76,6 +82,10 @@ class YetkinlikMatrisi extends Page
 
     public ?string $duzenleNot = null;
 
+    public $duzenleDosya = null;
+
+    public ?string $duzenleMevcutDosya = null;
+
     public function mount(): void
     {
         if (! $this->firmaId && ($firmaId = KomutaFirma::baslangic($this->firmalar))) {
@@ -88,7 +98,9 @@ class YetkinlikMatrisi extends Page
         KomutaFirma::sec($this->firmaId);
         $this->hucreKapat();
         $this->rolCalisanId = null;
-        unset($this->firma, $this->matris, $this->filtrelenmisSatirlar);
+        $this->gorevFiltre = 'tumu';
+        $this->yetkinlikFiltre = 'tumu';
+        unset($this->firma, $this->matris, $this->filtrelenmisSatirlar, $this->gorevSecenekleri, $this->gorunenYetkinlikler);
     }
 
     #[Computed]
@@ -112,24 +124,57 @@ class YetkinlikMatrisi extends Page
         return $this->firma ? YetkinlikMatrisiMotoru::matris($this->firma) : null;
     }
 
+    /** @return array<int, string> */
+    #[Computed]
+    public function gorevSecenekleri(): array
+    {
+        return collect($this->matris['satirlar'] ?? [])
+            ->pluck('gorev')
+            ->filter(fn ($g) => is_string($g) && trim($g) !== '' && trim($g) !== '—')
+            ->unique()
+            ->sort()
+            ->values()
+            ->all();
+    }
+
+    /** @return array<string, array<string, mixed>> */
+    #[Computed]
+    public function gorunenYetkinlikler(): array
+    {
+        if ($this->yetkinlikFiltre !== 'tumu' && array_key_exists($this->yetkinlikFiltre, YetkinlikMatrisiMotoru::YETKINLIKLER)) {
+            return [$this->yetkinlikFiltre => YetkinlikMatrisiMotoru::YETKINLIKLER[$this->yetkinlikFiltre]];
+        }
+
+        return YetkinlikMatrisiMotoru::YETKINLIKLER;
+    }
+
     /** @return array<int, array<string, mixed>> */
     #[Computed]
     public function filtrelenmisSatirlar(): array
     {
         $satirlar = $this->matris['satirlar'] ?? [];
         $aranan = mb_strtolower(trim($this->arama), 'UTF-8');
+        $odakKod = $this->yetkinlikFiltre !== 'tumu' && array_key_exists($this->yetkinlikFiltre, YetkinlikMatrisiMotoru::YETKINLIKLER)
+            ? $this->yetkinlikFiltre
+            : null;
 
-        return array_values(array_filter($satirlar, function (array $s) use ($aranan): bool {
+        return array_values(array_filter($satirlar, function (array $s) use ($aranan, $odakKod): bool {
             if ($aranan !== '' && ! str_contains(mb_strtolower($s['ad_soyad'].' '.$s['gorev'], 'UTF-8'), $aranan)) {
                 return false;
             }
 
+            if ($this->gorevFiltre !== 'tumu' && ($s['gorev'] ?? '') !== $this->gorevFiltre) {
+                return false;
+            }
+
+            $hucreler = $odakKod ? [$s['hucreler'][$odakKod]] : $s['hucreler'];
+
             if ($this->durumFiltre === 'eksik_gecmis') {
-                return collect($s['hucreler'])->contains(fn (array $h) => in_array($h['durum'], ['eksik', 'dolmus'], true));
+                return collect($hucreler)->contains(fn (array $h) => in_array($h['durum'], ['eksik', 'dolmus'], true));
             }
 
             if ($this->durumFiltre === 'yaklasan') {
-                return collect($s['hucreler'])->contains(fn (array $h) => $h['durum'] === 'yaklasan');
+                return collect($hucreler)->contains(fn (array $h) => $h['durum'] === 'yaklasan');
             }
 
             return true;
@@ -190,6 +235,8 @@ class YetkinlikMatrisi extends Page
         $this->duzenleBelgeNo = $h['belge_no'];
         $this->duzenleKurum = $h['kurum'];
         $this->duzenleNot = $h['not'];
+        $this->duzenleMevcutDosya = $h['dosya_yolu'] ?? null;
+        $this->duzenleDosya = null;
     }
 
     public function hucreKapat(): void
@@ -197,6 +244,7 @@ class YetkinlikMatrisi extends Page
         $this->reset(
             'duzenleCalisanId', 'duzenleKod', 'duzenleZorunlu',
             'duzenleTamamlanma', 'duzenleBitis', 'duzenleBelgeNo', 'duzenleKurum', 'duzenleNot',
+            'duzenleDosya', 'duzenleMevcutDosya',
         );
     }
 
@@ -210,17 +258,26 @@ class YetkinlikMatrisi extends Page
             ->where('firma_id', $this->firma->id)
             ->findOrFail($this->duzenleCalisanId);
 
+        $veri = [
+            'firma_id' => $this->firma->id,
+            'zorunlu_mu' => $this->duzenleZorunlu,
+            'tamamlanma_tarihi' => $this->duzenleTamamlanma ?: null,
+            'gecerlilik_bitis' => $this->duzenleBitis ?: null,
+            'belge_no' => trim((string) $this->duzenleBelgeNo) ?: null,
+            'kurum' => trim((string) $this->duzenleKurum) ?: null,
+            'not' => trim((string) $this->duzenleNot) ?: null,
+        ];
+
+        if ($this->duzenleDosya && Schema::hasColumn('calisan_yetkinlikleri', 'dosya_yolu')) {
+            $this->validate([
+                'duzenleDosya' => ['file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:5120'],
+            ]);
+            $veri['dosya_yolu'] = $this->duzenleDosya->store('yetkinlik-belgeleri/'.$this->firma->id, 'public');
+        }
+
         CalisanYetkinlik::updateOrCreate(
             ['calisan_id' => $calisan->id, 'yetkinlik_kodu' => $this->duzenleKod],
-            [
-                'firma_id' => $this->firma->id,
-                'zorunlu_mu' => $this->duzenleZorunlu,
-                'tamamlanma_tarihi' => $this->duzenleTamamlanma ?: null,
-                'gecerlilik_bitis' => $this->duzenleBitis ?: null,
-                'belge_no' => trim((string) $this->duzenleBelgeNo) ?: null,
-                'kurum' => trim((string) $this->duzenleKurum) ?: null,
-                'not' => trim((string) $this->duzenleNot) ?: null,
-            ],
+            $veri,
         );
 
         $this->hucreKapat();

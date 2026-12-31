@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Filament\Pages\YetkinlikMatrisi;
+use App\Filament\Resources\Calisans\Pages\ViewCalisan;
 use App\Models\AcilEkip;
 use App\Models\AcilEkipUyesi;
 use App\Models\Calisan;
@@ -11,9 +12,12 @@ use App\Models\EgitimKaydi;
 use App\Models\Firma;
 use App\Models\MuayeneFormu;
 use App\Models\User;
+use App\Support\YapilacakIslerServisi;
 use App\Support\YetkinlikMatrisiMotoru;
 use App\Support\YetkinlikMatrisiUretici;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Tests\TestCase;
@@ -182,5 +186,104 @@ class YetkinlikMatrisiTest extends TestCase
         $this->artisan('kurulum:yetkinlik-matrisi')
             ->expectsOutputToContain('KURULUM_TAMAM')
             ->assertSuccessful();
+    }
+
+    public function test_trafik_isigi_durumlari_hizli_guncelleme_dosya_yukleme_ve_filtreler(): void
+    {
+        Storage::fake('public');
+
+        $c1 = Calisan::factory()->for($this->firma)->create(['ad_soyad' => 'Ahmet Kaynak', 'gorev' => 'Kaynakçı', 'aktif' => true]);
+        $c2 = Calisan::factory()->for($this->firma)->create(['ad_soyad' => 'Mehmet Ofis', 'gorev' => 'Muhasebe', 'aktif' => true]);
+
+        // 4 farklı durum: dolmus, yaklasan, eksik, gecerli
+        CalisanYetkinlik::create([
+            'firma_id' => $this->firma->id,
+            'calisan_id' => $c1->id,
+            'yetkinlik_kodu' => 'yuksekte_calisma',
+            'zorunlu_mu' => true,
+            'tamamlanma_tarihi' => now()->subYears(2)->toDateString(),
+            'gecerlilik_bitis' => now()->subDays(10)->toDateString(),
+        ]);
+        CalisanYetkinlik::create([
+            'firma_id' => $this->firma->id,
+            'calisan_id' => $c1->id,
+            'yetkinlik_kodu' => 'kapali_alan',
+            'zorunlu_mu' => true,
+            'tamamlanma_tarihi' => now()->subMonths(11)->toDateString(),
+            'gecerlilik_bitis' => now()->addDays(12)->toDateString(),
+        ]);
+        CalisanYetkinlik::create([
+            'firma_id' => $this->firma->id,
+            'calisan_id' => $c1->id,
+            'yetkinlik_kodu' => 'loto_eked',
+            'zorunlu_mu' => true,
+        ]);
+
+        $matris = YetkinlikMatrisiMotoru::matris($this->firma);
+        $satir1 = collect($matris['satirlar'])->firstWhere('calisan_id', $c1->id);
+        $this->assertSame('dolmus', $satir1['hucreler']['yuksekte_calisma']['durum']);
+        $this->assertSame('yaklasan', $satir1['hucreler']['kapali_alan']['durum']);
+        $this->assertSame('eksik', $satir1['hucreler']['loto_eked']['durum']);
+
+        // Görev ve yetkinlik filtresi + hızlı hücre güncellemesi (süresi dolmuşu yeşile çevir + PDF ekle)
+        $dosya = UploadedFile::fake()->create('yuksekte-sertifika.pdf', 120, 'application/pdf');
+        $lw = Livewire::test(YetkinlikMatrisi::class)
+            ->set('firmaId', $this->firma->id)
+            ->set('gorevFiltre', 'Kaynakçı');
+
+        $this->assertCount(1, $lw->instance()->filtrelenmisSatirlar);
+        $this->assertSame('Ahmet Kaynak', $lw->instance()->filtrelenmisSatirlar[0]['ad_soyad']);
+
+        $lw->set('yetkinlikFiltre', 'yuksekte_calisma');
+        $this->assertSame(['yuksekte_calisma'], array_keys($lw->instance()->gorunenYetkinlikler));
+
+        $lw->call('hucreAc', $c1->id, 'yuksekte_calisma')
+            ->set('duzenleTamamlanma', now()->toDateString())
+            ->set('duzenleBitis', now()->addYear()->toDateString())
+            ->set('duzenleBelgeNo', 'YUK-2026-99')
+            ->set('duzenleDosya', $dosya)
+            ->call('hucreKaydet');
+
+        $guncel = YetkinlikMatrisiMotoru::matris($this->firma);
+        $satir1Guncel = collect($guncel['satirlar'])->firstWhere('calisan_id', $c1->id);
+        $this->assertSame('gecerli', $satir1Guncel['hucreler']['yuksekte_calisma']['durum']);
+        $this->assertSame('YUK-2026-99', $satir1Guncel['hucreler']['yuksekte_calisma']['belge_no']);
+        $this->assertNotEmpty($satir1Guncel['hucreler']['yuksekte_calisma']['dosya_yolu']);
+        Storage::disk('public')->assertExists($satir1Guncel['hucreler']['yuksekte_calisma']['dosya_yolu']);
+    }
+
+    public function test_calisan_360_karti_yapilacak_isler_entegrasyonu_ve_rol_izolasyonu(): void
+    {
+        $calisan = Calisan::factory()->for($this->firma)->create(['ad_soyad' => 'Kemal Bakımcı', 'gorev' => 'Bakım Teknisyeni', 'aktif' => true]);
+
+        CalisanYetkinlik::create([
+            'firma_id' => $this->firma->id,
+            'calisan_id' => $calisan->id,
+            'yetkinlik_kodu' => 'loto_eked',
+            'zorunlu_mu' => true,
+            'tamamlanma_tarihi' => now()->subYears(2)->toDateString(),
+            'gecerlilik_bitis' => now()->addDays(10)->toDateString(),
+            'belge_no' => 'LOTO-360-01',
+        ]);
+
+        // 1) Çalışan 360° Kartında özel yetkinlik ve belge no görünmeli
+        Livewire::test(ViewCalisan::class, ['record' => $calisan->getRouteKey()])
+            ->assertOk()
+            ->assertSee('Yetkinlik Matrisi')
+            ->assertSee('Enerji İzolasyonu (LOTO / EKED)')
+            ->assertSee('LOTO-360-01');
+
+        // 2) Yapılacak İşler kuyruğunda 'yetkinlik' kategorisinde yer almalı
+        $kuyruk = YapilacakIslerServisi::kuyruk($this->sahip);
+        $yetkKalem = $kuyruk->firstWhere('kategori', 'yetkinlik');
+        $this->assertNotNull($yetkKalem);
+        $this->assertStringContainsString('Kemal Bakımcı', $yetkKalem['baslik']);
+        $this->assertStringContainsString('LOTO', $yetkKalem['baslik']);
+
+        // 3) Başka uzmanın firması matriste görünmez
+        $baskaUzman = User::factory()->create(['rol' => 'sahip', 'aktif' => true]);
+        $baskaFirma = Firma::factory()->for($baskaUzman)->create(['unvan' => 'Başka Firma Ltd.', 'aktif' => true]);
+        $matrisTest = Livewire::test(YetkinlikMatrisi::class);
+        $this->assertArrayNotHasKey($baskaFirma->id, $matrisTest->instance()->firmalar);
     }
 }

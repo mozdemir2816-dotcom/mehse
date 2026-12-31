@@ -3,14 +3,17 @@
 namespace App\Filament\Resources\Calisans\Pages;
 
 use App\Filament\Pages\MuayeneFormu as MuayeneFormuPage;
+use App\Filament\Pages\YetkinlikMatrisi as YetkinlikMatrisiPage;
 use App\Filament\Resources\Calisans\CalisanResource;
 use App\Models\Calisan;
 use App\Support\CalisanOzlukZipUretici;
 use App\Support\IsIzinUygunlukKontrol;
+use App\Support\YetkinlikMatrisiMotoru;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
 use Filament\Resources\Pages\ViewRecord;
 use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * Çalışan 360° Özlük Kartı — Temel İSG Eğitimi, Periyodik Sağlık Muayenesi,
@@ -28,14 +31,18 @@ class ViewCalisan extends ViewRecord
         $this->authorizeAccess();
 
         if ($this->record instanceof Calisan) {
-            $this->record->load([
+            $iliskiler = [
                 'firma:id,unvan,tehlike_sinifi',
                 'egitimKayitlari',
                 'muayeneFormlari',
                 'kkdZimmetleri',
                 'acilEkipUyelikleri.ekip',
                 'kurulUyelikleri',
-            ]);
+            ];
+            if (Schema::hasTable('calisan_yetkinlikleri')) {
+                $iliskiler[] = 'yetkinlikler';
+            }
+            $this->record->load($iliskiler);
         }
     }
 
@@ -59,6 +66,23 @@ class ViewCalisan extends ViewRecord
         $calisan = $this->getRecord();
 
         return IsIzinUygunlukKontrol::calisan360Ozeti($calisan);
+    }
+
+    /** @return array<int, array<string, mixed>> */
+    public function getYetkinlikOzetiProperty(): array
+    {
+        /** @var Calisan $calisan */
+        $calisan = $this->getRecord();
+
+        return YetkinlikMatrisiMotoru::calisanYetkinlikOzeti($calisan);
+    }
+
+    public function yetkinlikMatrisiUrl(): string
+    {
+        /** @var Calisan $calisan */
+        $calisan = $this->getRecord();
+
+        return YetkinlikMatrisiPage::getUrl(['firma' => $calisan->firma_id]);
     }
 
     protected function getHeaderActions(): array

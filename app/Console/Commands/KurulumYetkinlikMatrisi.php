@@ -29,6 +29,7 @@ class KurulumYetkinlikMatrisi extends Command
                 $table->date('gecerlilik_bitis')->nullable();
                 $table->string('belge_no', 100)->nullable();
                 $table->string('kurum', 150)->nullable();
+                $table->string('dosya_yolu', 255)->nullable();
                 $table->string('not', 255)->nullable();
                 $table->timestamps();
 
@@ -37,6 +38,12 @@ class KurulumYetkinlikMatrisi extends Command
             });
             $this->info('calisan_yetkinlikleri tablosu oluşturuldu.');
         } else {
+            if (! Schema::hasColumn('calisan_yetkinlikleri', 'dosya_yolu')) {
+                Schema::table('calisan_yetkinlikleri', function (Blueprint $table) {
+                    $table->string('dosya_yolu', 255)->nullable()->after('kurum');
+                });
+                $this->info('calisan_yetkinlikleri.dosya_yolu sütunu eklendi.');
+            }
             $this->info('calisan_yetkinlikleri tablosu zaten mevcut.');
         }
 

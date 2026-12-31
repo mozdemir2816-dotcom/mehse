@@ -129,6 +129,13 @@
                     <div><label style="font-size:.74rem;font-weight:600">Belge / Sertifika No</label><input type="text" wire:model="duzenleBelgeNo" style="{{ $girdi }}"></div>
                     <div><label style="font-size:.74rem;font-weight:600">Kurum / Eğitmen</label><input type="text" wire:model="duzenleKurum" style="{{ $girdi }}"></div>
                     <div><label style="font-size:.74rem;font-weight:600">Not</label><input type="text" wire:model="duzenleNot" style="{{ $girdi }}"></div>
+                    <div>
+                        <label style="font-size:.74rem;font-weight:600">Sertifika / Belge (PDF / Görsel)</label>
+                        <input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" wire:model="duzenleDosya" style="{{ $girdi }}">
+                        @if ($duzenleMevcutDosya)
+                            <a href="{{ url('/storage/'.$duzenleMevcutDosya) }}" target="_blank" style="display:inline-block;margin-top:.2rem;font-size:.72rem;font-weight:600;color:#2563eb;text-decoration:underline">📎 Yüklü belgeyi aç</a>
+                        @endif
+                    </div>
                 </div>
                 <div style="display:flex;gap:.5rem;justify-content:flex-end;margin-top:.75rem">
                     <x-filament::button size="sm" color="gray" outlined wire:click="hucreKapat">Vazgeç</x-filament::button>
@@ -149,8 +156,20 @@
             </div>
 
             @if ($sekme === 'matris')
-                <div style="display:flex;gap:.5rem;flex-wrap:wrap">
-                    <input type="text" wire:model.live.debounce.250ms="arama" placeholder="Çalışan veya görev ara..." style="{{ $girdi }};width:200px">
+                <div style="display:flex;gap:.45rem;flex-wrap:wrap">
+                    <input type="text" wire:model.live.debounce.250ms="arama" placeholder="Çalışan veya görev ara..." style="{{ $girdi }};width:180px">
+                    <select wire:model.live="gorevFiltre" style="{{ $girdi }};width:165px">
+                        <option value="tumu">Tüm Görevler</option>
+                        @foreach ($this->gorevSecenekleri as $gAd)
+                            <option value="{{ $gAd }}">{{ $gAd }}</option>
+                        @endforeach
+                    </select>
+                    <select wire:model.live="yetkinlikFiltre" style="{{ $girdi }};width:185px">
+                        <option value="tumu">Tüm Yetkinlikler (18)</option>
+                        @foreach ($yetkinlikler as $yKod => $meta)
+                            <option value="{{ $yKod }}">{{ $meta['ad'] }}</option>
+                        @endforeach
+                    </select>
                     <select wire:model.live="durumFiltre" style="{{ $girdi }};width:185px">
                         <option value="tumu">Tüm Çalışanlar</option>
                         <option value="eksik_gecmis">Eksik / Süresi Dolmuş Olanlar</option>
@@ -161,17 +180,18 @@
         </div>
 
         @if ($sekme === 'matris')
+            @php $gorunenYetkinlikler = $this->gorunenYetkinlikler; @endphp
             <x-filament::section>
                 @if (empty($this->filtrelenmisSatirlar))
                     <p style="font-size:.84rem;color:rgb(107 114 128)">Bu filtreye uyan aktif çalışan bulunmuyor.</p>
                 @else
                     <div style="overflow-x:auto">
-                        <table style="width:100%;border-collapse:collapse;font-size:.73rem;min-width:1280px">
+                        <table style="width:100%;border-collapse:collapse;font-size:.73rem;min-width:{{ count($gorunenYetkinlikler) > 3 ? '1280px' : '540px' }}">
                             <thead>
                                 <tr style="background:rgb(107 114 128 / .09)">
                                     <th style="text-align:left;padding:.45rem;position:sticky;left:0;background:var(--mt-kart, #fff);z-index:2;min-width:165px">Çalışan</th>
                                     <th style="padding:.45rem;text-align:center">Uyum</th>
-                                    @foreach ($yetkinlikler as $yKod => $meta)
+                                    @foreach ($gorunenYetkinlikler as $yKod => $meta)
                                         <th style="padding:.35rem .25rem;text-align:center;min-width:68px" title="{{ $meta['ad'] }} — {{ $meta['dayanak'] }}">
                                             {{ $meta['kisa'] }}
                                         </th>
@@ -188,16 +208,26 @@
                                         <td style="padding:.35rem;text-align:center;font-weight:800;color:{{ $satir['uyum_yuzde'] >= 80 ? '#047857' : ($satir['uyum_yuzde'] >= 50 ? '#b45309' : '#dc2626') }}">
                                             %{{ $satir['uyum_yuzde'] }}
                                         </td>
-                                        @foreach (array_keys($yetkinlikler) as $yKod)
-                                            @php $h = $satir['hucreler'][$yKod]; @endphp
+                                        @foreach (array_keys($gorunenYetkinlikler) as $yKod)
+                                            @php
+                                                $h = $satir['hucreler'][$yKod];
+                                                $ipucuParca = [$yetkinlikler[$yKod]['ad']];
+                                                if ($h['bitis_tarihi']) {
+                                                    $ipucuParca[] = 'Bitiş: '.$h['bitis_tarihi']->format('d.m.Y');
+                                                }
+                                                if ($h['kalan_gun'] !== null) {
+                                                    $ipucuParca[] = $h['kalan_gun'] < 0 ? (abs($h['kalan_gun']).' gün geçti') : ($h['kalan_gun'].' gün kaldı');
+                                                }
+                                                $ipucuParca[] = 'Kaynak: '.($h['kaynak'] ?: 'Yok');
+                                            @endphp
                                             <td style="padding:.25rem;text-align:center">
                                                 <button
                                                     type="button"
                                                     wire:click="hucreAc({{ $satir['calisan_id'] }}, '{{ $yKod }}')"
-                                                    title="{{ $yetkinlikler[$yKod]['ad'] }} · Kaynak: {{ $h['kaynak'] ?: 'Yok' }}"
+                                                    title="{{ implode(' · ', $ipucuParca) }}"
                                                     style="width:100%;padding:.22rem .25rem;border-radius:.35rem;font-size:.68rem;font-weight:700;cursor:pointer;white-space:nowrap;{{ $hucreStil($h['durum']) }}"
                                                 >
-                                                    {{ $h['etiket'] }}
+                                                    {{ $h['etiket'] }}@if (! empty($h['dosya_yolu'])) 📎@endif
                                                 </button>
                                             </td>
                                         @endforeach

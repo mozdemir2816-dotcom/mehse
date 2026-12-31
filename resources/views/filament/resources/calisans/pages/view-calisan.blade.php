@@ -2,6 +2,7 @@
     /** @var \App\Models\Calisan $calisan */
     $calisan = $this->getRecord();
     $ozet = $this->ozet;
+    $yetkinlikler = $this->yetkinlikOzeti;
     $uygunluk = $ozet['uygunluk'];
     $egitim = $uygunluk['egitim'];
     $muayene = $uygunluk['muayene'];
@@ -202,6 +203,7 @@
         <div class="flex flex-wrap gap-2 border-b border-gray-200 pb-2 dark:border-gray-700">
             @foreach ([
                 'tumu' => 'Tümü (360°)',
+                'yetkinlik' => 'Yetkinlik Matrisi ('.count($yetkinlikler).')',
                 'egitim' => 'Temel İSG Eğitimi ('.$ozet['egitimler']->count().')',
                 'muayene' => 'Sağlık Muayenesi ('.$ozet['muayeneler']->count().')',
                 'kkd' => 'KKD Zimmetleri ('.$ozet['kkdler']->count().')',
@@ -218,6 +220,59 @@
                     {{ $etiket }}
                 </button>
             @endforeach
+        </div>
+
+        {{-- 3b. Bölüm Yetkinlik Matrisi (Çalışan Özel Yetkinlikleri & Sertifikalar) --}}
+        <div x-show="sekme === 'tumu' || sekme === 'yetkinlik'" class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-700 dark:bg-gray-900">
+            <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <h3 class="text-sm font-bold text-gray-900 dark:text-white">🧩 Yetkinlik &amp; Eğitim Matrisi Kayıtları</h3>
+                @unless ($hekim)
+                    <a href="{{ $this->yetkinlikMatrisiUrl() }}" class="inline-flex items-center rounded-lg bg-primary-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-primary-500">
+                        Matriste Yönet →
+                    </a>
+                @endunless
+            </div>
+
+            @if (empty($yetkinlikler))
+                <p class="text-xs text-gray-500 dark:text-gray-400">Bu çalışan için matriste tanımlı zorunlu yetkinlik bulunmuyor.</p>
+            @else
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-gray-200 text-xs dark:divide-gray-700">
+                        <thead class="bg-gray-50 text-left text-gray-600 dark:bg-gray-800 dark:text-gray-300">
+                            <tr>
+                                <th class="px-3 py-2 font-semibold">Yetkinlik / Eğitim</th>
+                                <th class="px-3 py-2 font-semibold">Durum</th>
+                                <th class="px-3 py-2 font-semibold">Bitiş Tarihi</th>
+                                <th class="px-3 py-2 font-semibold">Belge No / Kaynak</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
+                            @foreach ($yetkinlikler as $yk)
+                                <tr>
+                                    <td class="px-3 py-2 font-medium text-gray-900 dark:text-white">
+                                        {{ $yk['ad'] }}
+                                        @if ($yk['zorunlu'])
+                                            <span class="ml-1 text-[10px] font-semibold text-indigo-600 dark:text-indigo-400">(Zorunlu)</span>
+                                        @endif
+                                    </td>
+                                    <td class="px-3 py-2">
+                                        <span class="inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold {{ $durumSinif($yk['durum']) }}">
+                                            {{ $yk['etiket'] }}
+                                        </span>
+                                    </td>
+                                    <td class="px-3 py-2 text-gray-700 dark:text-gray-300">{{ $yk['bitis_tarihi']?->format('d.m.Y') ?? '—' }}</td>
+                                    <td class="px-3 py-2 text-gray-600 dark:text-gray-400">
+                                        {{ $yk['belge_no'] ?: ($yk['kaynak'] ?: '—') }}
+                                        @if (! empty($yk['dosya_yolu']))
+                                            <a href="{{ url('/storage/'.$yk['dosya_yolu']) }}" target="_blank" class="ml-1.5 font-semibold text-primary-600 underline">📎 Belge</a>
+                                        @endif
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @endif
         </div>
 
         {{-- 4. Bölüm A: Temel İSG Eğitimi ve Eğitim Kayıtları --}}

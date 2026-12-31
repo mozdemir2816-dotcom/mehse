@@ -499,6 +499,7 @@ class YetkinlikMatrisiMotoru
                 'kalan_gun' => null,
                 'belge_no' => $manuel?->belge_no,
                 'kurum' => $manuel?->kurum,
+                'dosya_yolu' => $manuel?->dosya_yolu,
                 'not' => $manuel?->not,
                 'kaynak' => $kaynak,
             ];
@@ -515,6 +516,7 @@ class YetkinlikMatrisiMotoru
                 'kalan_gun' => null,
                 'belge_no' => $manuel?->belge_no,
                 'kurum' => $manuel?->kurum,
+                'dosya_yolu' => $manuel?->dosya_yolu,
                 'not' => $manuel?->not,
                 'kaynak' => $kaynak,
             ];
@@ -544,9 +546,46 @@ class YetkinlikMatrisiMotoru
             'kalan_gun' => $kalan,
             'belge_no' => $manuel?->belge_no,
             'kurum' => $manuel?->kurum,
+            'dosya_yolu' => $manuel?->dosya_yolu,
             'not' => $manuel?->not,
             'kaynak' => $kaynak,
         ];
+    }
+
+    /**
+     * Çalışan 360° Özlük Kartı (ViewCalisan) için tek çalışanın zorunlu veya kayıtlı yetkinlik listesini üretir (KVKK-güvenli).
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public static function calisanYetkinlikOzeti(Calisan $calisan, ?Carbon $referans = null): array
+    {
+        $bugun = ($referans ?? Carbon::today())->copy()->startOfDay();
+        $sinif = $calisan->firma?->tehlike_sinifi ?: 'tehlikeli';
+        $uygunluk = IsIzinUygunlukKontrol::calisanDurumu($calisan, $sinif, $bugun);
+
+        $manuelMap = Schema::hasTable('calisan_yetkinlikleri')
+            ? ($calisan->relationLoaded('yetkinlikler')
+                ? $calisan->yetkinlikler->keyBy('yetkinlik_kodu')
+                : CalisanYetkinlik::query()->where('calisan_id', $calisan->id)->get()->keyBy('yetkinlik_kodu'))
+            : collect();
+
+        $liste = [];
+        foreach (self::YETKINLIKLER as $kod => $meta) {
+            /** @var CalisanYetkinlik|null $manuel */
+            $manuel = $manuelMap->get($kod);
+            $h = static::hucreHesapla($calisan, $kod, $meta, $manuel, $uygunluk, $sinif, $bugun);
+            if (! $h['zorunlu'] && $h['durum'] === 'muaf') {
+                continue;
+            }
+            $liste[] = [
+                ...$h,
+                'ad' => $meta['ad'],
+                'kisa' => $meta['kisa'],
+                'dayanak' => $meta['dayanak'],
+            ];
+        }
+
+        return $liste;
     }
 
     /** @return array{0: ?Carbon, 1: ?Carbon, 2: ?string, 3: bool} */

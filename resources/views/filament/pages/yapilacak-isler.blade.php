@@ -11,6 +11,7 @@
 
     $kategoriSinif = fn (string $kat): string => match ($kat) {
         'egitim' => 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300',
+        'yetkinlik' => 'bg-teal-50 text-teal-700 dark:bg-teal-950/50 dark:text-teal-300',
         'muayene' => 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300',
         'kkd' => 'bg-purple-50 text-purple-700 dark:bg-purple-950/50 dark:text-purple-300',
         'ekipman' => 'bg-cyan-50 text-cyan-700 dark:bg-cyan-950/50 dark:text-cyan-300',
