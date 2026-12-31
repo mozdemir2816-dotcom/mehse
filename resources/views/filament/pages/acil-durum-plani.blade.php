@@ -377,6 +377,10 @@
                                     @endforeach
                                 </select>
                             </div>
+                            <label style="display:flex;gap:.45rem;align-items:flex-start;font-size:.77rem;font-weight:600;padding:.45rem .55rem;border-radius:.45rem;border:1px solid rgb(107 114 128 / .25)">
+                                <input type="checkbox" wire:model.live="uygulama.santiye_pano_dinamik" style="margin-top:.12rem">
+                                <span>Değişken geçici şantiye elektrik panosu <span class="mehse-soluk-metin" style="font-weight:400">(Bölüm 5.2'ye güncel konum EK-7 krokisinde işaretlidir notunu otomatik ekler)</span></span>
+                            </label>
                             <div>
                                 <div style="display:flex;justify-content:space-between;align-items:center">
                                     <label style="{{ $lb }}">Enerji / Geçici Şantiye Panosu Notu</label>
@@ -411,17 +415,26 @@
                                 <input type="text" wire:model="uygulama.ek5_hekim_ad" placeholder="Dr. Ad Soyad (EK-5'te görünür)" style="{{ $alan }}">
                             </div>
                         @else
-                            @php $oedZorunlu = \App\Support\TatbikatPeriyodu::oedZorunluMu($this->firma); @endphp
+                            @php
+                                $oedZorunlu = \App\Support\TatbikatPeriyodu::oedZorunluMu($this->firma);
+                                $oedYururluk = \App\Support\TatbikatPeriyodu::oedYururlukTarihi($this->firma);
+                            @endphp
                             <div style="border:1px solid {{ $oedZorunlu ? 'rgb(220 38 38 / .35)' : 'rgb(107 114 128 / .25)' }};border-radius:.5rem;padding:.55rem;background:{{ $oedZorunlu ? 'rgb(254 242 242 / .55)' : 'rgb(107 114 128 / .04)' }}">
                                 <div style="font-size:.76rem;font-weight:700;color:{{ $oedZorunlu ? '#991b1b' : '#475569' }}">
                                     OED (Otomatik Eksternal Defibrilatör — 31.12.2026 ADHY)
+                                    @if ($oedYururluk)
+                                        <span style="margin-left:.3rem;font-size:.68rem;padding:.05rem .35rem;border-radius:999px;background:#fee2e2;color:#991b1b">Yürürlük: {{ $oedYururluk }}</span>
+                                    @endif
                                 </div>
                                 @if ($oedZorunlu)
-                                    <div style="font-size:.72rem;color:#991b1b;margin:.2rem 0 .4rem">≥ 100 çalışan: OED konumu (ATEX/patlayıcı ortam dışı güvenli alan) ve bakım bilgisi zorunludur.</div>
+                                    <div style="font-size:.72rem;color:#991b1b;margin:.2rem 0 .4rem">
+                                        ≥ 100 çalışan: OED konumu (ATEX/patlayıcı ortam dışı güvenli alan) ve bakım bilgisi zorunludur.<br>
+                                        <span style="color:#7f1d1d">Kademeli yürürlük: 500+: 01.01.2027 · 200–499: 01.01.2028 · 100–199: 01.01.2029</span>
+                                    </div>
                                     <input type="text" wire:model="uygulama.oed_konum" placeholder="OED konumu (ör. Ana giriş güvenlik yanı — ATEX dışı)" style="{{ $alan }};margin-bottom:.3rem">
                                     <input type="text" wire:model="uygulama.oed_bakim_notu" placeholder="Ped/batarya SKT & bakım sorumlusu" style="{{ $alan }}">
                                 @else
-                                    <div style="font-size:.73rem;color:#475569;margin-top:.2rem">100 çalışan altı olduğu için zorunlu kapsam dışındadır (planda otomatik bilgi notu olarak yer alır).</div>
+                                    <div style="font-size:.73rem;color:#475569;margin-top:.2rem">100 çalışan altı olduğu için OED bulundurma zorunluluğu kapsam dışındadır (planda otomatik bilgi notu olarak yer alır).</div>
                                 @endif
                             </div>
                             <div>

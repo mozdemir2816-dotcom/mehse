@@ -184,17 +184,47 @@ class AcilDurumBelgeVerisi
             ? $plan->dogalgaz_durumu
             : ($u['dogalgaz_durumu'] ?? $plan->dogalgaz_durumu ?? 'mevcut');
         $dogalgazNotu = match ($dogalgazDurumu) {
-            'insaat_ilk_asama_yok' => 'Doğalgaz / LPG tesisatı inşaatın bu aşamasında (ilk aşama) bulunmamaktadır; tesisat devreye alındığında plan ve EK-7 krokisi revize edilecektir.',
-            'kullanilmamaktadir' => 'İşyerinde doğalgaz / LPG kullanılmamaktadır.',
+            'insaat_ilk_asama_yok' => 'İnşaatın mevcut aşamasında doğalgaz/LPG hattı bulunmamaktadır; tesisat devreye alındığında plan ve EK-7 krokisi revize edilecektir.',
+            'kullanilmamaktadir' => 'İşyerinde doğalgaz/LPG hattı bulunmamakta ve kullanılmamaktadır.',
             default => null,
         };
+
+        // Çelişki önleme: Doğalgaz/LPG yoksa genel şablondaki "doğalgaz/LPG vanası işaretlidir" ve "gaz kesilir"
+        // ifadeleri belge çıktısında otomatik uyarlanır (Bölüm 5.1 ↔ Bölüm 5.2 tutarlılığı).
+        if ($dogalgazDurumu !== 'mevcut') {
+            $yeniSatir = $dogalgazDurumu === 'insaat_ilk_asama_yok'
+                ? 'Elektrik ana şalteri işaretlidir; yeri ve kapatılması ekip üyelerine gösterilmiştir. İnşaatın mevcut aşamasında doğalgaz/LPG hattı bulunmamaktadır.'
+                : 'Elektrik ana şalteri işaretlidir; yeri ve kapatılması ekip üyelerine gösterilmiştir. İşyerinde doğalgaz/LPG kullanılmamaktadır.';
+
+            if (filled($u['onleyici_tedbirler'] ?? null)) {
+                $u['onleyici_tedbirler'] = str_replace(
+                    'Elektrik ana şalteri ve doğalgaz/LPG vanası işaretlidir; yeri ve kapatılması ekip üyelerine gösterilmiştir.',
+                    $yeniSatir,
+                    (string) $u['onleyici_tedbirler']
+                );
+            }
+            if (filled($u['mudahale_yontemi'] ?? null)) {
+                $u['mudahale_yontemi'] = str_replace(
+                    '; elektrik ve gaz kesilir.',
+                    '; elektrik enerjisi güvenli noktadan kesilir.',
+                    (string) $u['mudahale_yontemi']
+                );
+            }
+        }
+
+        $santiyePanoDinamik = (bool) ($u['santiye_pano_dinamik'] ?? false);
         $enerjiTipiNotu = $dolu($u['enerji_tipi_notu'] ?? null) ?? $dolu($plan->enerji_tipi_notu);
+        if ($santiyePanoDinamik && blank($enerjiTipiNotu)) {
+            $enerjiTipiNotu = AcilDurumHazirlik::ENERJI_SANTIYE_SABLONU;
+        }
         $ziyaretciPolitikasi = $dolu($u['ziyaretci_politikasi'] ?? null) ?? $dolu($plan->ziyaretci_politikasi);
         $toplanmaFazNotu = $dolu($u['toplanma_faz_notu'] ?? null) ?? $dolu($plan->toplanma_faz_notu);
         $toplanmaRevizyonTarihi = $tarih($u['toplanma_revizyon_tarihi'] ?? $plan->toplanma_revizyon_tarihi);
-        $ortakAlanKoordinasyonu = (bool) ($u['ortak_alan_koordinasyonu'] ?? false) || (bool) ($plan->ortak_alan_koordinasyonu ?? false);
+        $ortakAlanKoordinasyonu = (bool) ($u['ortak_alan_koordinasyonu'] ?? $u['ortak_alan_var_mi'] ?? false) || (bool) ($plan->ortak_alan_koordinasyonu ?? false);
         $ortakAlanNotu = $dolu($u['ortak_alan_notu'] ?? null) ?? $dolu($plan->ortak_alan_notu);
         $oedZorunlu = TatbikatPeriyodu::oedZorunluMu($firma);
+        $oedYururlukTarihi = TatbikatPeriyodu::oedYururlukTarihi($firma);
+        $oedKademeNotu = TatbikatPeriyodu::oedKademeNotu($firma);
         $oedKonum = $dolu($u['oed_konum'] ?? null) ?? $dolu($plan->oed_konum);
         $oedBakimNotu = $dolu($u['oed_bakim_notu'] ?? null);
         $ek5HekimAd = $dolu($u['ek5_hekim_ad'] ?? null);
@@ -257,10 +287,13 @@ class AcilDurumBelgeVerisi
             'son_diger_tatbikat' => $tarih($u['son_diger_tatbikat'] ?? null),
             'sonraki_diger_tatbikat' => $tarih($u['sonraki_diger_tatbikat'] ?? null),
             'oed_zorunlu' => $oedZorunlu,
+            'oed_yururluk_tarihi' => $oedYururlukTarihi,
+            'oed_kademe_notu' => $oedKademeNotu,
             'oed_konum' => $oedKonum,
             'oed_bakim_notu' => $oedBakimNotu,
             'dogalgaz_durumu' => $dogalgazDurumu,
             'dogalgaz_notu' => $dogalgazNotu,
+            'santiye_pano_dinamik' => $santiyePanoDinamik,
             'enerji_tipi_notu' => $enerjiTipiNotu,
             'ziyaretci_politikasi' => $ziyaretciPolitikasi,
             'toplanma_faz_notu' => $toplanmaFazNotu,

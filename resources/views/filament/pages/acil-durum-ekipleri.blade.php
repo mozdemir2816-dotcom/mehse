@@ -328,13 +328,18 @@
                     </thead>
                     <tbody>
                         @foreach ($this->kurtarmaAraclari as $i => $item)
-                            @php $askidaMi = ($item['kaynak'] ?? null) === 'yuksekten_dusme'; @endphp
-                            <tr @if ($askidaMi) style="background:rgb(254 243 199 / .45)" @endif>
+                            @php
+                                $askidaMi = ($item['kaynak'] ?? null) === 'yuksekten_dusme';
+                                $oedMi = ($item['kaynak'] ?? null) === 'oed_adhy2026';
+                            @endphp
+                            <tr @if ($askidaMi) style="background:rgb(254 243 199 / .45)" @elseif ($oedMi) style="background:rgb(254 226 226 / .4)" @endif>
                                 <td style="{{ $td }};font-weight:700">{{ $i + 1 }}</td>
                                 <td style="{{ $td }}">
                                     <strong>{{ $item['ekipman'] }}</strong>
                                     @if ($askidaMi)
                                         <span style="margin-left:.3rem;font-size:.68rem;font-weight:700;padding:.05rem .4rem;border-radius:9999px;color:#92400e;background:rgb(245 158 11 / .22)">Yüksekten Düşme · Otomatik</span>
+                                    @elseif ($oedMi)
+                                        <span style="margin-left:.3rem;font-size:.68rem;font-weight:700;padding:.05rem .4rem;border-radius:9999px;color:#991b1b;background:rgb(239 68 68 / .18)">≥100 Çalışan · 31.12.2026 ADHY</span>
                                     @endif
                                     <div class="mehse-soluk">{{ $item['aciklama'] }}</div>
                                 </td>

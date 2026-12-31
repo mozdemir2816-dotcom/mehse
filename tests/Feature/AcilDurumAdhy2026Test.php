@@ -65,7 +65,7 @@ class AcilDurumAdhy2026Test extends TestCase
         $this->assertStringContainsString('DİĞER ACİL DURUM TATBİKATLARI', $htmlBuyuk);
         $this->assertStringContainsString('2 Yılda Bir', $htmlBuyuk);
         $this->assertStringContainsString('Ana giriş güvenlik yanı (ATEX dışı)', $htmlBuyuk);
-        $this->assertStringContainsString('patlayıcı/parlayıcı (ATEX)', $htmlBuyuk);
+        $this->assertStringContainsString('patlayıcı/parlayıcı (ATEX/Ex)', $htmlBuyuk);
         // Bölüm 5.1 & 4.1 standart hükümleri
         $this->assertStringContainsString('her zaman kullanıma hazır, görünür, kolay ulaşılabilir, önü engellenmemiş', $htmlBuyuk);
         $this->assertStringContainsString('Sağlık ve Güvenlik İşaretleri Yönetmeliği', $htmlBuyuk);
@@ -74,7 +74,7 @@ class AcilDurumAdhy2026Test extends TestCase
         $planKucuk = AcilDurumPlani::firmaIcin($kucuk);
         $htmlKucuk = view('pdf.acil-durum-plani', ['plan' => $planKucuk->fresh('firma'), 'firma' => $kucuk])->render();
         $this->assertStringContainsString('6 Yılda Bir', $htmlKucuk);
-        $this->assertStringContainsString('100 çalışan altı olduğu için zorunlu kapsam dışındadır', $htmlKucuk);
+        $this->assertStringContainsString('100 çalışan altı olduğu için OED bulundurma zorunluluğu kapsam dışındadır', $htmlKucuk);
 
         // Word (.docx) çıktısı da yeni ADHY metinlerini içerir
         $docx = (new AcilDurumBelgeWord)->uret($planBuyuk->fresh(), resource_path('belge/acil-durum-plani-fom.docx'));
@@ -118,8 +118,9 @@ class AcilDurumAdhy2026Test extends TestCase
         $this->assertContains('asansor', $plan->uygulanmayan_senaryolar);
 
         $html = view('pdf.acil-durum-plani', ['plan' => $plan->fresh('firma'), 'firma' => $santiye])->render();
-        $this->assertStringContainsString('inşaatın bu aşamasında (ilk aşama) bulunmamaktadır', $html);
+        $this->assertStringContainsString('İnşaatın mevcut aşamasında doğalgaz/LPG hattı bulunmamaktadır', $html);
         $this->assertStringNotContainsString('Doğalgaz / LPG ana kesme vanası: Kazan dairesi girişi', $html);
+        $this->assertStringNotContainsString('doğalgaz/LPG vanası işaretlidir', $html);
         $this->assertStringContainsString(AcilDurumHazirlik::ENERJI_SANTIYE_SABLONU, $html);
         $this->assertStringContainsString('yalnızca refakatçi eşliğinde, temel KKD', $html);
         $this->assertStringContainsString('kazı / kaba / ince işler', $html);
@@ -245,5 +246,55 @@ class AcilDurumAdhy2026Test extends TestCase
         ])->render();
         $this->assertStringContainsString('Yüksekte Askıda Kalma Kurtarma Malzemeleri', $adepHtml);
         $this->assertStringContainsString('Askı Travması Basamak Kayışı (Footloop)', $adepHtml);
+    }
+
+    public function test_oed_kademeli_yururluk_santiye_dinamik_pano_ve_dogalgaz_sablon_celiski_korumasi(): void
+    {
+        // OED kademeli yürürlük takvimi: 500+ → 01.01.2027, 200-499 → 01.01.2028, 100-199 → 01.01.2029, <100 → null
+        $f550 = Firma::factory()->for($this->uzman)->create(['calisan_sayisi' => 550, 'tehlike_sinifi' => 'cok_tehlikeli', 'nace_kodu' => '41.20']);
+        $f250 = Firma::factory()->for($this->uzman)->create(['calisan_sayisi' => 250, 'tehlike_sinifi' => 'tehlikeli', 'nace_kodu' => '25.11']);
+        $f120 = Firma::factory()->for($this->uzman)->create(['calisan_sayisi' => 120, 'tehlike_sinifi' => 'az_tehlikeli', 'nace_kodu' => '69.20']);
+        $f40 = Firma::factory()->for($this->uzman)->create(['calisan_sayisi' => 40, 'tehlike_sinifi' => 'az_tehlikeli', 'nace_kodu' => '69.20']);
+
+        $this->assertSame('01.01.2027', TatbikatPeriyodu::oedYururlukTarihi($f550));
+        $this->assertSame('01.01.2028', TatbikatPeriyodu::oedYururlukTarihi($f250));
+        $this->assertSame('01.01.2029', TatbikatPeriyodu::oedYururlukTarihi($f120));
+        $this->assertNull(TatbikatPeriyodu::oedYururlukTarihi($f40));
+
+        // 550 çalışanlı şantiyede (41.20): OED + Yüksekten Düşme → 12 + 1 OED + 5 Askıda Kalma = 18 kalem!
+        $plan550 = AcilDurumPlani::firmaIcin($f550);
+        Livewire::test(AcilDurumSayfasi::class)
+            ->set('firmaId', $f550->id)
+            ->set('uygulama.dogalgaz_durumu', 'insaat_ilk_asama_yok')
+            ->set('uygulama.santiye_pano_dinamik', true)
+            ->set('uygulama.oed_konum', 'Şantiye giriş güvenlik kabini (ATEX dışı)')
+            ->set('uygulama.ortak_alan_koordinasyonu', true)
+            ->call('kaydet');
+
+        $ekip550 = Livewire::test(\App\Filament\Pages\AcilDurumEkipleri::class)->set('firmaId', $f550->id);
+        $this->assertCount(18, $ekip550->instance()->kurtarmaAraclari);
+
+        // Bölüm 5.1 genel şablonundaki "doğalgaz/LPG vanası işaretlidir" cümlesi otomatik gizlenir/uyarlanır;
+        // Bölüm 5.2'ye santiye_pano_dinamik notu, OED kademeli yürürlük (01.01.2027) ve EK-6 ortak alan metni basılır.
+        $html550 = view('pdf.acil-durum-plani', [
+            'plan' => $plan550->fresh('firma'),
+            'firma' => $f550->fresh(),
+        ])->render();
+
+        $this->assertStringNotContainsString('doğalgaz/LPG vanası işaretlidir', $html550);
+        $this->assertStringContainsString('İnşaatın mevcut aşamasında doğalgaz/LPG hattı bulunmamaktadır', $html550);
+        $this->assertStringContainsString('Geçici şantiye elektrik panosunun konumu çalışma aşamasına göre değişmekte olup güncel konum EK-7 krokisinde işaretlidir.', $html550);
+        $this->assertStringContainsString('Yürürlük: 01.01.2027', $html550);
+        $this->assertStringContainsString('500+ çalışan: 01.01.2027', $html550);
+        $this->assertStringContainsString('çevredeki diğer işyerlerini/alanları da etkileyebileceği', $html550);
+        $this->assertStringContainsString('Askı Travması Basamak Kayışı (Footloop)', $html550);
+
+        // <100 çalışanlı firmada OED kapsam dışı notu
+        $plan40 = AcilDurumPlani::firmaIcin($f40);
+        $html40 = view('pdf.acil-durum-plani', [
+            'plan' => $plan40->fresh('firma'),
+            'firma' => $f40->fresh(),
+        ])->render();
+        $this->assertStringContainsString('100 çalışan altı olduğu için OED bulundurma zorunluluğu kapsam dışındadır.', $html40);
     }
 }

@@ -65,12 +65,16 @@
         </thead>
         <tbody>
             @foreach ($ekipmanlar as $i => $item)
-                @php $askidaMi = ($item['kaynak'] ?? null) === 'yuksekten_dusme'; @endphp
-                <tr @if ($askidaMi) style="background:#fffbeb" @endif>
+                @php
+                    $askidaMi = ($item['kaynak'] ?? null) === 'yuksekten_dusme';
+                    $oedMi = ($item['kaynak'] ?? null) === 'oed_adhy2026';
+                @endphp
+                <tr @if ($askidaMi) style="background:#fffbeb" @elseif ($oedMi) style="background:#fef2f2" @endif>
                     <td style="text-align:center;font-weight:bold">{{ $i + 1 }}</td>
                     <td>
                         <strong>{{ $item['ekipman'] }}</strong>
                         @if ($askidaMi)<span style="font-size:7px;font-weight:bold;color:#b45309"> [Yüksekten Düşme]</span>@endif
+                        @if ($oedMi)<span style="font-size:7px;font-weight:bold;color:#991b1b"> [31.12.2026 ADHY]</span>@endif
                         <div style="color:#4b5563;font-size:7.6px">{{ $item['aciklama'] }}</div>
                     </td>
                     <td>{{ $item['kategori'] }}</td>

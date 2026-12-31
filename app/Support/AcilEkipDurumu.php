@@ -468,13 +468,18 @@ class AcilEkipDurumu
 
     /**
      * Acil Durum Kurtarma Araçları ve Ekipman Envanteri kontrol listesi
-     * (İşyerlerinde Acil Durumlar Hk. Yönetmelik m.10 & İlkyardım Yön.).
-     * $yuksektenDusmeVar=true ise Yüksekte Askıda Kalma kurtarma malzemeleri otomatik eklenir.
+     * (İşyerlerinde Acil Durumlar Hk. Yönetmelik m.10 & 31.12.2026 değişikliği & İlkyardım Yön.).
+     * $yuksektenDusmeVar=true ise Yüksekte Askıda Kalma kurtarma malzemeleri (5 kalem),
+     * $oedZorunlu=true ise (≥100 çalışan) OED (AED) cihazı envantere otomatik eklenir.
      *
      * @return array<int, array{ekipman: string, kategori: string, asgari: string, kontrol_periyodu: string, aciklama: string, kaynak?: string}>
      */
-    public static function kurtarmaAraclariKatalogu(?string $tehlikeSinifi = null, bool $yuksektenDusmeVar = false): array
-    {
+    public static function kurtarmaAraclariKatalogu(
+        ?string $tehlikeSinifi = null,
+        bool $yuksektenDusmeVar = false,
+        bool $oedZorunlu = false,
+        ?string $oedYururluk = null,
+    ): array {
         $yuksekRisk = in_array($tehlikeSinifi, ['tehlikeli', 'cok_tehlikeli'], true);
 
         $temel = [
@@ -491,6 +496,17 @@ class AcilEkipDurumu
             ['ekipman' => 'Emniyet Şeridi, Uyarı Konileri ve Kilitleme/Enerji Kesme Etiketleri', 'kategori' => 'Koruma & Çevre Güvenliği', 'asgari' => 'En az 2 rulo şerit + 4 koni', 'kontrol_periyodu' => '6 Aylık', 'aciklama' => 'Olay mahallini izole etme ve ikinci kazaları önleme.'],
             ['ekipman' => 'Toplanma Alanı Yoklama Panosu, Güncel Personel Listesi & Acil Dosyası', 'kategori' => 'Tahliye & Koordinasyon', 'asgari' => '1 su geçirmez dosya', 'kontrol_periyodu' => 'Aylık (Personel güncelleme)', 'aciklama' => 'Tahliye sonrası eksiksiz baş sayımı ve 112/AFAD bilgi aktarımı.'],
         ];
+
+        if ($oedZorunlu) {
+            $temel[] = [
+                'ekipman' => 'OED / AED (Otomatik Eksternal Defibrilatör — 31.12.2026 ADHY)',
+                'kategori' => 'İlkyardım · OED',
+                'asgari' => 'En az 1 adet (≥100 çalışan'.($oedYururluk ? ' · Yürürlük: '.$oedYururluk : '').')',
+                'kontrol_periyodu' => 'Aylık durum + Ped/Batarya SKT',
+                'aciklama' => 'Patlayıcı/parlayıcı (ATEX) ortam dışı güvenli, görünür ve kolay erişilebilir konumda muhafaza edilir.',
+                'kaynak' => 'oed_adhy2026',
+            ];
+        }
 
         return $yuksektenDusmeVar ? array_merge($temel, static::askidaKalmaEkipmanlari()) : $temel;
     }

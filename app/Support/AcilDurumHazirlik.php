@@ -26,13 +26,13 @@ class AcilDurumHazirlik
     /** 31.12.2026 / Şantiye iç çelişki önleyici doğalgaz / LPG tesisat durumu */
     public const DOGALGAZ_DURUMLARI = [
         'mevcut' => 'Mevcut',
-        'insaat_ilk_asama_yok' => 'İnşaat/İlk Aşama - Bulunmamaktadır',
+        'insaat_ilk_asama_yok' => 'İnşaat İlk Aşama - Bulunmamaktadır',
         'kullanilmamaktadir' => 'Kullanılmamaktadır',
     ];
 
-    public const ENERJI_SANTIYE_SABLONU = 'Geçici şantiye panosu konumu çalışma aşamasına göre değişmekte olup güncel konum EK-7 krokisinde işaretlidir.';
+    public const ENERJI_SANTIYE_SABLONU = 'Geçici şantiye elektrik panosunun konumu çalışma aşamasına göre değişmekte olup güncel konum EK-7 krokisinde işaretlidir.';
 
-    public const ZIYARETCI_SANTIYE_SABLONU = 'Çalışma alanına yetkisiz giriş yasaktır; ancak satış/inceleme amaçlı gelen ziyaretçiler (özellikle son aşamalarda) yalnızca refakatçi eşliğinde, temel KKD (baret, yelek, uygun ayakkabı) ile ve belirlenen güvenli güzergâhtan alınır.';
+    public const ZIYARETCI_SANTIYE_SABLONU = 'Çalışma alanına yetkisiz giriş yasaktır; ancak satış/inceleme amaçlı gelen ziyaretçiler (özellikle ince işler/son aşamalarda) yalnızca refakatçi eşliğinde, temel KKD (baret, ikaz yeleği ve uygun koruyucu ayakkabı) ile ve belirlenen güvenli güzergâhtan alınır.';
 
     public const TOPLANMA_FAZ_SABLONU = 'İnşaat aşamasına göre (kazı / kaba / ince işler) güncellenen geçici toplanma alanı.';
 
@@ -44,6 +44,7 @@ class AcilDurumHazirlik
             'ozel_risk_alanlari' => 'degerlendirilmedi', 'ozel_risk_notu' => '',
             'enerji_kesme' => 'degerlendirilmedi', 'enerji_kesme_notu' => '',
             'dogalgaz_durumu' => 'mevcut',
+            'santiye_pano_dinamik' => false,
             'mudahale_yontemi' => '', 'ozel_destek' => '',
             'ziyaretci_dahil' => false, 'gecici_calisan_dahil' => false, 'coklu_isveren' => false,
             'ortak_alan_koordinasyonu' => false,
@@ -152,12 +153,13 @@ class AcilDurumHazirlik
             'ozel_risk_notu' => $metin($u['ozel_risk_notu'] ?? ''),
             'enerji_kesme_notu' => $metin($u['enerji_kesme_notu'] ?? ''),
             'dogalgaz_durumu' => array_key_exists($u['dogalgaz_durumu'] ?? '', static::DOGALGAZ_DURUMLARI) ? $u['dogalgaz_durumu'] : 'mevcut',
+            'santiye_pano_dinamik' => (bool) ($u['santiye_pano_dinamik'] ?? false),
             'mudahale_yontemi' => $metin($u['mudahale_yontemi'] ?? ''),
             'ozel_destek' => $metin($u['ozel_destek'] ?? ''),
             'ziyaretci_dahil' => (bool) ($u['ziyaretci_dahil'] ?? false),
             'gecici_calisan_dahil' => (bool) ($u['gecici_calisan_dahil'] ?? false),
             'coklu_isveren' => (bool) ($u['coklu_isveren'] ?? false),
-            'ortak_alan_koordinasyonu' => (bool) ($u['ortak_alan_koordinasyonu'] ?? false),
+            'ortak_alan_koordinasyonu' => (bool) ($u['ortak_alan_koordinasyonu'] ?? $u['ortak_alan_var_mi'] ?? false),
             'iletisim' => collect($u['iletisim'] ?? [])->filter(fn ($i) => is_array($i) && (filled($i['ad'] ?? null) || filled($i['telefon'] ?? null)))
                 ->take(30)->map(fn ($i) => ['ad' => $metin($i['ad'] ?? '', 80), 'telefon' => $metin($i['telefon'] ?? '', 30), 'aciklama' => $metin($i['aciklama'] ?? '', 120)])
                 ->values()->all(),

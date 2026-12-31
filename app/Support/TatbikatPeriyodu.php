@@ -73,6 +73,38 @@ class TatbikatPeriyodu
     }
 
     /**
+     * 31.12.2026 ADHY OED kademeli yürürlük tarihi:
+     *  - 500+ çalışan: 01.01.2027
+     *  - 200–499 çalışan: 01.01.2028
+     *  - 100–199 çalışan: 01.01.2029
+     *  - <100 çalışan: kapsam dışı (null)
+     */
+    public static function oedYururlukTarihi(?Firma $firma): ?string
+    {
+        $calisan = (int) ($firma?->calisan_sayisi ?? 0);
+
+        return match (true) {
+            $calisan >= 500 => '01.01.2027',
+            $calisan >= 200 => '01.01.2028',
+            $calisan >= 100 => '01.01.2029',
+            default => null,
+        };
+    }
+
+    /** OED kademeli yürürlük bilgi notu. */
+    public static function oedKademeNotu(?Firma $firma): string
+    {
+        $calisan = (int) ($firma?->calisan_sayisi ?? 0);
+
+        return match (true) {
+            $calisan >= 500 => '500 ve üzeri çalışan: 01.01.2027 itibarıyla zorunlu (kademeli yürürlük: 500+ → 01.01.2027, 200–499 → 01.01.2028, 100–199 → 01.01.2029)',
+            $calisan >= 200 => '200–499 çalışan: 01.01.2028 itibarıyla zorunlu (kademeli yürürlük: 500+ → 01.01.2027, 200–499 → 01.01.2028, 100–199 → 01.01.2029)',
+            $calisan >= 100 => '100–199 çalışan: 01.01.2029 itibarıyla zorunlu (kademeli yürürlük: 500+ → 01.01.2027, 200–499 → 01.01.2028, 100–199 → 01.01.2029)',
+            default => '100 çalışan altı olduğu için OED bulundurma zorunluluğu kapsam dışındadır.',
+        };
+    }
+
+    /**
      * Firmanın en son yapılan tatbikatına göre bir sonraki zorunlu tatbikat tarihini ve
      * kalan gün / gecikme durumunu döndürür.
      *

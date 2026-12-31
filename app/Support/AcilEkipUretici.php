@@ -118,12 +118,16 @@ class AcilEkipUretici
     {
         $ekipler ??= AcilEkipDurumu::ekipler($firma);
         $yuksektenDusmeVar = AcilEkipDurumu::yuksektenDusmeSeciliMi($firma);
+        $oedZorunlu = TatbikatPeriyodu::oedZorunluMu($firma);
+        $oedYururluk = TatbikatPeriyodu::oedYururlukTarihi($firma);
 
         $pdf = Pdf::loadView('pdf.acil-kurtarma-envanteri', [
             'firma' => $firma,
             'kontenjan' => AcilEkipDurumu::ilkyardimciKontenjani($firma, $ekipler),
-            'ekipmanlar' => AcilEkipDurumu::kurtarmaAraclariKatalogu($firma->tehlike_sinifi, $yuksektenDusmeVar),
+            'ekipmanlar' => AcilEkipDurumu::kurtarmaAraclariKatalogu($firma->tehlike_sinifi, $yuksektenDusmeVar, $oedZorunlu, $oedYururluk),
             'yuksektenDusmeVar' => $yuksektenDusmeVar,
+            'oedZorunlu' => $oedZorunlu,
+            'oedYururluk' => $oedYururluk,
             'tarih' => now()->format('d.m.Y'),
         ])->setPaper('a4');
 

@@ -122,7 +122,12 @@ class AcilDurumEkipleri extends Page
     #[Computed]
     public function kurtarmaAraclari(): array
     {
-        return AcilEkipDurumu::kurtarmaAraclariKatalogu($this->firma?->tehlike_sinifi, $this->yuksektenDusmeVar);
+        return AcilEkipDurumu::kurtarmaAraclariKatalogu(
+            $this->firma?->tehlike_sinifi,
+            $this->yuksektenDusmeVar,
+            \App\Support\TatbikatPeriyodu::oedZorunluMu($this->firma),
+            \App\Support\TatbikatPeriyodu::oedYururlukTarihi($this->firma),
+        );
     }
 
     /** @return Collection<int, AcilEkipUyesi> */

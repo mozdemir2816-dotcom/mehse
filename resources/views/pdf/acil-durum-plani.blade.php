@@ -297,9 +297,9 @@
         <li><b>Enerji / Pano Notu:</b> {{ $d['enerji_tipi_notu'] }}</li>
     @endif
     @if ($d['oed_zorunlu'])
-        <li><b>OED (Otomatik Eksternal Defibrilatör — ≥100 Çalışan Zorunlu Kapsam):</b> Cihaz konumu: <b>{{ $n($d['oed_konum']) }}</b>. OED cihazı patlayıcı/parlayıcı (ATEX) ortam kısıtı bulunmayan güvenli, kolay erişilebilir alanda muhafaza edilir; batarya ve elektrot pedlerinin son kullanma tarihleri ile periyodik bakımları düzenli kayıt altına alınır.{{ $d['oed_bakim_notu'] ? ' Bakım/sorumlu: '.$d['oed_bakim_notu'] : '' }}</li>
+        <li><b>OED (Otomatik Eksternal Defibrilatör — ≥100 Çalışan Zorunlu Kapsam · Yürürlük: {{ $d['oed_yururluk_tarihi'] }}):</b> Cihaz konumu: <b>{{ $n($d['oed_konum']) }}</b>. OED cihazı patlayıcı/parlayıcı (ATEX/Ex) ortam kısıtı bulunmayan güvenli, görünür ve kolay erişilebilir alanda muhafaza edilir; cihaz durum göstergesi aylık kontrol edilir, batarya ve elektrot pedlerinin son kullanma tarihleri ile periyodik bakımları kayıt altına alınır.{{ $d['oed_bakim_notu'] ? ' Bakım/sorumlu: '.$d['oed_bakim_notu'].'.' : '' }} <i>(Kademeli yürürlük takvimi: 500+ çalışan: 01.01.2027 · 200–499 çalışan: 01.01.2028 · 100–199 çalışan: 01.01.2029.)</i></li>
     @else
-        <li><b>OED (Otomatik Eksternal Defibrilatör):</b> 100 çalışan altı olduğu için zorunlu kapsam dışındadır.</li>
+        <li><b>OED (Otomatik Eksternal Defibrilatör):</b> 100 çalışan altı olduğu için OED bulundurma zorunluluğu kapsam dışındadır.</li>
     @endif
 </ul>
 <p><b>İşyerine özgü önleyici ve sınırlandırıcı tedbirler:</b></p>
@@ -321,6 +321,9 @@
     <p>Elektrik ve gaz yalnızca güvenli noktadan, yetkilendirilmiş kişilerce kesilir. Gaz kaçağı şüphesinde içeride anahtar, fiş veya elektrikli cihaz kullanılmaz. Kesme işlemi için tehlikeli alana girilmez; güvenli tahliye ve 112 / 187 bildirimi önceliklidir.</p>
 @else
     <p>Elektrik enerjisi yalnızca güvenli noktadan, yetkilendirilmiş kişilerce kesilir. {{ $d['dogalgaz_notu'] }} Kesme işlemi için tehlikeli alana girilmez; güvenli tahliye ve 112 bildirimi önceliklidir.</p>
+@endif
+@if ($d['santiye_pano_dinamik'])
+    <p><b>Geçici Şantiye Elektrik Panosu:</b> {{ \App\Support\AcilDurumHazirlik::ENERJI_SANTIYE_SABLONU }}</p>
 @endif
 <p>İşyerinin kapanması ise:</p>
 <ul>
@@ -543,7 +546,7 @@
     <p class="metin">{{ $d['disaridan'] }}</p>
 @endif
 @if ($d['ortak_alan_koordinasyonu'] || $d['ortak_alan_notu'])
-    <p style="margin-top:6pt"><b>Ortak Alan ve Komşu İşletmeler Koordinasyon Protokolü:</b> İşyerinde meydana gelebilecek acil durumların komşu yapı ve diğer işletmeleri de etkileyebileceği değerlendirilmiş olup ortak yönetim / komşu işverenlerle karşılıklı ihbar, erişim yolu paylaşımı ve eşgüdümlü tahliye protokolü uygulanacaktır.{{ $d['ortak_alan_notu'] ? ' '.$d['ortak_alan_notu'] : '' }}</p>
+    <p style="margin-top:6pt"><b>Ortak Alan ve Komşu İşletmeler Koordinasyon Protokolü:</b> Acil durumların yalnızca kendi işletmemizi değil çevredeki diğer işyerlerini/alanları da etkileyebileceği dikkate alınarak ortak yönetim koordinasyon protokolü uygulanır; komşu işverenlerle karşılıklı ihbar, erişim yolu paylaşımı ve eşgüdümlü tahliye sağlanır.{{ $d['ortak_alan_notu'] ? ' '.$d['ortak_alan_notu'] : '' }}</p>
 @endif
 
 {{-- EK-7 TAHLİYE VE ÇIKIŞ PLANI --}}
