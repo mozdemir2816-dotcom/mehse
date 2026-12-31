@@ -46,6 +46,17 @@ class IsIzinFormu extends Model
             if ($f->gecerlilik_saat && $f->baslangic && ! $f->bitis) {
                 $f->bitis = $f->baslangic->copy()->addHours($f->gecerlilik_saat);
             }
+
+            // "Şart tamamlanmadan iş başlamaz" blokaj kapısı: seçili çalışanda eksik/süresi dolmuş
+            // eğitim veya sağlık muayenesi varken izin "onaylandi" (açık) durumuna geçirilemez (Taslak serbest).
+            if ($f->durum === 'onaylandi' && (! empty($f->calisanlar) || is_array($f->kontroller['_sicak_is'] ?? null))) {
+                $kontrol = \App\Support\IsIzinUygunlukKontrol::formuKontrolEt($f);
+                if (! $kontrol['uygun']) {
+                    throw \Illuminate\Validation\ValidationException::withMessages([
+                        'durum' => $kontrol['engeller'],
+                    ]);
+                }
+            }
         });
     }
 

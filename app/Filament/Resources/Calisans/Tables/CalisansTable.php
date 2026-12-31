@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Calisans\Tables;
 
 use App\Models\Calisan;
+use App\Support\IsIzinUygunlukKontrol;
 use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
 use Filament\Actions\BulkActionGroup;
@@ -11,6 +12,7 @@ use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\RestoreAction;
 use Filament\Actions\RestoreBulkAction;
+use Filament\Actions\ViewAction;
 use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Filament\Tables\Columns\IconColumn;
@@ -62,6 +64,22 @@ class CalisansTable
                     ->color(fn ($state) => $state ? 'success' : 'gray'),
             ])
             ->filters([
+                SelectFilter::make('kimin_neyi_eksik')
+                    ->label('Kimin neyi eksik?')
+                    ->placeholder('Tümü')
+                    ->options([
+                        'egitim_eksik_gecmis' => 'Eğitimi Eksik / Süresi Geçmiş',
+                        'muayene_eksik_gecmis' => 'Muayenesi Eksik / Süresi Geçmiş',
+                        'kkd_yenileme_gelen' => 'KKD Yenilemesi Gelenler (≤30 gün / Geçmiş)',
+                    ])
+                    ->query(function (Builder $query, array $data): Builder {
+                        return match ($data['value'] ?? null) {
+                            'egitim_eksik_gecmis' => IsIzinUygunlukKontrol::egitimEksikVeyaGecmisSorgusu($query),
+                            'muayene_eksik_gecmis' => IsIzinUygunlukKontrol::muayeneEksikVeyaGecmisSorgusu($query),
+                            'kkd_yenileme_gelen' => IsIzinUygunlukKontrol::kkdYenilemesiGelenSorgusu($query),
+                            default => $query,
+                        };
+                    }),
                 SelectFilter::make('firma_id')->label('Firma')->relationship('firma', 'unvan')->searchable()->preload(),
                 TernaryFilter::make('aktif')->label('Personel görünümü')
                     ->placeholder('Tüm personel')->trueLabel('Aktif personel')->falseLabel('Pasif personel')
@@ -113,6 +131,9 @@ class CalisansTable
             ->recordActions([
                 RestoreAction::make()->label('Geri Al')->button()->color('success')
                     ->visible(fn (Calisan $record) => $record->trashed() && ! (bool) auth()->user()?->hekimMi()),
+                ViewAction::make()->iconButton()->tooltip('360° Özlük Kartı')->label('360° Kart')
+                    ->icon('heroicon-o-identification')->color('info')
+                    ->visible(fn (Calisan $record) => ! $record->trashed()),
                 EditAction::make()->iconButton()->tooltip('Düzenle')->modalWidth(\Filament\Support\Enums\Width::FiveExtraLarge)
                     ->visible(fn (Calisan $record) => ! $record->trashed() && ! (bool) auth()->user()?->hekimMi()),
                 \Filament\Actions\ActionGroup::make([

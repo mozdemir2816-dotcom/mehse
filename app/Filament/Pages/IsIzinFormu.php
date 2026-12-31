@@ -114,6 +114,11 @@ class IsIzinFormu extends Page
 
     public ?string $lotoCihaz = null;
 
+    /** Sıcak iş izni zorunlu onay kutuları (kontroller['_sicak_is'] altında saklanır). */
+    public bool $sicakIsYanginGozcusu = false;
+
+    public bool $sicakIsYanginSondurucu = false;
+
     /** @var array<string, string> geçmiş kayıtta düzenlenen kontroller */
     public array $islemKontroller = [];
 
@@ -233,6 +238,13 @@ class IsIzinFormu extends Page
         return $this->firma?->calisanlar()->where('aktif', true)->orderBy('ad_soyad')->get(['id', 'ad_soyad', 'gorev']) ?? collect();
     }
 
+    /** Seçili çalışanlar için canlı Temel İSG Eğitimi + Periyodik Sağlık Muayenesi uygunluk özeti. */
+    #[Computed]
+    public function calisanUygunluk(): array
+    {
+        return \App\Support\IsIzinUygunlukKontrol::calisanlariKontrolEt($this->firma, $this->secilenCalisanlar);
+    }
+
     /** @return array<int, string> id => "dd.mm.yyyy — şantiye / iş tanımı" */
     #[Computed]
     public function sahaDenetimleri(): array
@@ -276,9 +288,11 @@ class IsIzinFormu extends Page
         \App\Support\KomutaFirma::sec($this->firmaId);
         $this->kayitUnut();
 
-        unset($this->firma, $this->gecmisFormlar, $this->firmaCalisanlari, $this->sahaDenetimleri, $this->ozet);
+        unset($this->firma, $this->gecmisFormlar, $this->firmaCalisanlari, $this->calisanUygunluk, $this->sahaDenetimleri, $this->ozet);
         $this->secilenCalisanlar = [];
         $this->sahaDenetimiId = null;
+        $this->sicakIsYanginGozcusu = false;
+        $this->sicakIsYanginSondurucu = false;
     }
 
     public function updatedIzinTurleri(): void
@@ -308,6 +322,8 @@ class IsIzinFormu extends Page
         $this->secilenCalisanlar = in_array($id, $this->secilenCalisanlar, true)
             ? array_values(array_diff($this->secilenCalisanlar, [$id]))
             : [...$this->secilenCalisanlar, $id];
+
+        unset($this->calisanUygunluk);
     }
 
     /*
@@ -445,6 +461,12 @@ class IsIzinFormu extends Page
         if ($olcum !== []) {
             $kontroller['_olcum'] = $olcum;
         }
+        if (in_array('sicak_is', $this->izinTurleri, true)) {
+            $kontroller['_sicak_is'] = [
+                'yangin_gozcusu' => $this->sicakIsYanginGozcusu,
+                'yangin_sondurucu' => $this->sicakIsYanginSondurucu,
+            ];
+        }
 
         $form = $this->kayitIcin(IsIzinFormuModel::class, [
             'firma_id' => $this->firma->id,
@@ -479,6 +501,17 @@ class IsIzinFormu extends Page
         $form->save();
 
         unset($this->gecmisFormlar, $this->ozet);
+
+        // Eksik/süresi dolmuş çalışan kaydı varsa Taslak olarak kaydedilir ancak onaylanamayacağı uyarılır.
+        $uygunluk = \App\Support\IsIzinUygunlukKontrol::formuKontrolEt($form);
+        if (! $uygunluk['uygun']) {
+            Notification::make()
+                ->title('Taslak olarak kaydedildi — onay bloklu')
+                ->body('Eksik veya süresi dolmuş kayıtlar tamamlanmadan izin onaylanamaz: '.implode(' · ', array_slice($uygunluk['engeller'], 0, 4)))
+                ->warning()
+                ->persistent()
+                ->send();
+        }
 
         return $form;
     }
@@ -578,6 +611,20 @@ class IsIzinFormu extends Page
             return;
         }
 
+        // "Şart tamamlanmadan iş başlamaz" blokaj kapısı: çalışan eğitim/muayene + sıcak iş onayları
+        $uygunluk = \App\Support\IsIzinUygunlukKontrol::formuKontrolEt($f);
+        if (! $uygunluk['uygun']) {
+            $this->addError('uygunluk', implode(' | ', $uygunluk['engeller']));
+            Notification::make()
+                ->title('İş izni onay akışına alınamaz — Eksik / süresi dolmuş belge')
+                ->body(implode(' · ', $uygunluk['engeller']))
+                ->danger()
+                ->persistent()
+                ->send();
+
+            return;
+        }
+
         // Evrakı eksik veya sözleşmesi bitmiş taşeron/alt işverene yüksek riskli PTW onayı açılmaz
         if (filled($f->taseron) && \Illuminate\Support\Facades\Schema::hasTable('taseronlar')) {
             $taseronKayit = \App\Models\Taseron::query()
@@ -638,6 +685,20 @@ class IsIzinFormu extends Page
             Notification::make()->title('Görevler ayrılığı (SoD) ihlali')
                 ->body('1. onaycı ve 2. onaycı aynı kişi olamaz; izni farklı iki yetkili onaylamalıdır.')
                 ->danger()->send();
+
+            return;
+        }
+
+        // "Şart tamamlanmadan iş başlamaz" blokaj kapısı: seçili çalışanda eksik/süresi dolmuş eğitim veya muayene varsa onay engellenir
+        $uygunluk = \App\Support\IsIzinUygunlukKontrol::formuKontrolEt($f);
+        if (! $uygunluk['uygun']) {
+            $this->addError('uygunluk', implode(' | ', $uygunluk['engeller']));
+            Notification::make()
+                ->title('İş izni onaylanamaz — Şart tamamlanmadan iş başlamaz')
+                ->body(implode(' · ', $uygunluk['engeller']))
+                ->danger()
+                ->persistent()
+                ->send();
 
             return;
         }
@@ -803,7 +864,12 @@ class IsIzinFormu extends Page
             }
             $olcum = array_filter($olcum, fn ($v) => is_string($v) && $v !== '');
 
-            $f->update(['kontroller' => $this->gecerliKontroller($this->islemKontroller, $olcum)]);
+            $mevcutSicakIs = is_array($f->kontroller['_sicak_is'] ?? null) ? $f->kontroller['_sicak_is'] : null;
+            $yeniKontroller = $this->gecerliKontroller($this->islemKontroller, $olcum);
+            if ($mevcutSicakIs !== null) {
+                $yeniKontroller['_sicak_is'] = $mevcutSicakIs;
+            }
+            $f->update(['kontroller' => $yeniKontroller]);
             Notification::make()->title($f->izin_no.' kontrolleri kaydedildi')->success()->send();
         }
 

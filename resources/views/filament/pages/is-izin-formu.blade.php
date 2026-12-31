@@ -182,6 +182,40 @@
                             </button>
                         @endforeach
                     </div>
+
+                    {{-- CANLI UYGUNLUK ROZETLERİ ("Şart tamamlanmadan iş başlamaz") --}}
+                    @php $uyg = $this->calisanUygunluk; @endphp
+                    @if ($uyg['secili_sayisi'] > 0)
+                        <div style="margin-top:.75rem;padding:.65rem .85rem;border-radius:.55rem;border:1.5px solid {{ $uyg['uygun'] ? 'rgb(5 150 105 / .45)' : 'rgb(220 38 38 / .55)' }};background:{{ $uyg['uygun'] ? 'rgb(236 253 245 / .75)' : 'rgb(254 242 242 / .8)' }}">
+                            <div style="display:flex;flex-wrap:wrap;gap:.55rem 1.2rem;align-items:center;font-size:.8rem;font-weight:700">
+                                <span style="color:{{ $uyg['egitim_uygun'] ? '#047857' : '#b91c1c' }}">
+                                    @if ($uyg['egitim_uygun'])
+                                        ✅ Eğitimler geçerli
+                                    @else
+                                        ❌ Eğitim süresi doldu / eksik ({{ count($uyg['egitim_engelleri']) }})
+                                    @endif
+                                </span>
+                                <span style="color:{{ $uyg['muayene_uygun'] ? '#047857' : '#b91c1c' }}">
+                                    @if ($uyg['muayene_uygun'])
+                                        ✅ Muayeneler geçerli
+                                    @else
+                                        ❌ Muayene süresi doldu / eksik ({{ count($uyg['muayene_engelleri']) }})
+                                    @endif
+                                </span>
+                            </div>
+
+                            @if (! $uyg['uygun'])
+                                <ul style="margin:.45rem 0 .25rem;padding-left:1.1rem;font-size:.76rem;color:#991b1b;list-style:disc">
+                                    @foreach ($uyg['engeller'] as $engelMetin)
+                                        <li>{{ $engelMetin }}</li>
+                                    @endforeach
+                                </ul>
+                                <div style="font-size:.72rem;color:#7f1d1d">
+                                    Formu <strong>Taslak</strong> olarak kaydedebilirsiniz; ancak eksik/süresi dolmuş eğitim veya muayene kayıtları tamamlanmadan izin <strong>Onaylandı / Açık</strong> durumuna geçirilemez.
+                                </div>
+                            @endif
+                        </div>
+                    @endif
                 </div>
             @endif
 
@@ -257,7 +291,26 @@
             @php
                 $gazZorunlu = array_intersect($izinTurleri, ['sicak_is', 'kapali_alan']) !== [];
                 $lotoZorunlu = array_intersect($izinTurleri, ['elektrik', 'bakim', 'kapali_alan']) !== [];
+                $sicakIsSecili = in_array('sicak_is', $izinTurleri, true);
             @endphp
+
+            @if ($sicakIsSecili)
+                <div style="margin-top:.85rem;padding:.7rem .85rem;border-radius:.5rem;border:1.5px solid rgb(220 38 38 / .45);background:rgb(254 242 242 / .6)">
+                    <div style="font-size:.82rem;font-weight:700;color:#991b1b;margin-bottom:.4rem">
+                        🔥 Sıcak İş İzni Zorunlu Onayları
+                    </div>
+                    <div style="display:flex;flex-wrap:wrap;gap:.75rem 1.5rem;font-size:.8rem">
+                        <label style="display:flex;align-items:center;gap:.45rem;font-weight:600;cursor:pointer">
+                            <input type="checkbox" wire:model.live="sicakIsYanginGozcusu">
+                            Yangın gözcüsü görevli ve sahada hazır
+                        </label>
+                        <label style="display:flex;align-items:center;gap:.45rem;font-weight:600;cursor:pointer">
+                            <input type="checkbox" wire:model.live="sicakIsYanginSondurucu">
+                            Yangın söndürücü (KKT / CO₂) çalışma noktasında hazır
+                        </label>
+                    </div>
+                </div>
+            @endif
 
             {{-- [ISG1] Sayısal Gaz Ölçümü & Dedektör Kalibrasyonu: sıcak iş / kapalı alanda otomatik açık, diğerlerinde açılabilir --}}
             <details @if ($gazZorunlu) open @endif style="margin-top:1rem;padding:.75rem;border-radius:.5rem;border:1px solid rgb(245 158 11 / .45);background:rgb(245 158 11 / .06)">

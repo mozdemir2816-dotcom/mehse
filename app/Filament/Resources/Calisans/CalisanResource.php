@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Calisans;
 use App\Filament\Resources\Calisans\Pages\CreateCalisan;
 use App\Filament\Resources\Calisans\Pages\EditCalisan;
 use App\Filament\Resources\Calisans\Pages\ListCalisans;
+use App\Filament\Resources\Calisans\Pages\ViewCalisan;
 use App\Filament\Resources\Calisans\Schemas\CalisanForm;
 use App\Filament\Resources\Calisans\Tables\CalisansTable;
 use App\Models\Calisan;
@@ -83,6 +84,7 @@ class CalisanResource extends Resource
         return [
             'index' => ListCalisans::route('/'),
             'create' => CreateCalisan::route('/create'),
+            'view' => ViewCalisan::route('/{record}'),
             'edit' => EditCalisan::route('/{record}/edit'),
         ];
     }
