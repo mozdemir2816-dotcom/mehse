@@ -40,7 +40,7 @@
             <x-filament::button size="sm" color="info" icon="heroicon-o-academic-cap" wire:click="destekEgitimTesti"
                 tooltip="Acil durum destek ekipleri için 10 soruluk sınav ve cevap anahtarı (PDF)">📝 Destek Ekibi Sınavı (PDF)</x-filament::button>
             <x-filament::button size="sm" color="success" icon="heroicon-o-wrench-screwdriver" wire:click="kurtarmaEnvanteriPdf"
-                tooltip="İlkyardımcı yasal kontenjanı ve 12 kalem acil durum kurtarma ekipmanları envanter kontrol formu (PDF)">🧰 Kurtarma Araçları Envanteri (PDF)</x-filament::button>
+                tooltip="İlkyardımcı yasal kontenjanı ve {{ count($this->kurtarmaAraclari) }} kalem acil durum kurtarma ekipmanları envanter kontrol formu (PDF)">🧰 Kurtarma Araçları Envanteri (PDF)</x-filament::button>
         @endif
     </div>
 
@@ -296,6 +296,57 @@
                 </div>
             </x-filament::section>
         @endif
+
+        <x-filament::section icon="heroicon-o-wrench-screwdriver" icon-color="warning" collapsible collapsed>
+            <x-slot name="heading">
+                Acil Durum Kurtarma Araçları ve Malzeme Listesi ({{ count($this->kurtarmaAraclari) }} kalem)
+            </x-slot>
+            <x-slot name="description">
+                İşyerlerinde Acil Durumlar Hk. Yönetmelik m.10 kapsamındaki acil durum müdahale ve kurtarma ekipmanları.
+                @if ($this->yuksektenDusmeVar)
+                    ADEP'te "Yüksekten Düşme" senaryosu seçili olduğu için 5 askıda kalma kurtarma malzemesi otomatik eklendi.
+                @endif
+            </x-slot>
+            <x-slot name="afterHeader">
+                <div style="display:flex;align-items:center;gap:.4rem;flex-wrap:wrap">
+                    @if ($this->yuksektenDusmeVar)
+                        <x-filament::badge color="warning" size="sm">+5 Askıda Kalma (Yüksekten Düşme)</x-filament::badge>
+                    @endif
+                    <x-filament::button size="xs" color="success" icon="heroicon-o-document-arrow-down" wire:click="kurtarmaEnvanteriPdf">PDF İndir</x-filament::button>
+                </div>
+            </x-slot>
+            <div style="overflow-x:auto">
+                <table style="width:100%;border-collapse:collapse;font-size:.8rem">
+                    <thead>
+                        <tr>
+                            <th style="{{ $th }};width:2rem">#</th>
+                            <th style="{{ $th }}">Ekipman / Malzeme</th>
+                            <th style="{{ $th }}">Kategori</th>
+                            <th style="{{ $th }}">Önerilen Asgari</th>
+                            <th style="{{ $th }}">Kontrol Periyodu</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($this->kurtarmaAraclari as $i => $item)
+                            @php $askidaMi = ($item['kaynak'] ?? null) === 'yuksekten_dusme'; @endphp
+                            <tr @if ($askidaMi) style="background:rgb(254 243 199 / .45)" @endif>
+                                <td style="{{ $td }};font-weight:700">{{ $i + 1 }}</td>
+                                <td style="{{ $td }}">
+                                    <strong>{{ $item['ekipman'] }}</strong>
+                                    @if ($askidaMi)
+                                        <span style="margin-left:.3rem;font-size:.68rem;font-weight:700;padding:.05rem .4rem;border-radius:9999px;color:#92400e;background:rgb(245 158 11 / .22)">Yüksekten Düşme · Otomatik</span>
+                                    @endif
+                                    <div class="mehse-soluk">{{ $item['aciklama'] }}</div>
+                                </td>
+                                <td style="{{ $td }}">{{ $item['kategori'] }}</td>
+                                <td style="{{ $td }}">{{ $item['asgari'] }}</td>
+                                <td style="{{ $td }}">{{ $item['kontrol_periyodu'] }}</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        </x-filament::section>
     @endif
 
 </x-filament-panels::page>

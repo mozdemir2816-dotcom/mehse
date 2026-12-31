@@ -404,6 +404,18 @@ class AcilDurumPlani extends Page
                 [$anahtar]
             ));
         }
+
+        if ($anahtar === 'yuksekten_dusme') {
+            $eklendi = in_array('yuksekten_dusme', $this->konular, true);
+            $this->askidaKalmaEkipmaniniSenkronla();
+            if ($eklendi) {
+                Notification::make()
+                    ->title('Askıda kalma kurtarma malzemeleri eklendi')
+                    ->body('Yüksekten Düşme senaryosu seçildiği için yüksekte askıda kalma kurtarma malzemeleri Acil Durum Ekipman Listesine otomatik eklendi.')
+                    ->info()
+                    ->send();
+            }
+        }
     }
 
     /** 21 senaryodan işyerinde bulunmayanları "Bu işyerinde uygulanmamaktadır" olarak işaretler/kaldırır. */
@@ -424,6 +436,25 @@ class AcilDurumPlani extends Page
             $this->uygulama['uygulanmayan_senaryolar'] = [...$liste, $anahtar];
             $this->konular = array_values(array_diff($this->konular, [$anahtar]));
         }
+
+        if ($anahtar === 'yuksekten_dusme') {
+            $this->askidaKalmaEkipmaniniSenkronla();
+        }
+    }
+
+    /**
+     * Yüksekten Düşme senaryosu seçili (ve uygulanabilir) ise Yüksekte Askıda Kalma
+     * kurtarma malzemelerini ekipman_kkd listesine otomatik ekler; kaldırılırsa çıkarır.
+     */
+    public function askidaKalmaEkipmaniniSenkronla(): void
+    {
+        $uygulanmayan = (array) ($this->uygulama['uygulanmayan_senaryolar'] ?? []);
+        $aktif = in_array('yuksekten_dusme', $this->konular, true) && ! in_array('yuksekten_dusme', $uygulanmayan, true);
+        $mevcut = (string) ($this->uygulama['ekipman_kkd'] ?? '');
+
+        $this->uygulama['ekipman_kkd'] = $aktif
+            ? \App\Support\AcilEkipDurumu::askidaKalmaMetneEkle($mevcut)
+            : \App\Support\AcilEkipDurumu::askidaKalmaMetindenCikar($mevcut);
     }
 
     /** Şantiye dinamik alanları için tek tıkla hazır metin şablonu uygular. */
@@ -465,6 +496,8 @@ class AcilDurumPlani extends Page
         $this->konular = $sec
             ? collect(config('isg.acil_durum.konular'))->pluck('anahtar')->all()
             : AcilDurumKonuSecici::zorunlu();
+
+        $this->askidaKalmaEkipmaniniSenkronla();
     }
 
     /**
@@ -482,6 +515,10 @@ class AcilDurumPlani extends Page
         $oneri = AcilDurumKonuSecici::riskAnalizindenOner($this->firma);
         $yeni = array_values(array_diff($oneri, $this->konular));
         $this->konular = AcilDurumKonuSecici::zorunluEkle([...$this->konular, ...$yeni]);
+
+        if (in_array('yuksekten_dusme', $yeni, true)) {
+            $this->askidaKalmaEkipmaniniSenkronla();
+        }
 
         $kkd = AcilDurumKonuSecici::kkdFaaliyetleri($this->firma);
         if ($kkd !== null) {
@@ -818,6 +855,9 @@ class AcilDurumPlani extends Page
 
         if (is_string($metin)) {
             $this->uygulama[$alan] = $metin;
+            if ($alan === 'ekipman_kkd') {
+                $this->askidaKalmaEkipmaniniSenkronla();
+            }
         }
     }
 

@@ -287,6 +287,9 @@
 <ul>
     <li>Çıkış sayısı / kat / kullanım alanı: <b>{{ $n($u['bina_bilgisi']) }}</b>. Kaçış kapıları ve yolları engelsiz tutulur; ana girişin acil çıkış için uygunluğu ayrıca değerlendirilir.</li>
     <li>Yeterlilik, alan ve yangın türüne göre doğrulanır. İlkyardım çantası, acil aydınlatma{{ $d['dogalgaz_durumu'] === 'mevcut' ? ', varsa alarm ve gaz kesme sistemleri' : ' ve varsa alarm sistemleri' }} kontrol edilir; konumları Ek-7’ye işlenir. Söndürücü tür / kapasite / adet / yer / kontrol tarihi ve acil durum ekipmanları:@if (filled($u['ekipman_kkd']))<br><span class="metin">{{ $u['ekipman_kkd'] }}</span>@else <b>{{ $nokta }}</b>@endif</li>
+    @if (($d['yuksekten_dusme_aktif'] ?? false) && ! str_contains(mb_strtolower((string) ($u['ekipman_kkd'] ?? ''), 'UTF-8'), 'askı travması'))
+        <li><b>Yüksekte Askıda Kalma Kurtarma Malzemeleri (Yüksekten Düşme senaryosu kapsamında otomatik eklendi):</b> {{ collect($d['askida_kalma_malzemeleri'] ?? [])->pluck('ekipman')->implode('; ') }}. (Hedef müdahale ≤15 dk, askı travmasına karşı kesintisiz hazır bulundurulur.)</li>
+    @endif
     @if ($d['dogalgaz_notu'])
         <li><b>Doğalgaz / LPG Durumu:</b> {{ $d['dogalgaz_notu'] }}</li>
     @endif

@@ -339,17 +339,145 @@ class AcilEkipDurumu
         ];
     }
 
+    public const ASKIDA_KALMA_BASLIK = '- [Yüksekte Askıda Kalma Kurtarma Malzemeleri — Yüksekten Düşme Senaryosu]';
+
+    /**
+     * Yüksekten düşme / askıda kalma senaryosuna özel kurtarma ekipmanları
+     * (config/kurtarma_senaryolari.php → yuksekte_askida_kalma ile uyumlu).
+     *
+     * @return array<int, array{ekipman: string, kategori: string, asgari: string, kontrol_periyodu: string, aciklama: string, kaynak: string}>
+     */
+    public static function askidaKalmaEkipmanlari(): array
+    {
+        return [
+            [
+                'ekipman' => 'Askı Travması Basamak Kayışı (Footloop)',
+                'kategori' => 'Yüksekte Askıda Kalma',
+                'asgari' => 'Yüksekte çalışan her personel için 1 çift',
+                'kontrol_periyodu' => 'Kullanım öncesi + 6 Aylık',
+                'aciklama' => 'Askıda kalan kazazedenin bacak dolaşımını korumak ve askı travmasını önlemek için (hedef müdahale ≤15 dk).',
+                'kaynak' => 'yuksekten_dusme',
+            ],
+            [
+                'ekipman' => 'Desender / Kontrollü İniş ve Kurtarma Kaldırma Cihazı',
+                'kategori' => 'Yüksekte Askıda Kalma',
+                'asgari' => 'En az 1 tam set (Kurtarma ekibi)',
+                'kontrol_periyodu' => '6 Aylık / Yıllık yetkili',
+                'aciklama' => 'Askıdaki personeli lanyarddan kurtarıp kontrollü hızla zemine veya güvenli platforma indirmek için.',
+                'kaynak' => 'yuksekten_dusme',
+            ],
+            [
+                'ekipman' => 'Çift Kollu Statik Kurtarma Halatı & Kenar Koruyucu Kılıf (EN 1891)',
+                'kategori' => 'Yüksekte Askıda Kalma',
+                'asgari' => 'Çalışma yüksekliğine uygun uzunlukta 1 set',
+                'kontrol_periyodu' => 'Kullanım öncesi + 6 Aylık',
+                'aciklama' => 'Keskin kenarlardan korumalı, sertifikalı statik kurtarma halatı ve halat koruyucu.',
+                'kaynak' => 'yuksekten_dusme',
+            ],
+            [
+                'ekipman' => 'Sertifikalı Ankraj Sapanı ve Kilitli Karabinalar (EN 795 / EN 362)',
+                'kategori' => 'Yüksekte Askıda Kalma',
+                'asgari' => 'En az 2 ankraj sapanı + 4 kilitli karabina',
+                'kontrol_periyodu' => 'Kullanım öncesi + 6 Aylık',
+                'aciklama' => 'Bağımsız ve taşıma gücü doğrulanmış yüksekte kurtarma ankraj noktası kurulumu için.',
+                'kaynak' => 'yuksekten_dusme',
+            ],
+            [
+                'ekipman' => 'Teleskopik Kurtarma Kancası / Kurtarma Tripodu & Boyun Ateli',
+                'kategori' => 'Yüksekte Askıda Kalma',
+                'asgari' => 'En az 1 set (yüksekte / şaft çalışması varsa)',
+                'kontrol_periyodu' => '6 Aylık',
+                'aciklama' => 'Ulaşılamayan askı noktasına uzaktan erişim ve çevresel darbe şüphesinde boyun sabitleme için.',
+                'kaynak' => 'yuksekten_dusme',
+            ],
+        ];
+    }
+
+    /** ADEP "Acil durum ekipmanı ve KKD listesi" (ekipman_kkd) kutusuna eklenen askıda kalma malzemeleri bloğu. */
+    public static function askidaKalmaMetinBlogu(): string
+    {
+        return implode("\n", [
+            static::ASKIDA_KALMA_BASLIK,
+            '- Askı travması basamak kayışı (footloop) — yüksekte çalışan her personel için',
+            '- Desender / kontrollü iniş ve kurtarma kaldırma cihazı (hedef müdahale ≤15 dk)',
+            '- Çift kollu statik kurtarma halatı (EN 1891) ve kenar koruyucu halat kılıfı',
+            '- Sertifikalı ankraj sapanı ve kilitli karabinalar (EN 795 / EN 362)',
+            '- Teleskopik kurtarma kancası / kurtarma sedyesi (Sked/sepet) ve boyun ateli',
+        ]);
+    }
+
+    /** Verilen ekipman listesi metnine askıda kalma malzemelerini tekrarsız ekler. */
+    public static function askidaKalmaMetneEkle(string $metin): string
+    {
+        $temiz = trim($metin);
+        if (str_contains(mb_strtolower($temiz, 'UTF-8'), 'askı travması')) {
+            return $metin;
+        }
+
+        $blok = static::askidaKalmaMetinBlogu();
+
+        return $temiz === '' ? $blok : $temiz."\n".$blok;
+    }
+
+    /** Otomatik eklenen askıda kalma malzemeleri bloğunu (varsa) metinden temizler. */
+    public static function askidaKalmaMetindenCikar(string $metin): string
+    {
+        $blok = static::askidaKalmaMetinBlogu();
+        $sonuc = str_replace(["\r\n", "\r"], "\n", $metin);
+        $sonuc = str_replace("\n".$blok, '', $sonuc);
+        $sonuc = str_replace($blok."\n", '', $sonuc);
+        $sonuc = str_replace($blok, '', $sonuc);
+
+        return trim($sonuc);
+    }
+
+    /**
+     * Firmanın ADEP'inde "Yüksekten Düşme" senaryosu seçili (ve uygulanabilir)
+     * veya aktif "Yüksekte Askıda Kalma" Kurtarma Planı var mı?
+     */
+    public static function yuksektenDusmeSeciliMi(?Firma $firma): bool
+    {
+        if (! $firma) {
+            return false;
+        }
+
+        $plan = \App\Models\AcilDurumPlani::query()
+            ->where('firma_id', $firma->id)
+            ->first(['konular', 'uygulanmayan_senaryolar', 'uygulama']);
+
+        if ($plan) {
+            $uygulanmayan = array_merge(
+                (array) ($plan->uygulanmayan_senaryolar ?? []),
+                (array) ($plan->uygulama['uygulanmayan_senaryolar'] ?? []),
+            );
+            if (in_array('yuksekten_dusme', (array) ($plan->konular ?? []), true) && ! in_array('yuksekten_dusme', $uygulanmayan, true)) {
+                return true;
+            }
+        }
+
+        if (\Illuminate\Support\Facades\Schema::hasTable('kurtarma_planlari')) {
+            return \App\Models\KurtarmaPlani::query()
+                ->where('firma_id', $firma->id)
+                ->where('aktif_mi', true)
+                ->where('senaryo_kodu', 'yuksekte_askida_kalma')
+                ->exists();
+        }
+
+        return false;
+    }
+
     /**
      * Acil Durum Kurtarma Araçları ve Ekipman Envanteri kontrol listesi
      * (İşyerlerinde Acil Durumlar Hk. Yönetmelik m.10 & İlkyardım Yön.).
+     * $yuksektenDusmeVar=true ise Yüksekte Askıda Kalma kurtarma malzemeleri otomatik eklenir.
      *
-     * @return array<int, array{ekipman: string, kategori: string, asgari: string, kontrol_periyodu: string, aciklama: string}>
+     * @return array<int, array{ekipman: string, kategori: string, asgari: string, kontrol_periyodu: string, aciklama: string, kaynak?: string}>
      */
-    public static function kurtarmaAraclariKatalogu(?string $tehlikeSinifi = null): array
+    public static function kurtarmaAraclariKatalogu(?string $tehlikeSinifi = null, bool $yuksektenDusmeVar = false): array
     {
         $yuksekRisk = in_array($tehlikeSinifi, ['tehlikeli', 'cok_tehlikeli'], true);
 
-        return [
+        $temel = [
             ['ekipman' => 'Katlanır / Faraş / Sepet Sedye & Sabitleme Kemerleri', 'kategori' => 'Kurtarma & Taşıma', 'asgari' => $yuksekRisk ? 'En az 2 adet' : 'En az 1 adet', 'kontrol_periyodu' => '3 Aylık', 'aciklama' => 'Yaralı sabitleme ve güvenli nakil için kolay erişilebilir noktada.'],
             ['ekipman' => 'İlkyardım Dolabı / Taşınabilir Acil İlkyardım Çantası', 'kategori' => 'İlkyardım', 'asgari' => 'Her kat / bölümde 1 adet', 'kontrol_periyodu' => 'Aylık (SKT kontrol)', 'aciklama' => 'Steril gazlı bez, turnike, boyunluk, atel, eldiven, makas, antiseptik.'],
             ['ekipman' => 'Yangın Battaniyesi (EN 1869)', 'kategori' => 'Yangın & Kurtarma', 'asgari' => $yuksekRisk ? 'En az 2 adet' : 'En az 1 adet', 'kontrol_periyodu' => '6 Aylık', 'aciklama' => 'Kıyafet tutuşması ve küçük yağ/kimyasal alevlenmelerde boğma amaçlı.'],
@@ -363,5 +491,7 @@ class AcilEkipDurumu
             ['ekipman' => 'Emniyet Şeridi, Uyarı Konileri ve Kilitleme/Enerji Kesme Etiketleri', 'kategori' => 'Koruma & Çevre Güvenliği', 'asgari' => 'En az 2 rulo şerit + 4 koni', 'kontrol_periyodu' => '6 Aylık', 'aciklama' => 'Olay mahallini izole etme ve ikinci kazaları önleme.'],
             ['ekipman' => 'Toplanma Alanı Yoklama Panosu, Güncel Personel Listesi & Acil Dosyası', 'kategori' => 'Tahliye & Koordinasyon', 'asgari' => '1 su geçirmez dosya', 'kontrol_periyodu' => 'Aylık (Personel güncelleme)', 'aciklama' => 'Tahliye sonrası eksiksiz baş sayımı ve 112/AFAD bilgi aktarımı.'],
         ];
+
+        return $yuksektenDusmeVar ? array_merge($temel, static::askidaKalmaEkipmanlari()) : $temel;
     }
 }

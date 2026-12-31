@@ -179,4 +179,71 @@ class AcilDurumAdhy2026Test extends TestCase
         $uyarilarSonra = collect(AcilDurumDogrulama::uyarilar($plan->fresh('firma')))->pluck('kod')->all();
         $this->assertNotContains('ek7_kroki_eksik', $uyarilarSonra);
     }
+
+    public function test_yuksekten_dusme_secilince_askida_kalma_malzemeleri_otomatik_eklenir(): void
+    {
+        // Az tehlikeli ofis: başlangıçta yuksekten_dusme seçili değil
+        $ofis = Firma::factory()->for($this->uzman)->create([
+            'tehlike_sinifi' => 'az_tehlikeli',
+            'nace_kodu' => '69.20',
+            'calisan_sayisi' => 15,
+        ]);
+
+        $plan = AcilDurumPlani::firmaIcin($ofis);
+        $plan->forceFill(['konular' => ['yangin', 'is_kazasi', 'elektrik']])->save();
+
+        $this->assertFalse(\App\Support\AcilEkipDurumu::yuksektenDusmeSeciliMi($ofis));
+        $this->assertCount(12, \App\Support\AcilEkipDurumu::kurtarmaAraclariKatalogu($ofis->tehlike_sinifi, false));
+
+        // 1) ADEP'te yuksekten_dusme seçilince ekipman_kkd'ye askıda kalma malzemeleri otomatik eklenir
+        $test = Livewire::test(AcilDurumSayfasi::class)
+            ->set('firmaId', $ofis->id)
+            ->call('konuToggle', 'yuksekten_dusme');
+
+        $ekipmanMetin = (string) $test->get('uygulama.ekipman_kkd');
+        $this->assertStringContainsString('Askı travması basamak kayışı', $ekipmanMetin);
+        $this->assertStringContainsString('Desender / kontrollü iniş', $ekipmanMetin);
+
+        // Kaydet sonrası Acil Durum Ekipleri Kurtarma Araçları Envanteri 12 → 17 kaleme çıkar
+        $test->call('kaydet');
+
+        $this->assertTrue(\App\Support\AcilEkipDurumu::yuksektenDusmeSeciliMi($ofis->fresh()));
+
+        $ekipSayfa = Livewire::test(\App\Filament\Pages\AcilDurumEkipleri::class)
+            ->set('firmaId', $ofis->id);
+        $this->assertTrue($ekipSayfa->instance()->yuksektenDusmeVar);
+        $this->assertCount(17, $ekipSayfa->instance()->kurtarmaAraclari);
+        $ekipSayfa->assertSee('Askı Travması Basamak Kayışı (Footloop)');
+
+        // Kurtarma Envanteri PDF görünümü askıda kalma malzemelerini ve otomatik notu basar
+        $envanterHtml = view('pdf.acil-kurtarma-envanteri', [
+            'firma' => $ofis->fresh(),
+            'kontenjan' => \App\Support\AcilEkipDurumu::ilkyardimciKontenjani($ofis->fresh()),
+            'ekipmanlar' => \App\Support\AcilEkipDurumu::kurtarmaAraclariKatalogu($ofis->tehlike_sinifi, true),
+            'yuksektenDusmeVar' => true,
+            'tarih' => now()->format('d.m.Y'),
+        ])->render();
+        $this->assertStringContainsString('Yüksekte Askıda Kalma Kurtarma Malzemeleri Otomatik Eklendi', $envanterHtml);
+        $this->assertStringContainsString('Askı Travması Basamak Kayışı (Footloop)', $envanterHtml);
+
+        // 2) yuksekten_dusme kaldırılınca otomatik eklenen blok ekipman_kkd'den temizlenir
+        $test->call('konuToggle', 'yuksekten_dusme')->call('kaydet');
+        $temizMetin = (string) $test->get('uygulama.ekipman_kkd');
+        $this->assertStringNotContainsString('Askı travması basamak kayışı', $temizMetin);
+        $this->assertStringContainsString('Yangın söndürücüler', $temizMetin);
+        $this->assertFalse(\App\Support\AcilEkipDurumu::yuksektenDusmeSeciliMi($ofis->fresh()));
+
+        // 3) Önceden kaydedilmiş planda ekipman_kkd'de yazmasa bile yuksekten_dusme aktifse ADEP PDF Bölüm 5.1 otomatik basar
+        $plan->fresh()->forceFill([
+            'konular' => ['yangin', 'is_kazasi', 'elektrik', 'yuksekten_dusme'],
+            'uygulama' => array_replace($plan->fresh()->uygulama ?? [], ['ekipman_kkd' => '6 kg KKT söndürücü']),
+        ])->save();
+
+        $adepHtml = view('pdf.acil-durum-plani', [
+            'plan' => $plan->fresh('firma'),
+            'firma' => $ofis->fresh(),
+        ])->render();
+        $this->assertStringContainsString('Yüksekte Askıda Kalma Kurtarma Malzemeleri', $adepHtml);
+        $this->assertStringContainsString('Askı Travması Basamak Kayışı (Footloop)', $adepHtml);
+    }
 }

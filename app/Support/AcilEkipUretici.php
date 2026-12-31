@@ -117,11 +117,13 @@ class AcilEkipUretici
     public static function kurtarmaEnvanteriPdf(Firma $firma, ?Collection $ekipler = null): StreamedResponse
     {
         $ekipler ??= AcilEkipDurumu::ekipler($firma);
+        $yuksektenDusmeVar = AcilEkipDurumu::yuksektenDusmeSeciliMi($firma);
 
         $pdf = Pdf::loadView('pdf.acil-kurtarma-envanteri', [
             'firma' => $firma,
             'kontenjan' => AcilEkipDurumu::ilkyardimciKontenjani($firma, $ekipler),
-            'ekipmanlar' => AcilEkipDurumu::kurtarmaAraclariKatalogu($firma->tehlike_sinifi),
+            'ekipmanlar' => AcilEkipDurumu::kurtarmaAraclariKatalogu($firma->tehlike_sinifi, $yuksektenDusmeVar),
+            'yuksektenDusmeVar' => $yuksektenDusmeVar,
             'tarih' => now()->format('d.m.Y'),
         ])->setPaper('a4');
 

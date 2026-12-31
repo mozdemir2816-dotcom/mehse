@@ -528,6 +528,9 @@
                     @php
                         $deger = trim((string) ($this->uygulama[$metinAlani] ?? ''));
                         $ornekMi = $deger !== '' && $deger === trim((string) ($ornekMetinler[$metinAlani] ?? ''));
+                        $yuksektenDusmeAktif = in_array('yuksekten_dusme', $this->konular, true)
+                            && ! in_array('yuksekten_dusme', (array) ($this->uygulama['uygulanmayan_senaryolar'] ?? []), true);
+                        $askidaMetindeVar = $metinAlani === 'ekipman_kkd' && str_contains(mb_strtolower($deger, 'UTF-8'), 'askı travması');
                     @endphp
                     <div x-data="{ acik: false }" wire:key="metin-{{ $metinAlani }}" style="border:1px solid rgb(107 114 128 / .25);border-radius:.55rem">
                         <button type="button" x-on:click="acik = ! acik" style="width:100%;display:flex;align-items:center;gap:.6rem;padding:.55rem .75rem;background:none;border:none;cursor:pointer;text-align:left">
@@ -540,9 +543,20 @@
                             @else
                                 <x-filament::badge color="info" size="sm">Düzenlendi</x-filament::badge>
                             @endif
+                            @if ($metinAlani === 'ekipman_kkd' && $yuksektenDusmeAktif)
+                                <x-filament::badge color="warning" size="sm">+ Askıda Kalma Malzemeleri</x-filament::badge>
+                            @endif
                             <span x-show="! acik" style="flex:1;min-width:0;font-size:.75rem;color:rgb(107 114 128);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ \Illuminate\Support\Str::limit(preg_replace('/\s+/', ' ', $deger), 140) }}</span>
                         </button>
                         <div x-show="acik" x-cloak style="padding:0 .75rem .7rem">
+                            @if ($metinAlani === 'ekipman_kkd' && $yuksektenDusmeAktif)
+                                <div style="margin-bottom:.4rem;padding:.45rem .65rem;border-radius:.45rem;background:rgb(254 243 199 / .55);border:1px solid rgb(245 158 11 / .45);font-size:.74rem;color:#78350f;display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap">
+                                    <span><strong>Yüksekten Düşme senaryosu aktif:</strong> Yüksekte Askıda Kalma kurtarma malzemeleri ADEP PDF/Word çıktısına ve Acil Durum Ekipleri Kurtarma Envanterine otomatik eklenir.</span>
+                                    @unless ($askidaMetindeVar)
+                                        <button type="button" wire:click="askidaKalmaEkipmaniniSenkronla" style="font-size:.72rem;font-weight:700;color:#92400e;text-decoration:underline;background:none;border:none;cursor:pointer">Metin kutusuna da aktar</button>
+                                    @endunless
+                                </div>
+                            @endif
                             <textarea wire:model="uygulama.{{ $metinAlani }}" rows="{{ $satir }}" style="{{ $alan }}"></textarea>
                             <button type="button" wire:click="ornekMetin('{{ $metinAlani }}')" wire:confirm="Kutudaki metin örnek metinle değiştirilecek. Devam edilsin mi?" style="margin-top:.25rem;font-size:.75rem;color:rgb(180 83 9);text-decoration:underline;background:none;border:none;cursor:pointer">Örnek metni geri getir</button>
                         </div>

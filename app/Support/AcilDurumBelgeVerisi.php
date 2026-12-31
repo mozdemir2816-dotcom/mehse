@@ -222,11 +222,16 @@ class AcilDurumBelgeVerisi
             $degisiklikler[] = ['no' => '02', 'konu' => 'Revizyon: '.$revizyon, 'yapan' => $hazirlayan['ad'], 'tarih' => $revizyonTarihi];
         }
 
+        $yuksektenDusmeAktif = in_array('yuksekten_dusme', (array) ($plan->konular ?? []), true)
+            && ! in_array('yuksekten_dusme', $uygulanmayan, true);
+
         return [
             'plan' => $plan,
             'firma' => $firma,
             'u' => $u,
             'sektor' => $sektor,
+            'yuksekten_dusme_aktif' => $yuksektenDusmeAktif,
+            'askida_kalma_malzemeleri' => $yuksektenDusmeAktif ? AcilEkipDurumu::askidaKalmaEkipmanlari() : [],
             'unvan' => $firma?->unvan,
             'sgk' => $dolu($firma?->sgk_sicil_no),
             'adres' => $dolu($firma?->adres),

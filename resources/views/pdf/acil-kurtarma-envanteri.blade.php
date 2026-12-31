@@ -44,6 +44,13 @@
         <strong>Durum:</strong> {{ $kontenjan['mesaj'] }}
     </div>
 
+    @if ($yuksektenDusmeVar ?? false)
+        <div style="border:1.5px solid #d97706;background:#fffbeb;padding:6px 10px;margin-bottom:10px;font-size:8.6px;color:#78350f">
+            <strong>Yüksekte Askıda Kalma Kurtarma Malzemeleri Otomatik Eklendi:</strong>
+            Bu işyerinin Acil Durum Planında (ADEP) <strong>"Yüksekten Düşme"</strong> senaryosu seçili olduğu için askıda kalma kurtarma ekipmanları (askı travması basamak kayışı, desender, statik halat, ankraj/karabina ve kurtarma kancası) envantere otomatik dahil edilmiştir.
+        </div>
+    @endif
+
     <table class="tablo">
         <thead>
             <tr>
@@ -58,9 +65,14 @@
         </thead>
         <tbody>
             @foreach ($ekipmanlar as $i => $item)
-                <tr>
+                @php $askidaMi = ($item['kaynak'] ?? null) === 'yuksekten_dusme'; @endphp
+                <tr @if ($askidaMi) style="background:#fffbeb" @endif>
                     <td style="text-align:center;font-weight:bold">{{ $i + 1 }}</td>
-                    <td><strong>{{ $item['ekipman'] }}</strong><div style="color:#4b5563;font-size:7.6px">{{ $item['aciklama'] }}</div></td>
+                    <td>
+                        <strong>{{ $item['ekipman'] }}</strong>
+                        @if ($askidaMi)<span style="font-size:7px;font-weight:bold;color:#b45309"> [Yüksekten Düşme]</span>@endif
+                        <div style="color:#4b5563;font-size:7.6px">{{ $item['aciklama'] }}</div>
+                    </td>
                     <td>{{ $item['kategori'] }}</td>
                     <td>{{ $item['asgari'] }}</td>
                     <td>{{ $item['kontrol_periyodu'] }}</td>

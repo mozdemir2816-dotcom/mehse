@@ -112,11 +112,17 @@ class AcilDurumEkipleri extends Page
         return $this->firma ? AcilEkipDurumu::ilkyardimciKontenjani($this->firma, $this->ekipler) : null;
     }
 
-    /** @return array<int, array{ekipman: string, kategori: string, asgari: string, kontrol_periyodu: string, aciklama: string}> */
+    #[Computed]
+    public function yuksektenDusmeVar(): bool
+    {
+        return AcilEkipDurumu::yuksektenDusmeSeciliMi($this->firma);
+    }
+
+    /** @return array<int, array{ekipman: string, kategori: string, asgari: string, kontrol_periyodu: string, aciklama: string, kaynak?: string}> */
     #[Computed]
     public function kurtarmaAraclari(): array
     {
-        return AcilEkipDurumu::kurtarmaAraclariKatalogu($this->firma?->tehlike_sinifi);
+        return AcilEkipDurumu::kurtarmaAraclariKatalogu($this->firma?->tehlike_sinifi, $this->yuksektenDusmeVar);
     }
 
     /** @return Collection<int, AcilEkipUyesi> */
@@ -220,7 +226,7 @@ class AcilDurumEkipleri extends Page
 
     private function yenile(): void
     {
-        unset($this->ekipler, $this->ozet, $this->uyeler, $this->silinenler);
+        unset($this->ekipler, $this->ozet, $this->uyeler, $this->silinenler, $this->yuksektenDusmeVar, $this->kurtarmaAraclari);
     }
 
     private function ekip(int $id): AcilEkip
