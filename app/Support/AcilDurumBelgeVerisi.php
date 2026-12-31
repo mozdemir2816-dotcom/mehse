@@ -252,8 +252,10 @@ class AcilDurumBelgeVerisi
             $degisiklikler[] = ['no' => '02', 'konu' => 'Revizyon: '.$revizyon, 'yapan' => $hazirlayan['ad'], 'tarih' => $revizyonTarihi];
         }
 
-        $yuksektenDusmeAktif = in_array('yuksekten_dusme', (array) ($plan->konular ?? []), true)
-            && ! in_array('yuksekten_dusme', $uygulanmayan, true);
+        $aktifKonular = array_values(array_diff((array) ($plan->konular ?? []), $uygulanmayan));
+        $yuksektenDusmeAktif = in_array('yuksekten_dusme', $aktifKonular, true);
+        $senaryoKurtarmaMalzemeleri = KurtarmaSenaryoMalzemeHaritasi::senaryolarIcin($aktifKonular);
+        $senaryoKurtarmaEtiketleri = KurtarmaSenaryoMalzemeHaritasi::katkiliSenaryoEtiketleri($aktifKonular);
 
         return [
             'plan' => $plan,
@@ -262,6 +264,8 @@ class AcilDurumBelgeVerisi
             'sektor' => $sektor,
             'yuksekten_dusme_aktif' => $yuksektenDusmeAktif,
             'askida_kalma_malzemeleri' => $yuksektenDusmeAktif ? AcilEkipDurumu::askidaKalmaEkipmanlari() : [],
+            'senaryo_kurtarma_malzemeleri' => $senaryoKurtarmaMalzemeleri,
+            'senaryo_kurtarma_etiketleri' => $senaryoKurtarmaEtiketleri,
             'unvan' => $firma?->unvan,
             'sgk' => $dolu($firma?->sgk_sicil_no),
             'adres' => $dolu($firma?->adres),

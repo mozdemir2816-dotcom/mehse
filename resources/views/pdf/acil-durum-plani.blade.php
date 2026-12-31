@@ -287,8 +287,18 @@
 <ul>
     <li>Çıkış sayısı / kat / kullanım alanı: <b>{{ $n($u['bina_bilgisi']) }}</b>. Kaçış kapıları ve yolları engelsiz tutulur; ana girişin acil çıkış için uygunluğu ayrıca değerlendirilir.</li>
     <li>Yeterlilik, alan ve yangın türüne göre doğrulanır. İlkyardım çantası, acil aydınlatma{{ $d['dogalgaz_durumu'] === 'mevcut' ? ', varsa alarm ve gaz kesme sistemleri' : ' ve varsa alarm sistemleri' }} kontrol edilir; konumları Ek-7’ye işlenir. Söndürücü tür / kapasite / adet / yer / kontrol tarihi ve acil durum ekipmanları:@if (filled($u['ekipman_kkd']))<br><span class="metin">{{ $u['ekipman_kkd'] }}</span>@else <b>{{ $nokta }}</b>@endif</li>
-    @if (($d['yuksekten_dusme_aktif'] ?? false) && ! str_contains(mb_strtolower((string) ($u['ekipman_kkd'] ?? ''), 'UTF-8'), 'askı travması'))
-        <li><b>Yüksekte Askıda Kalma Kurtarma Malzemeleri (Yüksekten Düşme senaryosu kapsamında otomatik eklendi):</b> {{ collect($d['askida_kalma_malzemeleri'] ?? [])->pluck('ekipman')->implode('; ') }}. (Hedef müdahale ≤15 dk, askı travmasına karşı kesintisiz hazır bulundurulur.)</li>
+    @php
+        $ekipmanMetinKucuk = mb_strtolower((string) ($u['ekipman_kkd'] ?? ''), 'UTF-8');
+        $ekSenaryoMalzemeleri = collect($d['senaryo_kurtarma_malzemeleri'] ?? [])
+            ->reject(fn ($m) => str_contains($ekipmanMetinKucuk, mb_strtolower($m['ekipman'], 'UTF-8')))
+            ->values();
+    @endphp
+    @if ($ekSenaryoMalzemeleri->isNotEmpty())
+        <li>
+            <b>Seçili Senaryolara Özgü Kurtarma Malzemeleri ({{ implode(', ', $d['senaryo_kurtarma_etiketleri'] ?? []) }} — otomatik eklendi):</b>
+            {{ $ekSenaryoMalzemeleri->map(fn ($m) => $m['ekipman'].' ['.implode(', ', $m['kaynak_etiketler'] ?? []).']')->implode('; ') }}.
+            @if ($d['yuksekten_dusme_aktif'] ?? false) (Yüksekte Askıda Kalma Kurtarma Malzemeleri dahil; hedef müdahale ≤15 dk.) @endif
+        </li>
     @endif
     @if ($d['dogalgaz_notu'])
         <li><b>Doğalgaz / LPG Durumu:</b> {{ $d['dogalgaz_notu'] }}</li>

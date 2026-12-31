@@ -44,10 +44,14 @@
         <strong>Durum:</strong> {{ $kontenjan['mesaj'] }}
     </div>
 
-    @if ($yuksektenDusmeVar ?? false)
+    @php
+        $senaryoEtiketleri = $aktifSenaryoEtiketleri ?? (($yuksektenDusmeVar ?? false) ? ['Yüksekten Düşme'] : []);
+    @endphp
+    @if ($senaryoEtiketleri !== [])
         <div style="border:1.5px solid #d97706;background:#fffbeb;padding:6px 10px;margin-bottom:10px;font-size:8.6px;color:#78350f">
-            <strong>Yüksekte Askıda Kalma Kurtarma Malzemeleri Otomatik Eklendi:</strong>
-            Bu işyerinin Acil Durum Planında (ADEP) <strong>"Yüksekten Düşme"</strong> senaryosu seçili olduğu için askıda kalma kurtarma ekipmanları (askı travması basamak kayışı, desender, statik halat, ankraj/karabina ve kurtarma kancası) envantere otomatik dahil edilmiştir.
+            <strong>Senaryo Bazlı Kurtarma Malzemeleri Otomatik Eklendi:</strong>
+            Bu işyerinin Acil Durum Planında (ADEP) seçili senaryolar (<strong>{{ implode(', ', $senaryoEtiketleri) }}</strong>) kapsamında gerekli kurtarma ekipmanları tekilleştirilerek envantere otomatik dahil edilmiştir.
+            @if ($yuksektenDusmeVar ?? false) (Yüksekte Askıda Kalma Kurtarma Malzemeleri dahildir.) @endif
         </div>
     @endif
 
@@ -66,14 +70,19 @@
         <tbody>
             @foreach ($ekipmanlar as $i => $item)
                 @php
-                    $askidaMi = ($item['kaynak'] ?? null) === 'yuksekten_dusme';
+                    $etiketler = $item['kaynak_etiketler'] ?? [];
+                    $senaryoMi = $etiketler !== [] || ($item['kaynak'] ?? null) === 'yuksekten_dusme';
                     $oedMi = ($item['kaynak'] ?? null) === 'oed_adhy2026';
                 @endphp
-                <tr @if ($askidaMi) style="background:#fffbeb" @elseif ($oedMi) style="background:#fef2f2" @endif>
+                <tr @if ($senaryoMi) style="background:#fffbeb" @elseif ($oedMi) style="background:#fef2f2" @endif>
                     <td style="text-align:center;font-weight:bold">{{ $i + 1 }}</td>
                     <td>
                         <strong>{{ $item['ekipman'] }}</strong>
-                        @if ($askidaMi)<span style="font-size:7px;font-weight:bold;color:#b45309"> [Yüksekten Düşme]</span>@endif
+                        @if ($etiketler !== [])
+                            <span style="font-size:7px;font-weight:bold;color:#b45309"> [{{ implode(', ', $etiketler) }}]</span>
+                        @elseif (($item['kaynak'] ?? null) === 'yuksekten_dusme')
+                            <span style="font-size:7px;font-weight:bold;color:#b45309"> [Yüksekten Düşme]</span>
+                        @endif
                         @if ($oedMi)<span style="font-size:7px;font-weight:bold;color:#991b1b"> [31.12.2026 ADHY]</span>@endif
                         <div style="color:#4b5563;font-size:7.6px">{{ $item['aciklama'] }}</div>
                     </td>

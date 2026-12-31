@@ -112,19 +112,39 @@ class AcilDurumEkipleri extends Page
         return $this->firma ? AcilEkipDurumu::ilkyardimciKontenjani($this->firma, $this->ekipler) : null;
     }
 
+    /** @return array<int, string> */
+    #[Computed]
+    public function aktifSenaryolar(): array
+    {
+        return AcilEkipDurumu::firmaIcinAktifSenaryolar($this->firma);
+    }
+
+    /** @return array<int, string> */
+    #[Computed]
+    public function aktifSenaryoEtiketleri(): array
+    {
+        return \App\Support\KurtarmaSenaryoMalzemeHaritasi::katkiliSenaryoEtiketleri($this->aktifSenaryolar);
+    }
+
+    #[Computed]
+    public function senaryoMalzemeSayisi(): int
+    {
+        return count(\App\Support\KurtarmaSenaryoMalzemeHaritasi::senaryolarIcin($this->aktifSenaryolar));
+    }
+
     #[Computed]
     public function yuksektenDusmeVar(): bool
     {
-        return AcilEkipDurumu::yuksektenDusmeSeciliMi($this->firma);
+        return in_array('yuksekten_dusme', $this->aktifSenaryolar, true);
     }
 
-    /** @return array<int, array{ekipman: string, kategori: string, asgari: string, kontrol_periyodu: string, aciklama: string, kaynak?: string}> */
+    /** @return array<int, array{ekipman: string, kategori: string, asgari: string, kontrol_periyodu: string, aciklama: string, kaynak?: string, kaynak_senaryolar?: array<int, string>, kaynak_etiketler?: array<int, string>}> */
     #[Computed]
     public function kurtarmaAraclari(): array
     {
         return AcilEkipDurumu::kurtarmaAraclariKatalogu(
             $this->firma?->tehlike_sinifi,
-            $this->yuksektenDusmeVar,
+            $this->aktifSenaryolar,
             \App\Support\TatbikatPeriyodu::oedZorunluMu($this->firma),
             \App\Support\TatbikatPeriyodu::oedYururlukTarihi($this->firma),
         );
@@ -231,7 +251,17 @@ class AcilDurumEkipleri extends Page
 
     private function yenile(): void
     {
-        unset($this->ekipler, $this->ozet, $this->uyeler, $this->silinenler, $this->yuksektenDusmeVar, $this->kurtarmaAraclari);
+        unset(
+            $this->ekipler,
+            $this->ozet,
+            $this->uyeler,
+            $this->silinenler,
+            $this->aktifSenaryolar,
+            $this->aktifSenaryoEtiketleri,
+            $this->senaryoMalzemeSayisi,
+            $this->yuksektenDusmeVar,
+            $this->kurtarmaAraclari,
+        );
     }
 
     private function ekip(int $id): AcilEkip

@@ -405,13 +405,14 @@ class AcilDurumPlani extends Page
             ));
         }
 
-        if ($anahtar === 'yuksekten_dusme') {
-            $eklendi = in_array('yuksekten_dusme', $this->konular, true);
-            $this->askidaKalmaEkipmaniniSenkronla();
+        if (\App\Support\KurtarmaSenaryoMalzemeHaritasi::normalizeSenaryo($anahtar) !== null) {
+            $eklendi = in_array($anahtar, $this->konular, true);
+            $this->senaryoEkipmanlariniSenkronla();
             if ($eklendi) {
+                $etiket = \App\Support\KurtarmaSenaryoMalzemeHaritasi::SENARYO_ETIKETLERI[$anahtar] ?? $anahtar;
                 Notification::make()
-                    ->title('Askıda kalma kurtarma malzemeleri eklendi')
-                    ->body('Yüksekten Düşme senaryosu seçildiği için yüksekte askıda kalma kurtarma malzemeleri Acil Durum Ekipman Listesine otomatik eklendi.')
+                    ->title($etiket.' kurtarma malzemeleri eklendi')
+                    ->body($etiket.' senaryosu seçildiği için ilgili kurtarma malzemeleri Acil Durum Ekipman Listesine otomatik eklendi.')
                     ->info()
                     ->send();
             }
@@ -437,24 +438,49 @@ class AcilDurumPlani extends Page
             $this->konular = array_values(array_diff($this->konular, [$anahtar]));
         }
 
-        if ($anahtar === 'yuksekten_dusme') {
-            $this->askidaKalmaEkipmaniniSenkronla();
+        if (\App\Support\KurtarmaSenaryoMalzemeHaritasi::normalizeSenaryo($anahtar) !== null) {
+            $this->senaryoEkipmanlariniSenkronla();
         }
     }
 
-    /**
-     * Yüksekten Düşme senaryosu seçili (ve uygulanabilir) ise Yüksekte Askıda Kalma
-     * kurtarma malzemelerini ekipman_kkd listesine otomatik ekler; kaldırılırsa çıkarır.
-     */
-    public function askidaKalmaEkipmaniniSenkronla(): void
+    /** @return array<int, string> Ekrandaki seçili ve uygulanabilir senaryolar */
+    public function aktifSenaryolar(): array
     {
         $uygulanmayan = (array) ($this->uygulama['uygulanmayan_senaryolar'] ?? []);
-        $aktif = in_array('yuksekten_dusme', $this->konular, true) && ! in_array('yuksekten_dusme', $uygulanmayan, true);
-        $mevcut = (string) ($this->uygulama['ekipman_kkd'] ?? '');
 
-        $this->uygulama['ekipman_kkd'] = $aktif
-            ? \App\Support\AcilEkipDurumu::askidaKalmaMetneEkle($mevcut)
-            : \App\Support\AcilEkipDurumu::askidaKalmaMetindenCikar($mevcut);
+        return array_values(array_diff($this->konular, $uygulanmayan));
+    }
+
+    /**
+     * Ekranda seçili (ve uygulanabilir) tüm senaryoların tekilleştirilmiş kurtarma malzemeleri.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    #[Computed]
+    public function senaryoKurtarmaMalzemeleri(): array
+    {
+        return \App\Support\KurtarmaSenaryoMalzemeHaritasi::senaryolarIcin($this->aktifSenaryolar());
+    }
+
+    /**
+     * Seçili (ve uygulanabilir) tüm senaryoların kurtarma malzemelerini `uygulama.ekipman_kkd`
+     * metniyle cerrahi biçimde senkronize eder; manuel satırları korur, kaldırılan senaryo
+     * malzemelerini düşer.
+     */
+    public function senaryoEkipmanlariniSenkronla(): void
+    {
+        $mevcut = (string) ($this->uygulama['ekipman_kkd'] ?? '');
+        $this->uygulama['ekipman_kkd'] = \App\Support\KurtarmaSenaryoMalzemeHaritasi::metniSenkronla(
+            $mevcut,
+            $this->aktifSenaryolar()
+        );
+        unset($this->senaryoKurtarmaMalzemeleri);
+    }
+
+    /** Geriye dönük uyumluluk takma adı. */
+    public function askidaKalmaEkipmaniniSenkronla(): void
+    {
+        $this->senaryoEkipmanlariniSenkronla();
     }
 
     /** Şantiye dinamik alanları için tek tıkla hazır metin şablonu uygular. */
@@ -516,8 +542,8 @@ class AcilDurumPlani extends Page
         $yeni = array_values(array_diff($oneri, $this->konular));
         $this->konular = AcilDurumKonuSecici::zorunluEkle([...$this->konular, ...$yeni]);
 
-        if (in_array('yuksekten_dusme', $yeni, true)) {
-            $this->askidaKalmaEkipmaniniSenkronla();
+        if ($yeni !== []) {
+            $this->senaryoEkipmanlariniSenkronla();
         }
 
         $kkd = AcilDurumKonuSecici::kkdFaaliyetleri($this->firma);

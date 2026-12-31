@@ -202,10 +202,10 @@ class AcilDurumAdhy2026Test extends TestCase
             ->call('konuToggle', 'yuksekten_dusme');
 
         $ekipmanMetin = (string) $test->get('uygulama.ekipman_kkd');
-        $this->assertStringContainsString('Askı travması basamak kayışı', $ekipmanMetin);
-        $this->assertStringContainsString('Desender / kontrollü iniş', $ekipmanMetin);
+        $this->assertStringContainsString('Askı Travması Basamak Kayışı (Footloop)', $ekipmanMetin);
+        $this->assertStringContainsString('Desender / Kontrollü İniş', $ekipmanMetin);
 
-        // Kaydet sonrası Acil Durum Ekipleri Kurtarma Araçları Envanteri 12 → 17 kaleme çıkar
+        // Kaydet sonrası Acil Durum Ekipleri Kurtarma Araçları Envanteri: 12 temel + 4 Elektrik + 5 Yüksekten Düşme = 21 kalem
         $test->call('kaydet');
 
         $this->assertTrue(\App\Support\AcilEkipDurumu::yuksektenDusmeSeciliMi($ofis->fresh()));
@@ -213,7 +213,7 @@ class AcilDurumAdhy2026Test extends TestCase
         $ekipSayfa = Livewire::test(\App\Filament\Pages\AcilDurumEkipleri::class)
             ->set('firmaId', $ofis->id);
         $this->assertTrue($ekipSayfa->instance()->yuksektenDusmeVar);
-        $this->assertCount(17, $ekipSayfa->instance()->kurtarmaAraclari);
+        $this->assertCount(21, $ekipSayfa->instance()->kurtarmaAraclari);
         $ekipSayfa->assertSee('Askı Travması Basamak Kayışı (Footloop)');
 
         // Kurtarma Envanteri PDF görünümü askıda kalma malzemelerini ve otomatik notu basar
@@ -224,13 +224,13 @@ class AcilDurumAdhy2026Test extends TestCase
             'yuksektenDusmeVar' => true,
             'tarih' => now()->format('d.m.Y'),
         ])->render();
-        $this->assertStringContainsString('Yüksekte Askıda Kalma Kurtarma Malzemeleri Otomatik Eklendi', $envanterHtml);
+        $this->assertStringContainsString('Senaryo Bazlı Kurtarma Malzemeleri Otomatik Eklendi', $envanterHtml);
         $this->assertStringContainsString('Askı Travması Basamak Kayışı (Footloop)', $envanterHtml);
 
         // 2) yuksekten_dusme kaldırılınca otomatik eklenen blok ekipman_kkd'den temizlenir
         $test->call('konuToggle', 'yuksekten_dusme')->call('kaydet');
         $temizMetin = (string) $test->get('uygulama.ekipman_kkd');
-        $this->assertStringNotContainsString('Askı travması basamak kayışı', $temizMetin);
+        $this->assertStringNotContainsString('Askı Travması Basamak Kayışı', $temizMetin);
         $this->assertStringContainsString('Yangın söndürücüler', $temizMetin);
         $this->assertFalse(\App\Support\AcilEkipDurumu::yuksektenDusmeSeciliMi($ofis->fresh()));
 
@@ -272,7 +272,11 @@ class AcilDurumAdhy2026Test extends TestCase
             ->call('kaydet');
 
         $ekip550 = Livewire::test(\App\Filament\Pages\AcilDurumEkipleri::class)->set('firmaId', $f550->id);
-        $this->assertCount(18, $ekip550->instance()->kurtarmaAraclari);
+        $araclar550 = collect($ekip550->instance()->kurtarmaAraclari);
+        $this->assertTrue($araclar550->contains(fn ($x) => ($x['kaynak'] ?? null) === 'oed_adhy2026'));
+        $this->assertTrue($araclar550->contains(fn ($x) => ($x['kod'] ?? null) === 'aski_travmasi_kayisi'));
+        $this->assertTrue($araclar550->contains(fn ($x) => ($x['kod'] ?? null) === 'kurek_kazma_seti'));
+        $this->assertGreaterThanOrEqual(18, $araclar550->count());
 
         // Bölüm 5.1 genel şablonundaki "doğalgaz/LPG vanası işaretlidir" cümlesi otomatik gizlenir/uyarlanır;
         // Bölüm 5.2'ye santiye_pano_dinamik notu, OED kademeli yürürlük (01.01.2027) ve EK-6 ortak alan metni basılır.

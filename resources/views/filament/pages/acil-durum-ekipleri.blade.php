@@ -303,14 +303,14 @@
             </x-slot>
             <x-slot name="description">
                 İşyerlerinde Acil Durumlar Hk. Yönetmelik m.10 kapsamındaki acil durum müdahale ve kurtarma ekipmanları.
-                @if ($this->yuksektenDusmeVar)
-                    ADEP'te "Yüksekten Düşme" senaryosu seçili olduğu için 5 askıda kalma kurtarma malzemesi otomatik eklendi.
+                @if ($this->senaryoMalzemeSayisi > 0)
+                    ADEP'te seçili senaryolar ({{ implode(', ', $this->aktifSenaryoEtiketleri) }}) nedeniyle {{ $this->senaryoMalzemeSayisi }} kurtarma malzemesi tekilleştirilerek otomatik eklendi.
                 @endif
             </x-slot>
             <x-slot name="afterHeader">
                 <div style="display:flex;align-items:center;gap:.4rem;flex-wrap:wrap">
-                    @if ($this->yuksektenDusmeVar)
-                        <x-filament::badge color="warning" size="sm">+5 Askıda Kalma (Yüksekten Düşme)</x-filament::badge>
+                    @if ($this->senaryoMalzemeSayisi > 0)
+                        <x-filament::badge color="warning" size="sm">+{{ $this->senaryoMalzemeSayisi }} Senaryo Malzemesi</x-filament::badge>
                     @endif
                     <x-filament::button size="xs" color="success" icon="heroicon-o-document-arrow-down" wire:click="kurtarmaEnvanteriPdf">PDF İndir</x-filament::button>
                 </div>
@@ -329,16 +329,18 @@
                     <tbody>
                         @foreach ($this->kurtarmaAraclari as $i => $item)
                             @php
-                                $askidaMi = ($item['kaynak'] ?? null) === 'yuksekten_dusme';
+                                $senaryoEtiketler = $item['kaynak_etiketler'] ?? [];
+                                $senaryoMi = $senaryoEtiketler !== [];
                                 $oedMi = ($item['kaynak'] ?? null) === 'oed_adhy2026';
                             @endphp
-                            <tr @if ($askidaMi) style="background:rgb(254 243 199 / .45)" @elseif ($oedMi) style="background:rgb(254 226 226 / .4)" @endif>
+                            <tr @if ($senaryoMi) style="background:rgb(254 243 199 / .45)" @elseif ($oedMi) style="background:rgb(254 226 226 / .4)" @endif>
                                 <td style="{{ $td }};font-weight:700">{{ $i + 1 }}</td>
                                 <td style="{{ $td }}">
                                     <strong>{{ $item['ekipman'] }}</strong>
-                                    @if ($askidaMi)
-                                        <span style="margin-left:.3rem;font-size:.68rem;font-weight:700;padding:.05rem .4rem;border-radius:9999px;color:#92400e;background:rgb(245 158 11 / .22)">Yüksekten Düşme · Otomatik</span>
-                                    @elseif ($oedMi)
+                                    @foreach ($senaryoEtiketler as $etiket)
+                                        <span style="margin-left:.25rem;font-size:.68rem;font-weight:700;padding:.05rem .4rem;border-radius:9999px;color:#92400e;background:rgb(245 158 11 / .22)">{{ $etiket }}</span>
+                                    @endforeach
+                                    @if ($oedMi)
                                         <span style="margin-left:.3rem;font-size:.68rem;font-weight:700;padding:.05rem .4rem;border-radius:9999px;color:#991b1b;background:rgb(239 68 68 / .18)">≥100 Çalışan · 31.12.2026 ADHY</span>
                                     @endif
                                     <div class="mehse-soluk">{{ $item['aciklama'] }}</div>

@@ -339,107 +339,50 @@ class AcilEkipDurumu
         ];
     }
 
-    public const ASKIDA_KALMA_BASLIK = '- [Yüksekte Askıda Kalma Kurtarma Malzemeleri — Yüksekten Düşme Senaryosu]';
+    public const ASKIDA_KALMA_BASLIK = KurtarmaSenaryoMalzemeHaritasi::ESKI_ASKIDA_BASLIK;
 
     /**
-     * Yüksekten düşme / askıda kalma senaryosuna özel kurtarma ekipmanları
-     * (config/kurtarma_senaryolari.php → yuksekte_askida_kalma ile uyumlu).
+     * Yüksekten düşme / askıda kalma senaryosuna özel kurtarma ekipmanları (5 kalem).
+     * Merkezi KurtarmaSenaryoMalzemeHaritasi kaynağından beslenir.
      *
-     * @return array<int, array{ekipman: string, kategori: string, asgari: string, kontrol_periyodu: string, aciklama: string, kaynak: string}>
+     * @return array<int, array{kod: string, ekipman: string, kategori: string, asgari: string, kontrol_periyodu: string, aciklama: string, kaynak: string, kaynak_senaryolar: array<int, string>, kaynak_etiketler: array<int, string>}>
      */
     public static function askidaKalmaEkipmanlari(): array
     {
-        return [
-            [
-                'ekipman' => 'Askı Travması Basamak Kayışı (Footloop)',
-                'kategori' => 'Yüksekte Askıda Kalma',
-                'asgari' => 'Yüksekte çalışan her personel için 1 çift',
-                'kontrol_periyodu' => 'Kullanım öncesi + 6 Aylık',
-                'aciklama' => 'Askıda kalan kazazedenin bacak dolaşımını korumak ve askı travmasını önlemek için (hedef müdahale ≤15 dk).',
-                'kaynak' => 'yuksekten_dusme',
-            ],
-            [
-                'ekipman' => 'Desender / Kontrollü İniş ve Kurtarma Kaldırma Cihazı',
-                'kategori' => 'Yüksekte Askıda Kalma',
-                'asgari' => 'En az 1 tam set (Kurtarma ekibi)',
-                'kontrol_periyodu' => '6 Aylık / Yıllık yetkili',
-                'aciklama' => 'Askıdaki personeli lanyarddan kurtarıp kontrollü hızla zemine veya güvenli platforma indirmek için.',
-                'kaynak' => 'yuksekten_dusme',
-            ],
-            [
-                'ekipman' => 'Çift Kollu Statik Kurtarma Halatı & Kenar Koruyucu Kılıf (EN 1891)',
-                'kategori' => 'Yüksekte Askıda Kalma',
-                'asgari' => 'Çalışma yüksekliğine uygun uzunlukta 1 set',
-                'kontrol_periyodu' => 'Kullanım öncesi + 6 Aylık',
-                'aciklama' => 'Keskin kenarlardan korumalı, sertifikalı statik kurtarma halatı ve halat koruyucu.',
-                'kaynak' => 'yuksekten_dusme',
-            ],
-            [
-                'ekipman' => 'Sertifikalı Ankraj Sapanı ve Kilitli Karabinalar (EN 795 / EN 362)',
-                'kategori' => 'Yüksekte Askıda Kalma',
-                'asgari' => 'En az 2 ankraj sapanı + 4 kilitli karabina',
-                'kontrol_periyodu' => 'Kullanım öncesi + 6 Aylık',
-                'aciklama' => 'Bağımsız ve taşıma gücü doğrulanmış yüksekte kurtarma ankraj noktası kurulumu için.',
-                'kaynak' => 'yuksekten_dusme',
-            ],
-            [
-                'ekipman' => 'Teleskopik Kurtarma Kancası / Kurtarma Tripodu & Boyun Ateli',
-                'kategori' => 'Yüksekte Askıda Kalma',
-                'asgari' => 'En az 1 set (yüksekte / şaft çalışması varsa)',
-                'kontrol_periyodu' => '6 Aylık',
-                'aciklama' => 'Ulaşılamayan askı noktasına uzaktan erişim ve çevresel darbe şüphesinde boyun sabitleme için.',
-                'kaynak' => 'yuksekten_dusme',
-            ],
-        ];
+        return KurtarmaSenaryoMalzemeHaritasi::senaryolarIcin(['yuksekten_dusme']);
     }
 
     /** ADEP "Acil durum ekipmanı ve KKD listesi" (ekipman_kkd) kutusuna eklenen askıda kalma malzemeleri bloğu. */
     public static function askidaKalmaMetinBlogu(): string
     {
-        return implode("\n", [
-            static::ASKIDA_KALMA_BASLIK,
-            '- Askı travması basamak kayışı (footloop) — yüksekte çalışan her personel için',
-            '- Desender / kontrollü iniş ve kurtarma kaldırma cihazı (hedef müdahale ≤15 dk)',
-            '- Çift kollu statik kurtarma halatı (EN 1891) ve kenar koruyucu halat kılıfı',
-            '- Sertifikalı ankraj sapanı ve kilitli karabinalar (EN 795 / EN 362)',
-            '- Teleskopik kurtarma kancası / kurtarma sedyesi (Sked/sepet) ve boyun ateli',
-        ]);
+        return KurtarmaSenaryoMalzemeHaritasi::metinBlogu(['yuksekten_dusme']);
     }
 
     /** Verilen ekipman listesi metnine askıda kalma malzemelerini tekrarsız ekler. */
     public static function askidaKalmaMetneEkle(string $metin): string
     {
-        $temiz = trim($metin);
-        if (str_contains(mb_strtolower($temiz, 'UTF-8'), 'askı travması')) {
-            return $metin;
-        }
-
-        $blok = static::askidaKalmaMetinBlogu();
-
-        return $temiz === '' ? $blok : $temiz."\n".$blok;
+        return KurtarmaSenaryoMalzemeHaritasi::metniSenkronla($metin, ['yuksekten_dusme']);
     }
 
-    /** Otomatik eklenen askıda kalma malzemeleri bloğunu (varsa) metinden temizler. */
+    /** Otomatik eklenen senaryo malzemeleri bloğunu (varsa) metinden temizler. */
     public static function askidaKalmaMetindenCikar(string $metin): string
     {
-        $blok = static::askidaKalmaMetinBlogu();
-        $sonuc = str_replace(["\r\n", "\r"], "\n", $metin);
-        $sonuc = str_replace("\n".$blok, '', $sonuc);
-        $sonuc = str_replace($blok."\n", '', $sonuc);
-        $sonuc = str_replace($blok, '', $sonuc);
-
-        return trim($sonuc);
+        return KurtarmaSenaryoMalzemeHaritasi::otomatikSatirlariTemizle($metin);
     }
 
     /**
-     * Firmanın ADEP'inde "Yüksekten Düşme" senaryosu seçili (ve uygulanabilir)
-     * veya aktif "Yüksekte Askıda Kalma" Kurtarma Planı var mı?
+     * Firmanın ADEP kaydındaki seçili ve uygulanabilir senaryolar + aktif Kurtarma Planı
+     * senaryolarının kanonik (tekilleştirilmiş) listesini döndürür.
+     *
+     * @return array<int, string>
      */
-    public static function yuksektenDusmeSeciliMi(?Firma $firma): bool
+    public static function firmaIcinAktifSenaryolar(?Firma $firma): array
     {
         if (! $firma) {
-            return false;
+            return [];
         }
+
+        $senaryolar = [];
 
         $plan = \App\Models\AcilDurumPlani::query()
             ->where('firma_id', $firma->id)
@@ -450,33 +393,59 @@ class AcilEkipDurumu
                 (array) ($plan->uygulanmayan_senaryolar ?? []),
                 (array) ($plan->uygulama['uygulanmayan_senaryolar'] ?? []),
             );
-            if (in_array('yuksekten_dusme', (array) ($plan->konular ?? []), true) && ! in_array('yuksekten_dusme', $uygulanmayan, true)) {
-                return true;
+            foreach ((array) ($plan->konular ?? []) as $konu) {
+                if (! in_array($konu, $uygulanmayan, true)) {
+                    $kanonik = KurtarmaSenaryoMalzemeHaritasi::normalizeSenaryo((string) $konu);
+                    if ($kanonik !== null) {
+                        $senaryolar[] = $kanonik;
+                    }
+                }
             }
         }
 
         if (\Illuminate\Support\Facades\Schema::hasTable('kurtarma_planlari')) {
-            return \App\Models\KurtarmaPlani::query()
+            $kurtarmaKodlari = \App\Models\KurtarmaPlani::query()
                 ->where('firma_id', $firma->id)
                 ->where('aktif_mi', true)
-                ->where('senaryo_kodu', 'yuksekte_askida_kalma')
-                ->exists();
+                ->pluck('senaryo_kodu')
+                ->all();
+
+            foreach ($kurtarmaKodlari as $kod) {
+                $kanonik = KurtarmaSenaryoMalzemeHaritasi::normalizeSenaryo((string) $kod);
+                if ($kanonik !== null) {
+                    $senaryolar[] = $kanonik;
+                }
+            }
         }
 
-        return false;
+        return array_values(array_unique($senaryolar));
+    }
+
+    /**
+     * Firmanın ADEP'inde "Yüksekten Düşme" senaryosu seçili (ve uygulanabilir)
+     * veya aktif "Yüksekte Askıda Kalma" Kurtarma Planı var mı?
+     */
+    public static function yuksektenDusmeSeciliMi(?Firma $firma): bool
+    {
+        return in_array('yuksekten_dusme', static::firmaIcinAktifSenaryolar($firma), true);
     }
 
     /**
      * Acil Durum Kurtarma Araçları ve Ekipman Envanteri kontrol listesi
      * (İşyerlerinde Acil Durumlar Hk. Yönetmelik m.10 & 31.12.2026 değişikliği & İlkyardım Yön.).
-     * $yuksektenDusmeVar=true ise Yüksekte Askıda Kalma kurtarma malzemeleri (5 kalem),
-     * $oedZorunlu=true ise (≥100 çalışan) OED (AED) cihazı envantere otomatik eklenir.
      *
-     * @return array<int, array{ekipman: string, kategori: string, asgari: string, kontrol_periyodu: string, aciklama: string, kaynak?: string}>
+     * - `$senaryolarVeyaYuksektenDusme`:
+     *   - `false` (varsayılan): yalnız 12 temel kalem (+ OED varsa +1)
+     *   - `true`: geriye dönük uyumluluk — yalnız `yuksekten_dusme` (5 kalem)
+     *   - `array<int, string>`: verilen tüm seçili senaryoların tekilleştirilmiş kurtarma malzemeleri
+     * - `$oedZorunlu=true` ise (≥100 çalışan) OED (AED) cihazı envantere otomatik eklenir.
+     *
+     * @param  bool|array<int, string>  $senaryolarVeyaYuksektenDusme
+     * @return array<int, array{ekipman: string, kategori: string, asgari: string, kontrol_periyodu: string, aciklama: string, kaynak?: string, kaynak_senaryolar?: array<int, string>, kaynak_etiketler?: array<int, string>}>
      */
     public static function kurtarmaAraclariKatalogu(
         ?string $tehlikeSinifi = null,
-        bool $yuksektenDusmeVar = false,
+        bool|array $senaryolarVeyaYuksektenDusme = false,
         bool $oedZorunlu = false,
         ?string $oedYururluk = null,
     ): array {
@@ -508,6 +477,16 @@ class AcilEkipDurumu
             ];
         }
 
-        return $yuksektenDusmeVar ? array_merge($temel, static::askidaKalmaEkipmanlari()) : $temel;
+        $senaryoListesi = match (true) {
+            is_array($senaryolarVeyaYuksektenDusme) => $senaryolarVeyaYuksektenDusme,
+            $senaryolarVeyaYuksektenDusme === true => ['yuksekten_dusme'],
+            default => [],
+        };
+
+        $senaryoMalzemeleri = $senaryoListesi !== []
+            ? KurtarmaSenaryoMalzemeHaritasi::senaryolarIcin($senaryoListesi)
+            : [];
+
+        return array_merge($temel, $senaryoMalzemeleri);
     }
 }

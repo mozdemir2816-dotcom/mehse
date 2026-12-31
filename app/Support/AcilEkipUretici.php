@@ -117,15 +117,19 @@ class AcilEkipUretici
     public static function kurtarmaEnvanteriPdf(Firma $firma, ?Collection $ekipler = null): StreamedResponse
     {
         $ekipler ??= AcilEkipDurumu::ekipler($firma);
-        $yuksektenDusmeVar = AcilEkipDurumu::yuksektenDusmeSeciliMi($firma);
+        $aktifSenaryolar = AcilEkipDurumu::firmaIcinAktifSenaryolar($firma);
+        $aktifSenaryoEtiketleri = KurtarmaSenaryoMalzemeHaritasi::katkiliSenaryoEtiketleri($aktifSenaryolar);
+        $yuksektenDusmeVar = in_array('yuksekten_dusme', $aktifSenaryolar, true);
         $oedZorunlu = TatbikatPeriyodu::oedZorunluMu($firma);
         $oedYururluk = TatbikatPeriyodu::oedYururlukTarihi($firma);
 
         $pdf = Pdf::loadView('pdf.acil-kurtarma-envanteri', [
             'firma' => $firma,
             'kontenjan' => AcilEkipDurumu::ilkyardimciKontenjani($firma, $ekipler),
-            'ekipmanlar' => AcilEkipDurumu::kurtarmaAraclariKatalogu($firma->tehlike_sinifi, $yuksektenDusmeVar, $oedZorunlu, $oedYururluk),
+            'ekipmanlar' => AcilEkipDurumu::kurtarmaAraclariKatalogu($firma->tehlike_sinifi, $aktifSenaryolar, $oedZorunlu, $oedYururluk),
             'yuksektenDusmeVar' => $yuksektenDusmeVar,
+            'aktifSenaryoEtiketleri' => $aktifSenaryoEtiketleri,
+            'senaryoMalzemeSayisi' => count(KurtarmaSenaryoMalzemeHaritasi::senaryolarIcin($aktifSenaryolar)),
             'oedZorunlu' => $oedZorunlu,
             'oedYururluk' => $oedYururluk,
             'tarih' => now()->format('d.m.Y'),
