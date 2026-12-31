@@ -133,4 +133,65 @@ class IdariParaCezasiTest extends TestCase
             $this->assertStringStartsWith($imza, $icerik);
         }
     }
+
+    public function test_tum_kademe_carpanlari_ozel_ay_sayisi_ve_config_ydo_dogru_hesaplanir(): void
+    {
+        // 6331 m.26/1-3: 9 kademe matrisi
+        $this->assertSame(1.0, IpcAnalizMotoru::carpan('az_tehlikeli', 5));
+        $this->assertSame(1.25, IpcAnalizMotoru::carpan('tehlikeli', 5));
+        $this->assertSame(1.5, IpcAnalizMotoru::carpan('cok_tehlikeli', 5));
+        $this->assertSame(1.0, IpcAnalizMotoru::carpan('az_tehlikeli', 25));
+        $this->assertSame(1.5, IpcAnalizMotoru::carpan('tehlikeli', 25));
+        $this->assertSame(2.0, IpcAnalizMotoru::carpan('cok_tehlikeli', 25));
+        $this->assertSame(1.5, IpcAnalizMotoru::carpan('az_tehlikeli', 75));
+        $this->assertSame(2.0, IpcAnalizMotoru::carpan('tehlikeli', 75));
+        $this->assertSame(3.0, IpcAnalizMotoru::carpan('cok_tehlikeli', 75));
+
+        // Özel devam eden ay sayısı: risk_degerlendirmesi_yok (4 ay: ilk ay 53.195 + 3 devam ayı × 79.793) × 1,5x (tehlikeli, 25 çalışan)
+        $a = IpcAnalizMotoru::hesapla(
+            'tehlikeli',
+            25,
+            ['risk_degerlendirmesi_yok', 'igu_gorevlendirmeme'],
+            [],
+            2026,
+            ['risk_degerlendirmesi_yok' => 4, 'igu_gorevlendirmeme' => 2],
+        );
+
+        $beklenenRd = round((53195 * 1.5) + (79793 * 1.5 * 3), 2);
+        $beklenenIgu = round(88663 * 1.5 * 2, 2);
+        $this->assertEqualsWithDelta($beklenenRd + $beklenenIgu, $a['secili_sure_toplam_tl'], 1.0);
+        $this->assertEqualsWithDelta(($beklenenRd + $beklenenIgu) * 0.75, $a['pesin_secili_sure_tl'], 1.0);
+        $this->assertStringContainsString('Bilgilendirme amaçlıdır', $a['yasal_uyari']);
+
+        // Config üzerinden YDO tek yerden değişebilmeli
+        config(['isg_ipc.ydo_orani_2027' => 0.30]);
+        $aYdo = IpcAnalizMotoru::hesapla('az_tehlikeli', 5, ['igu_gorevlendirmeme'], [], 2027);
+        $this->assertSame(30.0, $aYdo['ydo_orani_yuzde']);
+        $this->assertEqualsWithDelta(88663 * 1.30, $aYdo['ilk_ay_toplam_tl'], 1.0);
+    }
+
+    public function test_baska_uzmanin_firmasina_erisim_engellenir(): void
+    {
+        $baska = User::factory()->create(['rol' => 'sahip', 'aktif' => true]);
+        $baskaFirma = Firma::factory()->for($baska)->create(['unvan' => 'Yetkisiz Firma A.Ş.', 'aktif' => true]);
+
+        $test = Livewire::test(IdariParaCezasi::class);
+        $this->assertArrayNotHasKey($baskaFirma->id, $test->instance()->firmalar);
+    }
+
+    public function test_uyeliksiz_ipc_hesaplayici_ve_sitemap_200_doner(): void
+    {
+        auth()->logout();
+
+        $this->get('/ipc-hesaplayici')
+            ->assertOk()
+            ->assertSee('6331 Sayılı Kanun İPC')
+            ->assertSee('ipcHesaplayici')
+            ->assertSee('Bilgilendirme amaçlıdır');
+
+        $this->get('/sitemap.xml')
+            ->assertOk()
+            ->assertSee('https://mehse.com/ipc-hesaplayici')
+            ->assertSee('https://mehse.com/araclar/ipc-ceza-hesaplama');
+    }
 }

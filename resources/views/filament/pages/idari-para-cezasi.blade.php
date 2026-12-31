@@ -61,9 +61,11 @@
     {{-- 4 Finansal Projeksiyon KPI Kartı --}}
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:.75rem">
         <div style="border:1px solid #fecaca;border-radius:.75rem;padding:.9rem;background:#fef2f2">
-            <div style="font-size:.72rem;font-weight:700;text-transform:uppercase;color:#991b1b">İlk Tespit Toplam Risk</div>
-            <div style="font-size:1.5rem;font-weight:800;color:#b91c1c;margin-top:.15rem">{{ \App\Support\IpcAnalizMotoru::tl($a['ilk_ay_toplam_tl']) }}</div>
-            <div style="font-size:.71rem;color:#7f1d1d">%25 Peşin: {{ \App\Support\IpcAnalizMotoru::tl($a['pesin_ilk_ay_tl']) }} · Çarpan {{ $a['kademeli_carpan'] }}×</div>
+            <div style="font-size:.72rem;font-weight:700;text-transform:uppercase;color:#991b1b">
+                {{ $a['secili_sure_toplam_tl'] > $a['ilk_ay_toplam_tl'] ? 'Seçili Süre Toplam Risk' : 'İlk Tespit Toplam Risk' }}
+            </div>
+            <div style="font-size:1.5rem;font-weight:800;color:#b91c1c;margin-top:.15rem">{{ \App\Support\IpcAnalizMotoru::tl($a['secili_sure_toplam_tl']) }}</div>
+            <div style="font-size:.71rem;color:#7f1d1d">%25 Peşin: {{ \App\Support\IpcAnalizMotoru::tl($a['pesin_secili_sure_tl']) }} · Çarpan {{ $a['kademeli_carpan'] }}×</div>
         </div>
         <div style="border:1px solid #fed7aa;border-radius:.75rem;padding:.9rem;background:#fff7ed">
             <div style="font-size:.72rem;font-weight:700;text-transform:uppercase;color:#9a3412">Aylık Tekrarlayan (Katlanan)</div>
@@ -148,10 +150,20 @@
                                         </span>
                                     </span>
                                 </label>
-                                @if ($secili && $m['kisi_basi'])
-                                    <div style="margin-top:.35rem;padding-left:1.35rem;display:flex;align-items:center;gap:.4rem;font-size:.74rem">
-                                        <span>Etkilenen kişi sayısı:</span>
-                                        <input type="number" min="1" max="50000" wire:model.live="kisiSayilari.{{ $mKod }}" style="width:80px;padding:.2rem .4rem;border:1px solid #cbd5e1;border-radius:.35rem;font-size:.76rem">
+                                @if ($secili && ($m['kisi_basi'] || $m['aylik']))
+                                    <div style="margin-top:.35rem;padding-left:1.35rem;display:flex;align-items:center;gap:.65rem;flex-wrap:wrap;font-size:.74rem">
+                                        @if ($m['kisi_basi'])
+                                            <span style="display:inline-flex;align-items:center;gap:.3rem">
+                                                <span>Etkilenen kişi:</span>
+                                                <input type="number" min="1" max="50000" wire:model.live="kisiSayilari.{{ $mKod }}" style="width:72px;padding:.2rem .4rem;border:1px solid #cbd5e1;border-radius:.35rem;font-size:.76rem">
+                                            </span>
+                                        @endif
+                                        @if ($m['aylik'])
+                                            <span style="display:inline-flex;align-items:center;gap:.3rem">
+                                                <span>Devam eden ay:</span>
+                                                <input type="number" min="1" max="36" wire:model.live="aySayilari.{{ $mKod }}" style="width:64px;padding:.2rem .4rem;border:1px solid #cbd5e1;border-radius:.35rem;font-size:.76rem">
+                                            </span>
+                                        @endif
                                     </div>
                                 @endif
                             </div>

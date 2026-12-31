@@ -72,6 +72,9 @@
     <div class="not">
         <strong>15 Gün İtiraz &amp; %25 Peşin Ödeme İndirimi:</strong> {{ $analiz['itiraz_notu'] }}
         (İlk tespit %25 peşin ödeme tutarı: <strong>{{ \App\Support\IpcAnalizMotoru::tl($analiz['pesin_ilk_ay_tl']) }}</strong>)
+        <div style="margin-top:4px;color:#475569">
+            <strong>Yasal Uyarı:</strong> {{ $analiz['yasal_uyari'] ?? config('isg_ipc.yasal_uyari') }}
+        </div>
     </div>
 </body>
 </html>

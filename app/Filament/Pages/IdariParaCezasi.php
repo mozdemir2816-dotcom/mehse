@@ -54,6 +54,9 @@ class IdariParaCezasi extends Page
     /** @var array<string, int> */
     public array $kisiSayilari = [];
 
+    /** @var array<string, int> */
+    public array $aySayilari = [];
+
     /** @var array<int, string> */
     public array $otoTespitler = [];
 
@@ -70,6 +73,7 @@ class IdariParaCezasi extends Page
         KomutaFirma::sec($this->firmaId);
         $this->seciliMaddeler = [];
         $this->kisiSayilari = [];
+        $this->aySayilari = [];
         $this->otoTespitler = [];
         $this->firmaBilgileriniSenkronla();
         unset($this->firma, $this->analiz);
@@ -108,6 +112,7 @@ class IdariParaCezasi extends Page
             seciliKodlar: $this->seciliMaddeler,
             kisiSayilari: $this->kisiSayilari,
             tarifeYili: $this->tarifeYili,
+            aySayilari: $this->aySayilari,
         );
     }
 
@@ -123,6 +128,9 @@ class IdariParaCezasi extends Page
             $this->seciliMaddeler[] = $kod;
             if (IpcAnalizMotoru::MADDELER[$kod]['kisi_basi'] && empty($this->kisiSayilari[$kod])) {
                 $this->kisiSayilari[$kod] = 1;
+            }
+            if (IpcAnalizMotoru::MADDELER[$kod]['aylik'] && empty($this->aySayilari[$kod])) {
+                $this->aySayilari[$kod] = 1;
             }
         }
 
@@ -157,6 +165,7 @@ class IdariParaCezasi extends Page
     {
         $this->seciliMaddeler = [];
         $this->kisiSayilari = [];
+        $this->aySayilari = [];
         $this->otoTespitler = [];
         unset($this->analiz);
     }

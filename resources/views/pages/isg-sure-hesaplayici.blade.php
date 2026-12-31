@@ -49,7 +49,7 @@
         <a href="{{ route('araclar.kaza-maliyeti') }}" class="sekme">🧊 Kaza Maliyeti</a>
         <a href="{{ route('araclar.tehlike') }}" class="sekme">🔍 Tehlike Sınıfı</a>
         <a href="{{ route('araclar.sure') }}" class="sekme">⏱ İGU / İH Süre</a>
-        <a href="{{ route('araclar.ipc') }}" class="sekme">⚖️ İPC Ceza</a>
+        <a href="{{ route('araclar.ipc-hesaplayici') }}" class="sekme">⚖️ İPC Ceza</a>
         <a href="{{ route('araclar.ekip') }}" class="sekme">🧯 İlkyardım &amp; Ekip</a>
         <a href="{{ route('araclar.risk') }}" class="sekme">🎯 Fine-Kinney / 5×5</a>
     </div>

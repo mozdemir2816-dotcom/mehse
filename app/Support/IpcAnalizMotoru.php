@@ -444,11 +444,22 @@ class IpcAnalizMotoru
         };
     }
 
+    public static function ydoOrani2027(): float
+    {
+        return max(0.0, (float) config('isg_ipc.ydo_orani_2027', self::YDO_2027_ORANI));
+    }
+
+    public static function pesinIndirimOrani(): float
+    {
+        return max(0.0, min(1.0, (float) config('isg_ipc.pesin_indirim_orani', self::PESIN_INDIRIM_ORANI)));
+    }
+
     /**
      * Seçilen İPC maddeleri için tam finansal analiz, 3/6 aylık projeksiyon ve "Önce Neyi Kapatmalı?" sıralaması.
      *
      * @param  array<int, string>  $seciliKodlar
      * @param  array<string, int>  $kisiSayilari  madde_kodu => etkilenen kişi sayısı (kişi başı maddeler için)
+     * @param  array<string, int>  $aySayilari    madde_kodu => devam eden ay sayısı (aylık maddeler için, varsayılan 1)
      */
     public static function hesapla(
         ?string $tehlikeSinifi,
@@ -456,10 +467,13 @@ class IpcAnalizMotoru
         array $seciliKodlar,
         array $kisiSayilari = [],
         int $tarifeYili = 2026,
+        array $aySayilari = [],
     ): array {
         $n = max(1, $calisanSayisi);
         $carpan = static::carpan($tehlikeSinifi, $n);
-        $ydoCarpan = $tarifeYili >= 2027 ? (1.0 + self::YDO_2027_ORANI) : 1.0;
+        $ydoOrani = static::ydoOrani2027();
+        $pesinOrani = static::pesinIndirimOrani();
+        $ydoCarpan = $tarifeYili >= 2027 ? (1.0 + $ydoOrani) : 1.0;
 
         $kodlar = array_values(array_unique(array_filter(
             $seciliKodlar,
@@ -468,6 +482,7 @@ class IpcAnalizMotoru
 
         $kalemler = [];
         $ilkAyToplam = 0.0;
+        $seciliSureToplam = 0.0;
         $aylikTekrarlayanToplam = 0.0;
         $ucAylikToplam = 0.0;
         $altiAylikToplam = 0.0;
@@ -476,16 +491,19 @@ class IpcAnalizMotoru
             $m = self::MADDELER[$kod];
             $etkinCarpan = $m['carpan_istisnasi'] ? 1.0 : $carpan;
             $kisi = $m['kisi_basi'] ? max(1, (int) ($kisiSayilari[$kod] ?? 1)) : 1;
+            $ay = $m['aylik'] ? max(1, min(36, (int) ($aySayilari[$kod] ?? 1))) : 1;
 
             $birimIlk = round($m['baz_2026'] * $ydoCarpan * $etkinCarpan, 2);
             $birimDevam = round(($m['devam_2026'] ?? $m['baz_2026']) * $ydoCarpan * $etkinCarpan, 2);
 
             $ilkAy = round($birimIlk * $kisi, 2);
             $aylikDevam = $m['aylik'] ? round($birimDevam * $kisi, 2) : 0.0;
+            $seciliSure = $m['aylik'] && $ay > 1 ? round($ilkAy + ($aylikDevam * ($ay - 1)), 2) : $ilkAy;
             $ucAy = $m['aylik'] ? round($ilkAy + ($aylikDevam * 2), 2) : $ilkAy;
             $altiAy = $m['aylik'] ? round($ilkAy + ($aylikDevam * 5), 2) : $ilkAy;
 
             $ilkAyToplam += $ilkAy;
+            $seciliSureToplam += $seciliSure;
             $aylikTekrarlayanToplam += $aylikDevam;
             $ucAylikToplam += $ucAy;
             $altiAylikToplam += $altiAy;
@@ -497,11 +515,13 @@ class IpcAnalizMotoru
                 'madde' => $m['madde'],
                 'baslik' => $m['baslik'],
                 'aylik' => (bool) $m['aylik'],
+                'ay_sayisi' => $ay,
                 'kisi_basi' => (bool) $m['kisi_basi'],
                 'kisi_sayisi' => $kisi,
                 'carpan_istisnasi' => (bool) $m['carpan_istisnasi'],
                 'etkin_carpan' => $etkinCarpan,
                 'ilk_ay_tl' => $ilkAy,
+                'secili_sure_tl' => $seciliSure,
                 'aylik_devam_tl' => $aylikDevam,
                 'uc_ay_tl' => $ucAy,
                 'alti_ay_tl' => $altiAy,
@@ -521,19 +541,22 @@ class IpcAnalizMotoru
 
         return [
             'tarife_yili' => $tarifeYili >= 2027 ? 2027 : 2026,
-            'ydo_orani_yuzde' => $tarifeYili >= 2027 ? 27.83 : 0.0,
+            'ydo_orani_yuzde' => $tarifeYili >= 2027 ? round($ydoOrani * 100, 2) : 0.0,
             'tehlike_sinifi' => $tehlikeSinifi ?: 'tehlikeli',
             'calisan_sayisi' => $n,
             'kademeli_carpan' => $carpan,
             'secili_sayisi' => count($kalemler),
             'ilk_ay_toplam_tl' => round($ilkAyToplam, 2),
-            'pesin_ilk_ay_tl' => round($ilkAyToplam * (1.0 - self::PESIN_INDIRIM_ORANI), 2),
+            'secili_sure_toplam_tl' => round($seciliSureToplam, 2),
+            'pesin_ilk_ay_tl' => round($ilkAyToplam * (1.0 - $pesinOrani), 2),
+            'pesin_secili_sure_tl' => round($seciliSureToplam * (1.0 - $pesinOrani), 2),
             'aylik_tekrarlayan_tl' => round($aylikTekrarlayanToplam, 2),
             'uc_aylik_toplam_tl' => round($ucAylikToplam, 2),
             'alti_aylik_toplam_tl' => round($altiAylikToplam, 2),
             'kalemler' => $kalemler,
             'once_neyi_kapatmali' => $oncelikSirali,
             'itiraz_notu' => 'Kabahatler Kanunu m.17/6 ve m.27 gereği idari para cezası tebliğ tarihinden itibaren 15 gün içinde Sulh Ceza Hakimliğine itiraz edilebilir veya 15 gün içinde peşin ödeme halinde %25 indirim uygulanır.',
+            'yasal_uyari' => (string) config('isg_ipc.yasal_uyari', 'Bilgilendirme amaçlıdır; kesin idari para cezası tutarı Çalışma ve Sosyal Güvenlik Bakanlığı / SGK denetim ve tebligat süreçleriyle belirlenir.'),
         ];
     }
 

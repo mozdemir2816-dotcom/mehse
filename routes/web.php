@@ -262,6 +262,7 @@ Route::view('/fiyatlandirma', 'pages.fiyatlandirma')->name('fiyatlandirma');
 Route::get('/demo', [\App\Http\Controllers\UcretsizAraclarController::class, 'canliDemo'])->name('demo');
 Route::view('/isg-sure-hesaplayici', 'pages.isg-sure-hesaplayici')->name('araclar.sure-tarih');
 Route::view('/kaza-maliyeti-hesaplayici', 'pages.kaza-maliyeti-hesaplayici')->name('araclar.kaza-maliyeti');
+Route::view('/ipc-hesaplayici', 'pages.ipc-hesaplayici')->name('araclar.ipc-hesaplayici');
 Route::get('/araclar/tehlike-sinifi-sorgulama', [\App\Http\Controllers\UcretsizAraclarController::class, 'tehlikeSinifi'])->name('araclar.tehlike');
 Route::get('/araclar/kaza-siklik-orani', [\App\Http\Controllers\UcretsizAraclarController::class, 'kazaSiklikOrani'])->name('araclar.kso');
 Route::get('/araclar/isg-sure-hesaplama', [\App\Http\Controllers\UcretsizAraclarController::class, 'isgSureHesaplama'])->name('araclar.sure');
@@ -280,6 +281,7 @@ Route::get('/sitemap.xml', function () {
             ['adres' => 'https://mehse.com/demo', 'lastmod' => $tarih('pages/demo'), 'changefreq' => 'weekly', 'priority' => '0.9'],
             ['adres' => 'https://mehse.com/isg-sure-hesaplayici', 'lastmod' => $tarih('pages/isg-sure-hesaplayici'), 'changefreq' => 'monthly', 'priority' => '0.9'],
             ['adres' => 'https://mehse.com/kaza-maliyeti-hesaplayici', 'lastmod' => $tarih('pages/kaza-maliyeti-hesaplayici'), 'changefreq' => 'monthly', 'priority' => '0.9'],
+            ['adres' => 'https://mehse.com/ipc-hesaplayici', 'lastmod' => $tarih('pages/ipc-hesaplayici'), 'changefreq' => 'monthly', 'priority' => '0.9'],
             ['adres' => 'https://mehse.com/araclar/tehlike-sinifi-sorgulama', 'lastmod' => $tarih('pages/ucretsiz-araclar'), 'changefreq' => 'monthly', 'priority' => '0.8'],
             ['adres' => 'https://mehse.com/araclar/isg-sure-hesaplama', 'lastmod' => $tarih('pages/ucretsiz-araclar'), 'changefreq' => 'monthly', 'priority' => '0.8'],
             ['adres' => 'https://mehse.com/araclar/kaza-siklik-orani', 'lastmod' => $tarih('pages/ucretsiz-araclar'), 'changefreq' => 'monthly', 'priority' => '0.8'],
