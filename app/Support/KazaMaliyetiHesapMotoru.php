@@ -191,6 +191,55 @@ class KazaMaliyetiHesapMotoru
     }
 
     /**
+     * Sektör ortalaması 1:4 Buzdağı kuralıyla doğrudan toplam tutarı baz alarak dolaylı kalemleri orantılı doldurur.
+     *
+     * @return array<string, array{saat: float, tutar: float, rol: string, not: string}>
+     */
+    public static function sektorOrtalamasiDolayliDagitim(float $dogrudanToplamTl, float $carpan = 4.0): array
+    {
+        $kalemler = static::varsayilanDolayli();
+        $hedefDolayli = round(max(0.0, $dogrudanToplamTl) * max(0.0, $carpan), 2);
+
+        if ($hedefDolayli <= 0.0) {
+            return $kalemler;
+        }
+
+        // Toplam ağırlık = 1.00 (%100); son kaleme yuvarlama farkı eklenerek tam hedef tutar korunur.
+        $agirliklar = [
+            'olay_ani_duran_calisanlar' => 0.25,
+            'ikame_personel_fazla_mesai' => 0.20,
+            'kazazede_verim_kaybi' => 0.12,
+            'yeni_personel_ise_alim' => 0.10,
+            'kaza_inceleme_suresi' => 0.08,
+            'teslimat_gecikme_cezasi' => 0.08,
+            'siparis_musteri_kaybi' => 0.08,
+            'teftis_denetim_hazirligi' => 0.05,
+            'sgk_resmi_bildirim' => 0.04,
+        ];
+
+        $dagitilan = 0.0;
+        $kodlar = array_keys($agirliklar);
+        $sonKod = end($kodlar);
+        $etiket = '1:'.rtrim(rtrim(number_format($carpan, 2, ',', '.'), '0'), ',').' Buzdağı sektör ortalaması tahmini';
+
+        foreach ($agirliklar as $kod => $oran) {
+            $tutar = $kod === $sonKod
+                ? round($hedefDolayli - $dagitilan, 2)
+                : round($hedefDolayli * $oran, 2);
+            $dagitilan = round($dagitilan + $tutar, 2);
+
+            $kalemler[$kod] = [
+                'saat' => 0.0,
+                'tutar' => max(0.0, $tutar),
+                'rol' => 'sabit',
+                'not' => $etiket,
+            ];
+        }
+
+        return $kalemler;
+    }
+
+    /**
      * 5510 Sayılı Kanun m.18 SGK geçici iş göremezlik ödeneği ve işveren ücret farkı hesabı.
      *
      * @return array{

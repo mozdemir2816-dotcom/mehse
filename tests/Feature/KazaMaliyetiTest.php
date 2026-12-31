@@ -173,4 +173,62 @@ class KazaMaliyetiTest extends TestCase
         $this->assertSame(['Özet & Buzdağı KPI', '13 Doğrudan Maliyet', '13 Dolaylı Maliyet'], $kitap->getSheetNames());
         $this->assertEquals($analiz->genel_toplam_tl, $kitap->getSheet(0)->getCell('B12')->getValue());
     }
+
+    public function test_sektor_ortalamasi_1_4_buzdagi_tahmini_tam_dort_kat_hesaplar(): void
+    {
+        $dagitim = KazaMaliyetiHesapMotoru::sektorOrtalamasiDolayliDagitim(25000.0);
+        $toplam = array_sum(array_map(fn ($s) => (float) $s['tutar'], $dagitim));
+        $this->assertSame(100000.0, round($toplam, 2));
+
+        $firma = Firma::factory()->for($this->uzman)->create(['unvan' => 'Buzdağı Tahmin A.Ş.']);
+
+        $test = Livewire::test(KazaMaliyetiSayfasi::class)
+            ->set('firmaId', $firma->id)
+            ->set('istirahatGunu', 0)
+            ->set('dogrudanKalemler.makine_ekipman_hasari.tutar', 25000)
+            ->call('buzdagiTahminEt')
+            ->assertSet('aktifSekme', 'dolayli');
+
+        $ozet = $test->instance()->ozet;
+        $this->assertSame(25000.0, $ozet['dogrudan_toplam_tl']);
+        $this->assertSame(100000.0, $ozet['dolayli_toplam_tl']);
+        $this->assertSame(125000.0, $ozet['genel_toplam_tl']);
+        $this->assertSame(4.0, $ozet['buzdagi_carpani']);
+    }
+
+    public function test_baska_uzmanin_veya_firmanin_kaza_maliyetine_erisilemez(): void
+    {
+        $firmaA = Firma::factory()->for($this->uzman)->create(['unvan' => 'Firma A']);
+        $baskaUzman = User::factory()->create(['rol' => 'sahip']);
+        $firmaB = Firma::factory()->for($baskaUzman)->create(['unvan' => 'Başka Uzman Firması']);
+
+        $ornek = KazaMaliyetiHesapMotoru::ornekSenaryo('hafif_kesik');
+        $analizB = KazaMaliyeti::create([
+            'firma_id' => $firmaB->id,
+            'olusturan_id' => $baskaUzman->id,
+            'kaza_tarihi' => '2026-12-10',
+            ...$ornek,
+        ]);
+
+        $testA = Livewire::test(KazaMaliyetiSayfasi::class)->set('firmaId', $firmaA->id);
+        $this->assertArrayNotHasKey($firmaB->id, $testA->instance()->firmalar);
+        $this->assertCount(0, $testA->instance()->kayitliAnalizler);
+
+        $this->expectException(\Illuminate\Database\Eloquent\ModelNotFoundException::class);
+        $testA->instance()->analizYukle($analizB->id);
+    }
+
+    public function test_uyeliksiz_kaza_maliyeti_hesaplayici_ve_sitemap_200_doner(): void
+    {
+        auth()->logout();
+
+        $this->get('/kaza-maliyeti-hesaplayici')
+            ->assertOk()
+            ->assertSee('İş Kazası Maliyet Hesaplayıcı')
+            ->assertSee('Sektör Ortalamasıyla (1:4 Buzdağı) Tahmin Et');
+
+        $this->get('/sitemap.xml')
+            ->assertOk()
+            ->assertSee('https://mehse.com/kaza-maliyeti-hesaplayici');
+    }
 }

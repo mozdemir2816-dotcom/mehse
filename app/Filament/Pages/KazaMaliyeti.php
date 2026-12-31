@@ -272,6 +272,36 @@ class KazaMaliyeti extends Page
         Notification::make()->title('Örnek kaza senaryosu yüklendi')->info()->send();
     }
 
+    /** Sektör ortalamasıyla (1:4 Buzdağı) doğrudan toplamı baz alarak dolaylı kalemleri orantılı tahmin eder. */
+    public function buzdagiTahminEt(float $carpan = 4.0): void
+    {
+        abort_if($this->hekimMi(), 403);
+
+        $dogrudanToplam = (float) ($this->ozet['dogrudan_toplam_tl'] ?? 0.0);
+
+        if ($dogrudanToplam <= 0.0) {
+            Notification::make()
+                ->title('Önce doğrudan maliyet girin')
+                ->body('1:4 Buzdağı tahmini için en az bir doğrudan maliyet kalemi veya 5510 m.18 istirahat günü girmelisiniz.')
+                ->warning()
+                ->send();
+
+            return;
+        }
+
+        $this->dolayliKalemler = KazaMaliyetiHesapMotoru::sektorOrtalamasiDolayliDagitim($dogrudanToplam, $carpan);
+        $this->aktifSekme = 'dolayli';
+        unset($this->ozet);
+
+        $yeniOzet = $this->ozet;
+
+        Notification::make()
+            ->title('Sektör ortalamasıyla (1:4 Buzdağı) tahmin uygulandı')
+            ->body('Doğrudan '.KazaMaliyetiHesapMotoru::tl($yeniOzet['dogrudan_toplam_tl']).' → Dolaylı '.KazaMaliyetiHesapMotoru::tl($yeniOzet['dolayli_toplam_tl']).' ('.number_format($yeniOzet['buzdagi_carpani'], 2, ',', '.').'×)')
+            ->success()
+            ->send();
+    }
+
     public function kaydet(): ?KazaMaliyetiModel
     {
         abort_if($this->hekimMi(), 403);

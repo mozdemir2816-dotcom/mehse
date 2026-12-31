@@ -95,11 +95,23 @@
                 <p style="color:rgb(107 114 128);font-size:.85rem">Yukarıdan kimyasal ekleyin.</p>
             @else
                 @foreach ($satirlar as $i => $s)
-                    @php $y = $this->yaklasimOnizle($i); @endphp
+                    @php
+                        $y = $this->yaklasimOnizle($i);
+                        $coshh = $this->coshhOnizle($i);
+                        $seciliH = is_array($s['h_kodlari'] ?? null) ? $s['h_kodlari'] : [];
+                    @endphp
                     <div style="{{ $kutu }};margin-bottom:.6rem">
-                        <div style="display:flex;justify-content:space-between;align-items:center;gap:.5rem;margin-bottom:.5rem">
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:.5rem;margin-bottom:.5rem;flex-wrap:wrap">
                             <input type="text" wire:model.blur="satirlar.{{ $i }}.kimyasal_adi" style="{{ $girdi }};font-weight:700;max-width:320px">
-                            <div style="display:flex;align-items:center;gap:.6rem">
+                            <div style="display:flex;align-items:center;gap:.45rem;flex-wrap:wrap">
+                                @if (! empty($s['deri_goz_yolu']))
+                                    <span style="background:#fef3c7;color:#92400e;border:1px solid #fcd34d;font-weight:700;border-radius:999px;padding:.12rem .5rem;font-size:.72rem">S-Grubu (Deri/Göz)</span>
+                                @endif
+                                @if ($coshh['svc_ozet'] && $coshh['svc_ozet']['oel_kati'] !== null)
+                                    <span style="background:{{ $coshh['svc_ozet']['seviye'] === 'kritik' ? '#fee2e2' : '#eff6ff' }};color:{{ $coshh['svc_ozet']['seviye'] === 'kritik' ? '#991b1b' : '#1d4ed8' }};font-weight:700;border-radius:999px;padding:.12rem .5rem;font-size:.72rem">
+                                        SVC {{ number_format($coshh['svc_ozet']['oel_kati'], 1, ',', '.') }}× OEL
+                                    </span>
+                                @endif
                                 <span class="mehse-soluk">Kontrol Yaklaşımı</span>
                                 <span style="background:{{ $yaklasimRenk[$y] }};color:#fff;font-weight:700;border-radius:.35rem;padding:.15rem .55rem;font-size:.9rem">{{ $y }}</span>
                                 <button type="button" wire:click="satirSil({{ $i }})" style="color:var(--mt-tehlike-koyu, #b91c1c);background:none;border:none;cursor:pointer;font-size:1rem">✕</button>
@@ -153,6 +165,72 @@
                                 </select>
                             </div>
                         </div>
+
+                        {{-- Faz 3.2: COSHH Gelişmiş Modelleme (33 H-Kodu, Kaynama×Sıcaklık, SVC/OEL) --}}
+                        <details style="margin-top:.65rem;border:1px solid rgb(107 114 128 / .25);border-radius:.55rem;padding:.55rem .75rem">
+                            <summary style="cursor:pointer;font-size:.77rem;font-weight:700;color:var(--mt-vurgu, #2563eb)">
+                                🧪 COSHH Gelişmiş Modelleme — 33 Sağlık H-Kodu ({{ count($seciliH) }} seçili) · Kaynama×Sıcaklık · Doymuş Buhar (SVC/OEL)
+                            </summary>
+
+                            <div style="margin-top:.6rem">
+                                <div style="font-size:.72rem;font-weight:700;margin-bottom:.35rem;color:rgb(107 114 128)">Sağlık H-Kodları (H300–H373) — Seçildikçe Tehlike Grubu (A–E), S-Grubu ve CMR otomatik güncellenir:</div>
+                                <div style="display:flex;flex-wrap:wrap;gap:.3rem">
+                                    @foreach (\App\Support\CoshhMaruziyetMotoru::H_KODLARI as $hKod => $hMeta)
+                                        @php $aktifH = in_array($hKod, $seciliH, true); @endphp
+                                        <button
+                                            type="button"
+                                            wire:click="hKoduToggle({{ $i }}, '{{ $hKod }}')"
+                                            title="{{ $hMeta['tanim'] }} (Grup {{ $hMeta['grup'] }}{{ $hMeta['s_grubu'] ? ', S-Grubu' : '' }})"
+                                            style="padding:.15rem .42rem;border-radius:.35rem;font-size:.7rem;font-weight:700;cursor:pointer;border:1px solid {{ $aktifH ? '#dc2626' : 'rgb(107 114 128 / .3)' }};background:{{ $aktifH ? '#fee2e2' : 'transparent' }};color:{{ $aktifH ? '#991b1b' : 'inherit' }}"
+                                        >
+                                            {{ $hKod }} ({{ $hMeta['grup'] }})
+                                        </button>
+                                    @endforeach
+                                </div>
+                            </div>
+
+                            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:.5rem;margin-top:.65rem">
+                                <div>
+                                    <label class="mehse-etiket-kucuk">Kaynama Noktası BP (°C)</label>
+                                    <input type="number" step="0.1" wire:model.live.debounce.300ms="satirlar.{{ $i }}.kaynama_noktasi_c" style="{{ $girdi }}" placeholder="örn. 80.1">
+                                </div>
+                                <div>
+                                    <label class="mehse-etiket-kucuk">Proses Sıcaklığı T (°C)</label>
+                                    <input type="number" step="0.1" wire:model.live.debounce.300ms="satirlar.{{ $i }}.proses_sicakligi_c" style="{{ $girdi }}" placeholder="örn. 20">
+                                </div>
+                                <div>
+                                    <label class="mehse-etiket-kucuk">Buhar Basıncı (Pa)</label>
+                                    <input type="number" step="0.1" wire:model.live.debounce.300ms="satirlar.{{ $i }}.buhar_basinci_pa" style="{{ $girdi }}" placeholder="örn. 2900">
+                                </div>
+                                <div>
+                                    <label class="mehse-etiket-kucuk">OEL / TWA Sınırı (ppm)</label>
+                                    <input type="number" step="0.01" wire:model.live.debounce.300ms="satirlar.{{ $i }}.oel_ppm" style="{{ $girdi }}" placeholder="örn. 50">
+                                </div>
+                            </div>
+
+                            @if ($coshh['ucuculuk_ozet'])
+                                <div style="margin-top:.45rem;font-size:.74rem;color:#1d4ed8">
+                                    <strong>Otomatik Uçuculuk:</strong> {{ $coshh['ucuculuk_ozet']['aciklama'] }}
+                                </div>
+                            @endif
+
+                            @if ($coshh['svc_ozet'])
+                                <div style="margin-top:.35rem;font-size:.74rem;color:{{ $coshh['svc_ozet']['seviye'] === 'kritik' ? '#b91c1c' : '#334155' }}">
+                                    <strong>SVC &amp; OEL Analizi:</strong> {{ $coshh['svc_ozet']['uyari'] }}
+                                </div>
+                            @endif
+                        </details>
+
+                        {{-- Kontrol Yaklaşımı 4 Bloklayıcı Kapısı --}}
+                        @if ($coshh['ca4_blokaj'])
+                            <div role="alert" style="margin-top:.6rem;padding:.65rem .85rem;border-radius:.55rem;background:#fef2f2;border:1.5px solid #dc2626;color:#991b1b;font-size:.77rem">
+                                <strong>⛔ {{ $coshh['ca4_mesaj'] }}</strong>
+                                <label style="display:flex;align-items:center;gap:.45rem;margin-top:.4rem;font-weight:700;cursor:pointer">
+                                    <input type="checkbox" wire:model.live="satirlar.{{ $i }}.uzman_degerlendirme_onayi">
+                                    Özel uzman değerlendirmesi / kapalı sistem ve ortam ölçümü planlandığını onaylıyorum.
+                                </label>
+                            </div>
+                        @endif
                     </div>
                 @endforeach
             @endif

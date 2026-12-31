@@ -33,9 +33,44 @@ class KimyasalRiskDegerlendirmesi extends Model
                     'tehlike_grubu' => 'A', 'deri_goz_yolu' => false,
                     'miktar' => 'az', 'ucuculuk' => 'dusuk',
                     'maruziyet_yollari' => [], 'cmr' => false,
+                    'h_kodlari' => [], 'kaynama_noktasi_c' => null, 'proses_sicakligi_c' => null,
+                    'buhar_basinci_pa' => null, 'oel_ppm' => null,
+                    'svc_ppm' => null, 'oel_kati' => null, 'uzman_degerlendirme_onayi' => false,
                     'kontrol_yaklasimi' => 1, 'alinan_onlemler' => null,
                     'artik_risk' => 'dusuk', 'not' => null,
                 ], $s);
+
+                // Faz 3.2 COSHH zenginleştirme: H-kodları varsa Tehlike Grubu, S-Grubu ve CMR otomatik türetilir.
+                if (is_array($s['h_kodlari']) && $s['h_kodlari'] !== []) {
+                    $h = \App\Support\CoshhMaruziyetMotoru::hKodlarindanGrup($s['h_kodlari']);
+                    $s['h_kodlari'] = $h['gecerli_kodlar'];
+                    if ($h['gecerli_kodlar'] !== []) {
+                        $s['tehlike_grubu'] = $h['tehlike_grubu'];
+                        $s['deri_goz_yolu'] = (bool) $s['deri_goz_yolu'] || $h['s_grubu'];
+                        $s['cmr'] = (bool) $s['cmr'] || $h['cmr'];
+                    }
+                }
+
+                // Kaynama noktası × proses sıcaklığı girilmişse uçuculuk otomatik hesaplanır.
+                if (is_numeric($s['kaynama_noktasi_c']) && is_numeric($s['proses_sicakligi_c'])) {
+                    $u = \App\Support\CoshhMaruziyetMotoru::ucuculukHesapla((float) $s['kaynama_noktasi_c'], (float) $s['proses_sicakligi_c']);
+                    if ($u !== null) {
+                        $s['ucuculuk'] = $u['ucuculuk'];
+                    }
+                }
+
+                // Buhar basıncı (Pa) ve OEL (ppm) varsa SVC ve OEL katı otomatik hesaplanır.
+                if (is_numeric($s['buhar_basinci_pa'])) {
+                    $svc = \App\Support\CoshhMaruziyetMotoru::svcVeOelHesapla(
+                        (float) $s['buhar_basinci_pa'],
+                        is_numeric($s['oel_ppm']) ? (float) $s['oel_ppm'] : null,
+                    );
+                    $s['svc_ppm'] = $svc['svc_ppm'] ?? null;
+                    $s['oel_kati'] = $svc['oel_kati'] ?? null;
+                } else {
+                    $s['svc_ppm'] = null;
+                    $s['oel_kati'] = null;
+                }
 
                 $s['kontrol_yaklasimi'] = static::kontrolYaklasimi(
                     $s['tehlike_grubu'], $s['miktar'], $s['ucuculuk'], (bool) $s['cmr'],

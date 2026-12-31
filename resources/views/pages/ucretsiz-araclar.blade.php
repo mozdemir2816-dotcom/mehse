@@ -39,6 +39,7 @@
 <main class="kap">
     <div class="sekmeler">
         <a href="{{ route('araclar.sure-tarih') }}" class="sekme">📅 Süre &amp; Tarih Hesaplayıcı</a>
+        <a href="{{ route('araclar.kaza-maliyeti') }}" class="sekme">🧊 Kaza Maliyeti</a>
         <a href="{{ route('araclar.tehlike') }}" class="sekme {{ $aktifArac === 'tehlike' ? 'aktif' : '' }}">🔍 Tehlike Sınıfı</a>
         <a href="{{ route('araclar.sure') }}" class="sekme {{ $aktifArac === 'sure' ? 'aktif' : '' }}">⏱ İSG Süre</a>
         <a href="{{ route('araclar.kso') }}" class="sekme {{ $aktifArac === 'kso' ? 'aktif' : '' }}">📊 Kaza Oranları</a>

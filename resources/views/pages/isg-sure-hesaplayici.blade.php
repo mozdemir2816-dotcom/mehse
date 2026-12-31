@@ -46,6 +46,7 @@
 <main class="kap" x-data="isgSureTarihHesaplayici()">
     <div class="sekmeler">
         <a href="{{ route('araclar.sure-tarih') }}" class="sekme aktif">📅 Süre &amp; Tarih Hesaplayıcı</a>
+        <a href="{{ route('araclar.kaza-maliyeti') }}" class="sekme">🧊 Kaza Maliyeti</a>
         <a href="{{ route('araclar.tehlike') }}" class="sekme">🔍 Tehlike Sınıfı</a>
         <a href="{{ route('araclar.sure') }}" class="sekme">⏱ İGU / İH Süre</a>
         <a href="{{ route('araclar.ipc') }}" class="sekme">⚖️ İPC Ceza</a>

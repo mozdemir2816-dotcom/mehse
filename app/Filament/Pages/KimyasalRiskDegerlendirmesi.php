@@ -5,6 +5,7 @@ namespace App\Filament\Pages;
 use App\Filament\Concerns\SinirliErisim;
 use App\Models\Firma;
 use App\Models\KimyasalRiskDegerlendirmesi as KimyasalRiskModel;
+use App\Support\CoshhMaruziyetMotoru;
 use App\Support\KimyasalRiskUretici;
 use App\Support\KomutaFirma;
 use BackedEnum;
@@ -172,6 +173,9 @@ class KimyasalRiskDegerlendirmesi extends Page
             'kimyasal_urun_id' => null, 'kimyasal_adi' => '', 'kullanim_alani' => null,
             'tehlike_grubu' => 'A', 'deri_goz_yolu' => false, 'cmr' => false,
             'miktar' => 'az', 'ucuculuk' => 'orta', 'maruziyet_yollari' => ['soluma'],
+            'h_kodlari' => [], 'kaynama_noktasi_c' => null, 'proses_sicakligi_c' => null,
+            'buhar_basinci_pa' => null, 'oel_ppm' => null, 'svc_ppm' => null, 'oel_kati' => null,
+            'uzman_degerlendirme_onayi' => false,
             'kontrol_yaklasimi' => 1, 'alinan_onlemler' => null, 'artik_risk' => 'dusuk', 'not' => null,
         ], $ust);
     }
@@ -272,13 +276,58 @@ class KimyasalRiskDegerlendirmesi extends Page
     public function yaklasimOnizle(int $index): int
     {
         $s = $this->satirlar[$index] ?? [];
+        $grup = $s['tehlike_grubu'] ?? 'A';
+        $cmr = (bool) ($s['cmr'] ?? false);
+        $ucuculuk = $s['ucuculuk'] ?? 'dusuk';
+
+        if (is_array($s['h_kodlari'] ?? null) && $s['h_kodlari'] !== []) {
+            $h = CoshhMaruziyetMotoru::hKodlarindanGrup($s['h_kodlari']);
+            if ($h['gecerli_kodlar'] !== []) {
+                $grup = $h['tehlike_grubu'];
+                $cmr = $cmr || $h['cmr'];
+            }
+        }
+
+        if (is_numeric($s['kaynama_noktasi_c'] ?? null) && is_numeric($s['proses_sicakligi_c'] ?? null)) {
+            $u = CoshhMaruziyetMotoru::ucuculukHesapla((float) $s['kaynama_noktasi_c'], (float) $s['proses_sicakligi_c']);
+            if ($u !== null) {
+                $ucuculuk = $u['ucuculuk'];
+            }
+        }
 
         return KimyasalRiskModel::kontrolYaklasimi(
-            $s['tehlike_grubu'] ?? 'A',
+            $grup,
             $s['miktar'] ?? 'az',
-            $s['ucuculuk'] ?? 'dusuk',
-            (bool) ($s['cmr'] ?? false),
+            $ucuculuk,
+            $cmr,
         );
+    }
+
+    /** Faz 3.2 — H-Kodu toggle: tehlike grubu (A–E), S-Grubu ve CMR anlık güncellenir. */
+    public function hKoduToggle(int $index, string $kod): void
+    {
+        if (! isset($this->satirlar[$index]) || ! array_key_exists($kod, CoshhMaruziyetMotoru::H_KODLARI)) {
+            return;
+        }
+
+        $mevcut = is_array($this->satirlar[$index]['h_kodlari'] ?? null) ? $this->satirlar[$index]['h_kodlari'] : [];
+        $yeni = in_array($kod, $mevcut, true)
+            ? array_values(array_diff($mevcut, [$kod]))
+            : [...$mevcut, $kod];
+
+        $this->satirlar[$index]['h_kodlari'] = $yeni;
+        if ($yeni !== []) {
+            $h = CoshhMaruziyetMotoru::hKodlarindanGrup($yeni);
+            $this->satirlar[$index]['tehlike_grubu'] = $h['tehlike_grubu'];
+            $this->satirlar[$index]['deri_goz_yolu'] = $h['s_grubu'];
+            $this->satirlar[$index]['cmr'] = $h['cmr'];
+        }
+    }
+
+    /** Satır için canlı COSHH analiz paketi (H-kodu, uçuculuk, SVC/OEL, CA-4 kapısı). */
+    public function coshhOnizle(int $index): array
+    {
+        return CoshhMaruziyetMotoru::satirAnaliz($this->satirlar[$index] ?? [], $this->yaklasimOnizle($index));
     }
 
     public function kaydet(bool $sessiz = false): void
@@ -327,6 +376,17 @@ class KimyasalRiskDegerlendirmesi extends Page
                     $this->kaydet(sessiz: true);
 
                     return KimyasalRiskUretici::pdf($this->kayit());
+                }),
+
+            Action::make('word')
+                ->label('Word (.docx)')
+                ->icon('heroicon-o-document-text')
+                ->color('info')
+                ->visible(fn () => filled($this->kayit()?->satirlar))
+                ->action(function () {
+                    $this->kaydet(sessiz: true);
+
+                    return KimyasalRiskUretici::word($this->kayit());
                 }),
         ];
     }

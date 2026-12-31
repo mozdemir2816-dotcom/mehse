@@ -74,6 +74,9 @@
                 <x-filament::button size="xs" color="gray" wire:click="ornekYukle('hafif_kesik')">Hafif Kesik (5 gün ayakta)</x-filament::button>
                 <x-filament::button size="xs" color="warning" wire:click="ornekYukle('makine_sikisma')">Makine Sıkışması (30 gün yatarak)</x-filament::button>
                 <x-filament::button size="xs" color="danger" wire:click="ornekYukle('yuksekten_dusme')">Yüksekten Düşme (90 gün yatarak)</x-filament::button>
+                <span style="margin-left:auto">
+                    <x-filament::button size="xs" color="info" icon="heroicon-o-sparkles" wire:click="buzdagiTahminEt">Sektör Ortalamasıyla (1:4 Buzdağı) Tahmin Et</x-filament::button>
+                </span>
             </div>
         @endif
     </x-filament::section>
@@ -214,13 +217,18 @@
 
         {{-- 13 DOĞRUDAN + 13 DOLAYLI MALİYET SEKMELERİ --}}
         <x-filament::section>
-            <div style="display:flex;gap:.45rem;flex-wrap:wrap;margin-bottom:.75rem">
+            <div style="display:flex;gap:.45rem;flex-wrap:wrap;align-items:center;margin-bottom:.75rem">
                 <x-filament::button size="sm" :color="$aktifSekme === 'dogrudan' ? 'danger' : 'gray'" wire:click="$set('aktifSekme', 'dogrudan')">
                     13 Doğrudan Maliyet · {{ $tl($o['dogrudan_toplam_tl']) }}
                 </x-filament::button>
                 <x-filament::button size="sm" :color="$aktifSekme === 'dolayli' ? 'info' : 'gray'" wire:click="$set('aktifSekme', 'dolayli')">
                     13 Dolaylı Maliyet (Saat → TL) · {{ $tl($o['dolayli_toplam_tl']) }}
                 </x-filament::button>
+                @unless ($this->hekimMi())
+                    <x-filament::button size="sm" color="warning" icon="heroicon-o-sparkles" wire:click="buzdagiTahminEt" style="margin-left:auto">
+                        1:4 Buzdağı ile Dolaylıları Tahmin Et
+                    </x-filament::button>
+                @endunless
             </div>
 
             @if ($aktifSekme === 'dogrudan')
