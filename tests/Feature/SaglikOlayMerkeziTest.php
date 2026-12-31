@@ -38,7 +38,7 @@ class SaglikOlayMerkeziTest extends TestCase
 
         $olay = SayfaAileleri::sekmeler([KazaIstatistikleri::class]);
         $this->assertSame(
-            ['Olay & Ramak Kala Arşivi', 'Kaza İnceleme Raporu', 'Kaza İstatistikleri', 'Olay Komuta 360°'],
+            ['Olay & Ramak Kala Arşivi', 'Kaza İnceleme Raporu', 'Kaza İstatistikleri', 'Kaza Maliyeti (Buzdağı)', 'Olay Komuta 360°'],
             array_column($olay, 'etiket'),
         );
         $this->assertSame('Kaza İstatistikleri', collect($olay)->firstWhere('aktif', true)['etiket']);

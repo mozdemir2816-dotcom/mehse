@@ -6,6 +6,8 @@ use App\Models\Calisan;
 use App\Models\Firma;
 use App\Models\SaglikGozetimi as SaglikGozetimiModel;
 use App\Filament\Support\ImzaSecenegi;
+use App\Support\SaglikGereklilikMotoru;
+use App\Support\SaglikGereklilikUretici;
 use App\Support\SaglikGozetimiUretici;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -50,10 +52,20 @@ class SaglikGozetimi extends Page
 
     public const SEKMELER = [
         'tetkik' => 'Tetkik & Muayene',
+        'gereklilik' => 'Gereklilik Motoru (19×17)',
         'revir' => 'Revir & Protokol Defteri',
         'ecza' => 'Ecza Dolabı & SKT',
         'asi' => 'Aşı Takibi',
     ];
+
+    // --- Faz 2.1 Sağlık Gözetimi Gereklilik Motoru (19 maruziyet + 6 özel grup -> 17 tetkik) ---
+    /** @var array<int, string> */
+    public array $seciliMaruziyetler = [];
+
+    /** @var array<int, string> */
+    public array $seciliOzelGruplar = [];
+
+    public ?int $gereklilikCalisanId = null;
 
     // --- K1 Revir formu ---
     public ?int $revirCalisanId = null;
@@ -610,6 +622,126 @@ class SaglikGozetimi extends Page
         if (! $sessiz) {
             Notification::make()->title('Sağlık gözetimi listesi kaydedildi')->success()->send();
         }
+    }
+
+    /** Faz 2.1 — Seçili maruziyet ve özel gruplara göre canlı 17 tetkik gereklilik matrisi. */
+    #[Computed]
+    public function gereklilikAnalizi(): array
+    {
+        return SaglikGereklilikMotoru::analizEt(
+            $this->firma?->tehlike_sinifi,
+            $this->seciliMaruziyetler,
+            $this->seciliOzelGruplar,
+        );
+    }
+
+    public function maruziyetToggle(string $kod): void
+    {
+        if (! array_key_exists($kod, SaglikGereklilikMotoru::MARUZIYETLER)) {
+            return;
+        }
+
+        $this->seciliMaruziyetler = in_array($kod, $this->seciliMaruziyetler, true)
+            ? array_values(array_diff($this->seciliMaruziyetler, [$kod]))
+            : [...$this->seciliMaruziyetler, $kod];
+
+        unset($this->gereklilikAnalizi);
+    }
+
+    public function ozelGrupToggle(string $kod): void
+    {
+        if (! array_key_exists($kod, SaglikGereklilikMotoru::OZEL_GRUPLAR)) {
+            return;
+        }
+
+        $this->seciliOzelGruplar = in_array($kod, $this->seciliOzelGruplar, true)
+            ? array_values(array_diff($this->seciliOzelGruplar, [$kod]))
+            : [...$this->seciliOzelGruplar, $kod];
+
+        unset($this->gereklilikAnalizi);
+    }
+
+    public function gereklilikSifirla(): void
+    {
+        $this->seciliMaruziyetler = [];
+        $this->seciliOzelGruplar = [];
+        $this->gereklilikCalisanId = null;
+        unset($this->gereklilikAnalizi);
+    }
+
+    /** Önerilen benzersiz tetkikleri seçili çalışana (veya tüm aktif çalışanlara) mükerrer olmadan aktarır. */
+    public function gereklilikleriTakibeAktar(): void
+    {
+        abort_unless($this->tibbiVeriGorebilirMi, 403);
+        if (! $this->firma) {
+            Notification::make()->title('Önce bir firma seçin')->danger()->send();
+
+            return;
+        }
+
+        $hedefCalisanlar = $this->gereklilikCalisanId
+            ? $this->calisanlar->where('id', (int) $this->gereklilikCalisanId)->values()
+            : $this->calisanlar;
+
+        if ($hedefCalisanlar->isEmpty()) {
+            Notification::make()->title('Aktarılacak aktif çalışan bulunamadı')->warning()->send();
+
+            return;
+        }
+
+        $tetkikAnahtarlari = collect($this->gereklilikAnalizi['tetkikler'] ?? [])
+            ->pluck('takip_anahtari')
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+
+        $eklenen = 0;
+        foreach ($hedefCalisanlar as $c) {
+            foreach ($tetkikAnahtarlari as $tur) {
+                $zaten = collect($this->satirlar)->contains(
+                    fn (array $s) => (int) ($s['calisan_id'] ?? 0) === (int) $c->id && ($s['tetkik_turu'] ?? '') === $tur
+                );
+                if (! $zaten) {
+                    $this->satirlar[] = $this->satirYap($c, $tur);
+                    $eklenen++;
+                }
+            }
+        }
+
+        $this->kaydet(sessiz: true);
+
+        Notification::make()
+            ->title($eklenen > 0 ? "{$eklenen} tetkik satırı çalışan takibine aktarıldı" : 'Tüm önerilen tetkikler listede zaten mevcut')
+            ->color($eklenen > 0 ? 'success' : 'info')
+            ->send();
+    }
+
+    public function gereklilikPdf()
+    {
+        if (! $this->firma) {
+            return null;
+        }
+
+        return SaglikGereklilikUretici::pdf($this->firma, $this->gereklilikAnalizi);
+    }
+
+    public function gereklilikWord()
+    {
+        if (! $this->firma) {
+            return null;
+        }
+
+        return SaglikGereklilikUretici::word($this->firma, $this->gereklilikAnalizi);
+    }
+
+    public function gereklilikExcel()
+    {
+        if (! $this->firma) {
+            return null;
+        }
+
+        return SaglikGereklilikUretici::excel($this->firma, $this->gereklilikAnalizi);
     }
 
     protected function getHeaderActions(): array

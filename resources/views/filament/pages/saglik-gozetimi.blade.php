@@ -77,6 +77,9 @@
                     </div>
                 @endif
             </x-filament::section>
+
+            {{-- Faz 2.1 Gereklilik Motoru (Saf mevzuat planlama — kişisel klinik veri içermez) --}}
+            @include('filament.pages.partials.saglik-gereklilik-motoru')
         @else
         {{-- K1 SEKMELER (SADECE İşyeri Hekimi): Tetkik & Muayene | Revir & Protokol Defteri | Ecza Dolabı & SKT | Aşı Takibi --}}
         <div style="display:flex;gap:.4rem;flex-wrap:wrap;background:rgb(128 116 148 / .1);padding:.3rem;border-radius:.6rem">
@@ -248,6 +251,8 @@
                 <input type="text" wire:model.blur="genelNot" style="{{ $girdi }}" placeholder="örn. Muayeneleri yapan işyeri hekimi; OSGB sözleşme no">
             </div>
         </x-filament::section>
+        @elseif ($sekme === 'gereklilik')
+            @include('filament.pages.partials.saglik-gereklilik-motoru')
         @elseif ($sekme === 'revir')
             <x-filament::section icon="heroicon-o-clipboard-document-list" icon-color="primary">
                 <x-slot name="heading">Revir &amp; Poliklinik Protokol Defteri ({{ $this->revirToplamSayisi }})</x-slot>
