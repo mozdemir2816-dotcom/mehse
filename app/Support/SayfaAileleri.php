@@ -67,6 +67,7 @@ class SayfaAileleri
                 [Pages\SivilSavunmaPlani::class, 'Sivil Savunma Planı'],
                 [Pages\AcilDurumKrokisi::class, 'Kroki'],
                 [Pages\AcilDurumEkipleri::class, 'Ekipler'],
+                [Pages\KurtarmaPlani::class, 'Kurtarma Planı'],
                 [Pages\YanginGuvenligi::class, 'Yangın Güvenliği'],
                 [Pages\TatbikatTutanagi::class, 'Tatbikat Tutanağı'],
                 [Pages\TabelaTasarimi::class, 'Tabela & Levha'],
@@ -230,7 +231,7 @@ class SayfaAileleri
             [
                 'etiket' => 'Acil Durum Eylem Planı (ADEP)',
                 'ikon' => 'heroicon-o-exclamation-triangle',
-                'siniflar' => [Pages\AcilDurumPlani::class, Pages\SivilSavunmaPlani::class, Pages\AcilDurumEkipleri::class, Pages\AcilDurumKrokisi::class],
+                'siniflar' => [Pages\AcilDurumPlani::class, Pages\SivilSavunmaPlani::class, Pages\AcilDurumEkipleri::class, Pages\AcilDurumKrokisi::class, Pages\KurtarmaPlani::class],
             ],
             [
                 'etiket' => 'Yangın Güvenliği & Risk Belirleme',

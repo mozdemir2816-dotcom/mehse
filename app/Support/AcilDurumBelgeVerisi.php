@@ -59,9 +59,20 @@ class AcilDurumBelgeVerisi
             }
         }
 
+        $uygulanmayan = array_values(array_unique(array_merge(
+            (array) ($plan->uygulanmayan_senaryolar ?? []),
+            (array) ($u['uygulanmayan_senaryolar'] ?? []),
+        )));
+
+        $gosterilecekKonular = array_values(array_unique(array_merge(
+            (array) ($plan->konular ?? []),
+            $uygulanmayan,
+        )));
+
         $senaryolar = collect(config('isg.acil_durum.konular'))
-            ->whereIn('anahtar', $plan->konular ?? [])
-            ->map(function (array $k) use ($sektor) {
+            ->whereIn('anahtar', $gosterilecekKonular)
+            ->map(function (array $k) use ($sektor, $uygulanmayan) {
+                $uygulanabilir = ! in_array($k['anahtar'], $uygulanmayan, true);
                 $s = config('acil_durum_senaryolari.'.$k['anahtar'], []);
                 $s['aciklama'] = $sektor['senaryo_aciklama'][$k['anahtar']] ?? $s['aciklama'] ?? null;
                 $akis = resource_path('belge/acil-durum-akis/'.$k['anahtar'].'.png');
@@ -69,11 +80,12 @@ class AcilDurumBelgeVerisi
                 return [
                     'anahtar' => $k['anahtar'],
                     'ad' => $k['ad'],
-                    'aciklama' => $s['aciklama'] ?? null,
-                    'mudahale' => $s['mudahale'] ?? [],
-                    'olay_sonrasi' => $s['olay_sonrasi'] ?? [],
-                    'ek' => [...($sektor['senaryo_ek'][$k['anahtar']] ?? []), ...($s['ek'] ?? [])],
-                    'akis' => is_file($akis) ? $akis : null,
+                    'uygulanabilir' => $uygulanabilir,
+                    'aciklama' => $uygulanabilir ? ($s['aciklama'] ?? null) : null,
+                    'mudahale' => $uygulanabilir ? ($s['mudahale'] ?? []) : [],
+                    'olay_sonrasi' => $uygulanabilir ? ($s['olay_sonrasi'] ?? []) : [],
+                    'ek' => $uygulanabilir ? [...($sektor['senaryo_ek'][$k['anahtar']] ?? []), ...($s['ek'] ?? [])] : [],
+                    'akis' => $uygulanabilir && is_file($akis) ? $akis : null,
                 ];
             })->values()->all();
 
@@ -168,14 +180,40 @@ class AcilDurumBelgeVerisi
             default => null,
         };
 
+        $dogalgazDurumu = ($plan->dogalgaz_durumu && $plan->dogalgaz_durumu !== 'mevcut')
+            ? $plan->dogalgaz_durumu
+            : ($u['dogalgaz_durumu'] ?? $plan->dogalgaz_durumu ?? 'mevcut');
+        $dogalgazNotu = match ($dogalgazDurumu) {
+            'insaat_ilk_asama_yok' => 'Doğalgaz / LPG tesisatı inşaatın bu aşamasında (ilk aşama) bulunmamaktadır; tesisat devreye alındığında plan ve EK-7 krokisi revize edilecektir.',
+            'kullanilmamaktadir' => 'İşyerinde doğalgaz / LPG kullanılmamaktadır.',
+            default => null,
+        };
+        $enerjiTipiNotu = $dolu($u['enerji_tipi_notu'] ?? null) ?? $dolu($plan->enerji_tipi_notu);
+        $ziyaretciPolitikasi = $dolu($u['ziyaretci_politikasi'] ?? null) ?? $dolu($plan->ziyaretci_politikasi);
+        $toplanmaFazNotu = $dolu($u['toplanma_faz_notu'] ?? null) ?? $dolu($plan->toplanma_faz_notu);
+        $toplanmaRevizyonTarihi = $tarih($u['toplanma_revizyon_tarihi'] ?? $plan->toplanma_revizyon_tarihi);
+        $ortakAlanKoordinasyonu = (bool) ($u['ortak_alan_koordinasyonu'] ?? false) || (bool) ($plan->ortak_alan_koordinasyonu ?? false);
+        $ortakAlanNotu = $dolu($u['ortak_alan_notu'] ?? null) ?? $dolu($plan->ortak_alan_notu);
+        $oedZorunlu = TatbikatPeriyodu::oedZorunluMu($firma);
+        $oedKonum = $dolu($u['oed_konum'] ?? null) ?? $dolu($plan->oed_konum);
+        $oedBakimNotu = $dolu($u['oed_bakim_notu'] ?? null);
+        $ek5HekimAd = $dolu($u['ek5_hekim_ad'] ?? null);
+
         // Sihirbazdaki şalter / vana yerleri, "Enerji kesme" notundan önce gelir (02.11.2026).
+        // Doğalgaz yoksa vana metni bastırılır — "yok" ile "işaretlidir" çelişkisi engellenir.
         $kesmeNoktalari = implode(' ', array_filter([
             $dolu($u['elektrik_salteri'] ?? null) ? 'Elektrik ana şalteri: '.rtrim($dolu($u['elektrik_salteri']), '.').'.' : null,
-            $dolu($u['gaz_vanasi'] ?? null) ? 'Doğalgaz / LPG ana kesme vanası: '.rtrim($dolu($u['gaz_vanasi']), '.').'.' : null,
+            $enerjiTipiNotu ? rtrim($enerjiTipiNotu, '.').'.' : null,
+            $dogalgazDurumu === 'mevcut' && $dolu($u['gaz_vanasi'] ?? null)
+                ? 'Doğalgaz / LPG ana kesme vanası: '.rtrim($dolu($u['gaz_vanasi']), '.').'.'
+                : $dogalgazNotu,
         ]));
         $enerjiKesme = $kesmeNoktalari !== ''
             ? trim($kesmeNoktalari.' '.($u['enerji_kesme'] === 'var' ? (string) $u['enerji_kesme_notu'] : ''))
             : $durumYazi($u['enerji_kesme'], (string) $u['enerji_kesme_notu']);
+
+        $krokiKaydi = $firma ? \App\Models\AcilDurumKrokisi::query()->where('firma_id', $firma->id)->first() : null;
+        $krokiCizili = $krokiKaydi && (count($krokiKaydi->semboller ?? []) > 0 || count($krokiKaydi->duvarlar ?? []) > 0 || $krokiKaydi->kroki3bVar());
 
         $degisiklikler = [[
             'no' => '01', 'konu' => 'İlk düzenleme', 'yapan' => $hazirlayan['ad'], 'tarih' => $tarih($plan->rapor_tarihi),
@@ -201,12 +239,29 @@ class AcilDurumBelgeVerisi
             'isveren' => $isveren,
             'isveren_vekili' => $isverenVekili,
             'hazirlayan' => $hazirlayan,
+            'ek5_hekim_ad' => $ek5HekimAd,
             'dokuman_no' => $plan->dokuman_no,
             'yayin' => $tarih($plan->rapor_tarihi),
             'gecerlilik' => $tarih($plan->gecerlilik_tarihi),
             'revizyon_tarihi' => $revizyonTarihi,
             'revizyon_no' => $revizyonNo,
             'yenileme_yil' => config('isg.acil_durum.gecerlilik_yili.'.($firma?->tehlike_sinifi ?? 'az_tehlikeli'), 6),
+            'tatbikat_yangin_etiket' => TatbikatPeriyodu::yanginEtiketi($firma),
+            'tatbikat_diger_etiket' => TatbikatPeriyodu::digerEtiketi($firma),
+            'tatbikat_diger_yil' => TatbikatPeriyodu::digerPeriyotYil($firma),
+            'son_diger_tatbikat' => $tarih($u['son_diger_tatbikat'] ?? null),
+            'sonraki_diger_tatbikat' => $tarih($u['sonraki_diger_tatbikat'] ?? null),
+            'oed_zorunlu' => $oedZorunlu,
+            'oed_konum' => $oedKonum,
+            'oed_bakim_notu' => $oedBakimNotu,
+            'dogalgaz_durumu' => $dogalgazDurumu,
+            'dogalgaz_notu' => $dogalgazNotu,
+            'enerji_tipi_notu' => $enerjiTipiNotu,
+            'ziyaretci_politikasi' => $ziyaretciPolitikasi,
+            'toplanma_faz_notu' => $toplanmaFazNotu,
+            'toplanma_revizyon_tarihi' => $toplanmaRevizyonTarihi,
+            'ortak_alan_koordinasyonu' => $ortakAlanKoordinasyonu,
+            'ortak_alan_notu' => $ortakAlanNotu,
             'koordinator' => $koordinator,
             'ekipler' => $ekipler,
             'senaryolar' => $senaryolar,
@@ -225,6 +280,8 @@ class AcilDurumBelgeVerisi
             'son_tatbikat' => $tarih($u['son_tatbikat']),
             'sonraki_tatbikat' => $tarih($u['sonraki_tatbikat']),
             'tahliye_gorsel' => $plan->tahliyeGorselYolu(),
+            'kroki_cizili' => (bool) $krokiCizili,
+            'kroki_sembol_sayisi' => $krokiKaydi ? count($krokiKaydi->semboller ?? []) : 0,
             'degisiklikler' => $degisiklikler,
         ];
     }

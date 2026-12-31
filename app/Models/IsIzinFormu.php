@@ -59,6 +59,11 @@ class IsIzinFormu extends Model
         return $this->belongsTo(SahaDenetimi::class);
     }
 
+    public function kurtarmaPlanlari(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(KurtarmaPlani::class, 'is_izin_formu_id');
+    }
+
     /*
     | PTW operasyon kontrolleri — ['loto' => 'bekliyor', 'gaz' => 'uygun', ...].
     | null = kontroller kullanılmamış (eski kayıtlar) → onay akışını engellemez.

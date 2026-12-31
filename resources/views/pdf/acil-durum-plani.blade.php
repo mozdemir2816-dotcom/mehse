@@ -110,7 +110,8 @@
     <tr><th style="width:52%">DOKÜMAN NO / REVİZYON</th><td class="orta">{{ $d['dokuman_no'] }} · Rev. {{ $d['revizyon_no'] }}</td></tr>
     <tr><th>YAPILDIĞI TARİH</th><td class="orta">{{ $d['yayin'] }}</td></tr>
     <tr><th>GEÇERLİLİK TARİHİ</th><td class="orta">{{ $d['gecerlilik'] }}</td></tr>
-    <tr><th>TATBİKAT PERİYODU</th><td class="orta">{{ $madenIsyeri ? '6 Ayda Bir (Maden — Md.13/2)' : 'Yılda En Az Bir (Md.13/1)' }}</td></tr>
+    <tr><th>YANGIN TATBİKATI PERİYODU</th><td class="orta">{{ $d['tatbikat_yangin_etiket'] }}</td></tr>
+    <tr><th>DİĞER ACİL DURUM TATBİKATLARI</th><td class="orta">{{ $d['tatbikat_diger_etiket'] }}</td></tr>
 </table>
 <div style="text-align:center;margin-top:14pt;font-size:7pt;color:#475569;font-family:DejaVu Sans Mono, monospace">
     @if ($mehseSembol)<img src="{{ $mehseSembol }}" alt="MEHSE" style="height:10pt;vertical-align:middle;margin-right:3pt">@endif
@@ -126,7 +127,7 @@
     <tr><td class="orta"><b>1</b></td><td>Giriş (Amaç, Acil Durum Politikası ve Kapsam)</td><td>6331 s.K. md.11–12</td></tr>
     <tr><td class="orta"><b>2</b></td><td>Tanımlar ve Yasal Sorumluluklar</td><td>ADHY md.4–6</td></tr>
     <tr><td class="orta"><b>3</b></td><td>Acil Durum Organizasyonu ve Destek Ekiplerinin Görevleri</td><td>ADHY md.11 (01.10.2021)</td></tr>
-    <tr><td class="orta"><b>4</b></td><td>Eğitimler, Tatbikatlar ({{ $madenIsyeri ? '6 Ayda 1 — Maden' : 'Yılda En Az 1' }}) ve KKD Kullanımı</td><td>ADHY md.13 · İSG Eğit. Yön.</td></tr>
+    <tr><td class="orta"><b>4</b></td><td>Eğitimler, Tatbikatlar ({{ $madenIsyeri ? '6 Ayda 1 — Maden' : 'Yangın: Her Yıl · Diğer: '.$d['tatbikat_diger_yil'].' Yılda 1' }}) ve KKD Kullanımı</td><td>ADHY (31.12.2026) md.13 · İSG Eğit. Yön.</td></tr>
     <tr><td class="orta"><b>5</b></td><td>İşyeri Korunması, Koruma Sistemleri, Önleyici Tedbirler ve Enerji Kesme</td><td>ADHY md.7–10</td></tr>
     <tr><td class="orta"><b>6</b></td><td>Acil Durum Senaryoları, Müdahale ve Tahliye Prosedürleri ({{ count($d['konular'] ?? $plan->konular ?? []) }} Senaryo)</td><td>ADHY md.9–12</td></tr>
     <tr><td class="orta"><b>7</b></td><td>Acil Durum Risk Değerlendirme Özeti</td><td>6331 s.K. md.10 · ADHY md.8</td></tr>
@@ -151,6 +152,9 @@
 <h3>1.3. KAPSAM</h3>
 <p>Acil Durum Planı tüm çalışanlar, işyerinde bulunan tüm ziyaretçiler, müşteriler ve taşeron firmalar için geçerlidir.@if ($u['gecici_calisan_dahil']) Alt işveren ve geçici iş ilişkisiyle çalışanlar da plan kapsamındadır.@endif</p>
 <p>Bu planın geçerli olduğu bölge {{ $unvan }} faaliyet/işletme sahasıdır{{ $d['adres'] ? ' ('.$d['adres'].')' : '' }}.@if ($u['coklu_isveren']) Çalışma alanı birden fazla işverence paylaşıldığından plan diğer işverenlerle koordineli uygulanır (Md.17).@endif</p>
+@if ($d['ziyaretci_politikasi'])
+    <p><b>Ziyaretçi ve Refakatçi Politikası:</b> {{ $d['ziyaretci_politikasi'] }}</p>
+@endif
 
 <h2>2. TANIMLAR</h2>
 <h3>2.1. ACİL DURUM</h3>
@@ -239,9 +243,9 @@
 @if (filled($u['ozel_destek']))
     <p class="metin">{{ $u['ozel_destek'] }}</p>
 @endif
-<p>Tahliye yollarını ve acil çıkışları belirten tahliye planları personelin görebileceği yerlerde asılı bulundurulmalıdır.</p>
+<p>Tahliye yollarını ve acil çıkışları belirten tahliye planları personelin görebileceği yerlerde asılı bulundurulmalıdır. Acil durum uyarı ve yönlendirmeleri <b>Sağlık ve Güvenlik İşaretleri Yönetmeliği</b>'ne (ISO 7010 / TS ISO 23601) uygun biçimde yerleştirilir ve sürekli görünür tutulur.</p>
 <h3>4.2. TOPLANMA NOKTA/BÖLGELERİ VE MEVCUT ALMA/PERSONEL TESPİTİ</h3>
-<p><b>TOPLANMA NOKTASI: {{ $n($d['toplanma']) }}.</b> Bina cephesi, yük istifi, araç yolu ve enerji hatlarından uzak güvenli bölüm işaretlenir; müdahale yolu açık tutulur. Yedek güvenli alan: <b>{{ $n($u['yedek_toplanma']) }}</b>.</p>
+<p><b>TOPLANMA NOKTASI: {{ $n($d['toplanma']) }}.</b> Bina cephesi, yük istifi, araç yolu ve enerji hatlarından uzak güvenli bölüm işaretlenir; müdahale yolu açık tutulur. Yedek güvenli alan: <b>{{ $n($u['yedek_toplanma']) }}</b>.@if ($d['toplanma_faz_notu']) <b>Faz / Aşama Notu:</b> {{ $d['toplanma_faz_notu'] }}@if ($d['toplanma_revizyon_tarihi']) (Revizyon: {{ $d['toplanma_revizyon_tarihi'] }})@endif.@endif</p>
 <p>Koruma ekibi güncel çalışan / vardiya listesiyle sayım yapar; ziyaretçi, müşteri ve hizmet sağlayıcı bilgilerini de kontrol eder. Eksik kişi, son görülen yer ve sayım sonucu koordinatöre ve müdahale ekiplerine iletilir. Kimse arama amacıyla kendiliğinden geri girmez.</p>
 <p>Alınan mevcutlar, Koruma Ekibi tarafından birleştirilip kontrol edilerek, eksik personel Acil durum koordinatörüne bildirilir.</p>
 <p>Mevcut alma işlemi, içeride personel kalıp kalmadığını anlamak için yapılmaktadır. Hatalı bir sonuç, ya bir veya birkaç kişinin tehlike içinde unutulmasına, ya da içeride kaldığı sanılan birini müdahale ekibini tehlikeye atarak boşu boşuna aratmak demektir. Bu işlem mümkün olduğu kadar kısa sürede yapılmalıdır.</p>
@@ -266,7 +270,12 @@
 <h4>4.3.5. Fonksiyonel Gözden Geçirme Eğitimleri</h4>
 <p>Müdahale ekiplerinin kendi aralarında yapacakları fiili eğitimdir. Masabaşı eğitimleri yapıldıktan sonra yapılır.</p>
 <h4>4.3.6. Genel Tahliye Eğitimi</h4>
-<p>İşyerinde {{ $madenIsyeri ? 'maden işyeri kapsamında en geç 6 ayda bir (Md.13/2)' : 'en geç yılda bir (Md.13/1)' }} fiilî acil durum tatbikatı yapılır. Tahliye ve sayım süresi, vardiyalar, müşteriler ve refakat ihtiyacı değerlendirilir. Planlanan tatbikat tarihi / sorumlusu: <b>{{ $n($d['sonraki_tatbikat']) }} / {{ $n($u['tatbikat_sorumlusu']) }}</b>.@if ($d['son_tatbikat']) Son tatbikat: <b>{{ $d['son_tatbikat'] }}</b>{{ filled($u['tutanak_ref']) ? ' (kayıt: '.$u['tutanak_ref'].')' : '' }}.@endif Ortak binada yönetimle koordinasyon sağlanır.</p>
+@if ($madenIsyeri)
+    <p>İşyerinde maden işyeri kapsamında en geç 6 ayda bir (Md.13/2) fiilî acil durum tatbikatı yapılır. Tahliye ve sayım süresi, vardiyalar, müşteriler ve refakat ihtiyacı değerlendirilir. Planlanan tatbikat tarihi / sorumlusu: <b>{{ $n($d['sonraki_tatbikat']) }} / {{ $n($u['tatbikat_sorumlusu']) }}</b>.@if ($d['son_tatbikat']) Son tatbikat: <b>{{ $d['son_tatbikat'] }}</b>{{ filled($u['tutanak_ref']) ? ' (kayıt: '.$u['tutanak_ref'].')' : '' }}.@endif Ortak binada yönetimle koordinasyon sağlanır.</p>
+@else
+    <p>31.12.2026 tarihli İşyerlerinde Acil Durumlar Hakkında Yönetmelik değişikliği uyarınca işyerinde fiilî tatbikatlar iki ayrı periyotta yürütülür: <b>Yangın Tatbikatı</b> her yıl (en geç 12 ayda bir); <b>Diğer Acil Durum Tatbikatları</b> tehlike sınıfına göre <b>{{ $d['tatbikat_diger_etiket'] }}</b> (Çok Tehlikeli: 2 yıl, Tehlikeli: 4 yıl, Az Tehlikeli: 6 yıl) gerçekleştirilir. Tahliye ve sayım süresi, vardiyalar, müşteriler ve refakat ihtiyacı değerlendirilir.</p>
+    <p>Planlanan yangın tatbikatı tarihi / sorumlusu: <b>{{ $n($d['sonraki_tatbikat']) }} / {{ $n($u['tatbikat_sorumlusu']) }}</b>.@if ($d['son_tatbikat']) Son yangın tatbikatı: <b>{{ $d['son_tatbikat'] }}</b>{{ filled($u['tutanak_ref']) ? ' (kayıt: '.$u['tutanak_ref'].')' : '' }}.@endif @if ($d['son_diger_tatbikat'] || $d['sonraki_diger_tatbikat']) Diğer acil durum tatbikatı — Son: <b>{{ $n($d['son_diger_tatbikat']) }}</b> / Planlanan: <b>{{ $n($d['sonraki_diger_tatbikat']) }}</b>.@endif Ortak binada yönetimle koordinasyon sağlanır.</p>
+@endif
 <h4>4.3.7. Simülasyonlu Uygulama Eğitimi</h4>
 <p>Tatbikat senaryosu, tarihi, katılanlar, gözlenen eksiklikler, düzeltici faaliyetler, sorumlular ve tamamlanma tarihleri kayıt altına alınır. Tatbikat formu: Tarih / senaryo; katılımcı sayısı; tahliye-sayım süresi; eksiklik; DÖF / sorumlu / termin; kapanış kontrolü / imza. Sonuçlara göre plan güncellenir.</p>
 <h3>4.4. KORUYUCU EKİPMAN KULLANIMI</h3>
@@ -274,10 +283,21 @@
 
 <h2>5. İŞYERİ KORUNMASI</h2>
 <h3>5.1. KORUMA SİSTEMLERİ</h3>
-<p>Koruma sistemleri ve ekipmanların gerçek durumu sahada kontrol edilerek kaydedilir:</p>
+<p>Koruma sistemleri ve ekipmanların gerçek durumu sahada kontrol edilerek kaydedilir. Tüm acil durum ekipmanları <b>her zaman kullanıma hazır, görünür, kolay ulaşılabilir, önü engellenmemiş</b> olacak ve periyodik bakımları mevzuattaki aralıklarla yetkili kişi/kuruluşlarca yapılacaktır.</p>
 <ul>
     <li>Çıkış sayısı / kat / kullanım alanı: <b>{{ $n($u['bina_bilgisi']) }}</b>. Kaçış kapıları ve yolları engelsiz tutulur; ana girişin acil çıkış için uygunluğu ayrıca değerlendirilir.</li>
-    <li>Yeterlilik, alan ve yangın türüne göre doğrulanır. İlkyardım çantası, acil aydınlatma, varsa alarm ve gaz kesme sistemleri kontrol edilir; konumları Ek-7’ye işlenir. Söndürücü tür / kapasite / adet / yer / kontrol tarihi ve acil durum ekipmanları:@if (filled($u['ekipman_kkd']))<br><span class="metin">{{ $u['ekipman_kkd'] }}</span>@else <b>{{ $nokta }}</b>@endif</li>
+    <li>Yeterlilik, alan ve yangın türüne göre doğrulanır. İlkyardım çantası, acil aydınlatma{{ $d['dogalgaz_durumu'] === 'mevcut' ? ', varsa alarm ve gaz kesme sistemleri' : ' ve varsa alarm sistemleri' }} kontrol edilir; konumları Ek-7’ye işlenir. Söndürücü tür / kapasite / adet / yer / kontrol tarihi ve acil durum ekipmanları:@if (filled($u['ekipman_kkd']))<br><span class="metin">{{ $u['ekipman_kkd'] }}</span>@else <b>{{ $nokta }}</b>@endif</li>
+    @if ($d['dogalgaz_notu'])
+        <li><b>Doğalgaz / LPG Durumu:</b> {{ $d['dogalgaz_notu'] }}</li>
+    @endif
+    @if ($d['enerji_tipi_notu'])
+        <li><b>Enerji / Pano Notu:</b> {{ $d['enerji_tipi_notu'] }}</li>
+    @endif
+    @if ($d['oed_zorunlu'])
+        <li><b>OED (Otomatik Eksternal Defibrilatör — ≥100 Çalışan Zorunlu Kapsam):</b> Cihaz konumu: <b>{{ $n($d['oed_konum']) }}</b>. OED cihazı patlayıcı/parlayıcı (ATEX) ortam kısıtı bulunmayan güvenli, kolay erişilebilir alanda muhafaza edilir; batarya ve elektrot pedlerinin son kullanma tarihleri ile periyodik bakımları düzenli kayıt altına alınır.{{ $d['oed_bakim_notu'] ? ' Bakım/sorumlu: '.$d['oed_bakim_notu'] : '' }}</li>
+    @else
+        <li><b>OED (Otomatik Eksternal Defibrilatör):</b> 100 çalışan altı olduğu için zorunlu kapsam dışındadır.</li>
+    @endif
 </ul>
 <p><b>İşyerine özgü önleyici ve sınırlandırıcı tedbirler:</b></p>
 @if (filled($u['onleyici_tedbirler']))
@@ -294,7 +314,11 @@
     <p class="metin">{{ $u['olcum_notu'] }}</p>
 @endif
 <h3>5.2. İŞYERİNİN KAPATILMASI</h3>
-<p>Elektrik ve gaz yalnızca güvenli noktadan, yetkilendirilmiş kişilerce kesilir. Gaz kaçağı şüphesinde içeride anahtar, fiş veya elektrikli cihaz kullanılmaz. Kesme işlemi için tehlikeli alana girilmez; güvenli tahliye ve 112 / 187 bildirimi önceliklidir.</p>
+@if ($d['dogalgaz_durumu'] === 'mevcut')
+    <p>Elektrik ve gaz yalnızca güvenli noktadan, yetkilendirilmiş kişilerce kesilir. Gaz kaçağı şüphesinde içeride anahtar, fiş veya elektrikli cihaz kullanılmaz. Kesme işlemi için tehlikeli alana girilmez; güvenli tahliye ve 112 / 187 bildirimi önceliklidir.</p>
+@else
+    <p>Elektrik enerjisi yalnızca güvenli noktadan, yetkilendirilmiş kişilerce kesilir. {{ $d['dogalgaz_notu'] }} Kesme işlemi için tehlikeli alana girilmez; güvenli tahliye ve 112 bildirimi önceliklidir.</p>
+@endif
 <p>İşyerinin kapanması ise:</p>
 <ul>
     <li>Koordinatör güvenli kapatma ve profesyonel ekiplerle koordinasyonu yürütür; acil tahliye için onay beklenmez.</li>
@@ -372,7 +396,10 @@
     @if ($i === 0)
         <h2>EK-1 ACİL DURUMLAR VE MÜDAHALE YÖNTEMLERİ</h2>
     @endif
-    <h3>{{ $i + 1 }}. ACİL DURUM: {{ $buyuk($s['ad']) }}</h3>
+    <h3>{{ $i + 1 }}. ACİL DURUM: {{ $buyuk($s['ad']) }}{{ ! ($s['uygulanabilir'] ?? true) ? ' — Bu işyerinde uygulanmamaktadır' : '' }}</h3>
+    @if (! ($s['uygulanabilir'] ?? true))
+        <p class="kucuk">Bu acil durum senaryosu mevcut saha ve faaliyet koşullarına göre bu işyerinde bulunmamakta olup uygulanabilirlik kapsamı dışında işaretlenmiştir. İlerleyen aşamalarda ilgili tesisat veya faaliyet devreye alınırsa plan revize edilir.</p>
+    @endif
     @if ($s['akis'])
         <div style="text-align:center"><img src="{{ $s['akis'] }}" style="height:330pt"></div>
     @endif
@@ -477,7 +504,7 @@
 <table class="tablo">
     <tr><th style="width:18%">İŞYERİNİN</th><td colspan="2"><b>{{ $unvan }}</b></td></tr>
     <tr><th></th><td>İşveren / vekili: {{ $n(implode(' / ', array_filter([$d['isveren'], $d['isveren_vekili']]))) }}</td><td style="width:30%">ÇALIŞAN SAYISI: {{ $d['calisan'] ?: $nokta }}</td></tr>
-    <tr><th>İGU / İH</th><td>İGU: {{ $hz['ad'] }}{{ $hz['unvan'] ? ' — '.$hz['unvan'] : '' }}{{ $firma?->igu?->sertifika_no ? ' (Belge No: '.$firma->igu->sertifika_no.')' : '' }}</td><td>İşyeri Hekimi{{ $hekim?->sertifika_no ? ' (Belge No: '.$hekim->sertifika_no.')' : '' }}: ........................</td></tr>
+    <tr><th>İGU / İH</th><td>İGU: {{ $hz['ad'] }}{{ $hz['unvan'] ? ' — '.$hz['unvan'] : '' }}{{ $firma?->igu?->sertifika_no ? ' (Belge No: '.$firma->igu->sertifika_no.')' : '' }}</td><td>İşyeri Hekimi{{ $hekim?->sertifika_no ? ' (Belge No: '.$hekim->sertifika_no.')' : '' }}: {{ $d['ek5_hekim_ad'] ?: '........................' }}</td></tr>
     <tr><th>FAALİYETİN TÜRÜ</th><td colspan="2">
         Faaliyet: {{ $n($d['faaliyet']) }}<br>
         NACE: {{ $n($firma?->nace_kodu) }} &nbsp;·&nbsp; Tehlike sınıfı: {{ $n($d['tehlike']) }}<br>
@@ -512,6 +539,9 @@
     <p style="margin-top:6pt"><b>İşyerini dışarıdan etkileyebilecek işyerleri ve çevre:</b></p>
     <p class="metin">{{ $d['disaridan'] }}</p>
 @endif
+@if ($d['ortak_alan_koordinasyonu'] || $d['ortak_alan_notu'])
+    <p style="margin-top:6pt"><b>Ortak Alan ve Komşu İşletmeler Koordinasyon Protokolü:</b> İşyerinde meydana gelebilecek acil durumların komşu yapı ve diğer işletmeleri de etkileyebileceği değerlendirilmiş olup ortak yönetim / komşu işverenlerle karşılıklı ihbar, erişim yolu paylaşımı ve eşgüdümlü tahliye protokolü uygulanacaktır.{{ $d['ortak_alan_notu'] ? ' '.$d['ortak_alan_notu'] : '' }}</p>
+@endif
 
 {{-- EK-7 TAHLİYE VE ÇIKIŞ PLANI --}}
 <div class="yeni-sayfa"></div>
@@ -519,11 +549,13 @@
 <div class="kroki">
     @if ($d['tahliye_gorsel'])
         <div style="text-align:center"><img src="{{ $d['tahliye_gorsel'] }}" style="max-width:510pt;max-height:460pt"></div>
+    @elseif ($d['kroki_cizili'])
+        <p style="text-align:center;font-weight:bold;margin:28pt 0">MEHSE ISO 7010 / TS ISO 23601 SVG TAHLİYE KROKİSİ KAYITLIDIR ({{ $d['kroki_sembol_sayisi'] }} SEMBOL).<br><span style="font-weight:normal;font-size:8pt">Güncel vektörel krokiyi Kroki Editörü üzerinden PNG/PDF olarak kaydederek bu alana gömebilirsiniz.</span></p>
     @else
-        <p style="text-align:center;font-weight:bold;margin:40pt 0">İŞYERİNE AİT GERÇEK TAHLİYE KROKİSİ BURAYA EKLENECEKTİR.</p>
+        <p style="text-align:center;font-weight:bold;color:#991b1b;margin:40pt 0">KROKİ EKSİK — İŞYERİNE AİT GERÇEK TAHLİYE KROKİSİ BURAYA EKLENECEKTİR.</p>
     @endif
     <p style="margin-top:6pt">Kat / bölüm: <b>{{ $n($u['kroki_kat']) }}</b> &nbsp;·&nbsp; Çizimi hazırlayan: <b>{{ $n($u['kroki_hazirlayan']) }}</b></p>
-    <p class="kucuk">Krokide gösterilecekler: bulunulan konum; kaçış yönleri, kapılar ve alternatif güvenli güzergâhlar · asıl ve yedek toplanma alanı; müdahale ekiplerinin erişim yolu · söndürücüler, ilkyardım malzemesi ve varsa alarm butonları · elektrik / gaz kesme noktaları ve vanalar · kimyasal, parlama / patlama ve diğer özel riskli bölümler · acil irtibatlar ve Ek-4 görevlilerinin iletişim bilgileri. Saha ölçüleri ve yerleşim doğrulanarak hazırlanır; tamamlanan kroki giriş, çıkış ve katlarda görünür biçimde asılır (Md.12/3).</p>
+    <p class="kucuk">Acil durum uyarı ve yönlendirmeleri <b>Sağlık ve Güvenlik İşaretleri Yönetmeliği</b>'ne (ISO 7010 / TS ISO 23601) uygun yerleştirilir. Krokide gösterilecekler: bulunulan konum; kaçış yönleri, kapılar ve alternatif güvenli güzergâhlar · asıl ve yedek toplanma alanı; müdahale ekiplerinin erişim yolu · söndürücüler, ilkyardım malzemesi{{ $d['oed_zorunlu'] ? ', OED cihazı' : '' }} ve varsa alarm butonları · elektrik{{ $d['dogalgaz_durumu'] === 'mevcut' ? ' / gaz' : '' }} kesme noktaları · kimyasal, parlama / patlama ve diğer özel riskli bölümler · acil irtibatlar ve Ek-4 görevlilerinin iletişim bilgileri. Tamamlanan kroki giriş, çıkış ve katlarda görünür biçimde asılır (Md.12/3).</p>
 </div>
 
 {{-- DEĞİŞME VE DÜZELTMELER + ONAY --}}

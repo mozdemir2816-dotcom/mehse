@@ -9,6 +9,7 @@ use App\Models\AcilDurumPlani as PlanModel;
 use App\Models\AcilEkip;
 use App\Models\Calisan;
 use App\Models\Firma;
+use App\Support\AcilDurumDogrulama;
 use App\Support\AcilDurumHazirlik;
 use App\Support\AcilDurumKapakUretici;
 use App\Support\AcilDurumKonuSecici;
@@ -328,6 +329,25 @@ class AcilDurumPlani extends Page
         $this->konular = $plan->konular ?? [];
         $this->uygulama = array_replace(AcilDurumHazirlik::varsayilan(), $plan->uygulama ?? []);
 
+        // 31.12.2026 ADHY & şantiye sütunları (model sütunu doluysa uygulama dizisine yansıt).
+        if (filled($plan->dogalgaz_durumu) && $plan->dogalgaz_durumu !== 'mevcut') {
+            $this->uygulama['dogalgaz_durumu'] = $plan->dogalgaz_durumu;
+        }
+        foreach (['enerji_tipi_notu', 'ziyaretci_politikasi', 'toplanma_faz_notu', 'ortak_alan_notu', 'oed_konum'] as $sutun) {
+            if (blank($this->uygulama[$sutun] ?? null) && filled($plan->{$sutun})) {
+                $this->uygulama[$sutun] = $plan->{$sutun};
+            }
+        }
+        if (blank($this->uygulama['toplanma_revizyon_tarihi'] ?? null) && $plan->toplanma_revizyon_tarihi) {
+            $this->uygulama['toplanma_revizyon_tarihi'] = $plan->toplanma_revizyon_tarihi->toDateString();
+        }
+        if ($plan->ortak_alan_koordinasyonu) {
+            $this->uygulama['ortak_alan_koordinasyonu'] = true;
+        }
+        if (empty($this->uygulama['uygulanmayan_senaryolar']) && ! empty($plan->uygulanmayan_senaryolar)) {
+            $this->uygulama['uygulanmayan_senaryolar'] = $plan->uygulanmayan_senaryolar;
+        }
+
         // Yeni plan (02.11.2026): NACE'ye göre seçilen senaryolara firmanın risk analizi / iş ekipmanı /
         // kimyasal envanterinden gelenler de "Risk Analizinden Otomatik Belirle"ye basılmadan eklenir.
         if ($plan->wasRecentlyCreated && $this->firma) {
@@ -377,6 +397,65 @@ class AcilDurumPlani extends Page
         $this->konular = in_array($anahtar, $this->konular, true)
             ? array_values(array_diff($this->konular, [$anahtar]))
             : [...$this->konular, $anahtar];
+
+        if (in_array($anahtar, $this->konular, true)) {
+            $this->uygulama['uygulanmayan_senaryolar'] = array_values(array_diff(
+                (array) ($this->uygulama['uygulanmayan_senaryolar'] ?? []),
+                [$anahtar]
+            ));
+        }
+    }
+
+    /** 21 senaryodan işyerinde bulunmayanları "Bu işyerinde uygulanmamaktadır" olarak işaretler/kaldırır. */
+    public function senaryoUygulanabilirToggle(string $anahtar): void
+    {
+        abort_if($this->hekimMi(), 403);
+
+        if (in_array($anahtar, AcilDurumKonuSecici::zorunlu(), true)) {
+            Notification::make()->title('Zorunlu senaryo uygulanmaz olarak işaretlenemez')->warning()->send();
+
+            return;
+        }
+
+        $liste = (array) ($this->uygulama['uygulanmayan_senaryolar'] ?? []);
+        if (in_array($anahtar, $liste, true)) {
+            $this->uygulama['uygulanmayan_senaryolar'] = array_values(array_diff($liste, [$anahtar]));
+        } else {
+            $this->uygulama['uygulanmayan_senaryolar'] = [...$liste, $anahtar];
+            $this->konular = array_values(array_diff($this->konular, [$anahtar]));
+        }
+    }
+
+    /** Şantiye dinamik alanları için tek tıkla hazır metin şablonu uygular. */
+    public function santiyeSablonuUygula(string $alan): void
+    {
+        abort_if($this->hekimMi(), 403);
+
+        match ($alan) {
+            'enerji_tipi_notu' => $this->uygulama['enerji_tipi_notu'] = AcilDurumHazirlik::ENERJI_SANTIYE_SABLONU,
+            'ziyaretci_politikasi' => $this->uygulama['ziyaretci_politikasi'] = AcilDurumHazirlik::ZIYARETCI_SANTIYE_SABLONU,
+            'toplanma_faz_notu' => [
+                $this->uygulama['toplanma_faz_notu'] = AcilDurumHazirlik::TOPLANMA_FAZ_SABLONU,
+                $this->uygulama['toplanma_revizyon_tarihi'] = $this->uygulama['toplanma_revizyon_tarihi'] ?: now()->toDateString(),
+            ],
+            default => null,
+        };
+    }
+
+    /** Dışa aktarım (PDF/Word) öncesinde canlı doğrulama ve çelişki uyarıları. */
+    #[Computed]
+    public function dogrulamaUyarilari(): array
+    {
+        $plan = $this->plan();
+
+        return $plan ? AcilDurumDogrulama::uyarilar(
+            $plan->fresh('firma.isyeriHekimi'),
+            $this->uygulama,
+            $this->konular,
+            $this->raporTarihi,
+            $this->revizyonNo,
+            $this->ekipMetni,
+        ) : [];
     }
 
     public function tumKonular(bool $sec): void
@@ -667,6 +746,21 @@ class AcilDurumPlani extends Page
             return;
         }
 
+        // EK-2 ve Bölüm 3.2.1 Türkiye GSM/sabit hat (10-11 hane) telefon format doğrulaması
+        $telHatalari = AcilDurumDogrulama::telefonHatalari($this->uygulama);
+        if ($telHatalari !== []) {
+            Notification::make()
+                ->title('Geçersiz telefon numarası biçimi')
+                ->body('Lütfen Türkiye 10–11 haneli GSM/sabit hat formatında geçerli numara girin: '.implode(', ', array_keys($telHatalari)))
+                ->danger()
+                ->persistent()
+                ->send();
+
+            return;
+        }
+
+        $temiz = AcilDurumHazirlik::temizle($this->uygulama);
+
         $plan->forceFill([
             'dokuman_no' => $this->dokumanNo,
             'rapor_tarihi' => $this->raporTarihi,
@@ -674,15 +768,24 @@ class AcilDurumPlani extends Page
             'kapak_cercevesi' => $this->kapakCercevesi,
             'revizyon_no' => $this->revizyonNo,
             'toplanma_yeri' => $this->toplanmaYeri,
+            'dogalgaz_durumu' => $temiz['dogalgaz_durumu'],
+            'enerji_tipi_notu' => $temiz['enerji_tipi_notu'] ?: null,
+            'ziyaretci_politikasi' => $temiz['ziyaretci_politikasi'] ?: null,
+            'toplanma_faz_notu' => $temiz['toplanma_faz_notu'] ?: null,
+            'toplanma_revizyon_tarihi' => $temiz['toplanma_revizyon_tarihi'],
             'disaridan_etkileyebilecek_isyerleri' => $this->disaridanEtkileyebilecekIsyerleri,
+            'ortak_alan_koordinasyonu' => (bool) $temiz['ortak_alan_koordinasyonu'],
+            'ortak_alan_notu' => $temiz['ortak_alan_notu'] ?: null,
+            'oed_konum' => $temiz['oed_konum'] ?: null,
             'konular' => $this->konular ?: null,
-            'uygulama' => AcilDurumHazirlik::temizle($this->uygulama),
+            'uygulanmayan_senaryolar' => $temiz['uygulanmayan_senaryolar'] ?: null,
+            'uygulama' => $temiz,
             'ekipler' => collect($this->ekipMetni)
                 ->map(fn ($metin) => array_values(array_filter(array_map('trim', explode(',', (string) $metin)))))
                 ->all(),
         ])->save();
 
-        unset($this->hazirlik, $this->portfoy);
+        unset($this->hazirlik, $this->portfoy, $this->dogrulamaUyarilari);
         $this->puanlarSablondan = false;
 
         Notification::make()->title('Acil durum planı kaydedildi')->success()->send();

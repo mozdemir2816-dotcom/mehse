@@ -435,8 +435,11 @@ class AcilDurumKrokisiTest extends TestCase
 
         $h = AcilDurumHazirlik::kontrol($plan);
         $eksik = collect($h['kontroller'])->where('tamam', false)->pluck('baslik')->all();
-        // Kroki ve tatbikat henüz yok
-        $this->assertSame(['Tahliye krokisi', 'Tatbikat (yılda en az bir)'], $eksik);
+        // Kroki ve tatbikat henüz yok (31.12.2026 ADHY: Yangın 12 ay · Diğer tehlike sınıfına göre 2/4/6 yıl; Maden 6 ay)
+        $tatbikatBaslik = \App\Support\TatbikatPeriyodu::madenMi($firma)
+            ? 'Tatbikat (6 ayda bir — Maden)'
+            : 'Yangın Tatbikatı (12 ay) · Diğer ('.\App\Support\TatbikatPeriyodu::digerPeriyotYil($firma).' yıl)';
+        $this->assertSame(['Tahliye krokisi', $tatbikatBaslik], $eksik);
         $this->assertSame('aksiyon', $h['durum']);
 
         // Yalnız çıkış işaretli kroki Md.12(1)(f) için yetmez
@@ -452,7 +455,7 @@ class AcilDurumKrokisiTest extends TestCase
         $h = AcilDurumHazirlik::kontrol($plan->fresh());
         $this->assertSame(100, $h['yuzde']);
         $this->assertSame('hazir', $h['durum']);
-        $this->assertStringContainsString('Tatbikat modülü', collect($h['kontroller'])->firstWhere('baslik', 'Tatbikat (yılda en az bir)')['aciklama']);
+        $this->assertStringContainsString('Tatbikat modülü', collect($h['kontroller'])->firstWhere('baslik', $tatbikatBaslik)['aciklama']);
 
         // Gözden geçirme tarihi geçmişse "gözden geçirme"
         $plan->forceFill(['gecerlilik_tarihi' => now()->subDay()])->save();

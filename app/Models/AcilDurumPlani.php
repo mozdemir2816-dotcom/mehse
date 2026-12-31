@@ -24,7 +24,10 @@ class AcilDurumPlani extends Model
     protected $casts = [
         'rapor_tarihi' => 'date',
         'gecerlilik_tarihi' => 'date',
+        'toplanma_revizyon_tarihi' => 'date',
+        'ortak_alan_koordinasyonu' => 'boolean',
         'konular' => 'array',
+        'uygulanmayan_senaryolar' => 'array',
         'ekipler' => 'array',
         'uygulama' => 'array',
     ];

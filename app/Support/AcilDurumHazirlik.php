@@ -23,6 +23,19 @@ class AcilDurumHazirlik
 
     public const ONAY = ['yok' => 'Onay kaydı yok', 'taslak' => 'Taslak / onaya sunuldu', 'imzalandi' => 'İşveren onayladı / imzalandı'];
 
+    /** 31.12.2026 / Şantiye iç çelişki önleyici doğalgaz / LPG tesisat durumu */
+    public const DOGALGAZ_DURUMLARI = [
+        'mevcut' => 'Mevcut',
+        'insaat_ilk_asama_yok' => 'İnşaat/İlk Aşama - Bulunmamaktadır',
+        'kullanilmamaktadir' => 'Kullanılmamaktadır',
+    ];
+
+    public const ENERJI_SANTIYE_SABLONU = 'Geçici şantiye panosu konumu çalışma aşamasına göre değişmekte olup güncel konum EK-7 krokisinde işaretlidir.';
+
+    public const ZIYARETCI_SANTIYE_SABLONU = 'Çalışma alanına yetkisiz giriş yasaktır; ancak satış/inceleme amaçlı gelen ziyaretçiler (özellikle son aşamalarda) yalnızca refakatçi eşliğinde, temel KKD (baret, yelek, uygun ayakkabı) ile ve belirlenen güvenli güzergâhtan alınır.';
+
+    public const TOPLANMA_FAZ_SABLONU = 'İnşaat aşamasına göre (kazı / kaba / ince işler) güncellenen geçici toplanma alanı.';
+
     /** Uygulama bilgisinin varsayılanı (isgsuite plan sihirbazı 2-3. adım). */
     public static function varsayilan(): array
     {
@@ -30,15 +43,21 @@ class AcilDurumHazirlik
             'onleyici_tedbirler' => '', 'olcum_notu' => '', 'ekipman_kkd' => '',
             'ozel_risk_alanlari' => 'degerlendirilmedi', 'ozel_risk_notu' => '',
             'enerji_kesme' => 'degerlendirilmedi', 'enerji_kesme_notu' => '',
+            'dogalgaz_durumu' => 'mevcut',
             'mudahale_yontemi' => '', 'ozel_destek' => '',
             'ziyaretci_dahil' => false, 'gecici_calisan_dahil' => false, 'coklu_isveren' => false,
+            'ortak_alan_koordinasyonu' => false,
             'iletisim' => [['ad' => '112 Acil Çağrı Merkezi', 'telefon' => '112', 'aciklama' => 'Ulusal acil çağrı']],
-            'onay_durumu' => 'yok', 'son_tatbikat' => null, 'sonraki_tatbikat' => null, 'tutanak_ref' => '',
+            'onay_durumu' => 'yok', 'son_tatbikat' => null, 'sonraki_tatbikat' => null,
+            'son_diger_tatbikat' => null, 'sonraki_diger_tatbikat' => null,
+            'toplanma_revizyon_tarihi' => null,
+            'tutanak_ref' => '',
             'kroki_asildi' => false, 'calisan_bilgilendirildi' => false, 'ek_not' => '',
             ...array_fill_keys(array_keys(static::BELGE_ALANLARI), ''),
             'risk_puanlari' => [], 'cevresel_riskler' => [], 'sektor' => '',
             'kkd_faaliyetler' => [], // EK-3 sütunları; boşsa firmanın verisinden otomatik (AcilDurumKonuSecici::kkdFaaliyetleri)
             'ozel_senaryolar' => [], // yapay zekâ ile üretilip uzmanca onaylanan, listede olmayan senaryolar (EK-1 sonuna)
+            'uygulanmayan_senaryolar' => [], // 21 senaryodan uygulanabilir=false işaretlenenler (PDF'te "Bu işyerinde uygulanmamaktadır")
         ];
     }
 
@@ -48,11 +67,13 @@ class AcilDurumHazirlik
      */
     public const BELGE_ALANLARI = [
         'koordinator_ad' => 120, 'koordinator_tel' => 40, 'koordinator_vekil' => 120, 'koordinator_vekil_tel' => 40,
-        'isveren_tel' => 40, 'isveren_vekili_tel' => 40,
+        'isveren_tel' => 40, 'isveren_vekili_tel' => 40, 'ek5_hekim_ad' => 140,
         'alarm_yontemi' => 600, 'yedek_toplanma' => 300, 'refakatci' => 300, 'tatbikat_sorumlusu' => 120,
         'bina_bilgisi' => 600, 'vardiyalar' => 200, 'kayit_yedekleme' => 600,
         'hastane_ad' => 200, 'hastane_tel' => 40, 'kroki_kat' => 200, 'kroki_hazirlayan' => 200,
         'elektrik_salteri' => 300, 'gaz_vanasi' => 300,
+        'enerji_tipi_notu' => 500, 'ziyaretci_politikasi' => 800, 'toplanma_faz_notu' => 400,
+        'ortak_alan_notu' => 600, 'oed_konum' => 300, 'oed_bakim_notu' => 400,
     ];
 
     /**
@@ -130,22 +151,31 @@ class AcilDurumHazirlik
             'enerji_kesme' => array_key_exists($u['enerji_kesme'] ?? '', static::UC_DURUM) ? $u['enerji_kesme'] : $v['enerji_kesme'],
             'ozel_risk_notu' => $metin($u['ozel_risk_notu'] ?? ''),
             'enerji_kesme_notu' => $metin($u['enerji_kesme_notu'] ?? ''),
+            'dogalgaz_durumu' => array_key_exists($u['dogalgaz_durumu'] ?? '', static::DOGALGAZ_DURUMLARI) ? $u['dogalgaz_durumu'] : 'mevcut',
             'mudahale_yontemi' => $metin($u['mudahale_yontemi'] ?? ''),
             'ozel_destek' => $metin($u['ozel_destek'] ?? ''),
             'ziyaretci_dahil' => (bool) ($u['ziyaretci_dahil'] ?? false),
             'gecici_calisan_dahil' => (bool) ($u['gecici_calisan_dahil'] ?? false),
             'coklu_isveren' => (bool) ($u['coklu_isveren'] ?? false),
+            'ortak_alan_koordinasyonu' => (bool) ($u['ortak_alan_koordinasyonu'] ?? false),
             'iletisim' => collect($u['iletisim'] ?? [])->filter(fn ($i) => is_array($i) && (filled($i['ad'] ?? null) || filled($i['telefon'] ?? null)))
                 ->take(30)->map(fn ($i) => ['ad' => $metin($i['ad'] ?? '', 80), 'telefon' => $metin($i['telefon'] ?? '', 30), 'aciklama' => $metin($i['aciklama'] ?? '', 120)])
                 ->values()->all(),
             'onay_durumu' => array_key_exists($u['onay_durumu'] ?? '', static::ONAY) ? $u['onay_durumu'] : 'yok',
             'son_tatbikat' => $tarih($u['son_tatbikat'] ?? null),
             'sonraki_tatbikat' => $tarih($u['sonraki_tatbikat'] ?? null),
+            'son_diger_tatbikat' => $tarih($u['son_diger_tatbikat'] ?? null),
+            'sonraki_diger_tatbikat' => $tarih($u['sonraki_diger_tatbikat'] ?? null),
+            'toplanma_revizyon_tarihi' => $tarih($u['toplanma_revizyon_tarihi'] ?? null),
             'tutanak_ref' => $metin($u['tutanak_ref'] ?? '', 60),
             'kroki_asildi' => (bool) ($u['kroki_asildi'] ?? false),
             'calisan_bilgilendirildi' => (bool) ($u['calisan_bilgilendirildi'] ?? false),
             'ek_not' => $metin($u['ek_not'] ?? ''),
             ...collect(static::BELGE_ALANLARI)->map(fn ($uz, $k) => $metin($u[$k] ?? '', $uz))->all(),
+            'uygulanmayan_senaryolar' => array_values(array_intersect(
+                array_diff(collect(config('isg.acil_durum.konular', []))->pluck('anahtar')->all(), AcilDurumKonuSecici::zorunlu()),
+                (array) ($u['uygulanmayan_senaryolar'] ?? [])
+            )),
             'risk_puanlari' => collect(config('isg.acil_durum.risk_listesi'))->keys()
                 ->mapWithKeys(fn ($r) => [$r => collect(config('isg.acil_durum.risk_kolonlari'))->keys()
                     ->mapWithKeys(fn ($k) => [$k => in_array((int) ($u['risk_puanlari'][$r][$k] ?? 0), [1, 2, 3, 4, 5], true) ? (int) $u['risk_puanlari'][$r][$k] : null])
@@ -225,7 +255,7 @@ class AcilDurumHazirlik
         $periyotAy = TatbikatPeriyodu::periyotAy($firma);
         $periyotBaslik = TatbikatPeriyodu::madenMi($firma)
             ? 'Tatbikat (6 ayda bir — Maden)'
-            : 'Tatbikat (yılda en az bir)';
+            : 'Yangın Tatbikatı (12 ay) · Diğer ('.TatbikatPeriyodu::digerPeriyotYil($firma).' yıl)';
         $sonrakiTatbikat = $sonTatbikat ? $sonTatbikat->copy()->addMonths($periyotAy) : null;
         $tatbikatGecerli = $sonTatbikat !== null && $sonTatbikat->gte($bugun->copy()->subMonths($periyotAy));
 

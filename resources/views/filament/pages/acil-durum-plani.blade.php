@@ -220,17 +220,34 @@
                 </x-slot>
                 <x-slot name="description">NACE koduna ve risk analizine göre otomatik işaretlendi — yalnız seçilenler PDF / Word'e (EK-1 ve risk tablosu) girer. 🔒 işaretliler her planda bulunur.</x-slot>
 
-                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:.35rem">
-                    @php $zorunlu = \App\Support\AcilDurumKonuSecici::zorunlu(); $sira = 0; @endphp
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:.35rem">
+                    @php
+                        $zorunlu = \App\Support\AcilDurumKonuSecici::zorunlu();
+                        $uygulanmayanlar = (array) ($this->uygulama['uygulanmayan_senaryolar'] ?? []);
+                        $sira = 0;
+                    @endphp
                     @foreach ($konular as $i => $k)
-                        @php $secili = in_array($k['anahtar'], $this->konular, true); $kilit = in_array($k['anahtar'], $zorunlu, true); @endphp
-                        <button type="button" wire:click="konuToggle('{{ $k['anahtar'] }}')" class="acil-merkez-secenek"
-                            style="text-align:left;padding:.55rem .75rem;cursor:pointer;font-size:.8rem;font-weight:{{ $secili ? 600 : 500 }};
-                                border:1px solid {{ $secili ? 'var(--mt-tehlike, #e11d48)' : 'var(--mt-kenar, #e2e8f0)' }};background:{{ $secili ? 'var(--mt-tehlike-zemin, #fff1f2)' : '#fff' }};color:{{ $secili ? 'var(--mt-tehlike-koyu, #9f1239)' : 'var(--mt-metin-koyu, #334155)' }}">
-                            {{ $kilit ? '🔒' : ($secili ? '☑' : '☐') }}
-                            <span style="display:inline-block;width:1.4rem;text-align:center;color:rgb(107 114 128)">{{ $secili ? ++$sira : '' }}</span>
-                            ACİL DURUM: {{ mb_strtoupper(str_replace(['i', 'ı'], ['İ', 'I'], $k['ad']), 'UTF-8') }}
-                        </button>
+                        @php
+                            $secili = in_array($k['anahtar'], $this->konular, true);
+                            $kilit = in_array($k['anahtar'], $zorunlu, true);
+                            $uygulanmaz = in_array($k['anahtar'], $uygulanmayanlar, true);
+                        @endphp
+                        <div style="display:flex;align-items:stretch;gap:.2rem">
+                            <button type="button" wire:click="konuToggle('{{ $k['anahtar'] }}')" class="acil-merkez-secenek"
+                                style="flex:1;text-align:left;padding:.5rem .65rem;cursor:pointer;font-size:.78rem;font-weight:{{ $secili ? 600 : 500 }};
+                                    border:1px solid {{ $secili ? 'var(--mt-tehlike, #e11d48)' : ($uygulanmaz ? '#94a3b8' : 'var(--mt-kenar, #e2e8f0)') }};background:{{ $secili ? 'var(--mt-tehlike-zemin, #fff1f2)' : ($uygulanmaz ? '#f8fafc' : '#fff') }};color:{{ $secili ? 'var(--mt-tehlike-koyu, #9f1239)' : 'var(--mt-metin-koyu, #334155)' }}">
+                                {{ $kilit ? '🔒' : ($secili ? '☑' : ($uygulanmaz ? '⊘' : '☐')) }}
+                                <span style="display:inline-block;width:1.25rem;text-align:center;color:rgb(107 114 128)">{{ $secili ? ++$sira : '' }}</span>
+                                {{ mb_strtoupper(str_replace(['i', 'ı'], ['İ', 'I'], $k['ad']), 'UTF-8') }}
+                                @if ($uygulanmaz)<span style="font-size:.66rem;color:#64748b"> (Uygulanmaz)</span>@endif
+                            </button>
+                            @unless ($kilit)
+                                <button type="button" wire:click="senaryoUygulanabilirToggle('{{ $k['anahtar'] }}')" title="PDF'te 'Bu işyerinde uygulanmamaktadır' olarak işaretle"
+                                    style="padding:.25rem .45rem;font-size:.68rem;border-radius:.35rem;cursor:pointer;border:1px solid {{ $uygulanmaz ? '#475569' : '#cbd5e1' }};background:{{ $uygulanmaz ? '#334155' : '#fff' }};color:{{ $uygulanmaz ? '#fff' : '#64748b' }}">
+                                    {{ $uygulanmaz ? 'Uyg. Dışı' : 'Yok' }}
+                                </button>
+                            @endunless
+                        </div>
                     @endforeach
                 </div>
                 <div style="margin-top:.6rem;display:flex;gap:.5rem;flex-wrap:wrap">
@@ -353,15 +370,67 @@
 
                         @if ($baslik === '📍 Fiziksel Konumlar')
                             <div>
+                                <label style="{{ $lb }}">Doğalgaz / LPG Durumu (Bölüm 5.1 &amp; 5.2 Çelişki Koruması)</label>
+                                <select wire:model.live="uygulama.dogalgaz_durumu" style="{{ $alan }}">
+                                    @foreach (\App\Support\AcilDurumHazirlik::DOGALGAZ_DURUMLARI as $dk => $dv)
+                                        <option value="{{ $dk }}">{{ $dv }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div>
+                                <div style="display:flex;justify-content:space-between;align-items:center">
+                                    <label style="{{ $lb }}">Enerji / Geçici Şantiye Panosu Notu</label>
+                                    <button type="button" wire:click="santiyeSablonuUygula('enerji_tipi_notu')" style="font-size:.7rem;color:#1d4ed8;background:none;border:none;cursor:pointer;text-decoration:underline">Şantiye Şablonu</button>
+                                </div>
+                                <input type="text" wire:model="uygulama.enerji_tipi_notu" placeholder="Geçici şantiye panosu konumu..." style="{{ $alan }}">
+                            </div>
+                            <div style="display:grid;grid-template-columns:2fr 1fr;gap:.35rem">
+                                <div>
+                                    <div style="display:flex;justify-content:space-between;align-items:center">
+                                        <label style="{{ $lb }}">Faz Bazlı Toplanma Alanı Notu</label>
+                                        <button type="button" wire:click="santiyeSablonuUygula('toplanma_faz_notu')" style="font-size:.7rem;color:#1d4ed8;background:none;border:none;cursor:pointer;text-decoration:underline">Faz Şablonu</button>
+                                    </div>
+                                    <input type="text" wire:model="uygulama.toplanma_faz_notu" placeholder="Kazı / kaba / ince işler geçici alanı" style="{{ $alan }}">
+                                </div>
+                                <div>
+                                    <label style="{{ $lb }}">Toplanma Rev. Tarihi</label>
+                                    <input type="date" wire:model="uygulama.toplanma_revizyon_tarihi" style="{{ $alan }}">
+                                </div>
+                            </div>
+                            <div>
                                 <label style="{{ $lb }}">İşyerini dışarıdan etkileyebilecek işyerleri</label>
                                 <textarea wire:model="disaridanEtkileyebilecekIsyerleri" rows="2" placeholder="Her satıra bir işyeri: unvan — faaliyet — olası etki" style="{{ $alan }}"></textarea>
                             </div>
                         @elseif ($baslik === '👤 Yetkililer')
                             <div style="display:grid;grid-template-columns:1fr 1fr;gap:.4rem">
-                                <div><label style="{{ $lb }}">İşveren telefonu</label><input type="text" wire:model="uygulama.isveren_tel" placeholder="Boşsa firma telefonu" style="{{ $alan }}"></div>
+                                <div><label style="{{ $lb }}">İşveren telefonu (10–11 hane)</label><input type="text" wire:model="uygulama.isveren_tel" placeholder="Boşsa firma telefonu" style="{{ $alan }}"></div>
                                 <div><label style="{{ $lb }}">İşveren vekili telefonu</label><input type="text" wire:model="uygulama.isveren_vekili_tel" style="{{ $alan }}"></div>
                             </div>
+                            <div>
+                                <label style="{{ $lb }}">EK-5 İşyeri Hekimi Adı Soyadı</label>
+                                <input type="text" wire:model="uygulama.ek5_hekim_ad" placeholder="Dr. Ad Soyad (EK-5'te görünür)" style="{{ $alan }}">
+                            </div>
                         @else
+                            @php $oedZorunlu = \App\Support\TatbikatPeriyodu::oedZorunluMu($this->firma); @endphp
+                            <div style="border:1px solid {{ $oedZorunlu ? 'rgb(220 38 38 / .35)' : 'rgb(107 114 128 / .25)' }};border-radius:.5rem;padding:.55rem;background:{{ $oedZorunlu ? 'rgb(254 242 242 / .55)' : 'rgb(107 114 128 / .04)' }}">
+                                <div style="font-size:.76rem;font-weight:700;color:{{ $oedZorunlu ? '#991b1b' : '#475569' }}">
+                                    OED (Otomatik Eksternal Defibrilatör — 31.12.2026 ADHY)
+                                </div>
+                                @if ($oedZorunlu)
+                                    <div style="font-size:.72rem;color:#991b1b;margin:.2rem 0 .4rem">≥ 100 çalışan: OED konumu (ATEX/patlayıcı ortam dışı güvenli alan) ve bakım bilgisi zorunludur.</div>
+                                    <input type="text" wire:model="uygulama.oed_konum" placeholder="OED konumu (ör. Ana giriş güvenlik yanı — ATEX dışı)" style="{{ $alan }};margin-bottom:.3rem">
+                                    <input type="text" wire:model="uygulama.oed_bakim_notu" placeholder="Ped/batarya SKT & bakım sorumlusu" style="{{ $alan }}">
+                                @else
+                                    <div style="font-size:.73rem;color:#475569;margin-top:.2rem">100 çalışan altı olduğu için zorunlu kapsam dışındadır (planda otomatik bilgi notu olarak yer alır).</div>
+                                @endif
+                            </div>
+                            <div>
+                                <div style="display:flex;justify-content:space-between;align-items:center">
+                                    <label style="{{ $lb }}">Ziyaretçi / Refakatçi Politikası</label>
+                                    <button type="button" wire:click="santiyeSablonuUygula('ziyaretci_politikasi')" style="font-size:.7rem;color:#1d4ed8;background:none;border:none;cursor:pointer;text-decoration:underline">Şantiye Şablonu</button>
+                                </div>
+                                <textarea wire:model="uygulama.ziyaretci_politikasi" rows="2" placeholder="Refakatçi ve temel KKD (baret, yelek, ayakkabı) kuralları..." style="{{ $alan }}"></textarea>
+                            </div>
                             <div style="display:flex;flex-direction:column;gap:.35rem">
                                 @foreach (['ziyaretci_dahil' => 'Ziyaretçiler dahil', 'gecici_calisan_dahil' => 'Geçici çalışanlar dahil', 'coklu_isveren' => 'Birden fazla işveren / ortak saha'] as $anahtar => $ad)
                                     <label style="display:flex;gap:.4rem;align-items:center;font-size:.8rem"><input type="checkbox" wire:model="uygulama.{{ $anahtar }}"> {{ $ad }}</label>
@@ -515,9 +584,14 @@
                         @endforeach
                     </tr></thead>
                     <tbody>
+                        @php $insaatNace = \App\Support\AcilDurumDogrulama::insaatNaceMi($this->firma); @endphp
                         @foreach (\App\Support\AcilDurumKonuSecici::riskSatirlari($this->konular) as $r => $riskAd)
-                            <tr style="border-top:1px solid rgb(107 114 128 / .2)">
-                                <td style="padding:.2rem .25rem;white-space:nowrap">{{ $riskAd }}</td>
+                            @php $insaatZorunlu = $insaatNace && array_key_exists($r, \App\Support\AcilDurumDogrulama::INSAAT_ZORUNLU_RISKLER); @endphp
+                            <tr style="border-top:1px solid rgb(107 114 128 / .2);background:{{ $insaatZorunlu ? 'rgb(254 242 242 / .6)' : 'transparent' }}">
+                                <td style="padding:.2rem .25rem;white-space:nowrap;font-weight:{{ $insaatZorunlu ? 700 : 400 }}">
+                                    {{ $riskAd }}
+                                    @if ($insaatZorunlu)<span style="font-size:.66rem;padding:.05rem .3rem;border-radius:999px;background:#fee2e2;color:#991b1b;margin-left:.25rem">İnşaat Zorunlu</span>@endif
+                                </td>
                                 @foreach (array_keys(config('isg.acil_durum.risk_kolonlari')) as $k)
                                     <td style="padding:.15rem"><select wire:model="uygulama.risk_puanlari.{{ $r }}.{{ $k }}" style="{{ $kucukAlan }}"><option value="">—</option>@for ($p = 1; $p <= 5; $p++)<option value="{{ $p }}">{{ $p }}</option>@endfor</select></td>
                                 @endforeach
@@ -535,6 +609,15 @@
                     </div>
                 @endforeach
             </div>
+            <div style="margin-top:.75rem;padding:.6rem .75rem;border:1px solid rgb(107 114 128 / .25);border-radius:.5rem">
+                <label style="display:flex;gap:.45rem;align-items:center;font-size:.8rem;font-weight:600">
+                    <input type="checkbox" wire:model.live="uygulama.ortak_alan_koordinasyonu">
+                    EK-6 Ortak Alan &amp; Komşu İşletmeler Koordinasyon Protokolü (çevredeki diğer işletmeleri etkileyebilecek acil durumlarda)
+                </label>
+                @if (! empty($uygulama['ortak_alan_koordinasyonu']))
+                    <textarea wire:model="uygulama.ortak_alan_notu" rows="2" style="{{ $alan }};margin-top:.4rem" placeholder="Ortak site/OSB yönetimi, komşu işyeri ihbar hattı ve eşgüdüm protokolü açıklaması..."></textarea>
+                @endif
+            </div>
             <div style="margin-top:.7rem">
                 <x-filament::button size="sm" color="gray" icon="heroicon-o-document-duplicate" wire:click="puanlariVarsayilanYap" wire:confirm="Bu risk puanları ve çevresel riskler, puanı girilmemiş tüm firmalarınızda otomatik gelsin mi? Puanı kayıtlı planlar değişmez.">Bu puanları tüm firmalarım için varsayılan yap</x-filament::button>
             </div>
@@ -545,6 +628,25 @@
     @if ($adim === 4 && $this->firma)
         <x-filament::section icon="heroicon-o-arrow-down-tray" icon-color="danger">
             <x-slot name="heading">Çıktı ve Gönderim</x-slot>
+            @php $uyarilar = $this->dogrulamaUyarilari; @endphp
+            @if ($uyarilar !== [])
+                <div style="margin-bottom:.75rem;display:flex;flex-wrap:wrap;gap:.4rem">
+                    @foreach ($uyarilar as $uy)
+                        @php $hataMi = $uy['seviye'] === 'hata'; @endphp
+                        @if (! empty($uy['hedef_url']) && ! $this->hekimMi())
+                            <a href="{{ $uy['hedef_url'] }}" title="{{ $uy['detay'] }}"
+                                style="font-size:.73rem;font-weight:700;padding:.25rem .6rem;border-radius:999px;text-decoration:none;border:1px solid {{ $hataMi ? '#dc2626' : '#d97706' }};background:{{ $hataMi ? '#fef2f2' : '#fffbeb' }};color:{{ $hataMi ? '#991b1b' : '#92400e' }}">
+                                ⚠ {{ $uy['etiket'] }} →
+                            </a>
+                        @else
+                            <button type="button" wire:click="adimaGit({{ (int) ($uy['hedef_adim'] ?? 1) }})" title="{{ $uy['detay'] }}"
+                                style="font-size:.73rem;font-weight:700;padding:.25rem .6rem;border-radius:999px;cursor:pointer;border:1px solid {{ $hataMi ? '#dc2626' : '#d97706' }};background:{{ $hataMi ? '#fef2f2' : '#fffbeb' }};color:{{ $hataMi ? '#991b1b' : '#92400e' }}">
+                                ⚠ {{ $uy['etiket'] }}
+                            </button>
+                        @endif
+                    @endforeach
+                </div>
+            @endif
             <div style="display:flex;gap:.5rem;flex-wrap:wrap">
                 <x-filament::button color="danger" icon="heroicon-o-document-arrow-down" wire:click="mountAction('pdf')">Plan Çıktısı (PDF / Word)</x-filament::button>
                 @unless ($this->hekimMi())
@@ -553,7 +655,7 @@
                 @endunless
                 <x-filament::button color="gray" icon="heroicon-o-document" wire:click="mountAction('word')">Word (seçili şablon)</x-filament::button>
                 @unless ($this->hekimMi())
-                    <x-filament::button color="gray" icon="heroicon-o-map" tag="a" :href="\App\Filament\Pages\AcilDurumKrokisi::getUrl(['firma' => $this->firmaId])">Kroki Planı</x-filament::button>
+                    <x-filament::button color="gray" icon="heroicon-o-map" tag="a" :href="\App\Filament\Pages\AcilDurumKrokisi::getUrl(['firma' => $this->firmaId])">EK-7 Kroki Editörü (ISO 7010 / TS ISO 23601)</x-filament::button>
                 @endunless
             </div>
         </x-filament::section>
@@ -598,11 +700,13 @@
         <x-filament::section id="yayin-onay-tatbikat" icon="heroicon-o-clipboard-document-check" icon-color="danger">
             <x-slot name="heading">Yayın, Onay ve Tatbikat</x-slot>
             <x-slot name="description">Tatbikat modülünde "tamamlandı" kaydı varsa sistem onu öncelikli kaynak kabul eder.</x-slot>
-            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:.6rem">
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:.6rem">
                 <div><label style="{{ $lb }}">Onay / imza durumu</label>
                     <select wire:model="uygulama.onay_durumu" style="{{ $alan }}">@foreach (\App\Support\AcilDurumHazirlik::ONAY as $k => $v)<option value="{{ $k }}">{{ $v }}</option>@endforeach</select></div>
-                <div><label style="{{ $lb }}">Son tatbikat (manuel kayıt)</label><input type="date" wire:model="uygulama.son_tatbikat" style="{{ $alan }}"></div>
-                <div><label style="{{ $lb }}">Planlanan sonraki tatbikat</label><input type="date" wire:model="uygulama.sonraki_tatbikat" style="{{ $alan }}"></div>
+                <div><label style="{{ $lb }}">Son Yangın Tatbikatı (12 ay)</label><input type="date" wire:model="uygulama.son_tatbikat" style="{{ $alan }}"></div>
+                <div><label style="{{ $lb }}">Planlanan Yangın Tatbikatı</label><input type="date" wire:model="uygulama.sonraki_tatbikat" style="{{ $alan }}"></div>
+                <div><label style="{{ $lb }}">Son Diğer Acil Durum Tatbikatı ({{ \App\Support\TatbikatPeriyodu::digerPeriyotYil($this->firma) }} yıl)</label><input type="date" wire:model="uygulama.son_diger_tatbikat" style="{{ $alan }}"></div>
+                <div><label style="{{ $lb }}">Planlanan Diğer Tatbikat</label><input type="date" wire:model="uygulama.sonraki_diger_tatbikat" style="{{ $alan }}"></div>
                 <div><label style="{{ $lb }}">Tutanak / kayıt referansı</label><input type="text" wire:model="uygulama.tutanak_ref" placeholder="Örn. TAT-2026-004" style="{{ $alan }}"></div>
             </div>
             <div style="display:flex;gap:1.2rem;flex-wrap:wrap;margin-top:.6rem;font-size:.8rem">
