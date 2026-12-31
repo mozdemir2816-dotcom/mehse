@@ -77,6 +77,87 @@
         </x-filament::section>
     @endif
 
+    {{-- ŞU AN SAHADA KİM VAR? (TAŞERON SAHA GİRİŞİ & BELGE KAPISI) --}}
+    <x-filament::section icon="heroicon-o-shield-check" icon-color="info" collapsible>
+        <x-slot name="heading">🏗️ Şu An Sahada Kim Var? ({{ $this->sahadakiTaseronlar->count() }} Kişi İçeride)</x-slot>
+        <x-slot name="description">Taşeron çalışanlarının saha giriş/çıkış takibi ve otomatik İSG eğitim + sağlık muayenesi belge kapısı.</x-slot>
+
+        @unless (auth()->user()?->hekimMi())
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:.75rem;align-items:end;margin-bottom:.75rem">
+                <div style="grid-column:span 2 / span 2">
+                    <label style="{{ $lbl }}">Saha Girişi Yapacak Taşeron Çalışanı</label>
+                    <select wire:model.live="girisCalisanId" style="{{ $inp }}">
+                        <option value="">— Çalışan seçin —</option>
+                        @foreach ($this->girisYapabilecekCalisanlar as $gc)
+                            @php $gd = $gc->sahaGirisDurumu(); @endphp
+                            <option value="{{ $gc->id }}">
+                                {{ $gc->ad_soyad }} · {{ $gc->taseron?->unvan }} ({{ $gc->taseron?->firma?->unvan }}) — {{ $gd['giris_yapabilir'] ? '✅ Uygun' : '⛔ Belgesi Eksik' }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+                <div style="text-align:right">
+                    <x-filament::button size="sm" color="success" icon="heroicon-o-arrow-right-end-on-rectangle" wire:click="sahaGirisiAc">Saha Girişi Aç (İçeride)</x-filament::button>
+                </div>
+            </div>
+
+            @if ($this->seciliGirisCalisanDurumu && ! $this->seciliGirisCalisanDurumu['giris_yapabilir'])
+                <div style="border:1px solid {{ $kirmizi }};background:rgb(220 38 38 / .07);border-radius:.6rem;padding:.75rem .9rem;margin-bottom:.85rem;font-size:.82rem">
+                    <div style="font-weight:700;color:var(--mt-tehlike, #dc2626)">⛔ Belge Kapısı Uyarısı — Belgesi Eksik / Giriş Engelli</div>
+                    <ul style="margin:.3rem 0 .5rem 1.1rem;color:var(--mt-tehlike, #b91c1c)">
+                        @foreach ($this->seciliGirisCalisanDurumu['eksikler'] as $ek)
+                            <li>{{ $ek }}</li>
+                        @endforeach
+                    </ul>
+                    <label style="display:flex;align-items:center;gap:.45rem;font-weight:600;cursor:pointer">
+                        <input type="checkbox" wire:model.live="girisEksikOnayi">
+                        Belge eksiğini gördüm; sorumlu onayıyla istisnai saha girişi verilmesini onaylıyorum.
+                    </label>
+                    @if ($girisEksikOnayi)
+                        <input type="text" wire:model="girisEksikNotu" placeholder="İstisnai onay gerekçesi (opsiyonel)..." style="{{ $inp }};margin-top:.45rem">
+                    @endif
+                </div>
+            @endif
+        @endunless
+
+        @if ($this->sahadakiTaseronlar->isNotEmpty())
+            <div style="overflow-x:auto">
+                <table style="width:100%;border-collapse:collapse;font-size:.8rem;min-width:720px">
+                    <tr>
+                        @foreach (['İşyeri', 'Taşeron Firma', 'Çalışan / Görev', 'Belge Durumu', 'Giriş Saati', ''] as $b)
+                            <th style="{{ $th }}">{{ $b }}</th>
+                        @endforeach
+                    </tr>
+                    @foreach ($this->sahadakiTaseronlar as $sg)
+                        <tr>
+                            <td style="{{ $td }}">{{ $sg->firma?->unvan ?? '—' }}</td>
+                            <td style="{{ $td }}">{{ $sg->taseron?->unvan ?? '—' }}</td>
+                            <td style="{{ $td }}">
+                                <strong>{{ $sg->calisan?->ad_soyad ?? '—' }}</strong>
+                                @if ($sg->calisan?->gorev)<div style="font-size:.73rem;color:rgb(107 114 128)">{{ $sg->calisan->gorev }}</div>@endif
+                            </td>
+                            <td style="{{ $td }}">
+                                @if ($sg->belge_durumu === 'uygun')
+                                    <span style="{{ $rozet($yesil) }}">✅ Uygun</span>
+                                @else
+                                    <span style="{{ $rozet($kirmizi) }}">⛔ Belgesi Eksik{{ $sg->eksik_onayi_verildi ? ' (Onaylı)' : '' }}</span>
+                                @endif
+                            </td>
+                            <td style="{{ $td }}">{{ $sg->giris_zamani?->format('d.m.Y H:i') ?? '—' }}</td>
+                            <td style="{{ $td }};text-align:right">
+                                @unless (auth()->user()?->hekimMi())
+                                    <x-filament::button size="xs" color="gray" icon="heroicon-o-arrow-left-start-on-rectangle" wire:click="sahaCikisiYap({{ $sg->id }})">Çıkış Yap</x-filament::button>
+                                @endunless
+                            </td>
+                        </tr>
+                    @endforeach
+                </table>
+            </div>
+        @else
+            <p style="font-size:.82rem;color:rgb(107 114 128)">Şu an sahada aktif taşeron girişi bulunmuyor.</p>
+        @endif
+    </x-filament::section>
+
     {{-- LİSTE --}}
     <x-filament::section icon="heroicon-o-building-office" icon-color="primary">
         <x-slot name="heading">Taşeronlar / Alt İşverenler ({{ $this->taseronlar->count() }})</x-slot>
@@ -192,6 +273,7 @@
                     <div><label style="{{ $lbl }}">İşe giriş</label><input type="date" wire:model="calisanIseGiris" style="{{ $inp }}"></div>
                     <div><label style="{{ $lbl }}">Son İSG eğitimi</label><input type="date" wire:model="calisanEgitim" style="{{ $inp }}"></div>
                     <div><label style="{{ $lbl }}">Son sağlık raporu</label><input type="date" wire:model="calisanSaglik" style="{{ $inp }}"></div>
+                    <div><label style="{{ $lbl }}">MYK bitiş (opsiyonel)</label><input type="date" wire:model="calisanMykBitis" style="{{ $inp }}"></div>
                 </div>
                 <div style="text-align:right;margin-top:.6rem">
                     <x-filament::button size="sm" icon="heroicon-o-user-plus" wire:click="calisanEkle">Çalışan Ekle</x-filament::button>
@@ -207,17 +289,20 @@
                             @endforeach
                         </tr>
                         @foreach ($t->calisanlar as $c)
+                            @php $sgDurum = $c->sahaGirisDurumu(); @endphp
                             <tr style="{{ $c->aktif ? '' : 'opacity:.55' }}">
                                 <td style="{{ $td }}">{{ $c->ad_soyad }}</td>
                                 <td style="{{ $td }}">{{ $c->gorev ?: '—' }}</td>
                                 <td style="{{ $td }}">{{ $c->tc_maskeli ?: '—' }}</td>
                                 <td style="{{ $td }}">
-                                    <span style="{{ $rozet($c->egitimGecerliMi() ? $yesil : $kirmizi) }}">{{ $c->isg_egitim_tarihi ? 'bitiş '.$tarih($c->egitimBitis()) : 'Yok' }}</span>
+                                    <span style="{{ $rozet($c->egitimGecerliMi() ? $yesil : $kirmizi) }}">{{ $c->egitimBitis() ? 'bitiş '.$tarih($c->egitimBitis()) : 'Yok' }}</span>
                                 </td>
                                 <td style="{{ $td }}">
-                                    <span style="{{ $rozet($c->saglikGecerliMi() ? $yesil : $kirmizi) }}">{{ $c->saglik_raporu_tarihi ? 'bitiş '.$tarih($c->saglikBitis()) : 'Yok' }}</span>
+                                    <span style="{{ $rozet($c->saglikGecerliMi() ? $yesil : $kirmizi) }}">{{ $c->saglikBitis() ? 'bitiş '.$tarih($c->saglikBitis()) : 'Yok' }}</span>
                                 </td>
-                                <td style="{{ $td }}">{{ $c->aktif ? 'Aktif' : 'Pasif' }}</td>
+                                <td style="{{ $td }}">
+                                    <span style="{{ $rozet($sgDurum['giris_yapabilir'] ? $yesil : $kirmizi) }}">{{ $sgDurum['etiket'] }}</span>
+                                </td>
                                 <td style="{{ $td }};text-align:right;white-space:nowrap">
                                     @unless (auth()->user()?->hekimMi())
                                         <x-filament::button size="xs" color="primary" wire:click="mountAction('calisanDuzenle', { id: {{ $c->id }} })">Düzenle</x-filament::button>

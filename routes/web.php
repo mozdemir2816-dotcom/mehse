@@ -67,6 +67,12 @@ Route::prefix('ekipman/{anahtar}')->where(['anahtar' => '[A-Za-z0-9]{32}'])->con
     Route::get('/talimat.pdf', 'talimatPdf')->middleware('throttle:20,1')->name('ekipman.operator.talimat');
 });
 
+// Mobil Hızlı Ekipman QR Kartı — login gerektirmez, token korumalı, kişisel veri içermez.
+Route::get('/ekipman-qr/{token}', [\App\Http\Controllers\EkipmanQrKartController::class, 'goster'])
+    ->where('token', '[A-Za-z0-9]{32}')
+    ->middleware('throttle:60,1')
+    ->name('ekipman.qr-kart');
+
 // Canlı Çalışan İmzası (Tablette / QR İmzalat — C15): giriş gerektirmeyen imza pad + QR doğrulama + mühürlü PDF.
 Route::get('/imza/{token}', [\App\Http\Controllers\CanliImzaController::class, 'goster'])
     ->where('token', '[A-Za-z0-9]{20,64}')->middleware('throttle:60,1')->name('canli-imza.form');
@@ -117,6 +123,9 @@ Route::middleware(['auth:web,isyeri', 'role:admin,uzman,isveren'])->group(functi
 
     Route::get('/mehse/dof-kanit/{bulgu}', [\App\Http\Controllers\DofOnayController::class, 'kanitGoster'])
         ->whereNumber('bulgu')->name('mehse.dof-kanit.goster');
+
+    Route::get('/mehse/ekipman/{ekipman}/qr-etiket', [\App\Http\Controllers\EkipmanQrKartController::class, 'etiket'])
+        ->whereNumber('ekipman')->name('mehse.ekipman.qr-etiket');
 });
 
 // Tebliğ gönderme (İSG Uzmanı / Admin + Sağlık Tebliği için İşyeri Hekimi; TebligPolicy ile kategori denetimli).
@@ -251,6 +260,7 @@ Route::view('/bilgi-guvenligi', 'pages.bilgi-guvenligi')->name('bilgi-guvenligi'
 Route::view('/android', 'pages.android')->name('android');
 Route::view('/fiyatlandirma', 'pages.fiyatlandirma')->name('fiyatlandirma');
 Route::get('/demo', [\App\Http\Controllers\UcretsizAraclarController::class, 'canliDemo'])->name('demo');
+Route::view('/isg-sure-hesaplayici', 'pages.isg-sure-hesaplayici')->name('araclar.sure-tarih');
 Route::get('/araclar/tehlike-sinifi-sorgulama', [\App\Http\Controllers\UcretsizAraclarController::class, 'tehlikeSinifi'])->name('araclar.tehlike');
 Route::get('/araclar/kaza-siklik-orani', [\App\Http\Controllers\UcretsizAraclarController::class, 'kazaSiklikOrani'])->name('araclar.kso');
 Route::get('/araclar/isg-sure-hesaplama', [\App\Http\Controllers\UcretsizAraclarController::class, 'isgSureHesaplama'])->name('araclar.sure');
@@ -267,6 +277,7 @@ Route::get('/sitemap.xml', function () {
             ['adres' => 'https://mehse.com/', 'lastmod' => $tarih('tanitim'), 'changefreq' => 'weekly', 'priority' => '1.0'],
             ['adres' => 'https://mehse.com/fiyatlandirma', 'lastmod' => $tarih('pages/fiyatlandirma'), 'changefreq' => 'weekly', 'priority' => '0.9'],
             ['adres' => 'https://mehse.com/demo', 'lastmod' => $tarih('pages/demo'), 'changefreq' => 'weekly', 'priority' => '0.9'],
+            ['adres' => 'https://mehse.com/isg-sure-hesaplayici', 'lastmod' => $tarih('pages/isg-sure-hesaplayici'), 'changefreq' => 'monthly', 'priority' => '0.9'],
             ['adres' => 'https://mehse.com/araclar/tehlike-sinifi-sorgulama', 'lastmod' => $tarih('pages/ucretsiz-araclar'), 'changefreq' => 'monthly', 'priority' => '0.8'],
             ['adres' => 'https://mehse.com/araclar/isg-sure-hesaplama', 'lastmod' => $tarih('pages/ucretsiz-araclar'), 'changefreq' => 'monthly', 'priority' => '0.8'],
             ['adres' => 'https://mehse.com/araclar/kaza-siklik-orani', 'lastmod' => $tarih('pages/ucretsiz-araclar'), 'changefreq' => 'monthly', 'priority' => '0.8'],

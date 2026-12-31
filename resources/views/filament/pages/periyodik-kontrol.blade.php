@@ -280,6 +280,9 @@
                                             <button type="button" wire:click="guvenlikKartiPng({{ $s['id'] }})" class="mehse-belge mehse-belge--var" title="WhatsApp paylaşımı için PNG Makine Güvenlik Kartı">
                                                 <x-filament::icon icon="heroicon-m-device-phone-mobile" class="mehse-belge__ikon" /> <span>PNG</span>
                                             </button>
+                                            <a href="{{ route('mehse.ekipman.qr-etiket', $s['id']) }}" target="_blank" class="mehse-belge mehse-belge--var" title="A7 boyutunda SVG QR Etiket Yazdır (mobil hızlı görünüm kartı)">
+                                                <x-filament::icon icon="heroicon-m-qr-code" class="mehse-belge__ikon" /> <span>QR Etiket Yazdır</span>
+                                            </a>
                                             @if ($s['acik_ariza'])
                                                 <button type="button" wire:click="mountAction('ekipmanDetay', { id: {{ $s['id'] }} })" class="mehse-belge mehse-belge--ariza">
                                                     <x-filament::icon icon="heroicon-m-exclamation-triangle" class="mehse-belge__ikon" /> <span>Arızalı — kullanılmamalı</span>

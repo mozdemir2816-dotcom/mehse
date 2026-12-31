@@ -182,6 +182,19 @@ class IsEkipmani extends Model
         return route('ekipman.operator', $this->qrAnahtari());
     }
 
+    /** Mobil hızlı görünüm QR kartı adresi (giriş gerektirmez, KVKK/kişisel verisiz). */
+    public function qrKartAdresi(): string
+    {
+        return route('ekipman.qr-kart', $this->qrAnahtari());
+    }
+
+    /** Mobil QR kartı için SVG data URI (A7 etiket yazdırma). */
+    public function qrKartDataUri(): string
+    {
+        return (new QRCode(new QROptions(['outputBase64' => true, 'addQuietzone' => true])))
+            ->render($this->qrKartAdresi());
+    }
+
     /** QR görseli (SVG data URI — dompdf'te de çalışır). */
     public function qrDataUri(): string
     {

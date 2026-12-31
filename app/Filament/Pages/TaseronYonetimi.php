@@ -7,7 +7,9 @@ use App\Models\IsIzinFormu as IsIzinFormuModel;
 use App\Models\Taseron;
 use App\Models\TaseronBelgesi;
 use App\Models\TaseronCalisani;
+use App\Models\TaseronSahaGiris;
 use App\Models\TespitOneriDefteri as TespitOneriDefteriModel;
+use Illuminate\Support\Facades\Schema;
 use App\Support\TaseronUretici;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -77,7 +79,16 @@ class TaseronYonetimi extends Page
 
     public ?string $calisanSaglik = null;
 
+    public ?string $calisanMykBitis = null;
+
     public ?int $baglanacakIzinId = null;
+
+    // --- Saha Giriş / Çıkış & Belge Kapısı ("Şu An Sahada Kim Var?") ---
+    public ?int $girisCalisanId = null;
+
+    public bool $girisEksikOnayi = false;
+
+    public ?string $girisEksikNotu = null;
 
     public function mount(): void
     {
@@ -473,10 +484,142 @@ class TaseronYonetimi extends Page
             'ise_giris' => $this->calisanIseGiris ?: null,
             'isg_egitim_tarihi' => $this->calisanEgitim ?: null,
             'saglik_raporu_tarihi' => $this->calisanSaglik ?: null,
+            'myk_belge_bitis_tarihi' => $this->calisanMykBitis ?: null,
         ]);
 
-        $this->reset('calisanAd', 'calisanGorev', 'calisanTc', 'calisanIseGiris', 'calisanEgitim', 'calisanSaglik');
+        $this->reset('calisanAd', 'calisanGorev', 'calisanTc', 'calisanIseGiris', 'calisanEgitim', 'calisanSaglik', 'calisanMykBitis');
         $this->yenile();
+    }
+
+    /** Şu an sahada ("İçeride") olan taşeron çalışanları. @return Collection<int, TaseronSahaGiris> */
+    #[Computed]
+    public function sahadakiTaseronlar(): Collection
+    {
+        if (! Schema::hasTable('taseron_saha_girisleri')) {
+            return collect();
+        }
+
+        return TaseronSahaGiris::query()
+            ->iceride()
+            ->whereIn('firma_id', array_keys($this->firmalar))
+            ->when($this->firmaId, fn ($q) => $q->where('firma_id', $this->firmaId))
+            ->with(['firma:id,unvan', 'taseron:id,unvan,firma_id,tehlike_sinifi', 'calisan.taseron.firma'])
+            ->orderByDesc('giris_zamani')
+            ->get();
+    }
+
+    /** Saha girişi yapılabilecek aktif taşeron çalışanları (halihazırda içeride olanlar hariç). @return Collection<int, TaseronCalisani> */
+    #[Computed]
+    public function girisYapabilecekCalisanlar(): Collection
+    {
+        $icerideIdler = $this->sahadakiTaseronlar->pluck('taseron_calisani_id')->all();
+
+        return TaseronCalisani::query()
+            ->where('aktif', true)
+            ->when($icerideIdler !== [], fn ($q) => $q->whereNotIn('id', $icerideIdler))
+            ->whereHas('taseron', fn ($q) => $q
+                ->where('aktif', true)
+                ->whereIn('firma_id', array_keys($this->firmalar))
+                ->when($this->firmaId, fn ($f) => $f->where('firma_id', $this->firmaId))
+            )
+            ->with(['taseron.firma'])
+            ->orderBy('ad_soyad')
+            ->get();
+    }
+
+    /** Giriş için seçilen taşeron çalışanının anlık belge kapısı durumu. */
+    #[Computed]
+    public function seciliGirisCalisanDurumu(): ?array
+    {
+        if (! $this->girisCalisanId) {
+            return null;
+        }
+
+        $c = $this->girisYapabilecekCalisanlar->firstWhere('id', (int) $this->girisCalisanId);
+
+        return $c ? $c->sahaGirisDurumu() : null;
+    }
+
+    public function updatedGirisCalisanId(): void
+    {
+        $this->girisEksikOnayi = false;
+        $this->girisEksikNotu = null;
+        unset($this->seciliGirisCalisanDurumu);
+    }
+
+    public function sahaGirisiAc(): void
+    {
+        $this->yazmaYetkisiKontrol();
+        if (! Schema::hasTable('taseron_saha_girisleri')) {
+            return;
+        }
+
+        $calisan = TaseronCalisani::query()
+            ->where('aktif', true)
+            ->whereHas('taseron', fn ($q) => $q->whereIn('firma_id', array_keys($this->firmalar)))
+            ->with('taseron.firma')
+            ->find($this->girisCalisanId);
+
+        if (! $calisan) {
+            $this->addError('giris', 'Lütfen giriş yapacak bir taşeron çalışanı seçin.');
+            Notification::make()->title('Çalışan seçilmedi')->danger()->send();
+
+            return;
+        }
+
+        $durum = $calisan->sahaGirisDurumu();
+        if (! $durum['giris_yapabilir'] && ! $this->girisEksikOnayi) {
+            $mesaj = $calisan->ad_soyad.' — Belgesi Eksik / Giriş Engelli: '.implode('; ', $durum['eksikler']);
+            $this->addError('giris', $mesaj);
+            Notification::make()
+                ->title('Belge Kapısı: Giriş Engellendi')
+                ->body($mesaj.'. Devam etmek için sorumlu onay kutusunu işaretlemelisiniz.')
+                ->danger()
+                ->persistent()
+                ->send();
+
+            return;
+        }
+
+        TaseronSahaGiris::create([
+            'firma_id' => $calisan->taseron->firma_id,
+            'taseron_id' => $calisan->taseron_id,
+            'taseron_calisani_id' => $calisan->id,
+            'giris_zamani' => now(),
+            'belge_durumu' => $durum['giris_yapabilir'] ? 'uygun' : 'belgesi_eksik',
+            'eksik_onayi_verildi' => ! $durum['giris_yapabilir'] && $this->girisEksikOnayi,
+            'eksik_onay_notu' => ! $durum['giris_yapabilir'] ? trim((string) $this->girisEksikNotu) ?: null : null,
+        ]);
+
+        $this->reset('girisCalisanId', 'girisEksikOnayi', 'girisEksikNotu');
+        unset($this->sahadakiTaseronlar, $this->girisYapabilecekCalisanlar, $this->seciliGirisCalisanDurumu);
+
+        Notification::make()
+            ->title($calisan->ad_soyad.' için saha girişi açıldı')
+            ->color($durum['giris_yapabilir'] ? 'success' : 'warning')
+            ->send();
+    }
+
+    public function sahaCikisiYap(int $girisId): void
+    {
+        $this->yazmaYetkisiKontrol();
+        if (! Schema::hasTable('taseron_saha_girisleri')) {
+            return;
+        }
+
+        $kayit = TaseronSahaGiris::query()
+            ->iceride()
+            ->whereIn('firma_id', array_keys($this->firmalar))
+            ->with('calisan')
+            ->findOrFail($girisId);
+
+        $kayit->cikisYap();
+        unset($this->sahadakiTaseronlar, $this->girisYapabilecekCalisanlar, $this->seciliGirisCalisanDurumu);
+
+        Notification::make()
+            ->title(($kayit->calisan?->ad_soyad ?? 'Taşeron çalışanı').' için çıkış kaydedildi')
+            ->success()
+            ->send();
     }
 
     private function calisan(int $id): TaseronCalisani
@@ -514,6 +657,7 @@ class TaseronYonetimi extends Page
                     'ise_giris' => $c->ise_giris?->toDateString(),
                     'isg_egitim_tarihi' => $c->isg_egitim_tarihi?->toDateString(),
                     'saglik_raporu_tarihi' => $c->saglik_raporu_tarihi?->toDateString(),
+                    'myk_belge_bitis_tarihi' => $c->myk_belge_bitis_tarihi?->toDateString(),
                 ];
             })
             ->schema([
@@ -524,6 +668,7 @@ class TaseronYonetimi extends Page
                     DatePicker::make('ise_giris')->label('İşe giriş'),
                     DatePicker::make('isg_egitim_tarihi')->label('Son İSG eğitimi'),
                     DatePicker::make('saglik_raporu_tarihi')->label('Son sağlık raporu'),
+                    DatePicker::make('myk_belge_bitis_tarihi')->label('MYK belge bitiş tarihi (opsiyonel)'),
                 ]),
             ])
             ->action(function (array $data, array $arguments): void {
